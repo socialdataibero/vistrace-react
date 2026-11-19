@@ -1,0 +1,369 @@
+/**
+ * The single place that turns technical errors (DuckDB, the engine, the JS runner, HTTP) into plain
+ * Spanish copy. The English texts thrown by src/engine and src/stores are matched here, never edited
+ * at their source. All copy comes from the `errors` area of the catalog.
+ */
+import { t, type MessageKey } from "@/i18n";
+
+export type ErrorKind =
+  | "conversion"
+  | "type-mismatch"
+  | "column"
+  | "table"
+  | "ambiguous"
+  | "function"
+  | "group-by"
+  | "syntax"
+  | "readonly"
+  | "date"
+  | "range"
+  | "memory"
+  | "input"
+  | "code"
+  | "cycle"
+  | "network"
+  | "session"
+  | "permission"
+  | "not-found"
+  | "too-large"
+  | "timeout"
+  | "server"
+  | "unknown";
+
+export interface ErrorContext {
+  /** Node type id of the step that failed ("join", "sql"…). */
+  nodeType?: string;
+  join?: { leftColumn?: string; rightColumn?: string; leftType?: string; rightType?: string };
+}
+
+export interface HumanError {
+  kind: ErrorKind;
+  title: string;
+  detail?: string;
+  hint?: string;
+  /** Original technical text (without a leading "Error:"), for a "Detalles técnicos" section. */
+  raw: string;
+}
+
+export type TypeFamily = "integer" | "number" | "text" | "date" | "boolean" | "geometry" | "other";
+
+/** Groups a DuckDB type name into a family the user understands. */
+export function typeFamily(sqlType?: string): TypeFamily {
+  const type = (sqlType ?? "").toUpperCase();
+  if (/^(U?(TINY|SMALL|BIG|HUGE)?INT(EGER|\d+)?|U?INT\d*|LONG|SHORT)$/.test(type)) return "integer";
+  if (/^(DOUBLE|FLOAT\d*|REAL|DECIMAL|NUMERIC)/.test(type)) return "number";
+  if (/^(VARCHAR|TEXT|STRING|CHAR|BPCHAR|UUID)/.test(type)) return "text";
+  if (/^(DATE|TIME|TIMESTAMP|INTERVAL)/.test(type)) return "date";
+  if (/^(BOOL|BOOLEAN|LOGICAL)$/.test(type)) return "boolean";
+  if (/^(GEOMETRY|WKB_BLOB|POINT|POLYGON)/.test(type)) return "geometry";
+  return "other";
+}
+
+/** "INT64" → "números enteros", "VARCHAR" → "texto"… */
+export function describeType(sqlType?: string): string {
+  return t(`errors.types.${typeFamily(sqlType)}`);
+}
+
+const FUNCTION_KEYS = { count: "count", sum: "sum", avg: "avg", mean: "avg", min: "min", max: "max" } as const;
+
+function describeFunction(name: string): string {
+  const key = FUNCTION_KEYS[name.toLowerCase() as keyof typeof FUNCTION_KEYS];
+  return key ? t(`errors.functions.${key}`) : name;
+}
+
+function messageOf(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (error instanceof Error) {
+    return error.name && error.name !== "Error" ? `${error.name}: ${error.message}` : error.message;
+  }
+  if (error && typeof error === "object" && "message" in error) {
+    const { message } = error as { message: unknown };
+    if (Array.isArray(message)) return message.map(String).join("; ");
+    if (typeof message === "string") return message;
+  }
+  return String(error ?? "");
+}
+
+function toRaw(error: unknown): string {
+  return messageOf(error).replace(/^(?:Error:\s*)+/, "").trim();
+}
+
+/** Drops the SQL excerpt / caret lines and replaces internal table ids with plain words. */
+function clean(raw: string): string {
+  return raw
+    .replace(/\s*LINE \d+:[\s\S]*$/, "")
+    .replace(/^\s*\^\s*$/gm, "")
+    .replace(/"?_node_[0-9a-zA-Z-]+"?/g, t("errors.previousStep"))
+    .trim();
+}
+
+interface Copy {
+  kind: ErrorKind;
+  title: string;
+  detail?: string;
+  hint?: string;
+}
+
+type Rule = (text: string, ctx: ErrorContext, raw: string) => Copy | null;
+
+const msg = (key: MessageKey, params?: Record<string, string>) => t(key, params);
+
+function simple(pattern: RegExp, kind: ErrorKind, title: MessageKey, hint?: MessageKey, detail?: MessageKey): Rule {
+  return (text) =>
+    pattern.test(text)
+      ? { kind, title: msg(title), hint: hint && msg(hint), detail: detail && msg(detail) }
+      : null;
+}
+
+function httpStatus(text: string): number | null {
+  const match = /\bError (\d{3})\b/.exec(text);
+  return match ? Number(match[1]) : null;
+}
+
+const JS_ERROR_DETAILS = {
+  TypeError: "errors.jsError.typeDetail",
+  ReferenceError: "errors.jsError.referenceDetail",
+  SyntaxError: "errors.jsError.syntaxDetail",
+  RangeError: "errors.jsError.rangeDetail",
+} as const satisfies Record<string, MessageKey>;
+
+const INTERNAL_QUALIFIER = /^_node_[0-9a-zA-Z-]+\./;
+
+/** "Candidate bindings" of DuckDB as plain column names (internal step ids removed). */
+function candidateColumns(raw: string): string | undefined {
+  const list = /Candidate bindings:\s*(.+?)(?:$|\n)/i.exec(raw)?.[1];
+  if (!list) return undefined;
+  const names = list
+    .split(",")
+    .map((item) => item.replace(/"/g, "").trim().replace(INTERNAL_QUALIFIER, ""))
+    .filter(Boolean);
+  return names.length > 0 ? Array.from(new Set(names)).join(", ") : undefined;
+}
+
+/**
+ * Which join column holds the text and which one the other type. DuckDB names the text column at the end of
+ * the line ("… when casting from source column Nombre del juego"); names may contain spaces.
+ */
+function resolveJoinColumns(
+  text: string,
+  join: ErrorContext["join"] = {},
+): { textColumn?: string; otherColumn?: string } {
+  const { leftColumn, rightColumn, leftType, rightType } = join;
+  const tail = /source column\s+(.+)$/im.exec(text)?.[1]?.replace(/["']/g, "").trim();
+  if (tail) {
+    const matches = (column?: string) => Boolean(column) && (tail === column || tail.startsWith(`${column} `));
+    const leftMatches = matches(leftColumn);
+    const rightMatches = matches(rightColumn);
+    if (leftMatches && (!rightMatches || leftColumn!.length >= rightColumn!.length)) {
+      return { textColumn: leftColumn, otherColumn: rightColumn };
+    }
+    if (rightMatches) return { textColumn: rightColumn, otherColumn: leftColumn };
+    return { textColumn: tail };
+  }
+  const leftIsText = typeFamily(leftType) === "text";
+  const rightIsText = typeFamily(rightType) === "text";
+  if (leftColumn && leftIsText && !rightIsText) return { textColumn: leftColumn, otherColumn: rightColumn };
+  if (rightColumn && rightIsText && !leftIsText) return { textColumn: rightColumn, otherColumn: leftColumn };
+  return {};
+}
+
+const RULES: Rule[] = [
+  // DuckDB conversion / cast errors.
+  (text, ctx) => {
+    const match = /Could not convert string '(.*?)' to (\w+)/i.exec(text);
+    if (!match) return null;
+    const [, value, target] = match;
+    if (ctx.nodeType !== "join") {
+      const type = describeType(target);
+      return {
+        kind: "conversion",
+        title: msg("errors.conversion.title"),
+        detail: msg("errors.conversion.detail", { value, type }),
+        hint: msg("errors.conversion.hint", { type }),
+      };
+    }
+    const { textColumn, otherColumn } = resolveJoinColumns(text, ctx.join);
+    const otherType = describeType(target);
+    let detail: string;
+    if (textColumn && otherColumn) detail = msg("errors.conversion.joinDetail", { textColumn, value, otherColumn, otherType });
+    else if (textColumn) detail = msg("errors.conversion.joinDetailOneColumn", { textColumn, value, otherType });
+    else detail = msg("errors.conversion.joinDetailNoColumn", { value, otherType });
+    return {
+      kind: "conversion",
+      title: msg("errors.conversion.joinTitle"),
+      detail,
+      hint: msg("errors.conversion.joinHint"),
+    };
+  },
+  (text, ctx) => {
+    const match = /Cannot compare values of type (\w+) and (?:type )?(\w+)/i.exec(text);
+    if (!match) return null;
+    return {
+      kind: "type-mismatch",
+      title: msg(ctx.nodeType === "join" ? "errors.typeMismatch.joinTitle" : "errors.typeMismatch.title"),
+      detail: msg("errors.typeMismatch.detail", { left: describeType(match[1]), right: describeType(match[2]) }),
+      hint: msg("errors.typeMismatch.hint"),
+    };
+  },
+  (text) => {
+    const match = /Ambiguous reference to column name "(.+?)"/i.exec(text);
+    if (!match) return null;
+    return { kind: "ambiguous", title: msg("errors.ambiguous.title", { column: match[1] }), hint: msg("errors.ambiguous.hint") };
+  },
+  (text, _ctx, raw) => {
+    const match =
+      /Referenced column "(.+?)" not found/i.exec(text) ??
+      /Column with name "?([^"\s]+?)"? does not exist/i.exec(text) ??
+      /does not have a column named "(.+?)"/i.exec(text) ??
+      /\bcolumn "(.+?)" (?:not found|does not exist)/i.exec(text);
+    if (!match) return null;
+    const candidates = candidateColumns(raw);
+    const detail = msg("errors.column.detail");
+    return {
+      kind: "column",
+      title: msg("errors.column.title", { column: match[1] }),
+      detail: candidates ? `${detail} ${msg("errors.column.candidates", { list: candidates })}` : detail,
+      hint: msg("errors.column.hint"),
+    };
+  },
+  (text) => {
+    const match =
+      /Table with name "?([^"\s!]+?)"? does not exist/i.exec(text) ??
+      /Referenced table "(.+?)" not found/i.exec(text);
+    if (match) return { kind: "table", title: msg("errors.table.title", { table: match[1] }), hint: msg("errors.table.hint") };
+    return /Catalog Error/i.test(text)
+      ? { kind: "table", title: msg("errors.table.genericTitle"), hint: msg("errors.table.hint") }
+      : null;
+  },
+  (text) => {
+    const match = /No function matches[^']*'(\w+)\(([\w ]*)/i.exec(text);
+    if (!match) return null;
+    return {
+      kind: "function",
+      title: msg("errors.function.title", { fn: describeFunction(match[1]) }),
+      detail: match[2] ? msg("errors.function.detail", { type: describeType(match[2].trim()) }) : undefined,
+      hint: msg("errors.function.hint"),
+    };
+  },
+  (text) => {
+    const match = /^(\w+) requires a numeric column\. "(.+?)" is not numeric/i.exec(text);
+    if (!match) return null;
+    const fn = describeFunction(match[1]);
+    return {
+      kind: "function",
+      title: msg("errors.numericColumn.title", { column: match[2] }),
+      hint: msg("errors.numericColumn.hint", { fn }),
+    };
+  },
+  simple(/must appear in the GROUP BY clause|must be part of an aggregate/i, "group-by", "errors.groupBy.title", "errors.groupBy.hint"),
+  (text) => {
+    const match = /syntax error at or near "(.+?)"/i.exec(text);
+    if (match) {
+      return {
+        kind: "syntax",
+        title: msg("errors.syntax.title"),
+        detail: msg("errors.syntax.detail", { token: match[1] }),
+        hint: msg("errors.syntax.hint"),
+      };
+    }
+    return /^Parser Error/i.test(text) ? { kind: "syntax", title: msg("errors.syntax.title"), hint: msg("errors.syntax.hint") } : null;
+  },
+  simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title"),
+  simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint"),
+  simple(/Only read-only queries/i, "readonly", "errors.readOnly.title", "errors.readOnly.hint"),
+  (text) => {
+    if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
+    return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };
+  },
+  (text) => {
+    const match = /Could not parse string "(.*?)" according to format/i.exec(text);
+    if (match) {
+      return {
+        kind: "date",
+        title: msg("errors.date.title"),
+        detail: msg("errors.date.detail", { value: match[1] }),
+        hint: msg("errors.date.hint"),
+      };
+    }
+    return /Invalid Input Error/i.test(text) ? { kind: "date", title: msg("errors.date.title"), hint: msg("errors.date.hint") } : null;
+  },
+  simple(/Out of Range Error|overflow|Division by zero/i, "range", "errors.range.title", "errors.range.hint"),
+  simple(/Out of Memory Error/i, "memory", "errors.memory.title", "errors.memory.hint"),
+  // Engine / store messages (src/engine/executors, src/stores/dagStore.ts).
+  simple(/Join node requires two input connections/i, "input", "errors.joinInputs.title", "errors.joinInputs.hint"),
+  simple(/requires an input connection/i, "input", "errors.noInput.title", "errors.noInput.hint"),
+  simple(/Both upstream nodes must have results|Upstream node has no results/i, "input", "errors.upstreamEmpty.title", "errors.upstreamEmpty.hint"),
+  simple(/Join columns must be specified/i, "input", "errors.joinColumns.title", "errors.joinColumns.hint"),
+  simple(/^No table selected/i, "input", "errors.noTable.title", "errors.noTable.hint"),
+  simple(/^No SQL query provided/i, "input", "errors.noQuery.title"),
+  simple(/^No JavaScript code provided/i, "input", "errors.noCode.title"),
+  simple(
+    /only works when this SQL node has an upstream table|variable "input" is only available/i,
+    "input",
+    "errors.inputVariable.title",
+    undefined,
+    "errors.inputVariable.detail",
+  ),
+  simple(/JavaScript nodes must return an array/i, "code", "errors.jsResult.title", "errors.jsResult.hint"),
+  (text) => {
+    const match = /JavaScript row (\d+) is not an object/i.exec(text);
+    if (!match) return null;
+    return {
+      kind: "code",
+      title: msg("errors.jsResult.title"),
+      detail: msg("errors.jsResult.rowDetail", { row: match[1] }),
+      hint: msg("errors.jsResult.hint"),
+    };
+  },
+  simple(/Cycle detected/i, "cycle", "errors.cycle.title", "errors.cycle.hint"),
+  // Network and HTTP.
+  simple(/Failed to fetch|NetworkError|Load failed|ERR_NETWORK/i, "network", "errors.network.title", "errors.network.hint"),
+  (text) => {
+    const status = httpStatus(text);
+    if (status === 401 || /Tu sesión expiró|Unauthorized/i.test(text)) {
+      return { kind: "session", title: msg("errors.session.title"), hint: msg("errors.session.hint") };
+    }
+    if (status === 403 || /insufficient_role|Forbidden/i.test(text)) return { kind: "permission", title: msg("errors.permission.title") };
+    if (status === 413 || /too large|demasiado grande/i.test(text)) {
+      return { kind: "too-large", title: msg("errors.tooLarge.title"), hint: msg("errors.tooLarge.hint") };
+    }
+    if (status === 408 || status === 504 || /timeout|timed out/i.test(text)) {
+      return { kind: "timeout", title: msg("errors.timeout.title"), hint: msg("errors.timeout.hint") };
+    }
+    if (status === 404) return { kind: "not-found", title: msg("errors.notFound.title") };
+    if (status !== null && status >= 500) return { kind: "server", title: msg("errors.server.title"), hint: msg("errors.server.hint") };
+    return null;
+  },
+  (text, ctx) => {
+    if (ctx.nodeType !== "javascript") return null;
+    const match = /^(TypeError|ReferenceError|SyntaxError|RangeError):/.exec(text);
+    if (!match) return null;
+    const detail = JS_ERROR_DETAILS[match[1] as keyof typeof JS_ERROR_DETAILS];
+    return { kind: "code", title: msg("errors.jsError.title"), detail: msg(detail), hint: msg("errors.jsError.hint") };
+  },
+];
+
+const SPANISH_TEXT = /[áéíóúñ¿¡]|^No se /i;
+/** DuckDB / engine prefixes ("Binder Error:", "Conversion Error:"…): such a message is English. */
+const ENGLISH_ERROR_PREFIX = /^[A-Z][A-Za-z ]*\bError\b/;
+
+/** Spanish copy from the backend or persistence. Quoted names and values do not count: "año" is a column. */
+function isSpanish(text: string): boolean {
+  if (ENGLISH_ERROR_PREFIX.test(text)) return false;
+  const withoutQuoted = text.replace(/"[^"]*"|'[^']*'/g, "");
+  return SPANISH_TEXT.test(withoutQuoted);
+}
+
+export function humanizeError(error: unknown, ctx: ErrorContext = {}): HumanError {
+  const raw = toRaw(error);
+  const text = clean(raw);
+  for (const rule of RULES) {
+    const copy = rule(text, ctx, raw);
+    if (copy) return { ...copy, raw };
+  }
+  // Messages already written in Spanish (backend, persistence) are shown as they are.
+  if (text && isSpanish(text)) {
+    return { kind: "unknown", title: text.replace(/\bcanvas\b/gi, "análisis"), raw };
+  }
+  return { kind: "unknown", title: msg("errors.fallback.title"), hint: msg("errors.fallback.hint"), raw };
+}

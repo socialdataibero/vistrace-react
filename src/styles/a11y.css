@@ -1,0 +1,155 @@
+/*
+ * Accesibilidad global. Este archivo va DESPUÉS de globals.css y sus reglas no están en ninguna @layer:
+ * por eso ganan a las utilidades de Tailwind (outline-none, text-gray-400…) y a las reglas de
+ * globals.css con la misma especificidad. Nunca nombres aquí .data-node*, .port* ni .canvas*.
+ */
+
+/* 1. Indicador de foco visible para teclado. */
+:focus-visible {
+  outline: var(--vt-focus-width) solid var(--vt-focus);
+  outline-offset: var(--vt-focus-offset);
+}
+
+/* Campos de texto: el anillo pegado al borde para no tapar el contenido vecino. */
+:is(input, textarea, select, [contenteditable="true"]):focus-visible {
+  outline-offset: 0;
+}
+
+/* Elementos de menú apilados: el anillo hacia dentro para que no lo tape el elemento siguiente. */
+:is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], .context-menu-item):focus-visible {
+  outline-offset: calc(var(--vt-focus-width) * -1);
+}
+
+/* Superficies oscuras: anillo claro. */
+.vt-focus-inverse:focus-visible {
+  outline-color: var(--vt-on-inverse);
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* 2. Burbuja de la primitiva <Tooltip>. */
+.vt-tooltip {
+  position: fixed;
+  z-index: var(--vt-z-tooltip);
+  max-width: 240px;
+  padding: 4px 8px;
+  border-radius: var(--vt-radius-sm);
+  background: var(--vt-surface-inverse);
+  color: var(--vt-on-inverse);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: break-word;
+  box-shadow: var(--vt-shadow-overlay);
+  animation: vt-tooltip-in 120ms ease-out;
+}
+
+/* Puente invisible sobre el hueco de 6px con el disparador: el puntero puede pasar a la burbuja (WCAG 1.4.13). */
+.vt-tooltip::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.vt-tooltip kbd {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--vt-surface-inverse-raised);
+  color: var(--vt-on-inverse);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+@keyframes vt-tooltip-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .vt-tooltip {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* 3. Movimiento reducido. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 4. Contraste de texto en reglas NO protegidas de globals.css (mismo selector, solo el color). */
+
+/* globals.css .node-timestamp: #9ca3af (2.4:1) */
+.node-timestamp {
+  color: var(--vt-ink-subtle);
+}
+
+/* globals.css .preview-table th.sorted: var(--accent) = #14b8a6 como texto */
+.preview-table th.sorted {
+  color: var(--vt-accent-ink);
+}
+
+/* globals.css .preview-header-sort: #14b8a6 como texto */
+.preview-header-sort {
+  color: var(--vt-accent-ink);
+}
+
+/* globals.css .preview-header-meta: #94a3b8 */
+.preview-header-meta {
+  color: var(--vt-ink-subtle);
+}
+
+/* globals.css .preview-header-empty: #cbd5e1 */
+.preview-header-empty {
+  color: var(--vt-ink-subtle);
+}
+
+/* globals.css .preview-chip-more: #94a3b8 */
+.preview-chip-more {
+  color: var(--vt-ink-subtle);
+}
+
+/* globals.css .toolbar-btn.active: texto blanco sobre var(--accent) = #14b8a6 */
+.toolbar-btn.active {
+  background: var(--vt-accent-strong);
+}
+
+/* globals.css .context-menu-item.danger:hover: #dc2626 sobre #fef2f2 (4.4:1) */
+.context-menu-item.danger:hover {
+  color: var(--vt-danger-ink);
+}
+
+/* globals.css .context-menu-item .shortcut: #9ca3af */
+.context-menu-item .shortcut {
+  color: var(--vt-ink-subtle);
+}
+
+/* globals.css .context-menu-label: #9ca3af */
+.context-menu-label {
+  color: var(--vt-ink-subtle);
+}
+
+/* globals.css .chart-type-btn:hover / .selected: var(--accent-hover) #0d9488 sobre #ccfbf1 (3.3:1) */
+.chart-type-btn:hover,
+.chart-type-btn.selected {
+  color: var(--vt-accent-strong-hover);
+}
+
+/* globals.css .chat-bubble-user: texto blanco sobre var(--accent) = #14b8a6 */
+.chat-bubble-user {
+  background: var(--vt-accent-strong);
+}

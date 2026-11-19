@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import "./globals.css";
+import IconDefaults from "@/components/ui/IconDefaults";
+import "@/styles/index.css";
 
 export const metadata: Metadata = {
   title: "vistrace",
-  description: "Visual data analysis canvas with reactive dataflow, DuckDB and AI-assisted workflows.",
+  description: "Lienzo de análisis visual de datos con flujo reactivo, DuckDB y asistencia de IA.",
 };
 
 export default function RootLayout({
@@ -12,8 +13,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="es-MX">
+      <body>
+        <IconDefaults>{children}</IconDefaults>
+      </body>
     </html>
   );
 }

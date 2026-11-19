@@ -1,3 +1,6 @@
+import { es } from "@/i18n";
+import type { NodeType } from "@/types/nodes";
+
 export function cn(...classes: (string | boolean | undefined | null)[]): string {
   return classes.filter(Boolean).join(" ");
 }
@@ -34,19 +37,9 @@ export function getNodeTypeColor(type: string): string {
   return colors[type] || "#6366f1";
 }
 
+/** Spanish name of a node type ("join" → "Unir tablas"); unknown types fall back to the raw id. */
 export function getNodeTypeLabel(type: string): string {
-  const labels: Record<string, string> = {
-    from: "Source",
-    sql: "Custom SQL",
-    group: "Group by + Summarize",
-    join: "Join tables",
-    chart: "Make chart",
-    table: "View table",
-    distinct: "Remove duplicates",
-    javascript: "JavaScript",
-    controls: "Interactive filter",
-  };
-  return labels[type] || type;
+  return Object.hasOwn(es.nodeTypes.types, type) ? es.nodeTypes.types[type as NodeType].label : type;
 }
 
 export function generateId(): string {

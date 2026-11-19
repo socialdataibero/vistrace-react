@@ -1,14 +1,21 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
+import { t } from "@/i18n";
 import { ContextMenuItem } from "@/lib/contextMenu";
+import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
 
 interface ContextMenuProps {
   items: ContextMenuItem[];
+  /** Visible heading; also the menu's accessible name. */
   title?: string;
   className?: string;
   style?: React.CSSProperties;
   onClick?: React.MouseEventHandler<HTMLDivElement>;
+  /** Called on Escape and Tab. Without it those keys are left to the canvas handlers. */
+  onClose?: () => void;
+  /** Element that opened the menu; focus returns to it on Escape/Tab. */
+  triggerRef?: React.RefObject<HTMLElement | null>;
 }
 
 export default function ContextMenu({
@@ -17,28 +24,56 @@ export default function ContextMenu({
   className,
   style,
   onClick,
+  onClose,
+  triggerRef,
 }: ContextMenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const onKeyDown = useMenuKeyboard({ open: true, menuRef, triggerRef, onClose });
+
   return (
-    <div className={className ?? "context-menu"} style={style} onClick={onClick}>
-      {title ? <div className="context-menu-label">{title}</div> : null}
+    <div
+      ref={menuRef}
+      role="menu"
+      aria-label={title || t("ui.menu.defaultLabel")}
+      className={className ?? "context-menu"}
+      style={style}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+    >
+      {title ? (
+        <div className="context-menu-label" aria-hidden="true">
+          {title}
+        </div>
+      ) : null}
       {items.map((item, index) => {
         if (item.type === "separator") {
-          return <div key={`separator-${index}`} className="context-menu-separator" />;
+          return <div key={`separator-${index}`} role="separator" className="context-menu-separator" />;
         }
 
         const Icon = item.icon;
         return (
           <button
             key={`${item.label}-${index}`}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
             className={`context-menu-item${item.danger ? " danger" : ""}`}
             onClick={(event) => {
               event.stopPropagation();
               item.onSelect();
             }}
           >
-            {Icon ? <Icon className="h-4 w-4 flex-shrink-0" /> : <span className="h-4 w-4 flex-shrink-0" />}
+            {Icon ? (
+              <Icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+            ) : (
+              <span className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            )}
             {item.label}
-            {item.shortcut ? <span className="shortcut">{item.shortcut}</span> : null}
+            {item.shortcut ? (
+              <span className="shortcut" aria-hidden="true">
+                {item.shortcut}
+              </span>
+            ) : null}
           </button>
         );
       })}

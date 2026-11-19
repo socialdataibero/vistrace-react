@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import { t } from "@/i18n";
+import { describeType, humanizeError, typeFamily, type ErrorContext, type ErrorKind } from "./errorMessages";
+
+const EVIDENCE =
+  "Conversion Error: Could not convert string 'Counter-Strike 2' to INT64 when casting from source column name LINE 1: ...\" LEFT JOIN \"_node_015c13b4-492c-4614-b55f-84b6107e9100\" ON ...";
+
+describe("humanizeError — evaluation evidence", () => {
+  it("explains the failed join in plain Spanish and keeps the raw text", () => {
+    const ctx: ErrorContext = { nodeType: "join", join: { leftColumn: "name", rightColumn: "game_id", rightType: "BIGINT" } };
+    const human = humanizeError(`Error: ${EVIDENCE}`, ctx);
+    expect(human.kind).toBe("conversion");
+    expect(human.title).toBe(t("errors.conversion.joinTitle"));
+    expect(human.detail).toContain("«Counter-Strike 2»");
+    expect(human.detail).toContain("«name»");
+    expect(human.detail).toContain("«game_id»");
+    expect(human.detail).toContain("números enteros");
+    expect(human.hint).toBe(t("errors.conversion.joinHint"));
+    expect(human.raw).toBe(EVIDENCE);
+    expect(`${human.title} ${human.detail} ${human.hint}`).not.toMatch(/_node_|LINE 1|INT64/);
+  });
+
+  it("still explains the join when the context has no columns", () => {
+    const human = humanizeError(EVIDENCE, { nodeType: "join" });
+    expect(human.title).toBe(t("errors.conversion.joinTitle"));
+    expect(human.detail).toContain("«name»");
+  });
+});
+
+const CASES: Array<[string, unknown, ErrorContext | undefined, ErrorKind, string]> = [
+  ["conversion outside a join", "Conversion Error: Could not convert string 'abc' to DOUBLE", undefined, "conversion", t("errors.conversion.title")],
+  ["type mismatch in a join", "Binder Error: Cannot compare values of type VARCHAR and type INTEGER", { nodeType: "join" }, "type-mismatch", t("errors.typeMismatch.joinTitle")],
+  ["type mismatch elsewhere", "Binder Error: Cannot compare values of type VARCHAR and type DATE", undefined, "type-mismatch", t("errors.typeMismatch.title")],
+  ["missing column", 'Binder Error: Referenced column "edad" not found in FROM clause!\nCandidate bindings: "edad_anos", "nombre"', undefined, "column", t("errors.column.title", { column: "edad" })],
+  ["ambiguous column", 'Binder Error: Ambiguous reference to column name "id"', undefined, "ambiguous", t("errors.ambiguous.title", { column: "id" })],
+  ["missing table", "Catalog Error: Table with name ventas does not exist!", undefined, "table", t("errors.table.title", { table: "ventas" })],
+  ["other catalog error", "Catalog Error: Scalar Function with name foo does not exist!", undefined, "table", t("errors.table.genericTitle")],
+  ["function argument types", "Binder Error: No function matches the given name and argument types 'sum(VARCHAR)'.", undefined, "function", t("errors.function.title", { fn: "Sumar" })],
+  ["engine numeric aggregation", 'AVG requires a numeric column. "ciudad" is not numeric.', undefined, "function", t("errors.numericColumn.title", { column: "ciudad" })],
+  ["GROUP BY", 'Binder Error: column "x" must appear in the GROUP BY clause or must be part of an aggregate function.', undefined, "group-by", t("errors.groupBy.title")],
+  ["syntax", 'Parser Error: syntax error at or near "FORM"', undefined, "syntax", t("errors.syntax.title")],
+  ["parentheses", "Unbalanced parentheses in query", undefined, "syntax", t("errors.parentheses.title")],
+  ["single statement", "Only one SQL statement is allowed", undefined, "readonly", t("errors.singleStatement.title")],
+  ["read only", "Only read-only queries (SELECT/WITH) are allowed", undefined, "readonly", t("errors.readOnly.title")],
+  ["backend Spanish refusal", "Consulta no permitida: DROP", undefined, "permission", "Consulta no permitida: DROP"],
+  ["date parsing", 'Invalid Input Error: Could not parse string "31/02/2024" according to format specifier "%Y"', undefined, "date", t("errors.date.title")],
+  ["out of range", "Out of Range Error: Overflow in multiplication of INT32", undefined, "range", t("errors.range.title")],
+  ["memory", "Out of Memory Error: could not allocate block", undefined, "memory", t("errors.memory.title")],
+  ["join inputs", "Error: Join node requires two input connections", undefined, "input", t("errors.joinInputs.title")],
+  ["no input", "Error: Table node requires an input connection", undefined, "input", t("errors.noInput.title")],
+  ["upstream empty", "Error: Upstream node has no results", undefined, "input", t("errors.upstreamEmpty.title")],
+  ["join columns", "Error: Join columns must be specified", undefined, "input", t("errors.joinColumns.title")],
+  ["no table", "Error: No table selected", undefined, "input", t("errors.noTable.title")],
+  ["no query", "Error: No SQL query provided", undefined, "input", t("errors.noQuery.title")],
+  ["no code", "Error: No JavaScript code provided.", undefined, "input", t("errors.noCode.title")],
+  ["SQL input variable", 'Error: Connect an input table first. "SELECT * FROM input" only works when this SQL node has an upstream table.', undefined, "input", t("errors.inputVariable.title")],
+  ["JS input variable", 'Error: Connect a table first. The variable "input" is only available when this JavaScript node has an upstream connection.', undefined, "input", t("errors.inputVariable.title")],
+  ["JS result", "Error: JavaScript nodes must return an array of objects.", undefined, "code", t("errors.jsResult.title")],
+  ["JS row", "Error: JavaScript row 3 is not an object.", undefined, "code", t("errors.jsResult.title")],
+  ["JS runtime error", "TypeError: rows.map is not a function", { nodeType: "javascript" }, "code", t("errors.jsError.title")],
+  ["cycle", "Cycle detected in DAG", undefined, "cycle", t("errors.cycle.title")],
+  ["network", new TypeError("Failed to fetch"), undefined, "network", t("errors.network.title")],
+  ["401", "Error 401: /query", undefined, "session", t("errors.session.title")],
+  ["session expired (Spanish)", "Tu sesión expiró. Vuelve a entrar desde Ibero Data para subir archivos.", undefined, "session", t("errors.session.title")],
+  ["403", "Error 403", undefined, "permission", t("errors.permission.title")],
+  ["404", "Error 404: /tables/x", undefined, "not-found", t("errors.notFound.title")],
+  ["413", "Error: Error 413: /files/upload", undefined, "too-large", t("errors.tooLarge.title")],
+  ["timeout", "Error 504: /query", undefined, "timeout", t("errors.timeout.title")],
+  ["5xx", "Error 502: /query", undefined, "server", t("errors.server.title")],
+  ["NestJS array message", { message: ["Only read-only queries are allowed", "x"] }, undefined, "readonly", t("errors.readOnly.title")],
+  ["Spanish message passes through", "No se pudo cargar el canvas (500). Intenta de nuevo.", undefined, "unknown", "No se pudo cargar el análisis (500). Intenta de nuevo."],
+  ["unknown English text", "Something odd happened", undefined, "unknown", t("errors.fallback.title")],
+];
+
+describe("humanizeError — pattern table", () => {
+  it.each(CASES)("%s", (_name, error, ctx, kind, title) => {
+    const human = humanizeError(error, ctx);
+    expect(human.kind).toBe(kind);
+    expect(human.title).toBe(title);
+    expect(human.raw.length).toBeGreaterThan(0);
+  });
+
+  it("lists candidate columns when DuckDB suggests them", () => {
+    const human = humanizeError('Referenced column "edad" not found\nCandidate bindings: "edad_anos", "nombre"');
+    expect(human.detail).toContain("edad_anos, nombre");
+  });
+
+  it("does not treat JS-like errors as code errors outside JavaScript steps", () => {
+    expect(humanizeError("TypeError: x is undefined").kind).toBe("unknown");
+  });
+
+  it("strips only the leading generic Error: prefix from raw", () => {
+    expect(humanizeError(new Error("Error: Upstream node has no results")).raw).toBe("Upstream node has no results");
+    expect(humanizeError(new TypeError("Failed to fetch")).raw).toBe("TypeError: Failed to fetch");
+  });
+});
+
+describe("humanizeError — reviewer regressions", () => {
+  it("does not take English DuckDB text with accented names for Spanish copy", () => {
+    const missing = humanizeError('Binder Error: Table "t" does not have a column named "número"');
+    expect(missing.kind).toBe("column");
+    expect(missing.title).toBe(t("errors.column.title", { column: "número" }));
+
+    const values = humanizeError('Binder Error: Values list "t" does not have a column named "año"');
+    expect(values.kind).toBe("column");
+    expect(values.title).toBe(t("errors.column.title", { column: "año" }));
+
+    const cast = humanizeError("Conversion Error: Unimplemented type for cast (VARCHAR -> STRUCT(año INTEGER))");
+    expect(cast.kind).toBe("unknown");
+    expect(cast.title).toBe(t("errors.fallback.title"));
+
+    const quoted = humanizeError('Something about "población" in the canvas');
+    expect(quoted.title).toBe(t("errors.fallback.title"));
+  });
+
+  it("names the right join columns when a name has spaces", () => {
+    const human = humanizeError(
+      "Conversion Error: Could not convert string 'abc' to INT64 when casting from source column game title",
+      { nodeType: "join", join: { leftColumn: "id", rightColumn: "game title", leftType: "BIGINT", rightType: "VARCHAR" } },
+    );
+    expect(human.detail).toBe(
+      t("errors.conversion.joinDetail", { textColumn: "game title", value: "abc", otherColumn: "id", otherType: "números enteros" }),
+    );
+  });
+
+  it("never interpolates an empty column name in the join copy", () => {
+    const bare = humanizeError("Conversion Error: Could not convert string 'abc' to INT32", { nodeType: "join" });
+    expect(bare.detail).toBe(t("errors.conversion.joinDetailNoColumn", { value: "abc", otherType: "números enteros" }));
+    expect(bare.detail).not.toContain("«»");
+
+    const byType = humanizeError("Conversion Error: Could not convert string 'abc' to INT32", {
+      nodeType: "join",
+      join: { leftColumn: "clave", rightColumn: "Nombre del juego", leftType: "INTEGER", rightType: "VARCHAR" },
+    });
+    expect(byType.detail).toContain("«Nombre del juego»");
+    expect(byType.detail).toContain("«clave»");
+  });
+
+  it("explains JavaScript errors in Spanish and keeps the engine text only in raw", () => {
+    const human = humanizeError("TypeError: Cannot read properties of undefined (reading 'x')", { nodeType: "javascript" });
+    expect(human.detail).toBe(t("errors.jsError.typeDetail"));
+    expect(`${human.title} ${human.detail} ${human.hint}`).not.toMatch(/Cannot read/);
+    expect(human.raw).toContain("Cannot read properties");
+  });
+
+  it("lists candidate columns without internal step qualifiers", () => {
+    const human = humanizeError(
+      'Binder Error: Referenced column "pais" not found in FROM clause!\nCandidate bindings: "_node_015c13b4-492c.país", "año"',
+    );
+    expect(human.detail).toContain(t("errors.column.candidates", { list: "país, año" }));
+    expect(human.detail).not.toMatch(/el paso anterior\.|_node_/);
+  });
+});
+
+describe("type helpers", () => {
+  it("groups DuckDB types into families", () => {
+    expect(typeFamily("BIGINT")).toBe("integer");
+    expect(typeFamily("INT64")).toBe("integer");
+    expect(typeFamily("DOUBLE")).toBe("number");
+    expect(typeFamily("DECIMAL(18,3)")).toBe("number");
+    expect(typeFamily("VARCHAR")).toBe("text");
+    expect(typeFamily("TIMESTAMP WITH TIME ZONE")).toBe("date");
+    expect(typeFamily("BOOLEAN")).toBe("boolean");
+    expect(typeFamily(undefined)).toBe("other");
+    expect(describeType("INTEGER")).toBe("números enteros");
+  });
+});

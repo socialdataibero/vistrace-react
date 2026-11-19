@@ -1,0 +1,95 @@
+/*
+ * Tokens de diseño de vistrace — ÚNICO lugar para cambiar colores, radios, sombras y capas.
+ *
+ * - Los componentes usan las utilidades de Tailwind generadas abajo (text-ink-muted, bg-accent-strong,
+ *   border-border-strong, ring-focus…) o var(--vt-*) en CSS. No escribas colores hex en los componentes.
+ * - Todos los pares texto/fondo cumplen WCAG AA; src/styles/tokens.test.ts lo comprueba. Si cambias un
+ *   valor, corre `npx vitest run src/styles/tokens.test.ts`.
+ * - No redefinas aquí las variables antiguas de globals.css (--accent, --node-*, --port-color,
+ *   --canvas-*, --warning, --edge-color…): las consumen reglas protegidas (.data-node, .port, .canvas).
+ * - El teal de marca #14b8a6 solo se usa en gráficos decorativos, nunca como texto ni bajo texto blanco.
+ */
+
+:root {
+  /* Texto */
+  --vt-ink: #1e293b;
+  --vt-ink-secondary: #334155;
+  --vt-ink-muted: #475569;
+  --vt-ink-subtle: #5b6576;
+
+  /* Acento (teal accesible) */
+  --vt-accent-ink: #0f766e;
+  --vt-accent-strong: #0f766e;
+  --vt-accent-strong-hover: #115e59;
+  --vt-accent-soft: #ccfbf1;
+
+  /* Estados */
+  --vt-danger-ink: #b91c1c;
+  --vt-danger-strong: #b91c1c;
+  --vt-danger-strong-hover: #991b1b;
+  --vt-success-ink: #166534;
+  --vt-warning-ink: #92400e;
+  --vt-info-ink: #1d4ed8;
+  --vt-ai-ink: #6d28d9;
+
+  /* Foco y bordes de controles (≥ 3:1) */
+  --vt-focus: #1d4ed8;
+  --vt-border-strong: #7b8496;
+
+  /* Superficies */
+  --vt-surface: #ffffff;
+  --vt-surface-subtle: #f8fafc;
+  --vt-surface-canvas: #f0f2f5;
+  --vt-surface-inverse: #1e293b;
+  --vt-surface-inverse-raised: #475569;
+  --vt-on-inverse: #ffffff;
+
+  /* Radios */
+  --vt-radius-sm: 6px;
+  --vt-radius-md: 8px;
+  --vt-radius-lg: 12px;
+  --vt-radius-full: 9999px;
+
+  /* Sombras */
+  --vt-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+  --vt-shadow-panel: 0 2px 12px rgb(15 23 42 / 0.08);
+  --vt-shadow-overlay: 0 10px 30px rgb(15 23 42 / 0.12);
+
+  /* Capas (z-index) — uso: z-[var(--vt-z-modal)] */
+  --vt-z-canvas: 0;
+  --vt-z-node: 10;
+  --vt-z-chrome: 20;
+  --vt-z-floating: 30;
+  --vt-z-popover: 100;
+  --vt-z-modal: 1000;
+  --vt-z-tooltip: 1500;
+  --vt-z-toast: 1600;
+
+  /* Foco y tamaño mínimo de objetivo (WCAG 2.5.8) */
+  --vt-focus-width: 2px;
+  --vt-focus-offset: 2px;
+  --vt-target-min: 24px;
+}
+
+@theme inline {
+  --color-ink: var(--vt-ink);
+  --color-ink-secondary: var(--vt-ink-secondary);
+  --color-ink-muted: var(--vt-ink-muted);
+  --color-ink-subtle: var(--vt-ink-subtle);
+  --color-accent-ink: var(--vt-accent-ink);
+  --color-accent-strong: var(--vt-accent-strong);
+  --color-accent-strong-hover: var(--vt-accent-strong-hover);
+  --color-accent-soft: var(--vt-accent-soft);
+  --color-danger-ink: var(--vt-danger-ink);
+  --color-danger-strong: var(--vt-danger-strong);
+  --color-danger-strong-hover: var(--vt-danger-strong-hover);
+  --color-success-ink: var(--vt-success-ink);
+  --color-warning-ink: var(--vt-warning-ink);
+  --color-info-ink: var(--vt-info-ink);
+  --color-ai-ink: var(--vt-ai-ink);
+  --color-focus: var(--vt-focus);
+  --color-border-strong: var(--vt-border-strong);
+  --color-surface: var(--vt-surface);
+  --color-surface-subtle: var(--vt-surface-subtle);
+  --color-surface-canvas: var(--vt-surface-canvas);
+}

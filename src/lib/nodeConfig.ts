@@ -13,6 +13,7 @@ import {
 } from "@/types/nodes";
 import type { IconType } from "react-icons";
 import { getNodeTypeIcon } from "@/lib/iconography";
+import { t } from "@/i18n";
 
 export interface NodePaletteItem {
   type: NodeType;
@@ -28,15 +29,15 @@ export interface NodePaletteGroup {
 }
 
 const NODE_PALETTE_ITEMS: Record<NodeType, NodePaletteItem> = {
-  from: { type: "from", icon: getNodeTypeIcon("from"), label: "Source", shortcut: "F" },
-  sql: { type: "sql", icon: getNodeTypeIcon("sql"), label: "Custom SQL", shortcut: "S" },
-  table: { type: "table", icon: getNodeTypeIcon("table"), label: "View table", shortcut: "T" },
-  group: { type: "group", icon: getNodeTypeIcon("group"), label: "Group by + Summarize", shortcut: "G" },
-  join: { type: "join", icon: getNodeTypeIcon("join"), label: "Join tables", shortcut: "J" },
-  chart: { type: "chart", icon: getNodeTypeIcon("chart"), label: "Make chart", shortcut: "C" },
-  distinct: { type: "distinct", icon: getNodeTypeIcon("distinct"), label: "Remove duplicates", shortcut: "D" },
-  controls: { type: "controls", icon: getNodeTypeIcon("controls"), label: "Interactive filter" },
-  javascript: { type: "javascript", icon: getNodeTypeIcon("javascript"), label: "JavaScript" },
+  from: { type: "from", icon: getNodeTypeIcon("from"), label: t("nodeTypes.types.from.label"), shortcut: "F" },
+  sql: { type: "sql", icon: getNodeTypeIcon("sql"), label: t("nodeTypes.types.sql.label"), shortcut: "S" },
+  table: { type: "table", icon: getNodeTypeIcon("table"), label: t("nodeTypes.types.table.label"), shortcut: "T" },
+  group: { type: "group", icon: getNodeTypeIcon("group"), label: t("nodeTypes.types.group.label"), shortcut: "G" },
+  join: { type: "join", icon: getNodeTypeIcon("join"), label: t("nodeTypes.types.join.label"), shortcut: "J" },
+  chart: { type: "chart", icon: getNodeTypeIcon("chart"), label: t("nodeTypes.types.chart.label"), shortcut: "C" },
+  distinct: { type: "distinct", icon: getNodeTypeIcon("distinct"), label: t("nodeTypes.types.distinct.label"), shortcut: "D" },
+  controls: { type: "controls", icon: getNodeTypeIcon("controls"), label: t("nodeTypes.types.controls.label") },
+  javascript: { type: "javascript", icon: getNodeTypeIcon("javascript"), label: t("nodeTypes.types.javascript.label") },
 };
 
 export const NODE_SHORTCUTS: Partial<Record<string, NodeType>> = {
@@ -52,22 +53,22 @@ export const NODE_SHORTCUTS: Partial<Record<string, NodeType>> = {
 export const TOOLBAR_NODE_GROUPS: NodePaletteGroup[] = [
   {
     id: "data",
-    label: "Data",
+    label: t("nodeTypes.groups.data"),
     items: [NODE_PALETTE_ITEMS.from, NODE_PALETTE_ITEMS.join],
   },
   {
     id: "prepare",
-    label: "Prepare",
+    label: t("nodeTypes.groups.prepare"),
     items: [NODE_PALETTE_ITEMS.group, NODE_PALETTE_ITEMS.distinct, NODE_PALETTE_ITEMS.controls],
   },
   {
     id: "explore",
-    label: "Explore",
+    label: t("nodeTypes.groups.explore"),
     items: [NODE_PALETTE_ITEMS.table, NODE_PALETTE_ITEMS.chart],
   },
   {
     id: "advanced",
-    label: "Advanced",
+    label: t("nodeTypes.groups.advanced"),
     items: [NODE_PALETTE_ITEMS.sql, NODE_PALETTE_ITEMS.javascript],
   },
 ];
