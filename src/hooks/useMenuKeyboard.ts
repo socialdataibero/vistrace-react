@@ -21,7 +21,11 @@ function menuItems(menu: HTMLElement | null): HTMLElement[] {
 }
 
 function focusItem(item: HTMLElement | undefined) {
-  item?.focus({ preventScroll: true });
+  if (!item) return;
+  item.focus({ preventScroll: true });
+  // preventScroll keeps the page still; "nearest" then scrolls only a scrollable list inside the menu so the
+  // focused item is never clipped. jsdom and old engines may not implement scrollIntoView.
+  if (typeof item.scrollIntoView === "function") item.scrollIntoView({ block: "nearest" });
 }
 
 /**

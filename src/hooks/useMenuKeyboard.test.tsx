@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { useMenuKeyboard } from "./useMenuKeyboard";
 
 function MenuButton() {
@@ -53,4 +53,57 @@ it("closes on Tab and puts focus back on the trigger", async () => {
   await user.tab();
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   expect(trigger).toHaveFocus();
+});
+
+function ScrollingMenu() {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const onKeyDown = useMenuKeyboard({ open: true, menuRef, triggerRef, onClose: () => {} });
+  return (
+    <>
+      <button ref={triggerRef} type="button">
+        Menú
+      </button>
+      <div ref={menuRef} role="menu" aria-label="Versiones" onKeyDown={onKeyDown}>
+        <div role="none" style={{ maxHeight: 60, overflowY: "auto" }}>
+          {Array.from({ length: 10 }, (_, index) => (
+            <button key={index} type="button" role="menuitem" tabIndex={-1}>
+              {`Versión ${index + 1}`}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+afterEach(() => {
+  HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+});
+
+it("scrolls the focused item into view inside a scrolling menu", async () => {
+  const scrolled: Array<{ element: Element; options: unknown }> = [];
+  HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement, options?: unknown) {
+    scrolled.push({ element: this, options });
+  });
+  const user = userEvent.setup();
+  render(<ScrollingMenu />);
+  const items = screen.getAllByRole("menuitem");
+  expect(items[0]).toHaveFocus();
+  await user.keyboard("{End}");
+  expect(items[9]).toHaveFocus();
+  expect(scrolled.at(-1)).toEqual({ element: items[9], options: { block: "nearest" } });
+  for (let i = 0; i < 2; i += 1) await user.keyboard("{ArrowUp}");
+  expect(items[7]).toHaveFocus();
+  expect(scrolled.at(-1)).toEqual({ element: items[7], options: { block: "nearest" } });
+});
+
+it("still moves focus where scrollIntoView does not exist", async () => {
+  // @ts-expect-error -- simulate an engine without scrollIntoView
+  HTMLElement.prototype.scrollIntoView = undefined;
+  const user = userEvent.setup();
+  render(<ScrollingMenu />);
+  await user.keyboard("{End}");
+  expect(screen.getAllByRole("menuitem")[9]).toHaveFocus();
 });

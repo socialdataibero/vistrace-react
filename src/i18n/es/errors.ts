@@ -45,7 +45,7 @@ export const errors = {
   table: {
     title: "No se encontró la tabla «{table}»",
     genericTitle: "No se encontró una tabla o función que usa este paso",
-    hint: "Puede que se haya eliminado. Vuelve a subirla desde el panel Datos o elige otra tabla.",
+    hint: "Puede que se haya eliminado. Vuelve a subirla desde la sección «Datos» o elige otra tabla.",
   },
   ambiguous: {
     title: "La columna «{column}» aparece en las dos tablas",
@@ -81,7 +81,7 @@ export const errors = {
     hint: "Empieza la consulta con SELECT o WITH.",
   },
   forbidden: {
-    hint: "Usa solo tablas cargadas en este análisis.",
+    hint: "Usa solo tablas de tu cuenta.",
   },
   date: {
     title: "Hay una fecha o un valor con formato no reconocido",
@@ -114,7 +114,7 @@ export const errors = {
   },
   noTable: {
     title: "Elige una tabla",
-    hint: "Selecciona una de las tablas que cargaste.",
+    hint: "Selecciona una de las tablas que subiste.",
   },
   noQuery: {
     title: "Escribe una consulta SQL",
@@ -149,7 +149,7 @@ export const errors = {
   },
   session: {
     title: "Tu sesión terminó",
-    hint: "Vuelve a entrar desde Ibero Data.",
+    hint: "Vuelve a iniciar sesión.",
   },
   permission: {
     title: "No tienes permiso para esta acción",

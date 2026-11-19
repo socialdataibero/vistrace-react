@@ -14,7 +14,7 @@ const types = {
   from: {
     label: "Fuente de datos",
     short: "Fuente",
-    description: "Lee una tabla que cargaste; es el inicio de todo análisis.",
+    description: "Lee una tabla que subiste; es el inicio de todo análisis.",
   },
   sql: {
     label: "Consulta SQL",

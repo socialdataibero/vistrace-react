@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -62,5 +63,45 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog", { name: t("ui.dialog.defaultTitle.warning") })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it("returns focus to returnFocusRef when the element that opened it is gone", async () => {
+    const user = userEvent.setup();
+    function FromMenu() {
+      const [menuOpen, setMenuOpen] = useState(true);
+      const [open, setOpen] = useState(false);
+      const triggerRef = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button type="button" ref={triggerRef}>
+            Acciones de la tabla
+          </button>
+          {menuOpen ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setOpen(true);
+              }}
+            >
+              Eliminar tabla…
+            </button>
+          ) : null}
+          <Dialog
+            open={open}
+            type="confirm"
+            title="Eliminar tabla"
+            message=""
+            onClose={() => setOpen(false)}
+            returnFocusRef={triggerRef}
+          />
+        </>
+      );
+    }
+    render(<FromMenu />);
+    await user.click(screen.getByRole("button", { name: "Eliminar tabla…" }));
+    expect(screen.getByRole("button", { name: t("common.actions.cancel") })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Acciones de la tabla" })).toHaveFocus();
   });
 });

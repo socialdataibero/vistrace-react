@@ -281,4 +281,29 @@ describe("ModalShell", () => {
     await user.tab();
     expect(screen.getByRole("button", { name: "Primero" })).toHaveFocus();
   });
+  it("moves focus without scrolling the page and scrolls only the panel to show the control", async () => {
+    const user = userEvent.setup();
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Abrir" }));
+    const dialog = screen.getByRole("dialog", { name: "Título" });
+    const first = screen.getByRole("button", { name: "Primero" });
+    // The panel shows 0..100px; "Primero" sits above it (scrolled out of view).
+    vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 100));
+    vi.spyOn(first, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -40, 100, 20));
+    dialog.scrollTop = 60;
+    focus.mockClear();
+
+    await user.tab(); // → Último
+    await user.tab(); // wraps → Primero
+    expect(first).toHaveFocus();
+    const programmatic = focus.mock.calls.filter((call) => call.length > 0);
+    expect(programmatic.length).toBeGreaterThan(0);
+    for (const call of programmatic) expect(call[0]).toEqual({ preventScroll: true });
+    expect(dialog.scrollTop).toBe(20);
+
+    await user.keyboard("{Escape}");
+    for (const call of focus.mock.calls.filter((entry) => entry.length > 0)) expect(call[0]).toEqual({ preventScroll: true });
+    focus.mockRestore();
+  });
 });

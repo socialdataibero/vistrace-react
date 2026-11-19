@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { useRef, useState } from "react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LuCopy } from "react-icons/lu";
 import { describe, expect, it, vi } from "vitest";
@@ -70,5 +71,85 @@ describe("ContextMenu", () => {
     await user.keyboard("{Escape}");
     expect(onWindowEscape).toHaveBeenCalledTimes(1);
     window.removeEventListener("keydown", listener);
+  });
+  describe("focus after an item runs", () => {
+    function MenuWithTrigger({ onSelect }: { onSelect?: (close: () => void) => void }) {
+      const [open, setOpen] = useState(false);
+      const triggerRef = useRef<HTMLButtonElement>(null);
+      const close = () => setOpen(false);
+      return (
+        <>
+          <button type="button" ref={triggerRef} onClick={() => setOpen(true)}>
+            Acciones
+          </button>
+          <input aria-label="Nombre" />
+          {open ? (
+            <ContextMenu
+              title="Acciones"
+              triggerRef={triggerRef}
+              onClose={close}
+              items={[
+                { type: "item", label: "Duplicar paso", onSelect: () => (onSelect ? onSelect(close) : close()) },
+                { type: "item", label: "Quedarse abierto", onSelect: () => {} },
+              ]}
+            />
+          ) : null}
+        </>
+      );
+    }
+    const flush = () => act(async () => {});
+
+    it("returns focus to the trigger when the menu closes (keyboard and click)", async () => {
+      const user = userEvent.setup();
+      render(<MenuWithTrigger />);
+      const trigger = screen.getByRole("button", { name: "Acciones" });
+      await user.click(trigger);
+      expect(screen.getByRole("menuitem", { name: "Duplicar paso" })).toHaveFocus();
+      await user.keyboard("{Enter}");
+      await flush();
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+
+      await user.click(trigger);
+      await user.click(screen.getByRole("menuitem", { name: "Duplicar paso" }));
+      await flush();
+      expect(trigger).toHaveFocus();
+    });
+
+    it("returns focus to the trigger when the action leaves focus inside the menu", async () => {
+      const user = userEvent.setup();
+      render(<MenuWithTrigger />);
+      await user.click(screen.getByRole("button", { name: "Acciones" }));
+      await user.keyboard("{ArrowDown}{Enter}");
+      await flush();
+      expect(screen.getByRole("button", { name: "Acciones" })).toHaveFocus();
+    });
+
+    it("keeps the focus an action moved somewhere else", async () => {
+      const user = userEvent.setup();
+      render(
+        <MenuWithTrigger
+          onSelect={(close) => {
+            close();
+            screen.getByRole("textbox", { name: "Nombre" }).focus();
+          }}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Acciones" }));
+      await user.keyboard("{Enter}");
+      await flush();
+      expect(screen.getByRole("textbox", { name: "Nombre" })).toHaveFocus();
+    });
+
+    it("never scrolls when it moves focus", async () => {
+      const user = userEvent.setup();
+      render(<MenuWithTrigger />);
+      const trigger = screen.getByRole("button", { name: "Acciones" });
+      await user.click(trigger);
+      const focus = vi.spyOn(trigger, "focus");
+      await user.keyboard("{Enter}");
+      await flush();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
   });
 });

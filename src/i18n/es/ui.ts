@@ -7,7 +7,6 @@ export const ui = {
       warning: "Atención",
       confirm: "¿Quieres continuar?",
     },
-    close: "Cerrar diálogo",
   },
   menu: {
     defaultLabel: "Acciones",

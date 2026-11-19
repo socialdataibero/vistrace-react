@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 import type { IconType } from "react-icons";
 import { LuCircleHelp, LuCircleX, LuInfo, LuTriangleAlert } from "react-icons/lu";
 import { t } from "@/i18n";
@@ -22,6 +22,8 @@ interface DialogProps {
   onClose: () => void;
   /** Extra content rendered under the message. */
   children?: ReactNode;
+  /** Where focus goes on close when the element that opened the dialog is gone (see ModalShell). */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const ICONS: Record<DialogType, IconType> = {
@@ -54,6 +56,7 @@ export default function Dialog({
   onConfirm,
   onClose,
   children,
+  returnFocusRef,
 }: DialogProps) {
   const id = useId();
   const titleId = `${id}-title`;
@@ -71,6 +74,7 @@ export default function Dialog({
       labelledBy={titleId}
       describedBy={message ? messageId : undefined}
       initialFocusRef={isConfirm ? cancelRef : confirmRef}
+      returnFocusRef={returnFocusRef}
     >
       <div className="p-5">
         <div className="flex items-start gap-3">

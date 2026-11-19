@@ -14,8 +14,24 @@ interface ContextMenuProps {
   onClick?: React.MouseEventHandler<HTMLDivElement>;
   /** Called on Escape and Tab. Without it those keys are left to the canvas handlers. */
   onClose?: () => void;
-  /** Element that opened the menu; focus returns to it on Escape/Tab. */
+  /**
+   * Element that opened the menu; focus returns to it on Escape/Tab, and after an item's action when that
+   * action left focus in the closing menu or on <body> (an action that moves focus itself wins).
+   */
   triggerRef?: React.RefObject<HTMLElement | null>;
+}
+
+/**
+ * Runs in a microtask, after React has committed the update the action scheduled (the menu usually unmounts),
+ * so an action that focused something else (a dialog, a renamed field) keeps that focus.
+ */
+function returnFocusAfterSelect(menu: HTMLElement | null, triggerRef: React.RefObject<HTMLElement | null>) {
+  queueMicrotask(() => {
+    const active = document.activeElement;
+    const lost = !active || active === document.body || !active.isConnected || Boolean(menu?.contains(active));
+    const trigger = triggerRef.current;
+    if (lost && trigger?.isConnected && !menu?.contains(trigger)) trigger.focus({ preventScroll: true });
+  });
 }
 
 export default function ContextMenu({
@@ -34,6 +50,7 @@ export default function ContextMenu({
     <div
       ref={menuRef}
       role="menu"
+      tabIndex={-1}
       aria-label={title || t("ui.menu.defaultLabel")}
       className={className ?? "context-menu"}
       style={style}
@@ -60,7 +77,9 @@ export default function ContextMenu({
             className={`context-menu-item${item.danger ? " danger" : ""}`}
             onClick={(event) => {
               event.stopPropagation();
+              const menu = menuRef.current;
               item.onSelect();
+              if (triggerRef) returnFocusAfterSelect(menu, triggerRef);
             }}
           >
             {Icon ? (

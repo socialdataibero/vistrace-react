@@ -21,6 +21,11 @@ function leaves(node: unknown, path: string[] = []): Array<[string, unknown]> {
   return Object.entries(node).flatMap(([key, value]) => leaves(value, [...path, key]));
 }
 
+/** Removes interpolation placeholders ("{rows}") so their names are not read as copy. */
+function withoutPlaceholders(text: string): string {
+  return text.replace(/\{[^{}]*\}/g, " ");
+}
+
 describe("t()", () => {
   it("returns catalog strings and fills named params", () => {
     expect(t("common.actions.cancel")).toBe("Cancelar");
@@ -62,8 +67,15 @@ describe("catalog", () => {
   it("contains no common English UI words", () => {
     const english = /\b(the|and|Select|Connect|Choose|rows|Upload|Delete|Cancel|Close|Save|Untitled|Page|Node|Canvas|Source|Loading|Error:)\b/;
     for (const [key, value] of entries) {
-      expect(value as string, key).not.toMatch(english);
+      // Placeholder names ({rows}, {source}…) are code, not copy.
+      expect(withoutPlaceholders(value as string), key).not.toMatch(english);
     }
+  });
+
+  it("ignores placeholder names but still catches English copy around them", () => {
+    const english = /\b(rows|Source)\b/;
+    expect(withoutPlaceholders("{rows} filas de {Source}")).not.toMatch(english);
+    expect(withoutPlaceholders("{count} rows")).toMatch(english);
   });
 
   it("has Spanish copy for every node type", () => {
@@ -94,8 +106,21 @@ describe("display helpers", () => {
     expect(isPlaceholderCanvasTitle("Untitled Canvas")).toBe(true);
     expect(isPlaceholderCanvasTitle("Análisis sin título")).toBe(true);
     expect(isPlaceholderCanvasTitle("")).toBe(true);
-    expect(isPlaceholderCanvasTitle("Análisis — ventas")).toBe(true);
     expect(isPlaceholderCanvasTitle("Ventas")).toBe(false);
+  });
+
+  it("treats the generated pipeline title as a placeholder only when it names a source table", () => {
+    // Without the list of source tables the generated form counts as a chosen title.
+    expect(isPlaceholderCanvasTitle("Análisis — ventas")).toBe(false);
+    expect(isPlaceholderCanvasTitle("Análisis — ventas", [])).toBe(false);
+    expect(isPlaceholderCanvasTitle("Análisis — ventas", ["ventas"])).toBe(true);
+    expect(isPlaceholderCanvasTitle("  Análisis — ventas ", ["clientes", "ventas"])).toBe(true);
+    // A renamed title that keeps the prefix is the person's choice.
+    expect(isPlaceholderCanvasTitle("Análisis — ventas 2024 (final)", ["ventas"])).toBe(false);
+    expect(isPlaceholderCanvasTitle("Análisis — Ventas", ["ventas"])).toBe(false);
+    expect(isPlaceholderCanvasTitle("Análisis — ", [""])).toBe(false);
+    // The other placeholders do not depend on the list.
+    expect(isPlaceholderCanvasTitle("Untitled Canvas", ["ventas"])).toBe(true);
   });
 
   it("formats the document title", () => {

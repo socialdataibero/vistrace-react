@@ -78,6 +78,19 @@ function focusableIn(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => isTabbable(element, container));
 }
 
+/**
+ * Focuses without letting the browser scroll ancestors (the page or the canvas behind the fixed overlay), then
+ * scrolls only the panel itself when the control sits outside its visible area.
+ */
+function focusInPanel(element: HTMLElement, panel: HTMLElement | null) {
+  element.focus({ preventScroll: true });
+  if (!panel || element === panel) return;
+  const panelRect = panel.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
+  if (rect.top < panelRect.top) panel.scrollTop -= panelRect.top - rect.top;
+  else if (rect.bottom > panelRect.bottom) panel.scrollTop += rect.bottom - panelRect.bottom;
+}
+
 function canReceiveFocus(element: HTMLElement | null | undefined): element is HTMLElement {
   return Boolean(element && element.isConnected && element !== document.body && element !== document.documentElement);
 }
@@ -144,11 +157,11 @@ export default function ModalShell({
     const isTop = () => modalStack[modalStack.length - 1] === id;
     const focusEdge = (last: boolean) => {
       const items = focusableIn(panel);
-      (last ? items[items.length - 1] : items[0] ?? panel).focus();
+      focusInPanel(last ? items[items.length - 1] : items[0] ?? panel, panel);
     };
 
-    const target = initialFocusRef?.current ?? focusableIn(panel)[0] ?? panel;
-    target.focus({ preventScroll: true });
+    // Initial focus never scrolls, so the panel opens showing its heading.
+    (initialFocusRef?.current ?? focusableIn(panel)[0] ?? panel).focus({ preventScroll: true });
 
     // Keys from inside the modal are handled and stopped by the React tree; this catches the rest, e.g. when
     // the focused control was removed or disabled and focus fell to <body>.
@@ -210,11 +223,11 @@ export default function ModalShell({
     if (event.shiftKey) {
       if (!items.some(isBefore)) {
         event.preventDefault();
-        items[items.length - 1].focus();
+        focusInPanel(items[items.length - 1], panelRef.current);
       }
     } else if (!items.some(isAfter)) {
       event.preventDefault();
-      items[0].focus();
+      focusInPanel(items[0], panelRef.current);
     }
   };
 
