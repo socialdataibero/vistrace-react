@@ -1,4 +1,5 @@
 import { parseGeometryValue } from "@/lib/geospatial";
+import { t } from "@/i18n";
 import { toFiniteNumber } from "./chartUtils";
 
 export type GeometryFeatureDatum = {
@@ -23,7 +24,7 @@ export function buildGeometryFeatures(
     return [{
       type: "Feature",
       properties: {
-        label: row[labelColumn] === undefined || row[labelColumn] === null ? "Unknown" : String(row[labelColumn]),
+        label: row[labelColumn] === undefined || row[labelColumn] === null ? t("charts.geo.unknownLabel") : String(row[labelColumn]),
         value: toFiniteNumber(row[valueColumn]),
       },
       geometry,

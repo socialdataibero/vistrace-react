@@ -41,6 +41,8 @@ const createChartIcon = (name: string, iconNode: LooseIconNode) => {
           strokeWidth={resolvedStrokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
           {...props}
         >
           {iconNode.map(([elementName, attrs], index) =>

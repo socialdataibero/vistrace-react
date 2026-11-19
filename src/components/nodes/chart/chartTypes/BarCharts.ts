@@ -9,6 +9,7 @@ import {
   getWaffleUnit,
   buildWaterfallData,
 } from "../chartUtils";
+import { chartTheme } from "../chartTheme";
 import { buildStackedSortOptions, buildTipMarkOptions, getXTickRotation, detectsHighVariance } from "@/lib/chartBarUtils";
 
 export type ChartContext = {
@@ -91,7 +92,7 @@ export function buildVerticalBar(ctx: ChartContext): ChartResult {
     plotOptions.x = { tickRotate: getXTickRotation(uniqueXCount) };
     marks.push(Plot.barY(data, Plot.groupX({ y: reducer }, getBarYMarkOptions(xColumn, yColumn, colorColumn || BASE_CHART_COLOR) as Record<string, unknown>)));
     marks.push(Plot.tip(data, Plot.pointerX(Plot.groupX({ y: reducer }, buildTipMarkOptions(xColumn, yColumn, colorColumn) as Record<string, unknown>))));
-    marks.push(Plot.ruleY([0], { stroke: "#94a3b8" }));
+    marks.push(Plot.ruleY([0], { stroke: chartTheme.colors.zeroLine }));
   }
 
   return { showColorLegend, legendOptions, showGrid: true };
@@ -105,7 +106,7 @@ export function buildHorizontalBar(ctx: ChartContext): ChartResult {
     if (colorColumn) showColorLegend = true;
     const reducer = getReducerForColumnName(xColumn);
     marks.push(Plot.barX(data, Plot.groupY({ x: reducer }, getBarXMarkOptions(yColumn, xColumn, colorColumn || BASE_CHART_COLOR) as Record<string, unknown>)));
-    marks.push(Plot.ruleX([0], { stroke: "#94a3b8" }));
+    marks.push(Plot.ruleX([0], { stroke: chartTheme.colors.zeroLine }));
   }
 
   return { showColorLegend, legendOptions: null, showGrid: true };
@@ -142,12 +143,12 @@ export function buildWaterfallChart(ctx: ChartContext): ChartResult {
       if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
       marks.push(Plot.barY(waterfallData, {
         x: "step", y1: "start", y2: "end",
-        fill: colorColumn ? "fill" : (row: { change: number }) => row.change >= 0 ? "#10b981" : "#ef4444",
+        fill: colorColumn ? "fill" : (row: { change: number }) => row.change >= 0 ? chartTheme.colors.waterfallIncrease : chartTheme.colors.waterfallDecrease,
       } as Record<string, unknown>));
       marks.push(Plot.text(waterfallData, {
         x: "step",
         y: (row: { start: number; end: number }) => Math.max(row.start, row.end),
-        text: "label", dy: -8, fontWeight: "bold", fontSize: 10,
+        text: "label", dy: -8, fontWeight: "bold", fontSize: chartTheme.fontSize.mark,
       } as Record<string, unknown>));
       marks.push(Plot.ruleY([0]));
     }

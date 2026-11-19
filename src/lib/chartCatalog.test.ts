@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHART_CATALOG, CHART_GALLERY_SECTIONS, getChartCatalogEntry } from "@/lib/chartCatalog";
+import { CHART_CATALOG, CHART_GALLERY_SECTIONS, getChartCatalogEntry, getChartSectionLabel } from "@/lib/chartCatalog";
+import { t } from "@/i18n";
 
 describe("chartCatalog", () => {
   it("keeps the gallery sections used by the chart node layout", () => {
@@ -72,5 +73,14 @@ describe("chartCatalog", () => {
         color: "optional",
       },
     });
+  });
+
+  it("shows Spanish labels and descriptions from the catalog while ids stay the same", () => {
+    const line = getChartCatalogEntry("line-chart", "line");
+    expect(line?.label).toBe(t("charts.catalog.lineChart.label"));
+    expect(line?.label).toBe("Línea");
+    expect(getChartCatalogEntry("temporal-histogram", "histogram")?.label).toBe("Histograma temporal");
+    expect(CHART_CATALOG.every((entry) => entry.label && entry.description && !entry.label.startsWith("charts."))).toBe(true);
+    expect(getChartSectionLabel("PART-TO-WHOLE")).toBe(t("charts.sections.partToWhole"));
   });
 });

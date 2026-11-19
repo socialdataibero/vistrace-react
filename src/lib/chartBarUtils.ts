@@ -187,6 +187,34 @@ export function getMarginBottomForLabels(labels: string[], tickRotate: number): 
   return Math.max(36, projected + 12);
 }
 
+// ─── 5e. Thinning crowded ordinal x ticks ────────────────────────────────────
+
+const ROTATED_TICK_SPACING = 14;
+const MAX_TICK_SPACING = 48;
+const MIN_TICK_SPACING = 20;
+
+/** Horizontal room (px) each tick label needs: little when rotated, about the label width otherwise. */
+export function getOrdinalTickSpacing(labels: string[], tickRotate: number): number {
+  if (tickRotate !== 0) return ROTATED_TICK_SPACING;
+  const longest = labels.reduce((max, label) => Math.max(max, label.length), 0);
+  return Math.min(MAX_TICK_SPACING, Math.max(MIN_TICK_SPACING, longest * 6 + 10));
+}
+
+/**
+ * Returns every k-th value when there are more ticks than fit in `plotWidth` (so hundreds of overlapping
+ * labels do not turn the axis into a black band); returns `undefined` when all of them fit.
+ */
+export function sampleOrdinalTicks<T = string>(
+  values: T[],
+  plotWidth: number,
+  minSpacingPx = MAX_TICK_SPACING
+): T[] | undefined {
+  const capacity = Math.max(1, Math.floor(plotWidth / Math.max(1, minSpacingPx)));
+  if (values.length <= capacity) return undefined;
+  const step = Math.ceil(values.length / capacity);
+  return values.filter((_, index) => index % step === 0);
+}
+
 // ─── 6. Plot size from container dimensions ──────────────────────────────────
 
 const PLOT_PADDING = 16;

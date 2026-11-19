@@ -118,7 +118,7 @@ const styles = `
 
 .chartTypePickerOutline__eyebrow {
   margin: 0 0 4px;
-  color: #98a2b3;
+  color: var(--vt-ink-subtle);
   font-size: 11px;
   line-height: 1;
   font-weight: 800;
@@ -152,7 +152,12 @@ const styles = `
   border-radius: 14px;
   border: 1px solid var(--ctp-line);
   background: #fff;
-  color: #98a2b3;
+  color: var(--vt-ink-subtle);
+}
+
+.chartTypePickerOutline__search:focus-within {
+  outline: var(--vt-focus-width) solid var(--vt-focus);
+  outline-offset: var(--vt-focus-offset);
 }
 
 .chartTypePickerOutline__searchInput {
@@ -165,7 +170,7 @@ const styles = `
 }
 
 .chartTypePickerOutline__searchInput::placeholder {
-  color: #98a2b3;
+  color: var(--vt-ink-subtle);
 }
 
 .chartTypePickerOutline__rail {
@@ -202,7 +207,7 @@ const styles = `
 .chartTypePickerOutline__groupLabel {
   display: block;
   margin-bottom: 12px;
-  color: #98a2b3;
+  color: var(--vt-ink-subtle);
   font-size: 10px;
   line-height: 1;
   font-weight: 800;

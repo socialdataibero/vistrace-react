@@ -1,81 +1,72 @@
 import type * as PlotModule from "@observablehq/plot";
 import type { ChartCatalogEntry, ChartFieldKey, ChartFieldRequirement } from "@/lib/chartCatalog";
-import type { ChartConfig, ChartType } from "@/types/nodes";
+import type { ChartConfig, ChartType, ColumnInfo } from "@/types/nodes";
+import { t, tp } from "@/i18n";
+import { contrastRatio } from "@/lib/colorContrast";
+import { chartTheme } from "./chartTheme";
 
 export function getFieldLabel(
   field: ChartFieldKey,
   entry: ChartCatalogEntry | null,
   chartType: ChartType | undefined
 ): string {
+  const id = entry?.id;
   switch (field) {
     case "x":
-      if (entry?.id === "world-choropleth") return "Feature label";
-      if (entry?.id === "spike-map") return "Feature label";
-      if (entry?.id === "dot-map") return "Feature label";
-      if (entry?.id === "grid-cartogram") return "Grid X";
-      if (entry?.id === "arc-map") return "Origin Lon";
-      if (entry?.id === "sankey-diagram") return "Source";
-      if (entry?.id === "waterfall-chart") return "Step";
-      if (entry?.id === "treemap") return "Item";
-      if (entry?.id === "link-chart") return "Start X";
-      if (entry?.id === "line-chart" || entry?.id === "multi-series-line" || entry?.id === "area-chart" || entry?.id === "temporal-histogram") return "Time";
-      if (entry?.id === "vertical-bar" || entry?.id === "dot-comparison" || entry?.id === "box-plot" || entry?.id === "waffle-chart" || entry?.id === "stacked-bar") return "Category";
-      if (entry?.id === "barcode-strip-plot" || entry?.id === "beeswarm" || entry?.id === "histogram" || entry?.id === "faceted-dodge") return "Value";
-      if (entry?.id === "horizontal-bar") return "Value";
-      if (entry?.id === "grouped-bar") return "Series";
-      return chartType === "histogram" ? "Value" : "X";
+      if (id === "world-choropleth" || id === "spike-map" || id === "dot-map") return t("charts.fields.featureLabel");
+      if (id === "grid-cartogram") return t("charts.fields.gridX");
+      if (id === "arc-map") return t("charts.fields.originLon");
+      if (id === "sankey-diagram") return t("charts.fields.source");
+      if (id === "waterfall-chart") return t("charts.fields.step");
+      if (id === "treemap") return t("charts.fields.item");
+      if (id === "link-chart") return t("charts.fields.startX");
+      if (id === "line-chart" || id === "multi-series-line" || id === "area-chart" || id === "temporal-histogram") return t("charts.fields.time");
+      if (id === "vertical-bar" || id === "dot-comparison" || id === "box-plot" || id === "waffle-chart" || id === "stacked-bar") return t("charts.fields.category");
+      if (id === "barcode-strip-plot" || id === "beeswarm" || id === "histogram" || id === "faceted-dodge" || id === "horizontal-bar") return t("charts.fields.value");
+      if (id === "grouped-bar") return t("charts.fields.series");
+      return chartType === "histogram" ? t("charts.fields.value") : t("charts.fields.x");
     case "y":
-      if (entry?.id === "world-choropleth") return "Value";
-      if (entry?.id === "arc-map") return "Origin Lat";
-      if (entry?.id === "sankey-diagram") return "Target";
-      if (entry?.id === "waterfall-chart") return "Change";
-      if (entry?.id === "treemap" || entry?.id === "waffle-chart" || entry?.id === "stacked-bar" || entry?.id === "grouped-bar" || entry?.id === "vertical-bar" || entry?.id === "dot-comparison" || entry?.id === "box-plot" || entry?.id === "line-chart" || entry?.id === "multi-series-line" || entry?.id === "area-chart") return "Value";
-      if (entry?.id === "heatmap") return "Row";
-      if (entry?.id === "grid-cartogram") return "Grid Y";
-      if (entry?.id === "link-chart") return "Start Y";
-      if (entry?.id === "barcode-strip-plot") return "Category";
-      if (entry?.id === "horizontal-bar") return "Category";
-      return "Y";
+      if (id === "world-choropleth") return t("charts.fields.value");
+      if (id === "arc-map") return t("charts.fields.originLat");
+      if (id === "sankey-diagram") return t("charts.fields.target");
+      if (id === "waterfall-chart") return t("charts.fields.change");
+      if (id === "treemap" || id === "waffle-chart" || id === "stacked-bar" || id === "grouped-bar" || id === "vertical-bar" || id === "dot-comparison" || id === "box-plot" || id === "line-chart" || id === "multi-series-line" || id === "area-chart") return t("charts.fields.value");
+      if (id === "heatmap") return t("charts.fields.row");
+      if (id === "grid-cartogram") return t("charts.fields.gridY");
+      if (id === "link-chart") return t("charts.fields.startY");
+      if (id === "barcode-strip-plot" || id === "horizontal-bar") return t("charts.fields.category");
+      return t("charts.fields.y");
     case "x2":
-      if (entry?.id === "arc-map") return "Dest Lon";
-      if (entry?.id === "link-chart") return "End X";
-      return "X2";
+      if (id === "arc-map") return t("charts.fields.destLon");
+      if (id === "link-chart") return t("charts.fields.endX");
+      return t("charts.fields.x2");
     case "y2":
-      if (entry?.id === "arc-map") return "Dest Lat";
-      if (entry?.id === "link-chart") return "End Y";
-      return "Y2";
+      if (id === "arc-map") return t("charts.fields.destLat");
+      if (id === "link-chart") return t("charts.fields.endY");
+      return t("charts.fields.y2");
     case "color":
-      if (entry?.id === "dot-map") return "Group";
-      if (entry?.id === "arc-map") return "Color";
-      if (entry?.id === "spike-map") return "Group";
-      if (entry?.id === "sankey-diagram") return "Group";
-      if (entry?.id === "stacked-bar") return "Segment";
-      if (entry?.id === "treemap") return "Group";
-      if (entry?.id === "grid-cartogram" || entry?.id === "heatmap") return "Value";
-      if (entry?.id === "link-chart") return "Color";
-      if (entry?.id === "barcode-strip-plot") return "Group";
-      if (entry?.id === "grouped-bar" || entry?.id === "multi-series-line") return "Series";
-      return "Color";
+      if (id === "dot-map" || id === "spike-map" || id === "sankey-diagram" || id === "treemap" || id === "barcode-strip-plot") return t("charts.fields.group");
+      if (id === "stacked-bar") return t("charts.fields.segment");
+      if (id === "grid-cartogram" || id === "heatmap") return t("charts.fields.value");
+      if (id === "grouped-bar" || id === "multi-series-line") return t("charts.fields.series");
+      return t("charts.fields.color");
     case "size":
-      if (entry?.id === "dot-map") return "Magnitude";
-      if (entry?.id === "sankey-diagram") return "Value";
-      return "Size";
+      if (id === "dot-map") return t("charts.fields.magnitude");
+      if (id === "sankey-diagram") return t("charts.fields.value");
+      return t("charts.fields.size");
     case "length":
-      if (entry?.id === "arc-map") return "Weight";
-      if (entry?.id === "spike-map") return "Magnitude";
-      return "Length";
+      if (id === "arc-map") return t("charts.fields.weight");
+      if (id === "spike-map") return t("charts.fields.magnitude");
+      return t("charts.fields.length");
     case "label":
-      if (entry?.id === "grid-cartogram") return "Label";
-      if (entry?.id === "link-chart") return "Label";
-      return "Label";
+      return t("charts.fields.label");
     case "facet":
-      if (entry?.id === "grouped-bar") return "Group";
-      if (entry?.id === "faceted-dodge") return "Group";
-      return "Facet";
+      if (id === "grouped-bar" || id === "faceted-dodge") return t("charts.fields.group");
+      return t("charts.fields.facet");
   }
 }
 
-export const BASE_CHART_COLOR = "#14b8a6";
+export const BASE_CHART_COLOR: string = chartTheme.colors.base;
 export const ALL_CHART_FIELDS: ChartFieldKey[] = ["x", "y", "x2", "y2", "color", "size", "length", "label", "facet"];
 export const MAX_INLINE_CATEGORICAL_LEGEND_ITEMS = 8;
 
@@ -171,6 +162,34 @@ export function formatAxisTickValue(value: number, columnName?: string, values: 
   return undefined;
 }
 
+function isDateValue(value: unknown): value is Date {
+  return value instanceof Date && !Number.isNaN(value.getTime());
+}
+
+/** Etiqueta de marca de fecha en es-MX; el formato depende de cuánto tiempo abarcan los datos. */
+export function buildDateTickFormat(values: unknown[]): ((value: Date) => string) | undefined {
+  let min = Infinity;
+  let max = -Infinity;
+  let hasTimeOfDay = false;
+  for (const value of values) {
+    if (!isDateValue(value)) continue;
+    const time = value.getTime();
+    if (time % 86_400_000 !== 0) hasTimeOfDay = true;
+    if (time < min) min = time;
+    if (time > max) max = time;
+  }
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return undefined;
+  const spanDays = (max - min) / 86_400_000;
+  const options: Intl.DateTimeFormatOptions =
+    spanDays >= 6 * 365 ? { year: "numeric" }
+    : spanDays >= 60 ? { month: "short", year: "numeric" }
+    : spanDays >= 2 ? { day: "numeric", month: "short" }
+    : hasTimeOfDay ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
+    : { day: "numeric", month: "short" };
+  const formatter = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", ...options });
+  return (value: Date) => formatter.format(value);
+}
+
 export function mergeAxisDisplayOptions(
   existing: unknown,
   label: string | undefined,
@@ -181,6 +200,13 @@ export function mergeAxisDisplayOptions(
   if (!columnName || !merged || typeof merged !== "object") return merged;
   if ((merged as Record<string, unknown>).percent === true) return merged;
 
+  // Number(date) is a finite epoch value: without this guard a date axis would get the compact number format ("1.6T").
+  if (values.some((value) => value instanceof Date)) {
+    if ((merged as Record<string, unknown>).tickFormat !== undefined) return merged;
+    const tickFormat = buildDateTickFormat(values);
+    return tickFormat ? { ...(merged as Record<string, unknown>), tickFormat } : merged;
+  }
+
   const tickSample = formatAxisTickValue(0, columnName, values);
   if (tickSample === undefined) return merged;
 
@@ -188,6 +214,74 @@ export function mergeAxisDisplayOptions(
     ...(merged as Record<string, unknown>),
     tickFormat: (value: number) => formatAxisTickValue(value, columnName, values) ?? value,
   };
+}
+
+// ── Fechas guardadas como texto ──────────────────────────────────────────────
+
+const ISO_DATE_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}(?::?\d{2})?)?)?$/;
+
+/** Convierte una fecha ISO ("2020-01-01", "2020-01-01T00:00:00.000Z", "2020-01-01 10:30:00") en Date; si no es inequívoca, devuelve null. */
+export function parseIsoDateValue(value: unknown): Date | null {
+  if (typeof value !== "string") return null;
+  const match = ISO_DATE_RE.exec(value.trim());
+  if (!match) return null;
+  const [, year, month, day, hour, minute, second, fraction, zone] = match;
+  const monthNumber = Number(month);
+  const dayNumber = Number(day);
+  if (monthNumber < 1 || monthNumber > 12 || dayNumber < 1 || dayNumber > 31) return null;
+  if (hour !== undefined && (Number(hour) > 23 || Number(minute) > 59 || Number(second ?? 0) > 59)) return null;
+
+  let offset = "Z";
+  if (zone && zone !== "Z") {
+    const digits = zone.slice(1).replace(":", "");
+    offset = `${zone[0]}${digits.slice(0, 2)}:${digits.slice(2) || "00"}`;
+  }
+  const time = hour === undefined ? "00:00:00" : `${hour}:${minute}:${second ?? "00"}`;
+  const millis = (fraction ?? "").slice(0, 3).padEnd(3, "0");
+  const parsed = new Date(`${year}-${month}-${day}T${time}.${millis}${offset}`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  // Rejects calendar overflows such as 2020-02-31, which Date would silently roll over.
+  // The check uses the written calendar date, so it also holds when a time-zone offset is present.
+  const calendar = new Date(Date.UTC(Number(year), monthNumber - 1, dayNumber));
+  if (calendar.getUTCMonth() + 1 !== monthNumber || calendar.getUTCDate() !== dayNumber) return null;
+  return parsed;
+}
+
+/**
+ * Convierte a Date las columnas `fields` cuyos valores son TODOS fechas ISO (o nulos). Si ninguna columna
+ * necesita convertirse devuelve el mismo arreglo (misma referencia); si no, copia solo las filas que cambian.
+ */
+export function coerceTemporalColumns(
+  rows: Record<string, unknown>[],
+  columns: ColumnInfo[],
+  fields: (string | undefined)[]
+): Record<string, unknown>[] {
+  const targets = Array.from(new Set(fields.filter((field): field is string => Boolean(field)))).filter((field) => {
+    const info = columns.find((column) => column.name === field);
+    if (info && isNumericType(info.type)) return false;
+    let found = false;
+    for (const row of rows) {
+      const value = row[field];
+      if (value === null || value === undefined) continue;
+      if (parseIsoDateValue(value) === null) return false;
+      found = true;
+    }
+    return found;
+  });
+  if (targets.length === 0) return rows;
+
+  return rows.map((row) => {
+    let next: Record<string, unknown> | null = null;
+    for (const field of targets) {
+      const parsed = parseIsoDateValue(row[field]);
+      if (parsed) {
+        next = next ?? { ...row };
+        next[field] = parsed;
+      }
+    }
+    return next ?? row;
+  });
 }
 
 export function roundUpToNiceStep(value: number) {
@@ -395,10 +489,52 @@ export function isChartReady(config: ChartConfig, entry: ChartCatalogEntry | nul
 }
 
 export function getChartSetupMessage(config: ChartConfig, entry: ChartCatalogEntry | null): string {
-  if (!config.chartType) return "Chart type not selected";
+  if (!config.chartType) return t("charts.setup.noType");
   const missing = getMissingConfigFields(config, entry);
   if (missing.length === 0) return "";
-  return `Choose ${missing.map((field) => getFieldLabel(field, entry, config.chartType)).join(", ")}`;
+  const fields = missing.map((field) => getFieldLabel(field, entry, config.chartType)).join(", ");
+  return tp("charts.setup.missingFields", missing.length, { fields });
+}
+
+// ── Errores de configuración con código (no se comparan textos) ──────────────
+
+export type ChartSetupErrorCode =
+  | "geometry-column-missing"
+  | "no-valid-geometries"
+  | "grid-columns-invalid"
+  | "sankey-same-columns"
+  | "custom-needs-plot"
+  | "custom-bad-return";
+
+const SETUP_ERROR_MESSAGES = {
+  "geometry-column-missing": "charts.errors.geometryColumnMissing",
+  "no-valid-geometries": "charts.errors.noValidGeometries",
+  "grid-columns-invalid": "charts.errors.gridColumnsInvalid",
+  "sankey-same-columns": "charts.errors.sankeySameColumns",
+  "custom-needs-plot": "charts.errors.customNeedsPlot",
+  "custom-bad-return": "charts.errors.customBadReturn",
+} as const;
+
+/** Problema de configuración de una gráfica: se reconoce por `code`, y su mensaje ya está en español. */
+export class ChartSetupError extends Error {
+  readonly code: ChartSetupErrorCode;
+
+  constructor(code: ChartSetupErrorCode) {
+    super(t(SETUP_ERROR_MESSAGES[code]));
+    this.name = "ChartSetupError";
+    this.code = code;
+  }
+}
+
+/** Letra legible (oscura o clara) sobre un fondo dado: la de mayor contraste. */
+export function pickLabelColor(backgroundHex: string): string {
+  try {
+    return contrastRatio(chartTheme.colors.ink, backgroundHex) >= contrastRatio(chartTheme.colors.inkOnDark, backgroundHex)
+      ? chartTheme.colors.ink
+      : chartTheme.colors.inkOnDark;
+  } catch {
+    return chartTheme.colors.inkOnDark;
+  }
 }
 
 export type GridCartogramDatum = {

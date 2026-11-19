@@ -1,5 +1,6 @@
 import type * as PlotModule from "@observablehq/plot";
 import { BASE_CHART_COLOR, getCompactSwatchLegendOptions } from "../chartUtils";
+import { chartTheme } from "../chartTheme";
 import type { ChartContext, ChartResult } from "./BarCharts";
 
 export function buildLineChart(ctx: ChartContext): ChartResult {
@@ -43,7 +44,7 @@ export function buildAreaChart(ctx: ChartContext): ChartResult {
       legendOptions = getCompactSwatchLegendOptions(plotSize.width);
     }
     marks.push(Plot.areaY(data, { x: xColumn, y: yColumn, fill: colorColumn || BASE_CHART_COLOR }));
-    marks.push(Plot.line(data, { x: xColumn, y: yColumn, stroke: colorColumn || "#0d9488" }));
+    marks.push(Plot.line(data, { x: xColumn, y: yColumn, stroke: colorColumn || chartTheme.colors.baseStrong }));
   }
 
   return { showColorLegend, legendOptions, showGrid: true };

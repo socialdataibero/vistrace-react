@@ -7,6 +7,7 @@ import {
   aggregateCategoryValues,
   isNumericType,
 } from "../chartUtils";
+import { chartTheme } from "../chartTheme";
 import { getXTickRotation, resolveStripChartMode } from "@/lib/chartBarUtils";
 import type { ChartContext, ChartResult } from "./BarCharts";
 import type { ColumnInfo } from "@/types/nodes";
@@ -141,7 +142,7 @@ export function buildBarcodeStripPlot(
     if (stripMode.showLegend) legendOptions = getCompactSwatchLegendOptions(0);
     plotOptions.y = { domain: Array.from(new Set(data.map((row) => row[yColumn]))), reverse: true, label: null };
     plotOptions.x = { grid: true, label: `${xColumn} →` };
-    marks.push(Plot.ruleX([0], { stroke: "#94a3b8" }));
+    marks.push(Plot.ruleX([0], { stroke: chartTheme.colors.zeroLine }));
     marks.push(Plot.tickX(data, { x: xColumn, y: yColumn, stroke: stripMode.useGroupColor ? colorColumn : BASE_CHART_COLOR } as Record<string, unknown>));
   } else if (stripMode.mode === "category" && yColumn && stripCategoryColumnInfo && !isNumericType(stripCategoryColumnInfo.type)) {
     plotOptions.y = { domain: Array.from(new Set(data.map((row) => row[yColumn]))), reverse: true, label: null };

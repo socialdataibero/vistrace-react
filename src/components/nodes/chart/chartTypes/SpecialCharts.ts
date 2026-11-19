@@ -13,7 +13,11 @@ import {
   getSpikeLegendMode,
   getSpikeLengthRange,
   type GridCartogramDatum,
+  pickLabelColor,
+  ChartSetupError,
 } from "../chartUtils";
+import { chartTheme } from "../chartTheme";
+import { t } from "@/i18n";
 import { parseGeometryValue } from "@/lib/geospatial";
 import { buildGeometryFeatures } from "../geoUtils";
 import type { ChartContext, ChartResult } from "./BarCharts";
@@ -85,8 +89,14 @@ export async function buildTreemap(ctx: ChartContext): Promise<ChartResult> {
       plotOptions.x = { axis: null };
       plotOptions.y = { axis: null };
       plotOptions.marginTop = 20; plotOptions.marginRight = 8; plotOptions.marginBottom = 8; plotOptions.marginLeft = 8;
+      // The palette is passed to Plot explicitly (chartTheme.categoricalDefault), so the colors assumed here are the ones drawn.
+      // Plot assigns them to the group domain in ascending order; pick a legible label color per group.
+      plotOptions.color = { range: [...chartTheme.categoricalDefault] };
+      const groupNames = Array.from(new Set(leaves.map((leaf) => leaf.group))).sort();
+      const labelFillByGroup = new Map(groupNames.map((group, index) => [group, pickLabelColor(chartTheme.categoricalDefault[index % chartTheme.categoricalDefault.length])]));
+      const labelFillForGroup = (group: string) => labelFillByGroup.get(group) ?? chartTheme.colors.inkOnDark;
       marks.push(Plot.rect(leaves, { x1: "x0", x2: "x1", y1: "y0", y2: "y1", fill: "group", inset: 1, title: (l: { group: string; label: string; value: number }) => `${l.group}: ${l.label} (${l.value})` } as Record<string, unknown>));
-      marks.push(Plot.text(leaves, { x: (l: { x0: number; x1: number }) => (l.x0 + l.x1) / 2, y: (l: { y0: number; y1: number }) => (l.y0 + l.y1) / 2, text: (l: { x0: number; x1: number; y0: number; y1: number; label: string }) => l.x1 - l.x0 > 38 && l.y1 - l.y0 > 22 ? l.label : "", textAnchor: "middle", lineAnchor: "middle", fontSize: 10, fontWeight: 600, fill: "#fff" } as Record<string, unknown>));
+      marks.push(Plot.text(leaves, { x: (l: { x0: number; x1: number }) => (l.x0 + l.x1) / 2, y: (l: { y0: number; y1: number }) => (l.y0 + l.y1) / 2, text: (l: { x0: number; x1: number; y0: number; y1: number; label: string }) => l.x1 - l.x0 > 38 && l.y1 - l.y0 > 22 ? l.label : "", textAnchor: "middle", lineAnchor: "middle", fontSize: chartTheme.fontSize.mark, fontWeight: 600, fill: (l: { group: string }) => labelFillForGroup(l.group) } as Record<string, unknown>));
     }
   }
 
@@ -103,15 +113,15 @@ export function buildGridCartogram(ctx: ChartContext & { labelColumn?: string })
     plotOptions.y = { axis: null };
     plotOptions.marginTop = 12; plotOptions.marginRight = 12; plotOptions.marginBottom = 12; plotOptions.marginLeft = 12;
     const cartogramCells = buildGridCartogramData(data, xColumn, yColumn, colorColumn, labelColumn);
-    if (cartogramCells.length === 0) throw new Error("Select numeric grid columns for X, Y, and Value.");
+    if (cartogramCells.length === 0) throw new ChartSetupError("grid-columns-invalid");
     const cartogramValues = cartogramCells.map((c) => c.value);
     const ratioDomain = isGridRatioDomain(cartogramValues);
     plotOptions.color = ratioDomain
       ? { type: "diverging-log", pivot: 1, scheme: "PiYG", ...getQuantitativeLegendOptions(colorColumn, cartogramValues) }
       : { scheme: "blues", ...getQuantitativeLegendOptions(colorColumn, cartogramValues) };
-    marks.push(Plot.cell(cartogramCells, { x: "gridX", y: "gridY", fill: "value", inset: 1, stroke: "#ffffff", strokeWidth: 1, tip: true, title: (c: GridCartogramDatum) => c.label ? `${c.label}: ${formatGridCartogramValue(c.value, ratioDomain)}` : `(${c.gridX}, ${c.gridY}): ${formatGridCartogramValue(c.value, ratioDomain)}` } as Record<string, unknown>));
-    if (labelColumn) marks.push(Plot.text(cartogramCells, { x: "gridX", y: "gridY", text: (c: GridCartogramDatum) => c.label, dy: -5, fontSize: 9, fontWeight: 700, lineWidth: 8, textAnchor: "middle", lineAnchor: "middle", fill: "#0f172a" } as Record<string, unknown>));
-    marks.push(Plot.text(cartogramCells, { x: "gridX", y: "gridY", text: (c: GridCartogramDatum) => formatGridCartogramValue(c.value, ratioDomain), dy: labelColumn ? 8 : 0, fontSize: labelColumn ? 8.5 : 10, fontWeight: labelColumn ? 500 : 700, lineWidth: 8, textAnchor: "middle", lineAnchor: "middle", fill: labelColumn ? "#475467" : "#0f172a" } as Record<string, unknown>));
+    marks.push(Plot.cell(cartogramCells, { x: "gridX", y: "gridY", fill: "value", inset: 1, stroke: chartTheme.colors.markOutline, strokeWidth: 1, tip: true, title: (c: GridCartogramDatum) => c.label ? `${c.label}: ${formatGridCartogramValue(c.value, ratioDomain)}` : `(${c.gridX}, ${c.gridY}): ${formatGridCartogramValue(c.value, ratioDomain)}` } as Record<string, unknown>));
+    if (labelColumn) marks.push(Plot.text(cartogramCells, { x: "gridX", y: "gridY", text: (c: GridCartogramDatum) => c.label, dy: -5, fontSize: chartTheme.fontSize.markSmall, fontWeight: 700, lineWidth: 8, textAnchor: "middle", lineAnchor: "middle", fill: chartTheme.colors.ink } as Record<string, unknown>));
+    marks.push(Plot.text(cartogramCells, { x: "gridX", y: "gridY", text: (c: GridCartogramDatum) => formatGridCartogramValue(c.value, ratioDomain), dy: labelColumn ? 8 : 0, fontSize: labelColumn ? chartTheme.fontSize.markTiny : chartTheme.fontSize.mark, fontWeight: labelColumn ? 500 : 700, lineWidth: 8, textAnchor: "middle", lineAnchor: "middle", fill: labelColumn ? chartTheme.colors.inkSecondary : chartTheme.colors.ink } as Record<string, unknown>));
     return { showColorLegend: true, legendOptions: null, showGrid: false };
   }
 
@@ -128,7 +138,7 @@ export function buildLinkChart(ctx: ChartContext & { x2Column?: string; y2Column
   if (xColumn && yColumn && x2Column && y2Column) {
     showColorLegend = Boolean(colorColumn);
     if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
-    marks.push(Plot.link(data, { x1: xColumn, y1: yColumn, x2: x2Column, y2: y2Column, stroke: colorColumn || "#94a3b8", strokeOpacity: 0.7 } as Record<string, unknown>));
+    marks.push(Plot.link(data, { x1: xColumn, y1: yColumn, x2: x2Column, y2: y2Column, stroke: colorColumn || chartTheme.colors.linkStroke, strokeOpacity: 0.7 } as Record<string, unknown>));
     marks.push(Plot.dot(data, { x: x2Column, y: y2Column, fill: BASE_CHART_COLOR, r: 4 } as Record<string, unknown>));
     if (labelColumn) marks.push(Plot.text(data, { x: x2Column, y: y2Column, text: labelColumn, dx: 8, textAnchor: "start" } as Record<string, unknown>));
   }
@@ -202,14 +212,14 @@ export async function buildSankeyDiagram(ctx: ChartContext & { sizeColumn?: stri
   let legendOptions: Record<string, unknown> | null = null;
 
   if (xColumn && yColumn && sizeColumn) {
-    if (xColumn === yColumn) throw new Error("Choose different source and target columns for a Sankey diagram.");
+    if (xColumn === yColumn) throw new ChartSetupError("sankey-same-columns");
     const { nodes: sankeyNodes, linkBands } = await buildSankeyData(data, xColumn, yColumn, sizeColumn, plotSize.width, plotSize.height, colorColumn);
     if (sankeyNodes.length > 0 && linkBands.length > 0) {
       showColorLegend = Boolean(colorColumn);
       if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
       plotOptions.x = { axis: null }; plotOptions.y = { axis: null };
       plotOptions.marginTop = 20; plotOptions.marginRight = 48; plotOptions.marginBottom = 8; plotOptions.marginLeft = 8;
-      linkBands.forEach((band) => marks.push(Plot.areaY(band.points, { x: "x", y1: "y0", y2: "y1", curve: "bump-x", fill: colorColumn ? band.group : "#0f172a", fillOpacity: 0.16 } as Record<string, unknown>)));
+      linkBands.forEach((band) => marks.push(Plot.areaY(band.points, { x: "x", y1: "y0", y2: "y1", curve: "bump-x", fill: colorColumn ? band.group : chartTheme.colors.flowBand, fillOpacity: 0.16 } as Record<string, unknown>)));
       marks.push(Plot.rect(sankeyNodes, { x1: "x0", x2: "x1", y1: "y0", y2: "y1", fill: colorColumn ? "group" : "name" } as Record<string, unknown>));
       marks.push(Plot.text(sankeyNodes, { x: "x1", y: (n: { y0: number; y1: number }) => (n.y0 + n.y1) / 2, text: "name", dx: 5, textAnchor: "start", lineAnchor: "middle", fontSize: 10 } as Record<string, unknown>));
     }
@@ -240,14 +250,14 @@ export function buildChoropleth(ctx: ChartContext & { geometryColumn?: string })
   const { Plot, data, marks, plotOptions, xColumn, yColumn, colorColumn, geometryColumn } = ctx;
 
   if (xColumn && yColumn) {
-    if (!geometryColumn) throw new Error("Connect a GeoJSON or TopoJSON table to render this choropleth.");
+    if (!geometryColumn) throw new ChartSetupError("geometry-column-missing");
     const features = buildGeometryFeatures(data, geometryColumn, xColumn, yColumn);
-    if (features.length === 0) throw new Error("The connected geospatial table does not contain valid geometries.");
+    if (features.length === 0) throw new ChartSetupError("no-valid-geometries");
     const choroplethValues = data.map((row) => row[yColumn]);
     plotOptions.marginTop = 8; plotOptions.marginRight = 8; plotOptions.marginBottom = 8; plotOptions.marginLeft = 8;
     plotOptions.color = { zero: true, scheme: "blues", ...getQuantitativeLegendOptions(yColumn, choroplethValues) };
     plotOptions.projection = { type: "mercator", domain: { type: "FeatureCollection", features } };
-    marks.push(Plot.geo(features, { fill: (f: ReturnType<typeof buildGeometryFeatures>[number]) => f.properties.value, stroke: "#ffffff", strokeWidth: 0.8, tip: true, title: (f: ReturnType<typeof buildGeometryFeatures>[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>));
+    marks.push(Plot.geo(features, { fill: (f: ReturnType<typeof buildGeometryFeatures>[number]) => f.properties.value, stroke: chartTheme.colors.markOutline, strokeWidth: 0.8, tip: true, title: (f: ReturnType<typeof buildGeometryFeatures>[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>));
     return { showColorLegend: true, legendOptions: null, showGrid: false };
   }
 
@@ -260,19 +270,19 @@ export function buildDotMap(ctx: ChartContext & { geometryColumn?: string; sizeC
   let legendOptions: Record<string, unknown> | null = null;
 
   if (xColumn) {
-    if (!geometryColumn) throw new Error("Connect a GeoJSON or TopoJSON table to render this bubble map.");
+    if (!geometryColumn) throw new ChartSetupError("geometry-column-missing");
     const bubbleFeatures = data.flatMap((row) => {
       const geometry = parseGeometryValue(row[geometryColumn]);
       if (!geometry) return [];
-      return [{ type: "Feature" as const, properties: { label: row[xColumn] == null ? "Unknown" : String(row[xColumn]), value: sizeColumn ? toFiniteNumber(row[sizeColumn]) : null, group: colorColumn && row[colorColumn] != null ? String(row[colorColumn]) : null }, geometry }];
+      return [{ type: "Feature" as const, properties: { label: row[xColumn] == null ? t("charts.geo.unknownLabel") : String(row[xColumn]), value: sizeColumn ? toFiniteNumber(row[sizeColumn]) : null, group: colorColumn && row[colorColumn] != null ? String(row[colorColumn]) : null }, geometry }];
     });
-    if (bubbleFeatures.length === 0) throw new Error("The connected geospatial table does not contain valid geometries.");
+    if (bubbleFeatures.length === 0) throw new ChartSetupError("no-valid-geometries");
     showColorLegend = Boolean(colorColumn);
     if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
     plotOptions.marginTop = 8; plotOptions.marginRight = 8; plotOptions.marginBottom = 8; plotOptions.marginLeft = 8;
     plotOptions.projection = { type: "mercator", domain: { type: "FeatureCollection", features: bubbleFeatures } };
-    marks.push(Plot.geo(bubbleFeatures, { fill: "#f8fafc", stroke: "#e2e8f0", strokeWidth: 0.8 } as Record<string, unknown>));
-    marks.push(Plot.dot(bubbleFeatures, Plot.geoCentroid({ r: sizeColumn ? (f: typeof bubbleFeatures[number]) => f.properties.value ?? 0 : 5, fill: colorColumn ? (f: typeof bubbleFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : BASE_CHART_COLOR, stroke: "#ffffff", strokeWidth: 1, fillOpacity: 0.75, tip: true, title: (f: typeof bubbleFeatures[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>)));
+    marks.push(Plot.geo(bubbleFeatures, { fill: chartTheme.map.bubbleLandFill, stroke: chartTheme.map.bubbleLandStroke, strokeWidth: 0.8 } as Record<string, unknown>));
+    marks.push(Plot.dot(bubbleFeatures, Plot.geoCentroid({ r: sizeColumn ? (f: typeof bubbleFeatures[number]) => f.properties.value ?? 0 : 5, fill: colorColumn ? (f: typeof bubbleFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : BASE_CHART_COLOR, stroke: chartTheme.colors.markOutline, strokeWidth: 1, fillOpacity: 0.75, tip: true, title: (f: typeof bubbleFeatures[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>)));
   }
 
   return { showColorLegend, legendOptions, showGrid: false };
@@ -284,14 +294,14 @@ export function buildSpikeMap(ctx: ChartContext & { geometryColumn?: string; len
   let legendOptions: Record<string, unknown> | null = null;
 
   if (xColumn && lengthColumn) {
-    if (!geometryColumn) throw new Error("Connect a GeoJSON or TopoJSON table to render this spike map.");
+    if (!geometryColumn) throw new ChartSetupError("geometry-column-missing");
     const spikeFeatures = data.flatMap((row) => {
       const geometry = parseGeometryValue(row[geometryColumn]);
       const value = toFiniteNumber(row[lengthColumn]);
       if (!geometry || value === null) return [];
-      return [{ type: "Feature" as const, properties: { label: row[xColumn] == null ? "Unknown" : String(row[xColumn]), value, group: colorColumn && row[colorColumn] != null ? String(row[colorColumn]) : null }, geometry }];
+      return [{ type: "Feature" as const, properties: { label: row[xColumn] == null ? t("charts.geo.unknownLabel") : String(row[xColumn]), value, group: colorColumn && row[colorColumn] != null ? String(row[colorColumn]) : null }, geometry }];
     });
-    if (spikeFeatures.length === 0) throw new Error("The connected geospatial table does not contain valid geometries.");
+    if (spikeFeatures.length === 0) throw new ChartSetupError("no-valid-geometries");
     const spikeValues = spikeFeatures.map((f) => f.properties.value).filter((v): v is number => v !== null && Number.isFinite(v));
     const spikeLegendMode = getSpikeLegendMode(spikeValues, lengthColumn);
     const maxSpikeValue = spikeValues.length > 0 ? Math.max(...spikeValues) : 0;
@@ -300,9 +310,9 @@ export function buildSpikeMap(ctx: ChartContext & { geometryColumn?: string; len
     plotOptions.length = { range: getSpikeLengthRange(spikeLegendMode, maxSpikeValue) };
     plotOptions.marginTop = 24; plotOptions.marginRight = 0; plotOptions.marginBottom = 0; plotOptions.marginLeft = 0;
     plotOptions.projection = { type: "mercator", domain: { type: "FeatureCollection", features: spikeFeatures } };
-    marks.push(Plot.geo(spikeFeatures, { fill: "#e0e0e0", stroke: "white", strokeWidth: 1 } as Record<string, unknown>));
-    marks.push(Plot.spike(spikeFeatures, Plot.geoCentroid({ length: (f: typeof spikeFeatures[number]) => f.properties.value ?? 0, stroke: colorColumn ? (f: typeof spikeFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : "red", fill: colorColumn ? (f: typeof spikeFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : "red", tip: true, title: (f: typeof spikeFeatures[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>)));
-    if (!colorColumn) marks.push(...buildSpikeLegendMarks(Plot, spikeValues, spikeLegendMode, "red", "bottom-right"));
+    marks.push(Plot.geo(spikeFeatures, { fill: chartTheme.map.spikeLandFill, stroke: chartTheme.map.spikeLandStroke, strokeWidth: 1 } as Record<string, unknown>));
+    marks.push(Plot.spike(spikeFeatures, Plot.geoCentroid({ length: (f: typeof spikeFeatures[number]) => f.properties.value ?? 0, stroke: colorColumn ? (f: typeof spikeFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : chartTheme.colors.spike, fill: colorColumn ? (f: typeof spikeFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : chartTheme.colors.spike, tip: true, title: (f: typeof spikeFeatures[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>)));
+    if (!colorColumn) marks.push(...buildSpikeLegendMarks(Plot, spikeValues, spikeLegendMode, chartTheme.colors.spike, "bottom-right"));
   }
 
   return { showColorLegend, legendOptions, showGrid: false };
@@ -327,9 +337,9 @@ export async function buildArcMap(ctx: ChartContext & { x2Column?: string; y2Col
     showColorLegend = Boolean(colorColumn);
     plotOptions.projection = "equal-earth";
     plotOptions.marginTop = 8; plotOptions.marginRight = 8; plotOptions.marginBottom = 8; plotOptions.marginLeft = 8;
-    marks.push(Plot.geo(land, { fill: "#f8fafc", stroke: "#cbd5e1" } as Record<string, unknown>));
+    marks.push(Plot.geo(land, { fill: chartTheme.map.arcLandFill, stroke: chartTheme.map.arcLandStroke } as Record<string, unknown>));
     marks.push(Plot.arrow(data, { x1: xColumn, y1: yColumn, x2: x2Column, y2: y2Column, bend: true, stroke: colorColumn || BASE_CHART_COLOR, strokeOpacity: 0.45, strokeWidth: lengthColumn || 1.5 } as Record<string, unknown>));
-    marks.push(Plot.dot(locations, { x: "longitude", y: "latitude", fill: "#0f172a", r: 1.8 } as Record<string, unknown>));
+    marks.push(Plot.dot(locations, { x: "longitude", y: "latitude", fill: chartTheme.map.arcLocationDot, r: 1.8 } as Record<string, unknown>));
     marks.push(Plot.sphere());
   }
 

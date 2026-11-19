@@ -1,4 +1,5 @@
 import { feature as topojsonFeature } from "topojson-client";
+import { t } from "@/i18n";
 import { ColumnInfo } from "@/types/nodes";
 import { applyColumnSemanticsToColumns } from "@/lib/columnSemantics";
 
@@ -105,7 +106,7 @@ function inferValueType(values: unknown[]): string {
 
 function buildNormalizedTable(features: FlattenedFeature[]): NormalizedGeospatialTable {
   if (features.length === 0) {
-    throw new Error("No geographic features were found in this file.");
+    throw new Error(t("charts.geo.noFeatures"));
   }
 
   const propertyColumnOrder: string[] = [];
@@ -196,7 +197,7 @@ export function normalizeGeospatialObject(input: unknown): NormalizedGeospatialT
     return buildNormalizedTable(flattenedFeatures);
   }
 
-  throw new Error("Unsupported geospatial JSON. Expected GeoJSON FeatureCollection/Feature or TopoJSON Topology.");
+  throw new Error(t("charts.geo.unsupportedJson"));
 }
 
 export function findGeometryColumn(columns: Array<Pick<ColumnInfo, "name">>): string | null {

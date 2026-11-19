@@ -13,6 +13,8 @@ import {
   resolveStripChartMode,
   shouldShowInlineCategoricalLegend,
   getXTickRotation,
+  getOrdinalTickSpacing,
+  sampleOrdinalTicks,
 } from "@/lib/chartBarUtils";
 
 // ─── 1. X-axis tick rotation ────────────────────────────────────────────────
@@ -330,5 +332,25 @@ describe("getMarginBottomForRotation", () => {
 
   it("returns 72 for -45 rotation", () => {
     expect(getMarginBottomForRotation(-45)).toBe(72);
+  });
+});
+
+// ─── sampleOrdinalTicks ──────────────────────────────────────────────────────
+
+describe("sampleOrdinalTicks", () => {
+  it("thins out hundreds of labels and keeps the first one", () => {
+    const labels = Array.from({ length: 300 }, (_, i) => `d${i}`);
+    const sampled = sampleOrdinalTicks(labels, 600);
+    expect(sampled).toBeDefined();
+    expect(sampled!.length).toBeLessThanOrEqual(12);
+    expect(sampled![0]).toBe("d0");
+  });
+
+  it("returns undefined when every label fits", () => {
+    expect(sampleOrdinalTicks(["a", "b", "c", "d", "e"], 600)).toBeUndefined();
+  });
+
+  it("needs less room per label when they are rotated", () => {
+    expect(getOrdinalTickSpacing(["enero"], -45)).toBeLessThan(getOrdinalTickSpacing(["enero"], 0));
   });
 });
