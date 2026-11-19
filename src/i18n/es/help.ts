@@ -54,6 +54,10 @@ export const help = {
       },
     },
     moreHeading: "Para ordenar tu trabajo",
+    descriptions: {
+      controls:
+        "Arma una barra de filtros (listas, opciones, interruptor, búsqueda de texto, mínimos, máximos y rangos de números o fechas) sobre las columnas del paso anterior. Lo que elijas se aplica a este paso y a todos los pasos siguientes. Mientras ningún filtro tenga un valor, los pasos siguientes se quedan vacíos: elige al menos uno.",
+    },
   },
   shortcuts: {
     intro: "Los atajos de teclado funcionan cuando el foco está en el lienzo y no estás escribiendo en un campo.",

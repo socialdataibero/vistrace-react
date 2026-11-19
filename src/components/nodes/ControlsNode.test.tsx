@@ -32,6 +32,8 @@ function Harness() {
 describe("ControlsNode focus", () => {
   it("moves focus to the next filter's remove button, then to the add button, never to body", () => {
     render(<Harness />);
+    // With filters, the step opens on «Usar filtros»; removing filters happens in «Configurar».
+    fireEvent.click(screen.getByRole("tab", { name: t("nodes.controls.tabs.configure") }));
     const first = screen.getByRole("button", { name: t("nodes.controls.removeFilter", { n: 1 }) });
     first.focus();
     fireEvent.click(first);

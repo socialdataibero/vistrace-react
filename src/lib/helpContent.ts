@@ -56,7 +56,7 @@ export function getStepTypeGlossary(): StepTypeEntry[] {
   return GLOSSARY_ORDER.map((type) => ({
     type,
     label: t(`nodeTypes.types.${type}.label`),
-    description: t(`nodeTypes.types.${type}.description`),
+    description: type === "controls" ? t("help.stepTypes.descriptions.controls") : t(`nodeTypes.types.${type}.description`),
     icon: getNodeTypeIcon(type),
     shortcut: getNodePaletteItem(type).shortcut,
   }));
