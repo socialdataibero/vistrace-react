@@ -34,6 +34,9 @@ describe("PresentationNodeBody — Filtro interactivo", () => {
             { id: "c", type: "text", column: "nombre", label: "Nombre", value: "san" },
             { id: "d", type: "dropdown", column: "activo", label: "Activo", value: "true" },
             { id: "e", type: "date", column: "fecha" },
+            { id: "f", type: "dropdown", column: "lengua", label: "Lenguas", value: ["Maya", "Náhuatl", "Zapoteco"], widget: "checkbox" },
+            { id: "g", type: "dropdown", column: "activo", label: "Estado", value: ["true", "false"] },
+            { id: "h", type: "dropdown", column: "lengua", label: "Muchas", value: ["A", "B", "C", "D", "E", "F"] },
           ],
           upstream
         )}
@@ -45,13 +48,18 @@ describe("PresentationNodeBody — Filtro interactivo", () => {
       "Hablantes (%): 1 o más",
       "Nombre contiene «san»",
       "Activo: Sí",
+      "Lenguas: Maya, Náhuatl y Zapoteco",
+      "Estado: Sí y No",
+      "Muchas: A, B, C y 3 más",
     ]);
+    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("says «Sin filtros activos» when no filter has a value", () => {
-    render(<PresentationNodeBody node={controlsNode([{ id: "a", type: "dropdown", column: "lengua" }])} />);
+  it("says that every row passes when no filter has a value", () => {
+    render(<PresentationNodeBody node={controlsNode([{ id: "a", type: "dropdown", column: "lengua", value: [" "] }])} />);
     expect(screen.getByText(t("nodes.controls.summary.none"))).toBeInTheDocument();
+    expect(screen.getByText("Sin filtros activos: pasan todas las filas.")).toBeInTheDocument();
   });
 });

@@ -35,7 +35,10 @@ export function ToggleFilter({ control, widget, kind, label, inputId, onCommit }
 
 const SEARCH_DELAY_MS = 400;
 
-/** `search`: commits after a 400 ms pause, on Enter or on blur; Escape clears a non-empty box. */
+/**
+ * `search`: commits after a 400 ms pause, on Enter or on blur; Escape clears a non-empty box. The hint says
+ * whether case counts (`caseInsensitive`, set in «Configurar»; typing here never changes it).
+ */
 export function SearchFilter({ control, widget, kind, label, inputId, onCommit, onPendingChange }: WidgetProps) {
   const state = committedState(control, widget, kind);
   const committed = state.widget === "search" ? state.text : "";
@@ -73,7 +76,7 @@ export function SearchFilter({ control, widget, kind, label, inputId, onCommit, 
         className={fieldClass}
       />
       <p id={helpId} className={`${noteClass} flex w-full flex-col`}>
-        <span>{t("nodes.controls.search.caseSensitive")}</span>
+        <span>{t(control.caseInsensitive === true ? "nodes.controls.search.caseInsensitive" : "nodes.controls.search.caseSensitive")}</span>
         {hasWildcards && <span>{t("nodes.controls.search.wildcards")}</span>}
       </p>
     </div>

@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { getWidgetStateIssue, parseNumberInput, type WidgetState } from "@/lib/filterControls";
 import {
   committedState,
+  displayNumber,
   displayValue,
   errorClass,
   fieldClass,
@@ -53,6 +54,10 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
   const issue = !pending && hasIssue(draft) ? getWidgetStateIssue(control, toState(draft), kind) : null;
   const notesId = `${inputId}-notes`;
   const suffix = control.suffix?.trim();
+  const sliderShown = sliderValue ?? min;
+  // What a screen reader says for the slider: the number as the bar writes it, plus the text after it.
+  const sliderText =
+    sliderShown === null ? undefined : suffix ? t("nodes.controls.sliderValueWithSuffix", { value: displayNumber(sliderShown), suffix }) : displayNumber(sliderShown);
 
   return (
     <div className={itemClass}>
@@ -100,7 +105,8 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
           min={min}
           max={max}
           step={step}
-          value={sliderValue ?? min}
+          value={sliderShown ?? undefined}
+          aria-valuetext={sliderText}
           onChange={(event) => change(event.target.value, { delay: SLIDER_DELAY_MS })}
           onPointerUp={flush}
           onKeyDown={stopCanvasKeys}

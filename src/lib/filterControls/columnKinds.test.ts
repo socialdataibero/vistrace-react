@@ -102,12 +102,12 @@ describe("classifyColumnType", () => {
 
 describe("widgets per kind", () => {
   it("lists the widgets each kind allows, in catalog order", () => {
-    expect(widgetsForKind("text")).toEqual(["select", "radio", "toggle", "search"]);
-    expect(widgetsForKind("integer")).toEqual(["select", "radio", "atLeast", "atMost", "range"]);
-    expect(widgetsForKind("decimal")).toEqual(["select", "radio", "atLeast", "atMost", "range"]);
+    expect(widgetsForKind("text")).toEqual(["select", "radio", "checkbox", "toggle", "search"]);
+    expect(widgetsForKind("integer")).toEqual(["select", "radio", "checkbox", "atLeast", "atMost", "range"]);
+    expect(widgetsForKind("decimal")).toEqual(["select", "radio", "checkbox", "atLeast", "atMost", "range"]);
     expect(widgetsForKind("date")).toEqual(["dateRange"]);
     expect(widgetsForKind("timestamp")).toEqual(["dateRange"]);
-    expect(widgetsForKind("boolean")).toEqual(["select", "radio", "toggle"]);
+    expect(widgetsForKind("boolean")).toEqual(["select", "radio", "checkbox", "toggle"]);
     expect(widgetsForKind("unsupported")).toEqual([]);
   });
 

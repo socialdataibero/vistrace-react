@@ -10,6 +10,8 @@ import {
   OPEN_MIN,
   OPEN_TIMESTAMP_MAX,
   TIMESTAMP_END_OF_DAY,
+  checkedValues,
+  executorNumber,
   isControlActive,
   resolveWidget,
 } from "./encoding";
@@ -21,16 +23,16 @@ export function controlLabel(control: FilterControl): string {
   return label.length > 0 ? label : control.column;
 }
 
+/** A slider bound as the executor applies it (`Number(v)`), or its text when that is not a finite number. */
 function numberOrText(value: unknown): number | string {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) && String(value).trim() !== "" ? parsed : String(value);
+  return executorNumber(value) ?? String(value);
 }
 
 /**
  * Describes the control exactly as the executor applies it (engine type and value, not the widget):
- * dropdown → equals; text → contains; slider scalar → atMost; slider array → between, or atLeast / atMost
+ * dropdown → equals, or anyOf (each listed value once) when the value is an array; text → contains; slider scalar → atMost; slider array → between, or atLeast / atMost
  * when one side is open; date array → between, or from / to when one side is open; date scalar → equals.
- * A control the store guard does not count, an unknown engine type, or a range open on both sides is
+ * A control the executor ignores, an unknown engine type, or a range open on both sides is
  * `inactive` with no values. On non-text columns the end-of-day time of a timestamp end is hidden.
  */
 export function describeControl(control: FilterControl, kind?: ColumnKind): FilterDescription {
@@ -47,7 +49,7 @@ export function describeControl(control: FilterControl, kind?: ColumnKind): Filt
 
   switch (control.type) {
     case "dropdown":
-      return { ...result, kind: "equals", values: [String(value)] };
+      return list ? { ...result, kind: "anyOf", values: checkedValues(list) } : { ...result, kind: "equals", values: [String(value)] };
     case "text":
       return { ...result, kind: "contains", values: [String(value)] };
     case "slider": {

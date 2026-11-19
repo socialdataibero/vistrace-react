@@ -128,6 +128,7 @@ export const nodes = {
     addFilter: "Agregar filtro",
     listLabel: "Filtros configurados",
     cardLabel: "Filtro {n}: {label}",
+    cardSummary: "{n}. {label} · {widget}",
     removeFilter: "Quitar filtro {n}",
     moveUp: "Subir filtro {n}",
     moveDown: "Bajar filtro {n}",
@@ -138,6 +139,7 @@ export const nodes = {
       allLabel: "Texto para “sin filtro”",
       suffix: "Texto después del número",
       onValue: "Valor que activa el interruptor",
+      caseSensitive: "Distinguir mayúsculas y minúsculas",
     },
     ofFilter: "(filtro {n})",
     columnUnavailable: "{column} (ya no está disponible)",
@@ -145,6 +147,7 @@ export const nodes = {
     widgets: {
       select: "Lista desplegable",
       radio: "Opciones",
+      checkbox: "Casillas (varios valores)",
       toggle: "Interruptor",
       search: "Buscar texto",
       atLeast: "Mínimo (N o más)",
@@ -170,8 +173,14 @@ export const nodes = {
     clear: "Quitar",
     clearValue: "Quitar el valor de «{label}»",
     slider: "{label}: deslizador",
+    sliderValueWithSuffix: "{value} {suffix}",
+    checkbox: {
+      selected: { one: "{count} seleccionado", other: "{count} seleccionados" },
+      clear: "Quitar la selección de «{label}»",
+    },
     search: {
       caseSensitive: "Distingue mayúsculas y minúsculas.",
+      caseInsensitive: "No distingue mayúsculas de minúsculas. Los acentos sí cuentan.",
       wildcards: "Los signos % y _ funcionan como comodines.",
     },
     number: {
@@ -201,16 +210,20 @@ export const nodes = {
     goToConfigure: "Ir a «Configurar»",
     unsupportedType: "Tipo de filtro no compatible",
     clearAll: "Quitar filtros",
-    inputRows: "Filas de entrada",
+    inputRowsPending: "Filas del paso anterior: este paso todavía no tiene resultado.",
     status: {
-      noneActive: "Ningún filtro tiene valor. Los pasos siguientes esperan a que elijas al menos uno.",
-      noneActivePassThrough: "Ningún filtro tiene valor: pasan todas las filas.",
+      noFilters: { one: "Todavía no hay filtros: pasa {count} fila.", other: "Todavía no hay filtros: pasan las {count} filas." },
+      noFiltersUnknown: "Todavía no hay filtros: pasan todas las filas.",
+      noneActive: { one: "Ningún filtro tiene valor: pasa {count} fila.", other: "Ningún filtro tiene valor: pasan las {count} filas." },
+      noneActiveUnknown: "Ningún filtro tiene valor: pasan todas las filas.",
       applying: "Aplicando filtros…",
       applied: "Filtros aplicados.",
       showing: { one: "Mostrando {shown} de {count} fila", other: "Mostrando {shown} de {count} filas" },
     },
     describe: {
       equals: "{label}: {value}",
+      anyOf: "{label}: {values}",
+      more: "{count} más",
       contains: "{label} contiene «{value}»",
       atLeast: "{label}: {value} o más",
       atMost: "{label}: {value} o menos",
@@ -220,7 +233,7 @@ export const nodes = {
     },
     summary: {
       label: "Filtros activos",
-      none: "Sin filtros activos",
+      none: "Sin filtros activos: pasan todas las filas.",
     },
   },
   sql: {

@@ -192,14 +192,21 @@ describe("useFilterExecution", () => {
     expect(executeDirty).toHaveBeenCalledTimes(1);
   });
 
-  it("empties the step again when the filters were cleared while a run was in flight", async () => {
+  it("runs once more with the cleared config when the filters are cleared while a run is in flight", async () => {
     // Like the store: the props follow what was written.
     let controls: FilterControl[] = [{ id: "a", type: "dropdown", column: "c", value: "A" }];
     const updateNodeConfig = vi.fn((_id: string, patch: { controls?: FilterControl[] }) => {
       controls = patch.controls ?? controls;
     });
-    let finish: () => void = () => undefined;
-    const executeDirty = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const finishers: Array<() => void> = [];
+    const ranWith: FilterControl[][] = [];
+    const executeDirty = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          ranWith.push(controls);
+          finishers.push(resolve);
+        })
+    );
     const { result } = renderHook(() =>
       useFilterExecution({ nodeId: "n", controls, status: "success", hasResult: true, upstreamReady: true, upstreamKey: "s", updateNodeConfig, executeDirty })
     );
@@ -208,16 +215,164 @@ describe("useFilterExecution", () => {
     const cleared = [{ id: "a", type: "dropdown" as const, column: "c" }];
     act(() => result.current.commitControls(cleared));
     expect(updateNodeConfig).toHaveBeenCalledTimes(2);
-    // The B run lands on the cleared step (the store writes its rows); the hook must reset the step after it.
+    expect(executeDirty).toHaveBeenCalledTimes(1);
+    // The B run lands; the cleared config must run last so the step and the steps after it get every row.
     await act(async () => {
-      finish();
+      finishers[0]();
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(executeDirty).toHaveBeenCalledTimes(1);
-    expect(updateNodeConfig).toHaveBeenCalledTimes(3);
-    expect(updateNodeConfig).toHaveBeenLastCalledWith("n", { controls: cleared }, { autoExecute: false });
+    expect(executeDirty).toHaveBeenCalledTimes(2);
+    expect(ranWith[1]).toEqual(cleared);
+    expect(result.current.running).toBe(true);
+    await act(async () => {
+      finishers[1]();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(executeDirty).toHaveBeenCalledTimes(2);
+    // Nothing writes the config again: no reset of the rows the last run produced.
+    expect(updateNodeConfig).toHaveBeenCalledTimes(2);
     expect(result.current.running).toBe(false);
+  });
+
+  it("runs the step when a commit leaves no filter with a value (every row passes)", () => {
+    const updateNodeConfig = vi.fn();
+    const executeDirty = vi.fn(() => Promise.resolve());
+    const controls: FilterControl[] = [{ id: "a", type: "dropdown", column: "c", value: "A" }];
+    const { result } = renderHook(() =>
+      useFilterExecution({ nodeId: "n", controls, status: "success", hasResult: true, upstreamReady: true, upstreamKey: "s", updateNodeConfig, executeDirty })
+    );
+    act(() => result.current.commitControls([{ id: "a", type: "dropdown", column: "c" }]));
+    expect(updateNodeConfig).toHaveBeenCalledWith("n", { controls: [{ id: "a", type: "dropdown", column: "c" }] }, { autoExecute: false });
+    expect(executeDirty).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-runs a step that had a result after an edit that does not change its SQL, so it is not left empty", () => {
+    const updateNodeConfig = vi.fn();
+    const executeDirty = vi.fn(() => Promise.resolve());
+    const { result } = renderHook(() =>
+      useFilterExecution({ nodeId: "n", controls: [], status: "success", hasResult: true, upstreamReady: true, upstreamKey: "s", updateNodeConfig, executeDirty })
+    );
+    // Adding a first, still empty filter.
+    act(() => result.current.commitControls([{ id: "b", type: "dropdown", column: "c", widget: "select" }]));
+    expect(updateNodeConfig).toHaveBeenCalledTimes(1);
+    expect(executeDirty).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs once when the case flag of a search changes (LIKE becomes ILIKE)", () => {
+    const updateNodeConfig = vi.fn();
+    const executeDirty = vi.fn(() => Promise.resolve());
+    const search: FilterControl = { id: "s", type: "text", column: "c", widget: "search", value: "ana" };
+    const { result } = renderHook(() =>
+      useFilterExecution({ nodeId: "n", controls: [search], status: "idle", hasResult: false, upstreamReady: false, upstreamKey: "s", updateNodeConfig, executeDirty })
+    );
+    act(() => result.current.commitControls([{ ...search, caseInsensitive: true }]));
+    // Upstream not ready: nothing runs.
+    expect(executeDirty).not.toHaveBeenCalled();
+    const ready = renderHook(() =>
+      useFilterExecution({ nodeId: "m", controls: [search], status: "success", hasResult: true, upstreamReady: true, upstreamKey: "s", updateNodeConfig, executeDirty })
+    );
+    act(() => ready.result.current.commitControls([{ ...search, caseInsensitive: true }]));
+    expect(executeDirty).toHaveBeenCalledTimes(1);
+    expect(executeDirty).toHaveBeenLastCalledWith("m");
+  });
+
+  it("runs once on mount while idle, with no filters at all or none with a value, and never loops", async () => {
+    for (const controls of [[], [{ id: "a", type: "dropdown" as const, column: "c" }]] as FilterControl[][]) {
+      const updateNodeConfig = vi.fn();
+      const executeDirty = vi.fn(() => Promise.resolve());
+      const { rerender, unmount } = renderHook(() =>
+        useFilterExecution({ nodeId: "n", controls, status: "idle", hasResult: false, upstreamReady: true, upstreamKey: "s", updateNodeConfig, executeDirty })
+      );
+      expect(executeDirty).toHaveBeenCalledTimes(1);
+      // The run ended without a result (the store reset the step): no second run for the same configuration.
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      rerender();
+      expect(executeDirty).toHaveBeenCalledTimes(1);
+      expect(updateNodeConfig).not.toHaveBeenCalled();
+      unmount();
+    }
+  });
+
+  it("does not run on mount when the step is in error, already done, or the upstream is not ready", () => {
+    const executeDirty = vi.fn(() => Promise.resolve());
+    const base = { nodeId: "n", controls: [] as FilterControl[], upstreamKey: "s", updateNodeConfig: vi.fn(), executeDirty };
+    renderHook(() => useFilterExecution({ ...base, status: "error", hasResult: false, upstreamReady: true }));
+    renderHook(() => useFilterExecution({ ...base, status: "success", hasResult: true, upstreamReady: true }));
+    renderHook(() => useFilterExecution({ ...base, status: "idle", hasResult: false, upstreamReady: false }));
+    expect(executeDirty).not.toHaveBeenCalled();
+  });
+
+  it("runs once more when a store-driven run of an older config lands last (its SQL is not the newest config's)", async () => {
+    const UP = '"_node_up" AS (SELECT * FROM "t")';
+    const filteredSql = `WITH ${UP} SELECT * FROM "_node_up" WHERE "c" = 'A'`;
+    const passSql = `WITH ${UP} SELECT * FROM "_node_up"`;
+    let props = {
+      controls: [{ id: "a", type: "dropdown", column: "c", value: "A" }] as FilterControl[],
+      status: "running" as "running" | "idle" | "success",
+      hasResult: false,
+      resultSql: null as string | null,
+    };
+    const updateNodeConfig = vi.fn();
+    const executeDirty = vi.fn(() => Promise.resolve());
+    const { result, rerender } = renderHook(() =>
+      useFilterExecution({ nodeId: "n", upstreamId: "up", upstreamReady: true, upstreamKey: "s", updateNodeConfig, executeDirty, ...props })
+    );
+    const flush = () =>
+      act(async () => {
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+    // A store run (executeAll) of the config with value "A" is in flight; the person clears the filter.
+    const cleared: FilterControl[] = [{ id: "a", type: "dropdown", column: "c" }];
+    act(() => result.current.commitControls(cleared));
+    expect(executeDirty).toHaveBeenCalledTimes(1);
+    await flush();
+    // The hook's run (pass-through) lands first...
+    props = { controls: cleared, status: "success", hasResult: true, resultSql: passSql };
+    rerender();
+    await flush();
+    expect(executeDirty).toHaveBeenCalledTimes(1);
+    // ...then the older store run lands with the "A" rows: the step must run again with the newest config.
+    props = { ...props, resultSql: filteredSql };
+    rerender();
+    await flush();
+    expect(executeDirty).toHaveBeenCalledTimes(2);
+    // No loop: the same stale result for the same config is not re-run again.
+    rerender();
+    await flush();
+    expect(executeDirty).toHaveBeenCalledTimes(2);
+    // A result that matches the newest config never triggers a run.
+    props = { ...props, resultSql: passSql };
+    rerender();
+    await flush();
+    expect(executeDirty).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not re-run a step whose result already comes from its newest config", async () => {
+    const executeDirty = vi.fn(() => Promise.resolve());
+    const controls: FilterControl[] = [{ id: "a", type: "text", column: "c", value: "an", caseInsensitive: true }];
+    renderHook(() =>
+      useFilterExecution({
+        nodeId: "n",
+        upstreamId: "up",
+        controls,
+        status: "success",
+        hasResult: true,
+        resultSql: `WITH "_node_up" AS (SELECT 1) SELECT * FROM "_node_up" WHERE "c" ILIKE '%an%'`,
+        upstreamReady: true,
+        upstreamKey: "s",
+        updateNodeConfig: vi.fn(),
+        executeDirty,
+      })
+    );
+    await act(async () => {
+      for (let i = 0; i < 6; i += 1) await Promise.resolve();
+    });
+    expect(executeDirty).not.toHaveBeenCalled();
   });
 
   it("does not write again when the last run used the newest config", async () => {
@@ -263,9 +418,37 @@ describe("read-only texts and help", () => {
     expect(describeActiveFilters([{ id: "1", type: "slider", column: "n", value: 1234567.5 }], [])).toEqual(["n: 1,234,567.5 o menos"]);
   });
 
-  it("explains the step in the help center, with the «at least one value» caveat", () => {
+  it("describes several values as a Spanish list, cut after three when there are more than four", () => {
+    const texts = describeActiveFilters(
+      [
+        { id: "1", type: "dropdown", column: "lengua", label: "Lengua", value: ["Maya"] },
+        { id: "2", type: "dropdown", column: "lengua", label: "Lengua", value: ["Maya", "Náhuatl"] },
+        { id: "3", type: "dropdown", column: "lengua", label: "Lengua", value: ["A", "B", "C"] },
+        { id: "4", type: "dropdown", column: "lengua", label: "Lengua", value: ["A", "B", "C", "D"] },
+        { id: "5", type: "dropdown", column: "lengua", label: "Lengua", value: ["A", "B", "C", "D", "E"] },
+        { id: "6", type: "dropdown", column: "lengua", label: "Lengua", value: ["A", "B", "C", "D", "E", "F", "G", "H"] },
+        { id: "7", type: "dropdown", column: "activo", value: ["true", "false"] },
+        { id: "8", type: "dropdown", column: "lengua", value: [" ", ""] },
+      ],
+      [{ name: "activo", type: "BOOLEAN", nullable: true }]
+    );
+    expect(texts).toEqual([
+      "Lengua: Maya",
+      "Lengua: Maya y Náhuatl",
+      "Lengua: A, B y C",
+      "Lengua: A, B, C y D",
+      "Lengua: A, B, C y 2 más",
+      "Lengua: A, B, C y 5 más",
+      "activo: Sí y No",
+    ]);
+  });
+
+  it("explains the step in the help center: while no filter has a value every row passes", () => {
     const entry = getStepTypeGlossary().find((item) => item.type === "controls");
     expect(entry?.description).toBe(t("help.stepTypes.descriptions.controls"));
-    expect(entry?.description).toMatch(/al menos uno/);
+    expect(entry?.description).not.toMatch(/al menos uno/);
+    expect(entry?.description).toMatch(/pasan todas las filas/);
+    expect(entry?.description).toMatch(/casillas/);
+    expect(t("nodeTypes.types.controls.description")).not.toMatch(/al menos uno/);
   });
 });

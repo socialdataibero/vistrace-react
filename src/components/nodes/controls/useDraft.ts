@@ -32,6 +32,12 @@ export interface Draft<T> {
   /** Updates the draft; commits now with `immediate`, else after `delay` ms (no commit when delay is null). */
   change: (next: T, options?: { immediate?: boolean; delay?: number | null }) => void;
   flush: () => void;
+  /**
+   * Hands over a pending change instead of committing it: returns the draft and clears the pending state (no
+   * `onCommit`), or undefined when nothing is pending. The caller stores it together with another change, in
+   * one update. The draft stays on screen as typed.
+   */
+  take: () => T | undefined;
   pending: boolean;
 }
 
@@ -83,6 +89,13 @@ export function useDraft<T>({ committed, committedKey, onCommit, onPendingChange
     onCommitRef.current(draftRef.current);
   }, [setPending]);
 
+  const take = useCallback((): T | undefined => {
+    clearTimer();
+    if (!pendingRef.current) return undefined;
+    setPending(false);
+    return draftRef.current;
+  }, [setPending]);
+
   const change = useCallback(
     (next: T, options?: { immediate?: boolean; delay?: number | null }) => {
       draftRef.current = next;
@@ -115,5 +128,5 @@ export function useDraft<T>({ committed, committedKey, onCommit, onPendingChange
     []
   );
 
-  return { draft, change, flush: commitNow, pending };
+  return { draft, change, flush: commitNow, take, pending };
 }

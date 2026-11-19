@@ -3,8 +3,8 @@ import { executeControls } from "@/engine/executors/controls";
 import type { DAGNode, ExecutionContext } from "@/engine/types";
 import type { ControlDefinition, ControlsConfig } from "@/types/nodes";
 import { normalizeAIGraphPlan } from "@/lib/aiGraph";
+import * as encoding from "./encoding";
 import {
-  NO_ACTIVE_FILTER_BLOCKS_DOWNSTREAM,
   OPEN_DATE_MAX,
   OPEN_DATE_MIN,
   OPEN_MAX,
@@ -31,6 +31,7 @@ import {
   parseNumberInput,
   reconfigureControl,
   resolveWidget,
+  toggleCheckboxValue,
 } from "./encoding";
 import { FILTER_WIDGETS } from "./types";
 import type { ColumnKind, FilterControl, FilterWidget, WidgetState } from "./types";
@@ -64,31 +65,9 @@ function sqlFor(controls: ControlDefinition[]): Promise<string> {
   return executeControls(node, stubContext);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// Copy of the store guard: src/stores/dagStore.ts, executeNode, branch `node.type === "controls"`.
-// Kept verbatim so a change in the store makes the agreement tests below fail.
-// ---------------------------------------------------------------------------------------------------------
-
-function guardSaysValid(control: ControlDefinition): boolean {
-  const valid = (() => {
-    if (!control.column) return false;
-    switch (control.type) {
-      case "dropdown":
-      case "text":
-        return String(control.value ?? "").trim().length > 0;
-      case "slider":
-        if (Array.isArray(control.value)) {
-          return control.value.length === 2 && control.value.every((value) => value !== undefined && value !== null && value !== "");
-        }
-        return control.value !== undefined && control.value !== null && control.value !== "";
-      case "date":
-        if (Array.isArray(control.value)) {
-          return control.value.length === 2 && control.value.every((value) => String(value ?? "").trim().length > 0);
-        }
-        return String(control.value ?? "").trim().length > 0;
-    }
-  })();
-  return Boolean(valid);
+/** True when the REAL executor writes a condition for this control alone. */
+async function executorAddsCondition(control: ControlDefinition): Promise<boolean> {
+  return (await sqlFor([control])) !== BASE;
 }
 
 const ABSENT = Symbol("absent");
@@ -126,6 +105,18 @@ const CASES: EncodeCase[] = [
   { name: "radio integer", kind: "integer", state: { widget: "radio", value: "2020" }, stored: "2020", where: `"col" = '2020'` },
   { name: "radio boolean", kind: "boolean", state: { widget: "radio", value: "false" }, stored: "false", where: `"col" = 'false'` },
   { name: "radio all", kind: "boolean", state: { widget: "radio", value: null }, stored: ABSENT, where: null },
+  // checkbox -> dropdown with an array: IN
+  { name: "checkbox one value", kind: "text", state: { widget: "checkbox", values: ["Maya"] }, stored: ["Maya"], where: `"col" IN ('Maya')` },
+  { name: "checkbox several values, in the given order", kind: "text", state: { widget: "checkbox", values: ["Zapoteco", "Maya", "Náhuatl"] }, stored: ["Zapoteco", "Maya", "Náhuatl"], where: `"col" IN ('Zapoteco', 'Maya', 'Náhuatl')` },
+  { name: "checkbox with quotes inside values", kind: "text", state: { widget: "checkbox", values: ["O'Brien", "d'Arc"] }, stored: ["O'Brien", "d'Arc"], where: `"col" IN ('O''Brien', 'd''Arc')` },
+  { name: "checkbox keeps an option exactly (inner spaces)", kind: "text", state: { widget: "checkbox", values: [" San Luis "] }, stored: [" San Luis "], where: `"col" IN (' San Luis ')` },
+  { name: "checkbox booleans", kind: "boolean", state: { widget: "checkbox", values: ["true", "false"] }, stored: ["true", "false"], where: `"col" IN ('true', 'false')` },
+  { name: "checkbox integers stay text", kind: "integer", state: { widget: "checkbox", values: ["150", "2020"] }, stored: ["150", "2020"], where: `"col" IN ('150', '2020')` },
+  { name: "checkbox decimals stay text", kind: "decimal", state: { widget: "checkbox", values: ["29.99"] }, stored: ["29.99"], where: `"col" IN ('29.99')` },
+  { name: "checkbox drops duplicates", kind: "text", state: { widget: "checkbox", values: ["a", "b", "a"] }, stored: ["a", "b"], where: `"col" IN ('a', 'b')` },
+  { name: "checkbox drops blank items", kind: "text", state: { widget: "checkbox", values: ["", "a", " ", "\t"] }, stored: ["a"], where: `"col" IN ('a')` },
+  { name: "checkbox nothing checked", kind: "text", state: { widget: "checkbox", values: [] }, stored: ABSENT, where: null },
+  { name: "checkbox only blank items", kind: "text", state: { widget: "checkbox", values: [" ", ""] }, stored: ABSENT, where: null },
   // toggle -> dropdown
   { name: "toggle on, boolean column, default onValue", kind: "boolean", state: { widget: "toggle", on: true }, stored: "true", where: `"col" = 'true'` },
   { name: "toggle on, boolean column, onValue false", kind: "boolean", extras: { onValue: "false" }, state: { widget: "toggle", on: true }, stored: "false", where: `"col" = 'false'` },
@@ -218,7 +209,6 @@ describe("encodeControl + the real executor", () => {
     expect(sql).toBe(where === null ? BASE : `${BASE} WHERE ${where}`);
 
     expect(isControlActive(encoded)).toBe(where !== null);
-    expect(guardSaysValid(encoded)).toBe(where !== null);
     expect(getWidgetStateIssue(input, state, kind)).toBe(issue ?? null);
   });
 
@@ -272,8 +262,8 @@ describe("encodeControl + the real executor", () => {
   });
 });
 
-describe("guard agreement", () => {
-  it("isControlActive agrees with the store guard and with the executor for every encoded value", async () => {
+describe("agreement with the executor", () => {
+  it("isControlActive is true exactly when the real executor adds a condition, for every encoded value", async () => {
     const kinds: ColumnKind[] = ["text", "integer", "decimal", "date", "timestamp", "boolean", "unsupported"];
     const states: WidgetState[] = [
       ...CASES.map((testCase) => testCase.state),
@@ -288,9 +278,7 @@ describe("guard agreement", () => {
           const encoded = encodeControl(base(state.widget, extras), state, kind);
           const viaJson = JSON.parse(JSON.stringify(encoded)) as FilterControl;
           for (const control of [encoded, viaJson]) {
-            const active = isControlActive(control);
-            expect(active).toBe(guardSaysValid(control));
-            expect((await sqlFor([control])) !== BASE).toBe(active);
+            expect(isControlActive(control)).toBe(await executorAddsCondition(control));
             checked += 1;
           }
         }
@@ -299,19 +287,47 @@ describe("guard agreement", () => {
     expect(checked).toBeGreaterThan(1000);
   });
 
-  it("isControlActive is the guard's rule for any stored value, including legacy and hand-edited ones", () => {
+  it("isControlActive agrees with the real executor for any stored value, including legacy and hand-edited ones", async () => {
     const values: unknown[] = [
       undefined, null, "", " ", "\t", "x", " x ", 0, 1, -1, false, true, [], [1], [1, 2], [1, 2, 3], [1, null],
       [undefined, 2], ["", 2], [" ", 2], ["a", "b"], [" ", "b"], [0, 0], {}, Number.NaN,
+      [" ", "\t"], ["", null, undefined], [null], [" a"], ["a", "a"], [false], ["2024-01-01", " "],
     ];
     const types = ["dropdown", "slider", "date", "text", "checkbox"] as ControlDefinition["type"][];
+    let checked = 0;
     for (const type of types) {
       for (const column of ["col", ""]) {
         for (const value of values) {
-          const control = { id: "g", type, column, value } as ControlDefinition;
-          expect(isControlActive(control)).toBe(guardSaysValid(control));
+          for (const extras of [{}, { caseInsensitive: true }]) {
+            const control = { id: "g", type, column, value, ...extras } as ControlDefinition;
+            expect(isControlActive(control)).toBe(await executorAddsCondition(control));
+            checked += 1;
+          }
         }
       }
+    }
+    expect(checked).toBe(5 * 2 * values.length * 2);
+  });
+
+  it("a hand-edited slider value the executor reads with Number() shows the number it applies, and editing keeps the SQL", async () => {
+    const shapes: Array<[unknown, WidgetState]> = [
+      ["  ", { widget: "atMost", value: 0 }],
+      ["0x10", { widget: "atMost", value: 16 }],
+      ["0b11", { widget: "atMost", value: 3 }],
+      [true, { widget: "atMost", value: 1 }],
+      [false, { widget: "atMost", value: 0 }],
+      [" 7 ", { widget: "atMost", value: 7 }],
+      [[" ", 10], { widget: "range", from: 0, to: 10 }],
+      [[true, "0x20"], { widget: "range", from: 1, to: 32 }],
+      [["\t", OPEN_MAX], { widget: "atLeast", value: 0 }],
+      [[OPEN_MIN, "0x10"], { widget: "range", from: null, to: 16 }],
+    ];
+    for (const [value, expected] of shapes) {
+      const control = { id: "h", type: "slider", column: "col", value } as FilterControl;
+      expect(isControlActive(control)).toBe(true);
+      const decoded = decodeControl(control, "integer");
+      expect(decoded).toEqual(expected);
+      expect(await sqlFor([encodeControl(control, decoded as WidgetState, "integer")])).toBe(await sqlFor([control]));
     }
   });
 
@@ -348,6 +364,11 @@ describe("decodeControl", () => {
     ["timestamp", { widget: "dateRange", from: null, to: "2024-03-31" }, { widget: "dateRange", from: null, to: "2024-03-31" }],
     ["timestamp", { widget: "dateRange", from: "2024-01-01", to: "2024-03-31" }, { widget: "dateRange", from: "2024-01-01", to: "2024-03-31" }],
     ["timestamp", { widget: "dateRange", from: "", to: "" }, { widget: "dateRange", from: null, to: null }],
+    ["text", { widget: "checkbox", values: ["Maya", "Zapoteco"] }, { widget: "checkbox", values: ["Maya", "Zapoteco"] }],
+    ["text", { widget: "checkbox", values: ["b", "a", "b"] }, { widget: "checkbox", values: ["b", "a"] }],
+    ["text", { widget: "checkbox", values: [] }, { widget: "checkbox", values: [] }],
+    ["boolean", { widget: "checkbox", values: ["false"] }, { widget: "checkbox", values: ["false"] }],
+    ["integer", { widget: "checkbox", values: ["2020", "150"] }, { widget: "checkbox", values: ["2020", "150"] }],
   ];
 
   it.each(roundTrips)("%s %j decodes to %j, also after JSON, and re-encodes byte-identically", (kind, state, expected) => {
@@ -394,6 +415,10 @@ describe("legacy and AI-made controls", () => {
     ["date with times", { id: "7", type: "date", column: "c", value: ["2024-01-01T00:00:00Z", "2024-03-31 10:00:00"] }, "dateRange", { widget: "dateRange", from: "2024-01-01", to: "2024-03-31" }],
     ["date without value", { id: "8", type: "date", column: "c" }, "dateRange", { widget: "dateRange", from: null, to: null }],
     ["unknown type", { id: "9", type: "checkbox" as never, column: "c", value: "x" }, null, null],
+    ["dropdown with an array", { id: "10", type: "dropdown", column: "c", value: ["a", "b"] }, "checkbox", { widget: "checkbox", values: ["a", "b"] }],
+    ["dropdown with an array of numbers", { id: "10", type: "dropdown", column: "c", value: [1, 2.5] }, "checkbox", { widget: "checkbox", values: ["1", "2.5"] }],
+    ["dropdown with blank items", { id: "10", type: "dropdown", column: "c", value: [" ", "a", null, ""] }, "checkbox", { widget: "checkbox", values: ["a"] }],
+    ["dropdown with an empty array", { id: "10", type: "dropdown", column: "c", value: [] }, "checkbox", { widget: "checkbox", values: [] }],
   ];
 
   it.each(legacy)("%s", (_name, control, widget, state) => {
@@ -416,6 +441,36 @@ describe("legacy and AI-made controls", () => {
     expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget: "radio" })).toBe("radio");
     expect(resolveWidget({ id: "a", type: "text", column: "c", widget: "search", value: "x" })).toBe("search");
     expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget: "nope" as never })).toBe("select");
+  });
+
+  it("a dropdown with an array value is always shown as checkbox, and checkbox with a scalar as select", () => {
+    for (const widget of ["select", "radio", "toggle", "checkbox", undefined] as const) {
+      expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget, value: ["x"] })).toBe("checkbox");
+      expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget, value: [" "] })).toBe("checkbox");
+    }
+    expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget: "checkbox", value: "x" })).toBe("select");
+    expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget: "checkbox" })).toBe("checkbox");
+    expect(resolveWidget({ id: "a", type: "dropdown", column: "c", widget: "checkbox", value: "  " })).toBe("checkbox");
+  });
+
+  it("an unusable old or AI-made value shows as empty, and editing writes the canonical form", async () => {
+    const blankText: FilterControl = { id: "t", type: "text", column: "n", value: "   " };
+    expect(decodeControl(blankText, "text")).toEqual({ widget: "search", text: "" });
+    expect(encodeControl(blankText, { widget: "search", text: "ab" }, "text")).toEqual({ id: "t", type: "text", column: "n", widget: "search", value: "ab" });
+    expect(await sqlFor([blankText])).toBe(BASE);
+
+    const partial: FilterControl = { id: "s", type: "slider", column: "n", value: [5, ""] };
+    expect(decodeControl(partial, "integer")).toEqual({ widget: "range", from: null, to: null });
+    expect(encodeControl(partial, { widget: "range", from: 1, to: null }, "integer")).toEqual({ id: "s", type: "slider", column: "n", widget: "range", value: [1, OPEN_MAX] });
+    expect(await sqlFor([partial])).toBe(BASE);
+
+    const blankDate: FilterControl = { id: "d", type: "date", column: "f", value: ["2024-01-01", " "] };
+    expect(decodeControl(blankDate, "date")).toEqual({ widget: "dateRange", from: null, to: null });
+    expect(clearControl(blankDate)).toEqual({ id: "d", type: "date", column: "f", widget: "dateRange" });
+
+    const blankList: FilterControl = { id: "l", type: "dropdown", column: "c", value: [" ", ""] };
+    expect(decodeControl(blankList, "text")).toEqual({ widget: "checkbox", values: [] });
+    expect(encodeControl(blankList, { widget: "checkbox", values: ["a"] }, "text")).toEqual({ id: "l", type: "dropdown", column: "c", widget: "checkbox", value: ["a"] });
   });
 
   it("reads controls made by the AI assistant (normalizeAIGraphPlan) without rewriting them", async () => {
@@ -448,7 +503,7 @@ describe("legacy and AI-made controls", () => {
 
     expect(controls.map((control) => resolveWidget(control))).toEqual(["select", "range", "search", "atMost", "dateRange"]);
     expect(controls.map((control) => isControlActive(control))).toEqual([true, true, false, true, true]);
-    expect(controls.map((control) => isControlActive(control))).toEqual(controls.map(guardSaysValid));
+    for (const control of controls) expect(isControlActive(control)).toBe(await executorAddsCondition(control));
     expect(decodeControl(controls[1], "integer")).toEqual({ widget: "range", from: 1990, to: 2025 });
     expect(await sqlFor(controls)).toBe(
       `${BASE} WHERE "lengua" = 'Maya' AND "anio" BETWEEN 1990 AND 2025 AND "pct" <= 5 AND "fecha" = '2024-01-01'`
@@ -477,6 +532,10 @@ describe("clearControl / clearAllControls", () => {
     expect(clearControl(control)).toBe(control);
   });
 
+  it("a cleared list of several values stays a checkbox", () => {
+    expect(clearControl({ id: "k", type: "dropdown", column: "c", value: ["a", "b"] })).toEqual({ id: "k", type: "dropdown", column: "c", widget: "checkbox" });
+  });
+
   it("does not invent a widget for an unknown engine type", () => {
     const control = { id: "u", type: "checkbox", column: "c", value: "x" } as unknown as FilterControl;
     expect(clearControl(control)).toEqual({ id: "u", type: "checkbox", column: "c" });
@@ -497,9 +556,37 @@ describe("createControl / reconfigureControl", () => {
   it("creates an inactive control with the engine type of the widget", () => {
     for (const widget of FILTER_WIDGETS) {
       const control = createControl("id1", "col", widget);
-      expect(control).toEqual({ id: "id1", type: engineTypeForWidget(widget), column: "col", widget });
+      const flag = widget === "search" ? { caseInsensitive: true } : {};
+      expect(control).toEqual({ id: "id1", type: engineTypeForWidget(widget), column: "col", widget, ...flag });
       expect(isControlActive(control)).toBe(false);
     }
+  });
+
+  it("a new search ignores case: the executor uses ILIKE once it has a value", async () => {
+    const created = createControl("s", "nombre", "search");
+    expect(created).toEqual({ id: "s", type: "text", column: "nombre", widget: "search", caseInsensitive: true });
+    const typed = encodeControl(created, { widget: "search", text: " Ana " }, "text");
+    expect(typed).toEqual({ id: "s", type: "text", column: "nombre", widget: "search", caseInsensitive: true, value: "Ana" });
+    expect(await sqlFor([typed])).toBe(`${BASE} WHERE "nombre" ILIKE '%Ana%'`);
+  });
+
+  it("switching to «Buscar texto» adds the flag; switching away removes it; same widget keeps it as it is", async () => {
+    const select: FilterControl = { id: "x", type: "dropdown", column: "a", widget: "select", value: "v" };
+    const toSearch = reconfigureControl(select, { widget: "search" });
+    expect(toSearch).toEqual({ id: "x", type: "text", column: "a", widget: "search", caseInsensitive: true });
+    expect(reconfigureControl(toSearch, { widget: "select" })).toEqual({ id: "x", type: "dropdown", column: "a", widget: "select" });
+    expect(reconfigureControl(toSearch, { column: "b", widget: "search" })).toEqual({ id: "x", type: "text", column: "b", widget: "search", caseInsensitive: true });
+
+    // A search saved before the flag existed keeps LIKE when moved to another text column.
+    const old: FilterControl = { id: "o", type: "text", column: "a", value: "Ana" };
+    const moved = reconfigureControl(old, { column: "b", widget: "search" });
+    expect(moved).toEqual({ id: "o", type: "text", column: "b", widget: "search" });
+    expect(await sqlFor([encodeControl(moved, { widget: "search", text: "Ana" }, "text")])).toBe(`${BASE} WHERE "b" LIKE '%Ana%'`);
+    // Typing in the bar never adds or removes the flag.
+    expect(encodeControl(old, { widget: "search", text: "" }, "text")).toEqual({ id: "o", type: "text", column: "a", widget: "search" });
+    const insensitive: FilterControl = { ...old, caseInsensitive: true };
+    expect(encodeControl(insensitive, { widget: "search", text: "" }, "text").caseInsensitive).toBe(true);
+    expect(clearControl(insensitive).caseInsensitive).toBe(true);
   });
 
   it("changing the column or the widget clears the value and keeps the texts", () => {
@@ -539,6 +626,24 @@ describe("executionSignature", () => {
     expect(executionSignature([b, a])).not.toBe(sig);
   });
 
+  it("counts the controls the executor uses, so an unusable value does not change it", () => {
+    expect(executionSignature([a, { id: "w", type: "text", column: "t", value: "   " }])).toBe(executionSignature([a]));
+    expect(executionSignature([a, { id: "w", type: "slider", column: "n", value: [5, ""] }])).toBe(executionSignature([a]));
+    expect(executionSignature([{ id: "l", type: "dropdown", column: "c", value: [" "] }])).toBe("[]");
+    expect(executionSignature([{ id: "l", type: "dropdown", column: "c", value: ["x", "y"] }])).toBe(
+      JSON.stringify([{ id: "l", type: "dropdown", column: "c", value: ["x", "y"] }])
+    );
+  });
+
+  it("includes the case flag of text controls (it changes LIKE to ILIKE) and nothing else of it", () => {
+    const search: FilterControl = { id: "s", type: "text", column: "t", widget: "search", value: "ana" };
+    const plain = executionSignature([search]);
+    expect(executionSignature([{ ...search, caseInsensitive: true }])).not.toBe(plain);
+    expect(executionSignature([{ ...search, caseInsensitive: false }])).toBe(plain);
+    expect(executionSignature([{ ...search, caseInsensitive: true, value: undefined }])).toBe("[]");
+    expect(executionSignature([{ ...a, caseInsensitive: true }])).toBe(executionSignature([a]));
+  });
+
   it("is stable across a JSON round trip", () => {
     const list = [a, b, off];
     expect(executionSignature(JSON.parse(JSON.stringify(list)))).toBe(executionSignature(list));
@@ -555,15 +660,17 @@ describe("small helpers and constants", () => {
     expect(OPEN_DATE_MAX).toBe("9999-12-31");
     expect(TIMESTAMP_END_OF_DAY).toBe(" 23:59:59.999999");
     expect(OPEN_TIMESTAMP_MAX).toBe("9999-12-31 23:59:59.999999");
-    expect(NO_ACTIVE_FILTER_BLOCKS_DOWNSTREAM).toBe(true);
+    // Stage 2: the step passes every row through when no filter has a value; the stage-1 switch is gone.
+    expect("NO_ACTIVE_FILTER_BLOCKS_DOWNSTREAM" in encoding).toBe(false);
   });
 
   it("maps widgets to engine types", () => {
     expect(FILTER_WIDGETS.map(engineTypeForWidget)).toEqual([
-      "dropdown", "dropdown", "dropdown", "text", "slider", "slider", "slider", "date",
+      "dropdown", "dropdown", "dropdown", "dropdown", "text", "slider", "slider", "slider", "date",
     ]);
+    expect(FILTER_WIDGETS).toEqual(["select", "radio", "checkbox", "toggle", "search", "atLeast", "atMost", "range", "dateRange"]);
     expect(FILTER_WIDGETS.every(isFilterWidget)).toBe(true);
-    expect(isFilterWidget("checkbox")).toBe(false);
+    expect(isFilterWidget("nope")).toBe(false);
     expect(isFilterWidget(undefined)).toBe(false);
   });
 
@@ -630,5 +737,28 @@ describe("small helpers and constants", () => {
     // Editing the control re-encodes it with the whole last day.
     const reencoded = encodeControl(date(["2024-01-01", "2024-01-31"]), { widget: "dateRange", from: "2024-01-01", to: "2024-01-31" }, "timestamp");
     expect(dateEndStoredForOtherKind(reencoded, "timestamp")).toBe(false);
+  });
+});
+
+describe("toggleCheckboxValue", () => {
+  const listed = ["Maya", "Náhuatl", "Zapoteco"];
+
+  it("adds and removes a value, keeping the order of the listed options", () => {
+    expect(toggleCheckboxValue([], "Zapoteco", true, listed)).toEqual(["Zapoteco"]);
+    expect(toggleCheckboxValue(["Zapoteco"], "Maya", true, listed)).toEqual(["Maya", "Zapoteco"]);
+    expect(toggleCheckboxValue(["Maya", "Zapoteco"], "Náhuatl", true, listed)).toEqual(["Maya", "Náhuatl", "Zapoteco"]);
+    expect(toggleCheckboxValue(["Maya", "Náhuatl", "Zapoteco"], "Náhuatl", false, listed)).toEqual(["Maya", "Zapoteco"]);
+    expect(toggleCheckboxValue(["Maya"], "Maya", false, listed)).toEqual([]);
+  });
+
+  it("never duplicates, and keeps checked values that are not listed after the listed ones", () => {
+    expect(toggleCheckboxValue(["Maya"], "Maya", true, listed)).toEqual(["Maya"]);
+    expect(toggleCheckboxValue(["Otro", "Maya", "Otro"], "Zapoteco", true, listed)).toEqual(["Maya", "Zapoteco", "Otro"]);
+  });
+
+  it("writes an IN with the listed order through encodeControl", async () => {
+    const control: FilterControl = { id: "k", type: "dropdown", column: "col", widget: "checkbox" };
+    const values = toggleCheckboxValue(toggleCheckboxValue([], "Zapoteco", true, listed), "Maya", true, listed);
+    expect(await sqlFor([encodeControl(control, { widget: "checkbox", values }, "text")])).toBe(`${BASE} WHERE "col" IN ('Maya', 'Zapoteco')`);
   });
 });

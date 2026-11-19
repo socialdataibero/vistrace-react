@@ -15,7 +15,7 @@ import {
 } from "@/lib/filterControls";
 import { itemClass, labelClass, noteClass, textButtonClass, type WidgetProps } from "./shared";
 import { useColumnProfile } from "./useColumnProfile";
-import { RadioFilter, SelectFilter } from "./widgets/ChoiceFilter";
+import { CheckboxFilter, RadioFilter, SelectFilter } from "./widgets/ChoiceFilter";
 import { NumberFilter } from "./widgets/NumberFilter";
 import { DateRangeFilter, RangeFilter } from "./widgets/RangeFilter";
 import { SearchFilter, ToggleFilter } from "./widgets/ToggleSearchFilter";
@@ -41,6 +41,8 @@ function WidgetFor(props: WidgetProps) {
       return <SelectFilter {...props} />;
     case "radio":
       return <RadioFilter {...props} />;
+    case "checkbox":
+      return <CheckboxFilter {...props} />;
     case "toggle":
       return <ToggleFilter {...props} />;
     case "search":

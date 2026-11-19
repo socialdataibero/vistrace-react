@@ -33,11 +33,31 @@ describe("describeControl", () => {
     });
   });
 
+  it("describes several values as anyOf, each once, in stored order, whatever the widget says", () => {
+    expect(describeControl(c({ label: "Lengua", widget: "checkbox", value: ["Maya", "Náhuatl"] }), "text")).toEqual({
+      label: "Lengua",
+      column: "col",
+      widget: "checkbox",
+      kind: "anyOf",
+      values: ["Maya", "Náhuatl"],
+    });
+    expect(describeControl(c({ widget: "select", value: [" ", "b", "a", "b", null] }), "text")).toMatchObject({ kind: "anyOf", widget: "checkbox", values: ["b", "a"] });
+    expect(describeControl(c({ value: [2020, 1990] }), "integer")).toMatchObject({ kind: "anyOf", values: ["2020", "1990"] });
+    expect(describeControl(c({ value: ["true"] }), "boolean")).toMatchObject({ kind: "anyOf", values: ["true"] });
+    expect(describeControl(c({ value: [" ", ""] }), "text")).toMatchObject({ kind: "inactive", values: [] });
+    expect(describeControl(c({ value: [] }), "text")).toMatchObject({ kind: "inactive", values: [] });
+  });
+
   it("describes numeric filters with numbers", () => {
     expect(describeControl(c({ type: "slider", widget: "atLeast", value: [1, OPEN_MAX] }), "decimal")).toMatchObject({ kind: "atLeast", values: [1] });
     expect(describeControl(c({ type: "slider", widget: "atMost", value: 150 }), "integer")).toMatchObject({ kind: "atMost", values: [150] });
     expect(describeControl(c({ type: "slider", value: "150" }), "integer")).toMatchObject({ kind: "atMost", values: [150] });
     expect(describeControl(c({ type: "slider", widget: "range", value: [1990, 2025] }), "integer")).toMatchObject({ kind: "between", widget: "range", values: [1990, 2025] });
+    // Hand-edited values are described with the number the executor applies (Number(v)).
+    expect(describeControl(c({ type: "slider", value: "  " }), "integer")).toMatchObject({ kind: "atMost", values: [0] });
+    expect(describeControl(c({ type: "slider", value: "0x10" }), "integer")).toMatchObject({ kind: "atMost", values: [16] });
+    expect(describeControl(c({ type: "slider", value: true }), "integer")).toMatchObject({ kind: "atMost", values: [1] });
+    expect(describeControl(c({ type: "slider", value: [" ", 10] }), "integer")).toMatchObject({ kind: "between", values: [0, 10] });
     expect(describeControl(c({ type: "slider", widget: "range", value: [OPEN_MIN, 2025] }), "integer")).toMatchObject({ kind: "atMost", values: [2025] });
     expect(describeControl(c({ type: "slider", widget: "range", value: [1990, OPEN_MAX] }), "integer")).toMatchObject({ kind: "atLeast", values: [1990] });
   });
@@ -59,7 +79,7 @@ describe("describeControl", () => {
     });
   });
 
-  it("is inactive when the step guard would not count the control", () => {
+  it("is inactive when the executor would not use the control", () => {
     for (const control of [
       c({}),
       c({ value: "" }),

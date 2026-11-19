@@ -7,6 +7,7 @@ const integerFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }
 const compactFormat = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 });
 const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" });
 const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
+const listFormat = new Intl.ListFormat(LOCALE, { style: "long", type: "conjunction" });
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return options ? new Intl.NumberFormat(LOCALE, options).format(value) : numberFormat.format(value);
@@ -28,6 +29,11 @@ export function formatPercent(ratio: number, fractionDigits = 0): string {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(ratio);
+}
+
+/** A list joined the Spanish way: ["A", "B", "C"] → "A, B y C". Items are used as given. */
+export function formatList(items: readonly string[]): string {
+  return listFormat.format(items);
 }
 
 export function formatDateTime(date: Date | number | string, options?: Intl.DateTimeFormatOptions): string {

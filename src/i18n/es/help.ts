@@ -56,7 +56,7 @@ export const help = {
     moreHeading: "Para ordenar tu trabajo",
     descriptions: {
       controls:
-        "Arma una barra de filtros (listas, opciones, interruptor, búsqueda de texto, mínimos, máximos y rangos de números o fechas) sobre las columnas del paso anterior. Lo que elijas se aplica a este paso y a todos los pasos siguientes. Mientras ningún filtro tenga un valor, los pasos siguientes se quedan vacíos: elige al menos uno.",
+        "Arma una barra de filtros (listas, opciones, casillas para elegir varios valores, interruptor, búsqueda de texto, mínimos, máximos y rangos de números o fechas) sobre las columnas del paso anterior. Lo que elijas se aplica a este paso y a todos los pasos siguientes. Mientras ningún filtro tenga un valor, pasan todas las filas.",
     },
   },
   shortcuts: {

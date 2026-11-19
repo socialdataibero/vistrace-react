@@ -49,7 +49,7 @@ const types = {
   controls: {
     label: "Filtro interactivo",
     short: "Filtro",
-    description: "Agrega una barra de filtros que se aplica a los pasos siguientes.",
+    description: "Agrega una barra de filtros que se aplica a los pasos siguientes. Mientras ningún filtro tenga un valor, pasan todas las filas.",
   },
   javascript: {
     label: "JavaScript (avanzado)",

@@ -30,16 +30,19 @@ function Harness() {
 }
 
 describe("ControlsNode focus", () => {
-  it("moves focus to the next filter's remove button, then to the add button, never to body", () => {
+  it("moves focus to the next filter's row, then to the add button, never to body", () => {
     render(<Harness />);
     // With filters, the step opens on «Usar filtros»; removing filters happens in «Configurar».
     fireEvent.click(screen.getByRole("tab", { name: t("nodes.controls.tabs.configure") }));
     const first = screen.getByRole("button", { name: t("nodes.controls.removeFilter", { n: 1 }) });
     first.focus();
     fireEvent.click(first);
-    const remaining = screen.getByRole("button", { name: t("nodes.controls.removeFilter", { n: 1 }) });
-    expect(remaining).toHaveFocus();
-    fireEvent.click(remaining);
+    const row = screen.getByRole("button", {
+      name: t("nodes.controls.cardSummary", { n: 1, label: "a", widget: t("nodes.controls.widgets.search") }),
+    });
+    expect(row).toHaveFocus();
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.controls.removeFilter", { n: 1 }) }));
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toHaveAttribute("data-add-row");
   });

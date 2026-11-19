@@ -10,12 +10,22 @@
 import type { ControlDefinition } from "@/types/nodes";
 
 /** The control the person sees. Each one is stored with one engine `type` (see `ENGINE_TYPE_BY_WIDGET`). */
-export type FilterWidget = "select" | "radio" | "toggle" | "search" | "atLeast" | "atMost" | "range" | "dateRange";
+export type FilterWidget =
+  | "select"
+  | "radio"
+  | "checkbox"
+  | "toggle"
+  | "search"
+  | "atLeast"
+  | "atMost"
+  | "range"
+  | "dateRange";
 
 /** Every widget, in the order the «Tipo de control» list shows them. */
 export const FILTER_WIDGETS: readonly FilterWidget[] = [
   "select",
   "radio",
+  "checkbox",
   "toggle",
   "search",
   "atLeast",
@@ -38,6 +48,11 @@ export interface FilterControl extends ControlDefinition {
   suffix?: string;
   /** Toggle: the value selected when the switch is on (default "true" on BOOLEAN columns). */
   onValue?: string;
+  /**
+   * Search (`text`): `true` makes the executor use ILIKE (ignores case, not accents). Absent = LIKE, as every
+   * search saved before this flag existed. Only «Configurar» writes or removes it; typing in the bar never does.
+   */
+  caseInsensitive?: boolean;
 }
 
 /**
@@ -66,6 +81,8 @@ export type DateInput = string | null | undefined;
  */
 export type WidgetState =
   | { widget: "select" | "radio"; value: string | null }
+  /** Checked options, in the order they are listed; empty = "all". */
+  | { widget: "checkbox"; values: string[] }
   | { widget: "toggle"; on: boolean }
   | { widget: "search"; text: string }
   | { widget: "atLeast" | "atMost"; value: NumberInput }
@@ -87,7 +104,16 @@ export type WidgetStateIssue =
   | "missingOnValue";
 
 /** The wording family of an active filter; the UI turns it into Spanish through the catalog. */
-export type FilterDescriptionKind = "equals" | "contains" | "atLeast" | "atMost" | "between" | "from" | "to" | "inactive";
+export type FilterDescriptionKind =
+  | "equals"
+  | "anyOf"
+  | "contains"
+  | "atLeast"
+  | "atMost"
+  | "between"
+  | "from"
+  | "to"
+  | "inactive";
 
 /** Structured, language-free description of what one control does right now. */
 export interface FilterDescription {
@@ -99,7 +125,7 @@ export interface FilterDescription {
   kind: FilterDescriptionKind;
   /**
    * The operands, in reading order: one for equals / contains / atLeast / atMost / from / to, two for
-   * between, none for inactive. Numbers stay numbers (format them with the format helpers); everything
+   * between, one or more for anyOf (each value once, in stored order), none for inactive. Numbers stay numbers (format them with the format helpers); everything
    * else is the stored text (booleans are "true" / "false"; dates "YYYY-MM-DD").
    */
   values: Array<string | number>;

@@ -1,8 +1,10 @@
 /**
- * Spanish text of an active filter («Lengua: Náhuatl», «Año: de 1990 a 2025», «Hablantes (%): 1 o más»,
- * «Nombre contiene «san»») from the language-free `describeControl` of the filter library.
+ * Spanish text of an active filter («Lengua: Náhuatl», «Lengua: Maya, Náhuatl y Zapoteco», «Año: de 1990 a
+ * 2025», «Hablantes (%): 1 o más», «Nombre contiene «san»») from the language-free `describeControl` of the
+ * filter library.
  */
 import { t } from "@/i18n";
+import { formatList } from "@/i18n/format";
 import {
   classifyColumnType,
   describeControl,
@@ -16,6 +18,17 @@ function show(value: string | number, kind: ColumnKind | undefined): string {
   return typeof value === "number" ? displayNumber(value) : optionText(value, kind);
 }
 
+/** Up to this many values are listed in full; with more, the first LIST_SHOWN and «y N más». */
+const LIST_MAX = 4;
+const LIST_SHOWN = 3;
+
+/** «A, B y C», or «A, B, C y 5 más» with more than four values. */
+function showList(values: readonly (string | number)[], kind: ColumnKind | undefined): string {
+  const texts = values.map((value) => show(value, kind));
+  if (texts.length <= LIST_MAX) return formatList(texts);
+  return formatList([...texts.slice(0, LIST_SHOWN), t("nodes.controls.describe.more", { count: texts.length - LIST_SHOWN })]);
+}
+
 /** The text of one control, or null when it is not active. */
 export function describeFilterText(control: FilterControl, kind?: ColumnKind): string | null {
   const description = describeControl(control, kind);
@@ -24,6 +37,8 @@ export function describeFilterText(control: FilterControl, kind?: ColumnKind): s
   switch (description.kind) {
     case "equals":
       return t("nodes.controls.describe.equals", { label, value: show(first, kind) });
+    case "anyOf":
+      return t("nodes.controls.describe.anyOf", { label, values: showList(description.values, kind) });
     case "contains":
       return t("nodes.controls.describe.contains", { label, value: String(first) });
     case "atLeast":

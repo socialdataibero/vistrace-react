@@ -8,7 +8,6 @@ import { ControlsConfig, QueryResult } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import {
-  NO_ACTIVE_FILTER_BLOCKS_DOWNSTREAM,
   classifyColumnType,
   clearAllControls,
   controlLabel,
@@ -57,6 +56,8 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
     controls,
     status: node.status,
     hasResult: node.result !== null && node.result !== undefined,
+    resultSql: node.result?.sql ?? null,
+    upstreamId: upstreamIds[0] ?? null,
     upstreamReady,
     upstreamKey: upstreamResult?.sql ?? null,
     updateNodeConfig,
@@ -125,25 +126,31 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
   }
 
   const running = execution.running || node.status === "running";
-  const awaitingRun = activeCount > 0 && upstreamReady && node.status === "idle" && !node.result;
+  // The step runs whenever its upstream is successful (with no filter value it passes every row through).
+  const awaitingRun = upstreamReady && node.status === "idle" && !node.result;
   const busy = running || pendingDrafts.size > 0 || awaitingRun;
+  const total = knownTotal(upstreamResult);
 
   let statusText: string;
   if (node.status === "error") statusText = t("nodes.status.seeError");
   else if (running) statusText = t("nodes.controls.status.applying");
+  else if (controls.length === 0)
+    statusText = total !== null ? tp("nodes.controls.status.noFilters", total) : t("nodes.controls.status.noFiltersUnknown");
   else if (activeCount === 0)
-    statusText = NO_ACTIVE_FILTER_BLOCKS_DOWNSTREAM ? t("nodes.controls.status.noneActive") : t("nodes.controls.status.noneActivePassThrough");
+    statusText = total !== null ? tp("nodes.controls.status.noneActive", total) : t("nodes.controls.status.noneActiveUnknown");
   else if (node.result) {
     const shown = knownTotal(node.result);
-    const total = knownTotal(upstreamResult);
     statusText =
       shown !== null && total !== null
         ? tp("nodes.controls.status.showing", total, { shown })
         : t("nodes.controls.status.applied");
   } else statusText = t("nodes.controls.status.applying");
 
-  const showInput = activeCount === 0;
-  const previewResult = showInput ? upstreamResult : (node.result ?? (busy ? lastResult : null));
+  // This step's own result once it has one (the previous one while a new run applies). Before its first
+  // result, the rows of the previous step, captioned as such. No table in «Configurar».
+  const ownPreview = node.result ?? (busy ? lastResult : null);
+  const previewResult = view !== "use" ? null : (ownPreview ?? (node.status === "error" ? null : upstreamResult));
+  const showingInput = previewResult !== null && ownPreview === null;
 
   const commitState = (controlId: string, index: number, state: Parameters<typeof encodeControl>[1], kind: Parameters<typeof encodeControl>[2]) => {
     const current = getControls();
@@ -247,7 +254,7 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
 
       {previewResult && (
         <div aria-busy={busy ? true : undefined} className={`flex min-h-0 flex-col gap-1 ${expandTablePreview ? "flex-1" : ""}`}>
-          {showInput && <p className="m-0 text-[10px] font-medium uppercase text-ink-muted">{t("nodes.controls.inputRows")}</p>}
+          {showingInput && <p className="m-0 text-[10px] font-medium text-ink-muted">{t("nodes.controls.inputRowsPending")}</p>}
           <TablePreview
             result={previewResult}
             maxRows={expandTablePreview ? 20 : INITIAL_TABLE_VISIBLE_ROWS}

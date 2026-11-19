@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { LuArrowDown, LuArrowUp, LuX } from "react-icons/lu";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { LuArrowDown, LuArrowUp, LuChevronDown, LuChevronRight, LuX } from "react-icons/lu";
 import { v4 as uuidv4 } from "uuid";
 import IconButton from "@/components/ui/IconButton";
 import VisuallyHidden from "@/components/ui/VisuallyHidden";
@@ -72,6 +72,11 @@ function FieldLabel({ htmlFor, text, n }: { htmlFor: string; text: string; n: nu
   );
 }
 
+type TextKey = "label" | "allLabel" | "suffix" | "onValue";
+
+/** Pending text drafts of one card, by field: `take()` hands a pending draft over without committing it. */
+type DraftRegistry = Map<TextKey, () => string | undefined>;
+
 /** A text field committed on blur or Enter (texts never change the step's SQL). */
 function TextField({
   id,
@@ -80,6 +85,8 @@ function TextField({
   value,
   placeholder,
   hint,
+  draftKey,
+  registry,
   onCommit,
 }: {
   id: string;
@@ -89,9 +96,18 @@ function TextField({
   value: string;
   placeholder?: string;
   hint?: string;
+  draftKey: TextKey;
+  registry: DraftRegistry;
   onCommit: (value: string) => void;
 }) {
-  const { draft, change, flush } = useDraft<string>({ committed: value, committedKey: value, onCommit });
+  const { draft, change, flush, take } = useDraft<string>({ committed: value, committedKey: value, onCommit });
+  // Lets another change of the card (column, widget, a checkbox) store this draft in the same update.
+  useLayoutEffect(() => {
+    registry.set(draftKey, take);
+    return () => {
+      if (registry.get(draftKey) === take) registry.delete(draftKey);
+    };
+  }, [registry, draftKey, take]);
   return (
     <div>
       <FieldLabel htmlFor={id} text={label} n={n} />
@@ -117,7 +133,7 @@ function TextField({
   );
 }
 
-function withText(control: FilterControl, key: "label" | "allLabel" | "suffix" | "onValue", value: string): FilterControl {
+function withText(control: FilterControl, key: TextKey, value: string): FilterControl {
   const next: FilterControl = { ...control };
   if (value.trim() === "") delete next[key];
   else next[key] = value;
@@ -128,9 +144,11 @@ function FilterCard({
   control,
   index,
   count,
+  expanded,
   props,
   kindOf,
   distinctCountOf,
+  onToggle,
   onMove,
   onRemove,
   onReplace,
@@ -138,9 +156,11 @@ function FilterCard({
   control: FilterControl;
   index: number;
   count: number;
+  expanded: boolean;
   props: FilterEditorProps;
   kindOf: (column: string) => ColumnKind | undefined;
   distinctCountOf: (column: string, kind: ColumnKind) => number | null;
+  onToggle: (id: string) => void;
   onMove: (index: number, direction: "up" | "down") => void;
   onRemove: (index: number) => void;
   onReplace: (id: string, index: number, next: FilterControl) => void;
@@ -156,36 +176,86 @@ function FilterCard({
     upstreamVersion: props.upstreamVersion,
     upstreamRows: props.upstreamRows,
     column: control.column,
-    kind: widget === "radio" ? kind : undefined,
+    kind: expanded && widget === "radio" ? kind : undefined,
   });
+  const [drafts] = useState<DraftRegistry>(() => new Map());
   const baseId = `vt-filter-edit-${props.nodeId}-${control.id}`;
+  const panelId = `${baseId}-panel`;
   const label = controlLabel(control);
+  const widgetName = widget ? t(`nodes.controls.widgets.${widget}`) : t("nodes.controls.unsupportedType");
 
-  const changeColumn = (column: string) => {
-    const nextKind = kindOf(column);
-    if (!nextKind) return;
-    const keep = widget !== null && isWidgetAllowedForKind(widget, nextKind) ? widget : null;
-    const nextWidget = keep ?? defaultWidgetForKind(nextKind, distinctCountOf(column, nextKind));
-    const next = reconfigureControl(control, { column, widget: nextWidget ?? undefined });
-    // A BOOLEAN column only takes "true" / "false": a switch value typed for a text column would be a DuckDB error.
-    if (nextKind === "boolean") delete next.onValue;
-    onReplace(control.id, index, next);
-  };
+  /** The freshest stored version of this card (commits not rendered yet included). */
+  const latest = (): FilterControl => props.getControls().find((item) => item.id === control.id) ?? control;
 
-  const changeOnValue = (value: string) => {
-    const next = withText(control, "onValue", value);
+  const withOnValue = (base: FilterControl, value: string): FilterControl => {
+    const next = withText(base, "onValue", value);
     // A switch that is on keeps storing the value it activates.
-    onReplace(control.id, index, isControlActive(control) ? encodeControl(next, { widget: "toggle", on: true }, kind) : next);
+    return resolveWidget(base) === "toggle" && isControlActive(base)
+      ? encodeControl(next, { widget: "toggle", on: true }, kindOf(base.column))
+      : next;
   };
+
+  const applyText = (base: FilterControl, key: TextKey, value: string) =>
+    key === "onValue" ? withOnValue(base, value) : withText(base, key, value);
+
+  /**
+   * Applies `change` to this card in ONE update, after storing the texts still being typed in its fields: a
+   * label typed just before choosing another column is not lost, whether or not the select took focus first.
+   */
+  const commitCard = (change: (base: FilterControl) => FilterControl | null) => {
+    let base = latest();
+    for (const [key, take] of drafts) {
+      const value = take();
+      if (value !== undefined) base = applyText(base, key, value);
+    }
+    const next = change(base);
+    onReplace(control.id, index, next ?? base);
+  };
+
+  const commitText = (key: TextKey) => (value: string) => onReplace(control.id, index, applyText(latest(), key, value));
+
+  const changeColumn = (column: string) =>
+    commitCard((base) => {
+      const nextKind = kindOf(column);
+      if (!nextKind) return null;
+      const previous = resolveWidget(base);
+      // Same kind of column: keep the widget. Another kind: the default a new filter of that kind gets.
+      const keep = kindOf(base.column) === nextKind && previous !== null && isWidgetAllowedForKind(previous, nextKind);
+      const nextWidget = keep ? previous : defaultWidgetForKind(nextKind, distinctCountOf(column, nextKind));
+      const next = reconfigureControl(base, { column, widget: nextWidget ?? undefined });
+      // A BOOLEAN column only takes "true" / "false": a switch value typed for a text column would be a DuckDB error.
+      if (nextKind === "boolean") delete next.onValue;
+      return next;
+    });
+
+  const changeWidget = (next: FilterWidget) => commitCard((base) => reconfigureControl(base, { widget: next }));
+
+  const changeCaseSensitive = (sensitive: boolean) =>
+    commitCard((base) => {
+      const next: FilterControl = { ...base };
+      if (sensitive) delete next.caseInsensitive;
+      else next.caseInsensitive = true;
+      return next;
+    });
 
   return (
     <li
       data-filter-card={control.id}
       aria-label={t("nodes.controls.cardLabel", { n, label })}
-      className="space-y-1.5 rounded-lg border border-slate-200 p-2"
+      className="rounded-lg border border-slate-200 p-1.5"
     >
       <div className="flex items-center gap-1">
-        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink">{t("nodes.controls.cardLabel", { n, label })}</span>
+        <button
+          type="button"
+          data-card-row={control.id}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => onToggle(control.id)}
+          className="flex min-h-6 min-w-0 flex-1 items-center gap-1 rounded px-1 text-left text-[11px] font-semibold text-ink hover:bg-slate-50"
+        >
+          {expanded ? <LuChevronDown className="h-3.5 w-3.5 flex-shrink-0" /> : <LuChevronRight className="h-3.5 w-3.5 flex-shrink-0" />}
+          <span className="truncate">{t("nodes.controls.cardSummary", { n, label, widget: widgetName })}</span>
+        </button>
         <IconButton
           data-move-up={control.id}
           label={t("nodes.controls.moveUp", { n })}
@@ -212,114 +282,150 @@ function FilterCard({
         />
       </div>
 
-      <TextField
-        id={`${baseId}-label`}
-        label={t("nodes.controls.fields.label")}
-        n={n}
-        value={control.label ?? ""}
-        placeholder={control.column}
-        onCommit={(value) => onReplace(control.id, index, withText(control, "label", value))}
-      />
+      <div id={panelId} hidden={!expanded} className="space-y-1.5 px-0.5 pt-1.5">
+        {expanded && (
+          <>
+            <TextField
+              id={`${baseId}-label`}
+              label={t("nodes.controls.fields.label")}
+              n={n}
+              value={control.label ?? ""}
+              placeholder={control.column}
+              draftKey="label"
+              registry={drafts}
+              onCommit={commitText("label")}
+            />
 
-      <div>
-        <FieldLabel htmlFor={`${baseId}-column`} text={t("nodes.controls.fields.column")} n={n} />
-        <select
-          id={`${baseId}-column`}
-          data-column-select={control.id}
-          value={control.column}
-          onKeyDown={stopCanvasKeys}
-          onChange={(event) => changeColumn(event.target.value)}
-          className={inputClass}
-        >
-          {!columnAvailable && (
-            <option value={control.column}>{t("nodes.controls.columnUnavailable", { column: control.column })}</option>
-          )}
-          {filterable.map((column) => (
-            <option key={column.name} value={column.name}>{column.name}</option>
-          ))}
-        </select>
-      </div>
+            <div>
+              <FieldLabel htmlFor={`${baseId}-column`} text={t("nodes.controls.fields.column")} n={n} />
+              <select
+                id={`${baseId}-column`}
+                data-column-select={control.id}
+                value={control.column}
+                onKeyDown={stopCanvasKeys}
+                onChange={(event) => changeColumn(event.target.value)}
+                className={inputClass}
+              >
+                {!columnAvailable && (
+                  <option value={control.column}>{t("nodes.controls.columnUnavailable", { column: control.column })}</option>
+                )}
+                {filterable.map((column) => (
+                  <option key={column.name} value={column.name}>{column.name}</option>
+                ))}
+              </select>
+            </div>
 
-      {widget !== null && (
-        <div>
-          <FieldLabel htmlFor={`${baseId}-widget`} text={t("nodes.controls.fields.widget")} n={n} />
-          <select
-            id={`${baseId}-widget`}
-            value={widget}
-            onKeyDown={stopCanvasKeys}
-            onChange={(event) => onReplace(control.id, index, reconfigureControl(control, { widget: event.target.value as FilterWidget }))}
-            className={inputClass}
-          >
-            {!widgets.includes(widget) && (
-              <option value={widget}>{t("nodes.controls.widgetUnavailable", { widget: t(`nodes.controls.widgets.${widget}`) })}</option>
+            {widget !== null && (
+              <div>
+                <FieldLabel htmlFor={`${baseId}-widget`} text={t("nodes.controls.fields.widget")} n={n} />
+                <select
+                  id={`${baseId}-widget`}
+                  value={widget}
+                  onKeyDown={stopCanvasKeys}
+                  onChange={(event) => changeWidget(event.target.value as FilterWidget)}
+                  className={inputClass}
+                >
+                  {!widgets.includes(widget) && (
+                    <option value={widget}>{t("nodes.controls.widgetUnavailable", { widget: t(`nodes.controls.widgets.${widget}`) })}</option>
+                  )}
+                  {widgets.map((option) => (
+                    <option key={option} value={option}>{t(`nodes.controls.widgets.${option}`)}</option>
+                  ))}
+                </select>
+                {widget === "radio" && profile.distinctCount !== null && profile.distinctCount > RADIO_MAX_OPTIONS && (
+                  <p className={noteClass}>{t("nodes.controls.hints.radioTooMany", { count: profile.distinctCount, max: RADIO_MAX_OPTIONS })}</p>
+                )}
+              </div>
             )}
-            {widgets.map((option) => (
-              <option key={option} value={option}>{t(`nodes.controls.widgets.${option}`)}</option>
-            ))}
-          </select>
-          {widget === "radio" && profile.distinctCount !== null && profile.distinctCount > RADIO_MAX_OPTIONS && (
-            <p className={noteClass}>{t("nodes.controls.hints.radioTooMany", { count: profile.distinctCount, max: RADIO_MAX_OPTIONS })}</p>
-          )}
-        </div>
-      )}
-      {widget === null && <p className={`${noteClass} text-warning-ink`}>{t("nodes.controls.unsupportedType")}</p>}
+            {widget === null && <p className={`${noteClass} text-warning-ink`}>{t("nodes.controls.unsupportedType")}</p>}
 
-      {(widget === "select" || widget === "radio") && (
-        <TextField
-          id={`${baseId}-all`}
-          label={t("nodes.controls.fields.allLabel")}
-          n={n}
-          value={control.allLabel ?? ""}
-          placeholder={t("nodes.controls.all")}
-          onCommit={(value) => onReplace(control.id, index, withText(control, "allLabel", value))}
-        />
-      )}
-      {(widget === "atLeast" || widget === "atMost") && (
-        <TextField
-          id={`${baseId}-suffix`}
-          label={t("nodes.controls.fields.suffix")}
-          n={n}
-          value={control.suffix ?? ""}
-          onCommit={(value) => onReplace(control.id, index, withText(control, "suffix", value))}
-        />
-      )}
-      {widget === "toggle" && kind === "boolean" && (
-        // BOOLEAN columns only take "true" / "false" (shown as «Sí» / «No»): no free text here.
-        <div>
-          <FieldLabel htmlFor={`${baseId}-on`} text={t("nodes.controls.fields.onValue")} n={n} />
-          <select
-            id={`${baseId}-on`}
-            value={effectiveOnValue(control, kind) ?? "true"}
-            aria-describedby={`${baseId}-on-hint`}
-            onKeyDown={stopCanvasKeys}
-            onChange={(event) => changeOnValue(event.target.value)}
-            className={inputClass}
-          >
-            <option value="true">{t("nodes.controls.yes")}</option>
-            <option value="false">{t("nodes.controls.no")}</option>
-          </select>
-          <p id={`${baseId}-on-hint`} className={noteClass}>{t("nodes.controls.hints.onValueBoolean")}</p>
-        </div>
-      )}
-      {widget === "toggle" && kind !== "boolean" && (
-        <TextField
-          id={`${baseId}-on`}
-          label={t("nodes.controls.fields.onValue")}
-          n={n}
-          value={control.onValue ?? ""}
-          hint={t("nodes.controls.hints.onValueRequired")}
-          onCommit={changeOnValue}
-        />
-      )}
+            {(widget === "select" || widget === "radio") && (
+              <TextField
+                id={`${baseId}-all`}
+                label={t("nodes.controls.fields.allLabel")}
+                n={n}
+                value={control.allLabel ?? ""}
+                placeholder={t("nodes.controls.all")}
+                draftKey="allLabel"
+                registry={drafts}
+                onCommit={commitText("allLabel")}
+              />
+            )}
+            {widget === "search" && (
+              <div className="flex min-h-6 items-center gap-1.5">
+                <input
+                  id={`${baseId}-case`}
+                  type="checkbox"
+                  checked={control.caseInsensitive !== true}
+                  onKeyDown={stopCanvasKeys}
+                  onChange={(event) => changeCaseSensitive(event.target.checked)}
+                  className="h-4 w-4 accent-accent-strong"
+                />
+                <FieldLabel htmlFor={`${baseId}-case`} text={t("nodes.controls.fields.caseSensitive")} n={n} />
+              </div>
+            )}
+            {(widget === "atLeast" || widget === "atMost") && (
+              <TextField
+                id={`${baseId}-suffix`}
+                label={t("nodes.controls.fields.suffix")}
+                n={n}
+                value={control.suffix ?? ""}
+                draftKey="suffix"
+                registry={drafts}
+                onCommit={commitText("suffix")}
+              />
+            )}
+            {widget === "toggle" && kind === "boolean" && (
+              // BOOLEAN columns only take "true" / "false" (shown as «Sí» / «No»): no free text here.
+              <div>
+                <FieldLabel htmlFor={`${baseId}-on`} text={t("nodes.controls.fields.onValue")} n={n} />
+                <select
+                  id={`${baseId}-on`}
+                  value={effectiveOnValue(control, kind) ?? "true"}
+                  aria-describedby={`${baseId}-on-hint`}
+                  onKeyDown={stopCanvasKeys}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    commitCard((base) => withOnValue(base, value));
+                  }}
+                  className={inputClass}
+                >
+                  <option value="true">{t("nodes.controls.yes")}</option>
+                  <option value="false">{t("nodes.controls.no")}</option>
+                </select>
+                <p id={`${baseId}-on-hint`} className={noteClass}>{t("nodes.controls.hints.onValueBoolean")}</p>
+              </div>
+            )}
+            {widget === "toggle" && kind !== "boolean" && (
+              <TextField
+                id={`${baseId}-on`}
+                label={t("nodes.controls.fields.onValue")}
+                n={n}
+                value={control.onValue ?? ""}
+                hint={t("nodes.controls.hints.onValueRequired")}
+                draftKey="onValue"
+                registry={drafts}
+                onCommit={commitText("onValue")}
+              />
+            )}
+          </>
+        )}
+      </div>
     </li>
   );
 }
 
-/** «Configurar»: one card per filter, «Agregar filtro» at the end. Focus follows the moved / removed card. */
+/**
+ * «Configurar»: an accordion with one card per filter and «Agregar filtro» at the end. Only one card is open:
+ * the first one when the view opens (or the one «Elegir otra columna» asked for), the one just added, or the
+ * one whose row was activated. Focus follows the added, moved or removed card.
+ */
 export default function FilterEditor(props: FilterEditorProps) {
   const { columns, controls, getControls, commitControls } = props;
   const rootRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<PendingFocus | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(() => props.focusColumnOf ?? controls[0]?.id ?? null);
+  const toggle = (id: string) => setExpandedId((current) => (current === id ? null : id));
   const filterable = listFilterableColumns(columns);
   const kinds = new Map(columns.map((column) => [column.name, classifyColumnType(column.type)] as const));
   const kindOf = (column: string) => kinds.get(column);
@@ -374,6 +480,7 @@ export default function FilterEditor(props: FilterEditorProps) {
     if (!widget) return;
     const control = createControl(uuidv4(), candidate.name, widget);
     pendingFocusRef.current = { type: "label", id: control.id };
+    setExpandedId(control.id);
     commitControls([...getControls(), control]);
   };
 
@@ -389,8 +496,9 @@ export default function FilterEditor(props: FilterEditorProps) {
       const attribute = pending.direction === "up" ? "data-move-up" : "data-move-down";
       target = root.querySelector<HTMLElement>(`[${attribute}="${attr(pending.id)}"]`);
     } else {
-      const removeButtons = root.querySelectorAll<HTMLElement>("[data-remove-row]");
-      target = removeButtons[pending.index] ?? root.querySelector<HTMLElement>("[data-add-row]");
+      // The next card's row (now at the removed index), else the previous one, else «Agregar filtro».
+      const rows = root.querySelectorAll<HTMLElement>("[data-card-row]");
+      target = rows[pending.index] ?? rows[pending.index - 1] ?? root.querySelector<HTMLElement>("[data-add-row]");
     }
     target?.focus({ preventScroll: true });
   }, [controls]);
@@ -417,9 +525,11 @@ export default function FilterEditor(props: FilterEditorProps) {
               control={control}
               index={index}
               count={controls.length}
+              expanded={expandedId === control.id}
               props={props}
               kindOf={kindOf}
               distinctCountOf={distinctCountOf}
+              onToggle={toggle}
               onMove={move}
               onRemove={remove}
               onReplace={replace}

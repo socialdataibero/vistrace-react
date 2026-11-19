@@ -1,14 +1,17 @@
 /**
  * How the filter bar reads and writes the stored controls of a `controls` step.
  *
- * The rule that keeps the protected executor and the store guard in agreement: **inactive = the `value` key
- * is absent.** `encodeControl` never stores "", null, [], an array with a hole, blank text, NaN or ±Infinity,
- * so for every control written here the executor adds a condition exactly when the guard counts it valid.
+ * The executor (src/engine/executors/controls.ts) adds a condition only for a control it can use, and with no
+ * condition at all the step passes every row of the previous step through. **Inactive = the `value` key is
+ * absent.** `encodeControl` never stores "", null, [], an array with a hole, blank text, NaN or ±Infinity, so
+ * a control written here has a value exactly when the executor turns it into a condition.
  *
  *   widget            engine type  active value                               executor SQL
  *   select / radio    dropdown     the option, exactly as the options query   "c" = 'v'
+ *   checkbox          dropdown     [a, b, …] options, no duplicates           "c" IN ('a', 'b', …)
  *   toggle            dropdown     onValue (absent when off)                  "c" = 'v'
- *   search            text         the text, trimmed                          "c" LIKE '%v%'
+ *   search            text         the text, trimmed                          "c" LIKE '%v%' (ILIKE with
+ *                                                                             caseInsensitive: true)
  *   atMost            slider       finite number                              "c" <= n
  *   atLeast           slider       [n, OPEN_MAX]                              "c" BETWEEN n AND 1.79…e+308
  *   range             slider       [a, b], open side = OPEN_MIN / OPEN_MAX    "c" BETWEEN a AND b
@@ -40,16 +43,10 @@ export const TIMESTAMP_END_OF_DAY = " 23:59:59.999999";
 /** End of an open date range on a TIMESTAMP column. */
 export const OPEN_TIMESTAMP_MAX = `${OPEN_DATE_MAX}${TIMESTAMP_END_OF_DAY}`;
 
-/**
- * Stage 1: the store resets a `controls` step (and everything after it) when no control has a value, so
- * "all filters on all" leaves the next steps empty. When the owner lets that case pass the rows through,
- * flip this to false; the status text and the execution hook read it.
- */
-export const NO_ACTIVE_FILTER_BLOCKS_DOWNSTREAM = true as boolean;
-
 const ENGINE_TYPE_BY_WIDGET: Record<FilterWidget, EngineControlType> = {
   select: "dropdown",
   radio: "dropdown",
+  checkbox: "dropdown",
   toggle: "dropdown",
   search: "text",
   atLeast: "slider",
@@ -58,14 +55,12 @@ const ENGINE_TYPE_BY_WIDGET: Record<FilterWidget, EngineControlType> = {
   dateRange: "date",
 };
 
-const ENGINE_TYPES: readonly string[] = ["dropdown", "slider", "date", "text"];
-
 /** The engine `type` a widget is stored with. */
 export function engineTypeForWidget(widget: FilterWidget): EngineControlType {
   return ENGINE_TYPE_BY_WIDGET[widget];
 }
 
-/** True for one of the eight widget names. */
+/** True for one of the widget names of `FILTER_WIDGETS`. */
 export function isFilterWidget(value: unknown): value is FilterWidget {
   return typeof value === "string" && (FILTER_WIDGETS as readonly string[]).includes(value);
 }
@@ -112,50 +107,80 @@ export function parseDateInput(value: DateInput): string | null {
   return day <= daysInMonth ? text : null;
 }
 
-/** The executor turns a control into a condition when its value is not undefined / null / "". */
-function executorApplies(control: ControlDefinition): boolean {
-  const { value } = control;
-  return ENGINE_TYPES.includes(control.type) && value !== undefined && value !== null && value !== "";
-}
+const isFilled = (item: unknown) => item !== undefined && item !== null && item !== "";
+const isNonBlank = (item: unknown) => String(item ?? "").trim().length > 0;
 
 /**
- * The store guard's validity rule (src/stores/dagStore.ts, executeNode, "controls" branch), replicated:
- * column non-empty AND dropdown/text: trimmed text non-empty; slider: scalar not undefined/null/"" or an
- * array of length 2 without undefined/null/""; date: the same with trimmed text. Unknown types are inactive.
- * The step runs only when at least one control is active.
+ * True exactly when the executor (src/engine/executors/controls.ts) adds a condition for this control: it has
+ * a column and — dropdown: a scalar that is not blank after trimming, or an array with at least one non-blank
+ * item (`IN`); text: not blank after trimming; slider: a scalar that is not undefined / null / "", or an array
+ * of exactly 2 such items; date: a non-blank scalar, or an array of exactly 2 non-blank items. Unknown types
+ * are inactive. The step runs either way: with no active control it passes every row through.
  */
 export function isControlActive(control: ControlDefinition): boolean {
   if (!control.column) return false;
   const { value } = control;
-  const filled = (item: unknown) => item !== undefined && item !== null && item !== "";
-  const nonBlank = (item: unknown) => String(item ?? "").trim().length > 0;
   switch (control.type) {
     case "dropdown":
+      return Array.isArray(value) ? value.some(isNonBlank) : isNonBlank(value);
     case "text":
-      return nonBlank(value);
+      return isNonBlank(value);
     case "slider":
-      return Array.isArray(value) ? value.length === 2 && value.every(filled) : filled(value);
+      return Array.isArray(value) ? value.length === 2 && value.every(isFilled) : isFilled(value);
     case "date":
-      return Array.isArray(value) ? value.length === 2 && value.every(nonBlank) : nonBlank(value);
+      return Array.isArray(value) ? value.length === 2 && value.every(isNonBlank) : isNonBlank(value);
     default:
       return false;
   }
 }
 
-/** How many controls the guard counts as active (0 for a missing list). */
+/** The items of a list value the executor puts in `IN (…)`, as text, each once, in stored order. */
+export function checkedValues(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return uniqueNonBlank(value.filter(isNonBlank).map((item) => String(item)));
+}
+
+function uniqueNonBlank(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    if (typeof value !== "string" || value.trim().length === 0 || seen.has(value)) continue;
+    seen.add(value);
+    result.push(value);
+  }
+  return result;
+}
+
+/**
+ * The checked values of a checkbox after (un)checking `value`: each value once, in the order of `listed` (the
+ * items as the bar lists them), then any checked value that is not listed, in its previous order. Never mutates.
+ */
+export function toggleCheckboxValue(current: readonly string[], value: string, checked: boolean, listed: readonly string[]): string[] {
+  const set = new Set(current);
+  if (checked) set.add(value);
+  else set.delete(value);
+  const listedSet = new Set(listed);
+  const ordered = listed.filter((item) => set.has(item));
+  const rest = current.filter((item) => set.has(item) && !listedSet.has(item));
+  if (checked && !listedSet.has(value)) rest.push(value);
+  return uniqueNonBlank([...ordered, ...rest]);
+}
+
+/** How many controls add a condition (0 for a missing list). */
 export function countActiveControls(controls: readonly ControlDefinition[] | undefined): number {
   return (controls ?? []).filter(isControlActive).length;
 }
 
 /**
  * The widget an old or AI-made control is shown with, from its engine type and value shape only (the
- * `widget` field is not read): dropdown → select; text → search; slider scalar or no value → atMost;
- * slider array → atLeast when v[1] is OPEN_MAX, else range; date → dateRange. Unknown type → null.
+ * `widget` field is not read): dropdown → select, or checkbox when the value is an array; text → search;
+ * slider scalar or no value → atMost; slider array → atLeast when v[1] is OPEN_MAX, else range;
+ * date → dateRange. Unknown type → null.
  */
 export function inferWidget(control: ControlDefinition): FilterWidget | null {
   switch (control.type) {
     case "dropdown":
-      return "select";
+      return Array.isArray(control.value) ? "checkbox" : "select";
     case "text":
       return "search";
     case "slider":
@@ -172,15 +197,17 @@ export function inferWidget(control: ControlDefinition): FilterWidget | null {
 
 /**
  * The widget to show: the stored `widget` when it belongs to the stored engine type and fits the stored
- * value's shape (so the widget always describes what the executor does), otherwise `inferWidget`. Never
+ * value's shape (so the widget always describes what the executor does), otherwise `inferWidget`. A dropdown
+ * whose value is an array is always `checkbox` (the executor writes IN), whatever `widget` says. Never
  * rewrites the control.
  */
 export function resolveWidget(control: FilterControl): FilterWidget | null {
   const inferred = inferWidget(control);
   if (inferred === null) return null;
+  if (inferred === "checkbox") return inferred;
   const stored = control.widget;
   if (!isFilterWidget(stored) || ENGINE_TYPE_BY_WIDGET[stored] !== control.type) return inferred;
-  if (!executorApplies(control)) return stored;
+  if (!isControlActive(control)) return stored;
   const isArray = Array.isArray(control.value);
   switch (stored) {
     case "atMost":
@@ -189,6 +216,9 @@ export function resolveWidget(control: FilterControl): FilterWidget | null {
       return inferred === "atLeast" ? stored : inferred;
     case "range":
       return isArray ? stored : inferred;
+    case "checkbox":
+      // A usable scalar is written as "=": show it as the list it is.
+      return inferred;
     default:
       return stored;
   }
@@ -233,6 +263,8 @@ export function emptyWidgetState(widget: FilterWidget): WidgetState {
     case "select":
     case "radio":
       return { widget, value: null };
+    case "checkbox":
+      return { widget, values: [] };
     case "toggle":
       return { widget, on: false };
     case "search":
@@ -247,8 +279,18 @@ export function emptyWidgetState(widget: FilterWidget): WidgetState {
   }
 }
 
+/**
+ * A stored slider bound as the executor applies it: `Number(v)` (so a hand-edited " ", "0x10" or true shows
+ * the 0, 16 or 1 the SQL uses, never an empty box). Non-finite → null; the open side `open` → null.
+ */
+export function executorNumber(value: unknown): number | null {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  return parsed === 0 ? 0 : parsed;
+}
+
 function storedNumber(value: unknown, open: number): number | null {
-  const parsed = typeof value === "number" || typeof value === "string" ? parseNumberInput(value) : null;
+  const parsed = executorNumber(value);
   return parsed === open ? null : parsed;
 }
 
@@ -260,7 +302,8 @@ function storedDate(value: unknown, ...open: string[]): string | null {
 
 /**
  * The widget state of a stored control, in canonical form (see `WidgetState`), or null for an engine type
- * the bar cannot show. A control the guard counts inactive decodes to `emptyWidgetState`. Open sides
+ * the bar cannot show. A control the executor ignores (no value, blank text, a partial range…) decodes to
+ * `emptyWidgetState`, so the widget shows it empty and the next edit writes the canonical form. Open sides
  * (OPEN_MIN / OPEN_MAX / OPEN_DATE_* / OPEN_TIMESTAMP_MAX) decode to null; a timestamp end loses its
  * end-of-day time; a scalar date shows as from = to. Never modifies the control. `kind` is accepted for
  * symmetry with `encodeControl`; decoding does not depend on it.
@@ -276,6 +319,8 @@ export function decodeControl(control: FilterControl, kind?: ColumnKind): Widget
     case "select":
     case "radio":
       return { widget, value: String(value) };
+    case "checkbox":
+      return { widget, values: checkedValues(value) };
     case "toggle":
       return { widget, on: true };
     case "search":
@@ -335,6 +380,10 @@ function valueFor(control: FilterControl, state: WidgetState, kind: ColumnKind |
     case "select":
     case "radio":
       return typeof state.value === "string" && state.value.trim().length > 0 ? state.value : undefined;
+    case "checkbox": {
+      const values = uniqueNonBlank(state.values);
+      return values.length > 0 ? values : undefined;
+    }
     case "toggle":
       return state.on ? (effectiveOnValue(control, kind) ?? undefined) : undefined;
     case "search": {
@@ -367,7 +416,7 @@ function valueFor(control: FilterControl, state: WidgetState, kind: ColumnKind |
 /**
  * A new control that stores `state`: every other field is kept, `type` and `widget` are set from the
  * widget, and `value` is set only when the state is an active filter — otherwise the key is removed. The
- * result is JSON-stable, `isControlActive` and the store guard agree on it, and `decodeControl` of it
+ * result is JSON-stable, `isControlActive` and the executor agree on it, and `decodeControl` of it
  * re-encodes to the same JSON. `kind` decides the toggle's default onValue (boolean) and the timestamp end
  * of day; the widget is not checked against the kind (offer only `widgetsForKind`). Never mutates.
  */
@@ -397,17 +446,25 @@ export function clearAllControls(controls: readonly FilterControl[]): FilterCont
   return controls.map(clearControl);
 }
 
-/** A new, inactive control on `column` shown with `widget`. The caller provides a unique id. */
+/**
+ * A new, inactive control on `column` shown with `widget`. The caller provides a unique id. A new search
+ * ignores case (`caseInsensitive: true`, the executor then uses ILIKE).
+ */
 export function createControl(id: string, column: string, widget: FilterWidget): FilterControl {
-  return { id, type: engineTypeForWidget(widget), column, widget };
+  const control: FilterControl = { id, type: engineTypeForWidget(widget), column, widget };
+  if (widget === "search") control.caseInsensitive = true;
+  return control;
 }
 
 /**
  * The control moved to another column and/or widget. The value is always removed (a value of one column
- * or widget means nothing for another); texts (label, allLabel, suffix, onValue) are kept.
+ * or widget means nothing for another); texts (label, allLabel, suffix, onValue) are kept. Switching to
+ * «Buscar texto» from another widget stores `caseInsensitive: true`; switching away from it removes the flag;
+ * a search that stays a search keeps the flag as it was (an old search without it keeps LIKE).
  */
 export function reconfigureControl(control: FilterControl, patch: { column?: string; widget?: FilterWidget }): FilterControl {
-  const widget = patch.widget ?? resolveWidget(control);
+  const previous = resolveWidget(control);
+  const widget = patch.widget ?? previous;
   const next: FilterControl = { ...control };
   delete next.value;
   if (patch.column !== undefined) next.column = patch.column;
@@ -415,16 +472,22 @@ export function reconfigureControl(control: FilterControl, patch: { column?: str
     next.widget = widget;
     next.type = engineTypeForWidget(widget);
   }
+  if (widget !== "search") delete next.caseInsensitive;
+  else if (previous !== "search") next.caseInsensitive = true;
   return next;
 }
 
 /**
  * What decides the step's SQL: JSON of `{ id, type, column, value }` of every control the executor turns
- * into a condition, in order. Texts and inactive controls do not change it. For controls written by
- * `encodeControl` these are exactly the active ones.
+ * into a condition, in order, plus `caseInsensitive: true` on text controls that have it (LIKE → ILIKE).
+ * Texts and controls the executor ignores do not change it.
  */
-export function executionSignature(controls: readonly ControlDefinition[] | undefined): string {
+export function executionSignature(controls: readonly FilterControl[] | undefined): string {
   return JSON.stringify(
-    (controls ?? []).filter(executorApplies).map(({ id, type, column, value }) => ({ id, type, column, value }))
+    (controls ?? []).filter(isControlActive).map((control) => {
+      const { id, type, column, value } = control;
+      const caseInsensitive = type === "text" && control.caseInsensitive === true ? true : undefined;
+      return { id, type, column, value, caseInsensitive };
+    })
   );
 }

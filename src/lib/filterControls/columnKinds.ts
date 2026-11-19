@@ -8,6 +8,9 @@ import type { ColumnExclusionReason, ColumnKind, FilterWidget } from "./types";
 /** «Opciones» (radio) is recommended only up to this many distinct values; above it the UI uses a select. */
 export const RADIO_MAX_OPTIONS = 8;
 
+/** «Casillas» sit inline up to this many items; with more, the same list goes in a box with its own scroll. */
+export const CHECKBOX_INLINE_MAX = 8;
+
 /** Integer columns with at most this many distinct values default to `range` with two selects of values. */
 export const RANGE_SELECT_MAX_DISTINCT = 200;
 
@@ -62,12 +65,12 @@ export function classifyColumnType(type: string | null | undefined): ColumnKind 
 }
 
 const WIDGETS_BY_KIND: Record<ColumnKind, readonly FilterWidget[]> = {
-  text: ["select", "radio", "toggle", "search"],
-  integer: ["select", "radio", "atLeast", "atMost", "range"],
-  decimal: ["select", "radio", "atLeast", "atMost", "range"],
+  text: ["select", "radio", "checkbox", "toggle", "search"],
+  integer: ["select", "radio", "checkbox", "atLeast", "atMost", "range"],
+  decimal: ["select", "radio", "checkbox", "atLeast", "atMost", "range"],
   date: ["dateRange"],
   timestamp: ["dateRange"],
-  boolean: ["select", "radio", "toggle"],
+  boolean: ["select", "radio", "checkbox", "toggle"],
   unsupported: [],
 };
 
