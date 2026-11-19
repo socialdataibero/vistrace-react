@@ -11,9 +11,11 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "check:quick": "npm run test && npm run typecheck",
+    "test:scripts": "node --test scripts/check-zones.test.mjs scripts/read-port.test.mjs",
+    "check:quick": "npm run test && npm run test:scripts && npm run typecheck",
     "check": "npm run check:quick && npm run build",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:zones": "node scripts/check-zones.mjs"
   },
   "engines": {
     "node": "24.x"

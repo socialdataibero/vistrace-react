@@ -1,0 +1,210 @@
+{
+  "descripcion": "Mapa de zonas del frontend de vistrace (permisos acordados con el dueño del producto). Lo lee scripts/check-zones.mjs y lo explica docs/GUIA-FRONTEND.md. Las rutas son relativas a la raíz del repo y aceptan comodines: ** (cualquier profundidad) y * (dentro de una carpeta).",
+  "noTocar": [
+    {
+      "ruta": "src/engine/**",
+      "motivo": "Motor de ejecución del análisis (DAG, SQL, JavaScript). Un cambio aquí altera resultados o rompe análisis guardados."
+    },
+    {
+      "ruta": "src/stores/**",
+      "motivo": "Estado global (análisis, pasos, datos, sesión, Ibero Data). Es la base de la persistencia y de la sesión."
+    },
+    {
+      "ruta": "src/db/**",
+      "motivo": "Capa de acceso al servidor: guardado y carga de análisis, tablas, enlaces compartidos. Un error puede perder o corromper análisis."
+    },
+    {
+      "ruta": "src/lib/persistence.ts",
+      "motivo": "Formato de lo que se guarda. Cambiarlo hace ilegibles los análisis existentes."
+    },
+    {
+      "ruta": "src/lib/persistence.test.ts",
+      "motivo": "Fija el comportamiento de persistence.ts."
+    },
+    {
+      "ruta": "src/app/page.tsx",
+      "motivo": "Punto de entrada: inicio de sesión, enlaces compartidos y traspaso desde Ibero Data."
+    },
+    {
+      "ruta": "src/app/page.test.tsx",
+      "motivo": "Fija el comportamiento de page.tsx."
+    },
+    {
+      "ruta": "src/lib/iberoHandoff.ts",
+      "motivo": "Traspaso (handoff) desde Ibero Data: recibe y valida la sesión."
+    },
+    {
+      "ruta": "src/lib/iberoHandoff.test.ts",
+      "motivo": "Fija el comportamiento del traspaso."
+    },
+    {
+      "ruta": "src/lib/iberoCanvas.ts",
+      "motivo": "Vincula cada análisis con su dataset de Ibero Data."
+    },
+    {
+      "ruta": "src/lib/iberoCanvas.test.ts",
+      "motivo": "Fija el comportamiento de iberoCanvas.ts."
+    },
+    {
+      "ruta": "src/lib/iberoPublish.ts",
+      "motivo": "Publicación de resultados hacia Ibero Data."
+    },
+    {
+      "ruta": "src/lib/iberoPublish.test.ts",
+      "motivo": "Fija el comportamiento de iberoPublish.ts."
+    },
+    {
+      "ruta": "src/lib/session.ts",
+      "motivo": "Manejo de la sesión (token, vencimiento, cierre)."
+    },
+    {
+      "ruta": "src/lib/session.test.ts",
+      "motivo": "Fija el comportamiento de session.ts."
+    },
+    {
+      "ruta": "src/lib/serverApi.ts",
+      "motivo": "Cliente del servidor: agrega el token a cada petición y reacciona a sesiones vencidas."
+    },
+    {
+      "ruta": "src/lib/userStorage.ts",
+      "motivo": "Almacenamiento local separado por usuario."
+    },
+    {
+      "ruta": "src/lib/legacyStorage.ts",
+      "motivo": "Migración de datos guardados por versiones anteriores."
+    },
+    {
+      "ruta": "src/lib/legacyStorage.test.ts",
+      "motivo": "Fija el comportamiento de legacyStorage.ts."
+    },
+    {
+      "ruta": "src/hooks/useSessionLifecycle.ts",
+      "motivo": "Cierra la sesión vencida y la sincroniza entre pestañas."
+    },
+    {
+      "ruta": "src/hooks/useSessionLifecycle.test.ts",
+      "motivo": "Fija el comportamiento de useSessionLifecycle.ts."
+    },
+    {
+      "ruta": "src/app/globals.css",
+      "motivo": "CSS heredado con las reglas de nodos, puertos y lienzo. No se edita: el CSS nuevo va en src/styles/ (tokens.css, a11y.css, canvas-chrome.css)."
+    },
+    {
+      "ruta": "src/lib/columnSemantics.ts",
+      "motivo": "Lo importan los almacenes o el motor: cambiarlo altera su comportamiento."
+    },
+    {
+      "ruta": "src/lib/columnSemantics.test.ts",
+      "motivo": "Fija el comportamiento de columnSemantics.ts."
+    },
+    {
+      "ruta": "src/lib/createStore.ts",
+      "motivo": "Lo importan los almacenes o el motor: cambiarlo altera su comportamiento."
+    },
+    {
+      "ruta": "src/lib/canvasLayout.ts",
+      "motivo": "Lo importan los almacenes o el motor: cambiarlo altera su comportamiento."
+    },
+    {
+      "ruta": "src/lib/canvasLayout.test.ts",
+      "motivo": "Fija el comportamiento de canvasLayout.ts."
+    },
+    {
+      "ruta": "src/types/canvas.ts",
+      "motivo": "Lo importan los almacenes o el motor: cambiarlo altera su comportamiento."
+    },
+    {
+      "ruta": "src/types/data.ts",
+      "motivo": "Lo importan los almacenes o el motor: cambiarlo altera su comportamiento."
+    },
+    {
+      "ruta": "src/types/nodes.ts",
+      "motivo": "Lo importan los almacenes o el motor: cambiarlo altera su comportamiento."
+    }
+  ],
+  "conCuidado": [
+    {
+      "ruta": "src/components/canvas/CanvasApp.tsx",
+      "regla": "Se puede cambiar el JSX (lo que se dibuja), los callbacks de interfaz y agregar hooks o efectos nuevos. Los bloques de persistencia deben quedar idénticos byte por byte.",
+      "revision": "bloques-identicos",
+      "bloquesIntactos": [
+        {
+          "nombre": "Estado persistido, guardado remoto y autoguardado (buildCurrentPersistedState, buildRemoteSaveState, persistCanvasStateNow y el efecto de autoguardado de 1.5 s)",
+          "inicio": "  const buildCurrentPersistedState = useCallback(",
+          "fin": "  }, [hydrated, isGuest, buildRemoteSaveState, workspace]);\n\n  const handleSaveSnapshot"
+        },
+        {
+          "nombre": "Historial y restauración de estado (buildHistoryState, applyPersistedState, applyGuestState)",
+          "inicio": "  const buildHistoryState = useCallback(",
+          "fin": "  }, [setSelectedNode]);\n\n  const handleSharePage"
+        },
+        {
+          "nombre": "Hidratación inicial, restauración de datos de ejemplo y executeAll",
+          "inicio": "  useEffect(() => {\n    if (hydrated) return;\n    if (guestSnapshot) {",
+          "fin": "  }, [hydrated, ready, isGuest, tables]);\n"
+        }
+      ]
+    },
+    {
+      "ruta": "src/components/auth/**",
+      "regla": "Solo diseño menor: clases de color, atributos aria-*, envolver en landmarks y mostrar textos del catálogo (importando @/i18n, @/components/ui/*, @/hooks/useDocumentTitle o @/lib/authMessages). Nunca se tocan manejadores, llamadas fetch, manejo de token o sesión, validaciones ni el flujo de control.",
+      "revision": "lineas-de-logica"
+    },
+    {
+      "ruta": "docs/zonas.json",
+      "regla": "Es el mapa de permisos acordado con el dueño. Cambiarlo requiere su acuerdo; la revisión lee la copia de la base, no la tuya.",
+      "revision": "aviso"
+    },
+    {
+      "ruta": "scripts/check-zones.mjs",
+      "regla": "Es la guarda que hace cumplir el mapa. Cambiarla requiere acuerdo del dueño.",
+      "revision": "aviso"
+    },
+    {
+      "ruta": "package.json",
+      "regla": "Solo scripts. No agregues dependencias sin acuerdo del dueño.",
+      "revision": "aviso"
+    },
+    {
+      "ruta": "package-lock.json",
+      "regla": "Cambia solo cuando cambian las dependencias, y eso requiere acuerdo del dueño.",
+      "revision": "aviso"
+    },
+    {
+      "ruta": ".github/workflows/**",
+      "regla": "Pipeline de integración continua: cámbialo solo con acuerdo del dueño.",
+      "revision": "aviso"
+    }
+  ],
+  "zonaSegura": [
+    {
+      "ruta": "src/components/nodes/chart/**",
+      "motivo": "Render y estilo de las gráficas (en ChartNode.tsx solo el render: las lecturas de useDagStore se quedan como están)."
+    },
+    {
+      "ruta": "src/components/charts/**",
+      "motivo": "Selector de tipo de gráfica e íconos de gráficas."
+    },
+    {
+      "ruta": "src/lib/chartBarUtils.ts",
+      "motivo": "Utilidades de gráficas de barras."
+    },
+    {
+      "ruta": "src/lib/chartCatalog.ts",
+      "motivo": "Catálogo de tipos de gráfica."
+    },
+    {
+      "ruta": "src/lib/chartFields.ts",
+      "motivo": "Campos que acepta cada gráfica."
+    },
+    {
+      "ruta": "src/lib/aiChartDefaults.ts",
+      "motivo": "Valores por defecto de gráficas generadas con IA."
+    },
+    {
+      "ruta": "src/lib/geospatial.ts",
+      "motivo": "Utilidades de mapas."
+    }
+  ],
+  "zonaGris": "Todo lo demás del frontend (componentes, hooks, estilos nuevos, textos, documentación) se puede cambiar con cuidado: respeta tokens, catálogo y primitivas, y corre las validaciones."
+}

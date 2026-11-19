@@ -1,64 +1,106 @@
-# Contributing
+# Cómo contribuir
 
-## Validation Workflow
+Antes de cambiar algo, lee [`docs/GUIA-FRONTEND.md`](docs/GUIA-FRONTEND.md): ahí están el mapa de zonas
+(qué se puede y qué no se puede tocar), la organización del código y la lista de accesibilidad.
 
-Use the lightest validation that still matches the risk of the change.
+## Ramas
 
-### Fast iteration
+- Trabaja en `development` o en una rama creada desde ella (`feat/...`, `fix/...`). **Nunca hagas commits
+  en `main`.**
+- Antes de empezar comprueba `git branch --show-current` y que `git status --short` esté vacío.
+- Los PR van hacia `development`. Usa la plantilla de PR: incluye las listas de "Zonas" y "Accesibilidad".
+- Commits al estilo del repositorio: `fix: ...`, `feat: ...`, `refactor: ...` (en inglés, en imperativo y en
+  minúsculas después del tipo), con viñetas en el cuerpo si hace falta explicar el comportamiento.
 
-Use while you are still changing code:
+## Flujo de validación
+
+Usa la validación más ligera que corresponda al riesgo del cambio.
+
+### Iteración rápida
+
+Mientras sigues cambiando código:
 
 ```bash
 npm test
 ```
 
-Or keep a focused file in watch mode:
+O deja un archivo en modo observación:
 
 ```bash
-npm run test:watch -- src/engine/dag.test.ts
+npm run test:watch -- src/lib/canvasZoom.test.ts
 ```
 
-### Quick validation
+### Validación rápida
 
-Use before handing off a behavior change that does not affect build output:
+Antes de entregar un cambio de comportamiento que no afecta la compilación:
 
 ```bash
 npm run check:quick
 ```
 
-### Full validation
+### Validación completa
 
-Use before merging, shipping, or after touching app wiring/build-sensitive areas:
+Antes de abrir el PR, de mezclar, de publicar o después de tocar la configuración o zonas sensibles a la
+compilación:
 
 ```bash
 npm run check
 ```
 
-### Coverage review
+`check` corre pruebas, pruebas de scripts, tipos y compilación (`npm run build`, que necesita abrir un puerto local). La integración
+continua ejecuta este mismo comando en cada PR y en los push a `main`.
 
-Use when refactoring or when you want to see where the next tests should go:
+### Revisión de zonas
+
+Siempre antes de subir:
+
+```bash
+npm run check:zones
+```
+
+Compara tu trabajo contra `origin/development` y **falla** si cambiaste, eliminaste o renombraste una zona
+protegida, si algún bloque de persistencia de `CanvasApp.tsx` dejó de ser idéntico (o aparece duplicado), o si
+cambiaste lógica en los componentes de autenticación. **Avisa** si cambiaste `package.json`, el lockfile, los
+workflows, `docs/zonas.json` o el propio script. El mapa se lee de la base, así que editar `docs/zonas.json`
+no apaga la protección. Si falla, deshaz ese cambio o pide una decisión al dueño del producto.
+
+### Lint
+
+```bash
+npm run lint
+```
+
+Hoy termina sin errores. Incluye las reglas de accesibilidad `jsx-a11y` como avisos: procura que tu cambio no
+agregue avisos nuevos. `lint` no forma parte de `check`.
+
+### Cobertura
+
+Cuando refactorices o quieras ver dónde faltan pruebas:
 
 ```bash
 npm run test:coverage
 ```
 
-`npm run lint` sigue disponible como validacion separada. No forma parte de `npm run check` mientras exista deuda previa de lint en el repo.
-
 ## Red/Green TDD
 
-Use red/green TDD for behavior changes in `src/engine`, `src/lib`, and `src/app/api`.
+Usa TDD rojo/verde para cambios de comportamiento en `src/lib` (las utilidades que no están en la lista de
+"no tocar"), los hooks y los componentes. `src/engine`, `src/db`, `src/stores` y los archivos protegidos de
+`src/lib` (`persistence`, `session`, `serverApi`, `userStorage`, `legacyStorage`, `ibero*`) son de solo lectura:
+un cambio ahí requiere la decisión del dueño del producto (ver la guía).
 
-1. Write or update a focused automated test first.
-2. Run the targeted test and confirm it fails for the expected reason.
-3. Make the smallest production change needed to pass the test.
-4. Re-run the targeted test until it is green.
-5. Run `npm run check` before finishing.
-6. If your change touches files with active lint debt, run `npm run lint` for the relevant area when practical.
+1. Escribe o actualiza primero una prueba automatizada enfocada.
+2. Corre esa prueba y confirma que falla por la razón esperada.
+3. Haz el cambio mínimo de producción para que pase.
+4. Vuelve a correrla hasta que esté en verde.
+5. Corre `npm run check` antes de terminar.
+6. Si tu cambio toca archivos con avisos de lint, corre `npm run lint` para esa zona cuando sea práctico.
 
-If a change is not practical to automate, call that out explicitly in the PR or handoff notes.
+Si un cambio no se puede automatizar, dilo explícitamente en el PR o en las notas de entrega.
 
-## Picking The Right Level
+## Elegir el nivel correcto
 
-- Pure logic, data transforms, API behavior: prefer TDD.
-- UI interaction and visual layout: use TDD when the behavior is easy to assert; otherwise add integration coverage or document manual checks.
-- Small copy or style-only changes: keep validation lighter, but still run the appropriate checks before merge.
+- Lógica pura, transformaciones de datos, comportamiento del API: prefiere TDD.
+- Interacción de interfaz y diseño visual: usa TDD cuando el comportamiento sea fácil de comprobar; si no,
+  agrega pruebas de integración o documenta las revisiones manuales (qué pantalla, con teclado y con ratón).
+- Cambios pequeños de texto o de estilo: validación más ligera, pero corre las revisiones que correspondan
+  antes de mezclar. Los textos van en `src/i18n/es/` y los colores en `src/styles/tokens.css`.

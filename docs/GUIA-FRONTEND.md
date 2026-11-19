@@ -1,0 +1,272 @@
+# Guía del frontend de vistrace
+
+Para quien va a seguir cambiando el aspecto de vistrace (sobre todo lo visual y las gráficas) sin romper
+el inicio de sesión, el guardado de análisis ni la conexión con Ibero Data.
+
+Cómo correr la app en tu máquina está en el [README](../README.md). Las reglas para sesiones con IA están
+en [CLAUDE.md](../CLAUDE.md). El mapa de zonas que usa el script de revisión está en
+[`docs/zonas.json`](zonas.json).
+
+## 1. Antes de empezar
+
+- Trabaja en la rama `development` o en una rama creada desde ella (`feat/...`, `fix/...`). **Nunca hagas
+  commits en `main`.**
+- Comprueba dónde estás y que el árbol esté limpio:
+
+  ```bash
+  git branch --show-current   # debe decir development o tu rama
+  git status --short          # debe estar vacío antes de empezar
+  ```
+
+- Commits al estilo del repositorio: `tipo: descripción en inglés, imperativo y en minúsculas`, por ejemplo
+  `fix: keep chart legend visible on small nodes` o `feat(charts): add colorblind-safe palette`. Si hace
+  falta, agrega un cuerpo con viñetas que explique el comportamiento.
+- Los PR van hacia `development`. Usa la plantilla de PR, que ya incluye las listas de zonas y accesibilidad.
+
+## 2. Mapa de zonas
+
+Son los permisos acordados con el dueño del producto. Se verifican con `npm run check:zones`.
+
+### Zona segura: las gráficas
+
+Aquí puedes trabajar con libertad.
+
+| Ruta | Qué hay |
+|---|---|
+| `src/components/nodes/chart/**` | Render y estilo de las gráficas (`ChartNode.tsx`, `chartUtils.ts`, `chartTypes/*`) |
+| `src/components/charts/**` | Selector de tipo de gráfica e íconos de gráficas |
+| `src/lib/chartBarUtils.ts`, `chartCatalog.ts`, `chartFields.ts`, `aiChartDefaults.ts`, `geospatial.ts` | Utilidades y catálogo de gráficas |
+
+En `ChartNode.tsx` cambia solo el render. Las líneas que leen datos de `useDagStore` se quedan como están
+(si necesitas algo, derívalo de lo que ya leen).
+
+### No tocar
+
+El script falla si cambia, se elimina o se renombra cualquiera de estas rutas (y sus pruebas). Leerlas y usar lo que exportan está bien.
+
+| Ruta | Por qué no |
+|---|---|
+| `src/app/page.tsx` | Punto de entrada: inicio de sesión, enlaces compartidos y traspaso desde Ibero Data |
+| `src/lib/session.ts`, `src/lib/serverApi.ts`, `src/hooks/useSessionLifecycle.ts`, `src/stores/authStore.ts` | Sesión y token: un error deja a las personas sin acceso o con la sesión de otra |
+| `src/lib/persistence.ts`, `src/db/**` | Formato y envío de lo que se guarda: un cambio puede perder o corromper análisis |
+| `src/lib/userStorage.ts`, `src/lib/legacyStorage.ts` | Almacenamiento local por usuario y migración de datos antiguos |
+| `src/lib/iberoHandoff.ts`, `src/lib/iberoCanvas.ts`, `src/lib/iberoPublish.ts`, `src/stores/iberoStore.ts` | Conexión con Ibero Data (traspaso, vínculo con el dataset, publicación) |
+| `src/engine/**` | Motor que ejecuta los pasos (DAG, SQL, JavaScript): un cambio altera resultados |
+| `src/stores/**` | Estado global: es la base de la persistencia y de la sesión |
+| `src/app/globals.css` | CSS heredado con las reglas de nodos, puertos y lienzo. **No se edita**: el CSS nuevo va en `src/styles/` |
+| `src/lib/columnSemantics.ts`, `src/lib/createStore.ts`, `src/lib/canvasLayout.ts`, `src/types/canvas.ts`, `src/types/data.ts`, `src/types/nodes.ts` | Lo importan los almacenes o el motor: cambiarlo altera su comportamiento |
+| Todo el repositorio `vistrace-server` | El backend (NestJS, DuckDB, MongoDB) tiene otro dueño y otro proceso |
+
+Si un cambio parece necesitar una de estas rutas, **detente** y busca una solución en la capa de interfaz.
+Si no la hay, pídele la decisión al dueño del producto.
+
+**Regla de dependencias:** los almacenes, el motor y la capa de datos no pueden importar el catálogo de
+textos ni componentes; los textos se resuelven en la capa de interfaz. Si un módulo de `src/stores`,
+`src/engine` o `src/db` llegara a importar (aunque sea a través de otro archivo) `src/i18n/**`,
+`src/components/**`, `src/styles/**`, `src/hooks/**`, `src/lib/errorMessages.ts`, `src/lib/columnLabels.ts`,
+`src/lib/utils.ts` o `src/lib/nodeConfig.ts`, editar una etiqueta con la aplicación abierta recrearía los
+almacenes vacíos (Fast Refresh) y el autoguardado podría sobrescribir el análisis. Por eso las etiquetas en
+español de `columnSemantics.ts` viven en `src/lib/columnLabels.ts`. La prueba
+`src/test/restrictedImportGraph.test.ts` recorre el grafo de importaciones de esas carpetas, falla si
+encuentra uno de esos archivos e imprime la cadena que lo trae. Los archivos que no son restringidos pero
+están en ese grafo (la fila anterior de la tabla) quedan protegidos por la misma razón; si cambia el grafo,
+actualiza esa fila, `docs/zonas.json` y `CLAUDE.md`.
+
+### Zona gris: con cuidado
+
+Todo lo demás del frontend. Puedes cambiarlo respetando tokens, catálogo y primitivas, y corriendo las
+validaciones. Tres casos especiales:
+
+- **`src/components/canvas/CanvasApp.tsx`.** Puedes cambiar el JSX, los callbacks de interfaz y agregar
+  hooks o efectos nuevos. Los bloques de persistencia deben quedar **idénticos byte por byte**:
+  `buildCurrentPersistedState`, `buildRemoteSaveState`, `persistCanvasStateNow`, el efecto de autoguardado
+  (el del `setTimeout` de 1.5 s con `saveRemoteCanvasState`), `buildHistoryState`, `applyPersistedState`,
+  `applyGuestState`, el efecto de hidratación (el que llama a `fetchRemoteCanvasState`), el de restauración
+  de datos de ejemplo y el de `executeAll`. El script los localiza por sus marcas de código
+  (ver `bloquesIntactos` en `docs/zonas.json`).
+- **`src/components/auth/**`** (`LoginPage`, `RegisterPage`, `UserMenu`): solo diseño menor. Se vale cambiar
+  clases de color, atributos `aria-*`, envolver en landmarks y mostrar un texto del catálogo o de
+  `@/lib/authMessages` (por ejemplo `{displayAuthError(error)}` y su importación). Nunca se tocan
+  manejadores, llamadas `fetch`, manejo de token o sesión, validaciones ni el flujo de control. El script
+  **falla** si una línea cambiada parece lógica (`fetch`, token, `useState`, `await`, `setError`…, con la
+  excepción de las importaciones de `@/hooks/useDocumentTitle`, `@/i18n`, `@/components/ui/*` y
+  `@/lib/authMessages`) y también si se elimina o renombra uno de esos archivos.
+- **`package.json` / `package-lock.json` / `.github/workflows/**`**: el script avisa. Solo se editan los
+  scripts, y las dependencias nuevas requieren acuerdo del dueño.
+- **`docs/zonas.json` y `scripts/check-zones.mjs`**: son la propia guarda; el script avisa si cambian. El mapa
+  se lee de la rama base (no de tu copia), así que editarlo en tu rama no quita ninguna protección.
+  Cada bloque de persistencia de `CanvasApp.tsx` debe aparecer exactamente una vez; pegar el original en un
+  comentario no cuenta.
+
+## 3. Cómo está organizado el frontend
+
+```text
+src/
+  app/            rutas de Next.js (page.tsx y globals.css están protegidos); layout.tsx monta estilos e íconos
+  styles/         tokens.css, a11y.css, canvas-chrome.css e index.css (la entrada)
+  i18n/           catálogo de textos en español, por área, y utilidades de formato
+  components/
+    ui/           primitivas: Tooltip, IconButton, ModalShell, Dialog, ContextMenu, VisuallyHidden, IconDefaults
+    canvas/       el marco de la app y el lienzo: CanvasApp, CanvasSidebar, Toolbar, ZoomControls, InfiniteCanvas…
+    panels/       paneles: PagesPanel, DataPanel, StylePanel, AIPanel, IberoPublishDialog, TitleCard
+    nodes/        los pasos del análisis (FromNode, SQLNode, JoinNode…) y shared/ (NodeShell, TablePreview…)
+    nodes/chart/  gráficas: ChartNode, chartUtils, chartTheme, chartTypes/* (zona segura)
+    charts/       selector de tipo de gráfica e íconos
+    help/         centro de ayuda, botón de ayuda y sugerencia del lienzo vacío
+    auth/         inicio de sesión, registro y menú de cuenta (solo diseño menor)
+  hooks/          hooks de React (atajos, viewport, selección, guardado…)
+  lib/            utilidades puras (iconography, nodeConfig, errorMessages, helpContent, shortcutsCatalog…)
+```
+
+### Estilos (`src/styles`)
+
+`src/styles/index.css` es la única hoja que importa `layout.tsx`. Importa, en este orden, el `globals.css`
+heredado y después los archivos nuevos; así lo nuevo gana a lo heredado sin editarlo.
+
+| Archivo | Para qué |
+|---|---|
+| `tokens.css` | **Único lugar para colores**, radios, sombras, capas (z-index) y medidas. Define variables `--vt-*` y las expone como utilidades de Tailwind (`text-ink-muted`, `bg-accent-strong`, `border-border-strong`, `bg-surface`…) |
+| `a11y.css` | Anillo de foco global, burbuja de los tooltips (`.vt-tooltip`), movimiento reducido y correcciones de contraste de reglas heredadas |
+| `canvas-chrome.css` | Disposición del marco de la app: barra lateral, barra inferior y reglas responsivas |
+| `index.css` | Entrada que ordena los anteriores |
+
+No redefinas en `tokens.css` las variables antiguas de `globals.css` (`--accent`, `--node-*`, `--port-color`,
+`--canvas-*`, `--warning`, `--edge-color`): las usan reglas protegidas.
+
+### Textos (`src/i18n`)
+
+Todos los textos visibles viven en `src/i18n/es/<área>.ts` (`common`, `nodeTypes`, `errors`, `ui`, `shell`,
+`sidebar`, `toolbar`, `canvas`, `nodes`, `charts`, `help`, `publish`, `ai`, `auth`) y se usan con `t("área.clave")`
+o `tp(...)` para plurales. Fechas y números: `src/i18n/format.ts`. Nombres guardados en inglés por versiones
+anteriores: `src/i18n/display.ts`. Reglas completas y glosario: [`src/i18n/README.md`](../src/i18n/README.md).
+
+### Primitivas (`src/components/ui`)
+
+| Primitiva | Úsala para |
+|---|---|
+| `Tooltip` | Mostrar una etiqueta al pasar el cursor **y** al enfocar con teclado. Envuelve un solo hijo enfocable |
+| `IconButton` | Todo botón que solo tiene un ícono: exige `label` (nombre accesible y tooltip) |
+| `ModalShell` | Cualquier ventana modal: `role="dialog"`, foco atrapado, Escape y retorno del foco |
+| `Dialog` | Avisos y confirmaciones (construido sobre `ModalShell`) |
+| `ContextMenu` + `useMenuKeyboard` | Menús con el patrón WAI-ARIA (flechas, Inicio/Fin, Escape) |
+| `VisuallyHidden` | Texto que solo lee el lector de pantalla |
+| `IconDefaults` | Marca los íconos de react-icons como decorativos (`aria-hidden`) para toda la app |
+
+Como los íconos son decorativos por defecto, **todo botón de solo ícono necesita nombre accesible**.
+
+### Marco, pasos y gráficas
+
+- **Marco de la app.** `CanvasApp.tsx` arma la pantalla. La barra lateral (`CanvasSidebar.tsx`) contiene el
+  título (`TitleCard`), las páginas (`PagesPanel.tsx`) y los datos (`DataPanel.tsx`). La barra inferior es
+  `Toolbar.tsx`; el zoom, `ZoomControls.tsx`; el lienzo, `InfiniteCanvas.tsx`. Las medidas del marco viven en
+  `canvas-chrome.css` (`--vt-sidebar-w`, `--vt-zoom-w`); la barra lateral no debe pasar de 320 px.
+- **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
+  Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
+  área `nodeTypes` del catálogo.
+- **Gráficas.** `ChartNode.tsx` dibuja con Observable Plot. Cada familia está en `chartTypes/*.ts`
+  (`BarCharts`, `LineAreaCharts`, `ScatterCharts`, `DistribCharts`, `SpecialCharts`) y las utilidades
+  comunes en `chartUtils.ts`. `chartTheme.ts` (en la misma carpeta) reúne el color de las marcas sin serie, las tintas, los tamaños de letra y
+  los rellenos de mapa. Los esquemas de color que Plot elige solo (`blues`, `greens`, `PiYG` y la paleta
+  categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
+  `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
+- **Ayuda.** El contenido se arma en `src/lib/helpContent.ts` con textos del área `help`; el estado
+  (`openHelp`, `closeHelp`) en `src/lib/helpState.ts`; los componentes en `src/components/help/`.
+
+### Preferencias de la interfaz en este dispositivo (`vt-ui:*`)
+
+Algunas preferencias pertenecen al dispositivo y no a la cuenta, y deben sobrevivir al cierre de sesión:
+`vt-ui:welcome-dismissed:v1` (la bienvenida ya se cerró; `WELCOME_DISMISSED_KEY` en `WelcomeDialog.tsx`) y
+`vt-ui:sidebar-collapsed` (la barra lateral está contraída; `SIDEBAR_STORAGE_KEY` en `CanvasSidebar.tsx`).
+
+**La regla:** `clearUserStorage` (`src/lib/userStorage.ts`, protegido) borra de `localStorage` y de
+`sessionStorage` toda clave que empiece con `vistrace-` o `vizcanvas-` al cerrar sesión o vencer la sesión.
+Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `vistrace-…`: usa el prefijo
+`vt-ui:`. Y al revés: todo lo que sea de la persona (análisis, versiones guardadas, tablas) sí debe empezar con
+`vistrace-` para que se borre al salir.
+
+## 4. ¿Dónde cambio…?
+
+| Quiero cambiar… | Dónde | Después |
+|---|---|---|
+| Un **color** de la interfaz | `src/styles/tokens.css` (y úsalo con su utilidad: `text-ink-muted`, `bg-accent-strong`…). Nunca escribas un hex en un componente | `npx vitest run src/styles/tokens.test.ts` comprueba el contraste |
+| Un **texto** o un término del glosario | El archivo del área en `src/i18n/es/` (busca el texto actual). Para un término del glosario, cámbialo en todas las claves donde aparezca y en el glosario de `src/i18n/README.md` | `npx vitest run src/i18n` |
+| El **aspecto de un tipo de gráfica** | `src/components/nodes/chart/chartTypes/<Familia>.ts` (marcas, trazos, rótulos de ese tipo) | Revisa la gráfica en el navegador, con datos reales |
+| El **color de una serie, las tintas, el tamaño de letra o los colores de mapa** de las gráficas | `src/components/nodes/chart/chartTheme.ts` (el color de una sola serie sale de `chartTheme.colors.base`, que `chartUtils.ts` exporta como `BASE_CHART_COLOR`). La paleta categórica y los esquemas secuenciales (`blues`, `greens`…) no están en el tema: los elige Plot o se fijan en `chartTypes/*` | Los colores de marcas deben llegar a 3:1 contra el fondo |
+| Un **ícono** de la interfaz o de un tipo de paso | `src/lib/iconography.ts` (`NODE_TYPE_ICONS`, `APP_ICONS`) | Un ícono suelto es decorativo; el botón que lo contiene lleva el nombre |
+| Un **ícono de tipo de gráfica** | `src/components/charts/picker/chart-icons-lucide-outline.tsx` | |
+| Un **tooltip** | La propiedad `label` del `IconButton`, o envuelve el elemento en `<Tooltip label="…">`. Nunca uses `title=""` en un elemento interactivo | |
+| La **disposición** de un panel o de la barra inferior | El componente en `src/components/panels/` o `src/components/canvas/`, y las medidas en `src/styles/canvas-chrome.css`. En `CanvasApp.tsx` solo el JSX, nunca los bloques de persistencia | `npm run check:zones` |
+| Un **atajo de teclado** | El comportamiento, en `src/hooks/useCanvasShortcuts.ts`; la lista que se muestra a las personas, en `src/lib/shortcutsCatalog.ts` (es la única fuente: la ayuda la lee). Cambia las dos juntas | Prueba el atajo a mano, fuera de campos de texto |
+| El **contenido de la ayuda** | Los textos, en el área `help` de `src/i18n/es/help.ts`; el orden y la estructura, en `src/lib/helpContent.ts` | `npx vitest run src/components/help src/lib/helpContent.test.ts src/lib/shortcutsCatalog.test.ts` |
+| Un **radio, sombra, capa o medida** | `src/styles/tokens.css` (`--vt-radius-*`, `--vt-shadow-*`, `--vt-z-*`) | |
+| Agregar un **tipo de gráfica nuevo** | Revisa [`catalogo_chart.md`](../catalogo_chart.md) (galería de Observable Plot con el ejemplo de cada gráfica); define la entrada en `src/lib/chartCatalog.ts` y sus campos en `chartFields.ts`; implementa el render en la familia correspondiente de `chartTypes/`; agrega su ícono en el selector y sus textos en el área `charts` | `npm run test` y revisión en el navegador |
+
+## 5. Lista de accesibilidad para cada cambio
+
+Antes de abrir un PR, revisa cada punto en la pantalla que tocaste:
+
+1. **Contraste.** Los colores salen solo de los tokens. Texto: 4.5:1 como mínimo (3:1 solo si mide 24 px o
+   más, o 18.66 px en negritas). Bordes de controles y gráficos de interfaz: 3:1. Corre el test de tokens.
+2. **Foco visible.** Nunca quites un `outline` sin dejar otro visible. Recorre la pantalla con Tab. Lo que
+   aparece al pasar el cursor también debe aparecer al enfocar (`group-focus-within:opacity-100`,
+   `focus-visible:opacity-100`).
+3. **Nombre en cada botón de ícono.** Usa `IconButton label="…"`. Un ícono suelto con significado lleva
+   `role="img"` y `aria-label`; los emojis y glifos decorativos, `aria-hidden="true"`.
+4. **Teclado.** Todo lo clicable es un `<button type="button">` y se opera con Tab, Enter y Espacio. Los menús
+   y diálogos se cierran con Escape y devuelven el foco. Los menús no incluyen "Cancelar" ni "Cerrar".
+5. **Estructura.** Landmarks con nombre (`main`, `nav`, `aside`, `section` con `aria-label`), encabezados en
+   orden y `<html lang="es-MX">`.
+6. **Sin tooltips solo con `title`.** Usa `Tooltip` o `IconButton`: así también aparecen con el teclado.
+7. **Español por el catálogo.** Ningún texto visible en inglés ni escrito a mano en el componente. Usa
+   los términos del glosario (análisis, paso, gráfica, Fuente de datos…).
+8. **Movimiento reducido.** Las animaciones nuevas respetan `prefers-reduced-motion` (`a11y.css` ya
+   cubre las transiciones y animaciones CSS; revisa las que haces en JavaScript).
+
+## 6. Validación
+
+| Comando | Qué cubre |
+|---|---|
+| `npm test` | Pruebas de Vitest: lógica, componentes y el contraste de los tokens |
+| `npm run typecheck` | Tipos de TypeScript (incluye que las claves del catálogo existan) |
+| `npm run lint` | ESLint con Next y las reglas de accesibilidad `jsx-a11y` (estas últimas como avisos) |
+| `npm run test:scripts` | Pruebas de `scripts/` con `node --test`: la revisión de zonas (en un repositorio temporal) y la lectura del puerto de `npm run dev` |
+| `npm run check:quick` | `npm test` + `npm run test:scripts` + `npm run typecheck`: para iterar |
+| `npm run check` | `check:quick` + `npm run build`: antes de abrir el PR. No incluye lint |
+| `npm run check:zones` | Compara tu trabajo contra `origin/development` y falla si tocaste, eliminaste o renombraste una zona protegida, si cambió un bloque de persistencia o si cambió lógica de autenticación |
+
+Notas:
+
+- `npm run build` necesita abrir un puerto local. En entornos restringidos (por ejemplo, un sandbox sin
+  permiso para escuchar puertos) falla aunque el código esté bien.
+- `npm run lint` termina con código 0 aunque haya avisos. Procura que tu cambio no agregue avisos nuevos.
+- `check:zones` usa `origin/development` como base. Si no la tienes, corre `git fetch origin` o indica otra:
+  `node scripts/check-zones.mjs <rama>` (también sirve la variable `ZONAS_BASE`).
+- La integración continua (`.github/workflows/ci.yml`) corre `npm run check` en cada PR y en los push a
+  `main`. Los push a `development` no la disparan, así que corre `npm run check` tú antes de subir.
+
+## 7. Límites conocidos y decisiones pendientes para el dueño
+
+Cosas que se ven en la interfaz pero cuya solución completa está en una zona restringida:
+
+- **Estado exacto del guardado.** La app guarda sola 1.5 s después de cada cambio, pero el resultado real
+  del guardado solo se conoce dentro del efecto protegido de `CanvasApp.tsx`. Por eso el indicador describe un
+  modo, no un resultado: dice "Guardando cambios…" durante unos segundos después de cada cambio (es aproximado: no sigue la petición al servidor), "Guardado automático
+  activado" el resto del tiempo y "Sin conexión: tus cambios no se están guardando" cuando el navegador
+  está sin red (textos en `shell.saveStatus` de `src/i18n/es/shell.ts`). Nunca afirma que un cambio llegó al
+  servidor. Mostrar "No se pudo guardar" exige cambiar ese efecto o los stores.
+- **Varios análisis por cuenta.** Hoy hay un análisis por usuario (y por dataset de Ibero Data). Tener
+  varios requiere cambios en el backend (colección `canvasstates`) y en `src/db`.
+- **Errores de inicio de sesión y registro.** El servidor responde con códigos (`USER_NOT_FOUND`,
+  `WRONG_PASSWORD`, `ACCOUNT_SUSPENDED`…). `LoginPage` los muestra a través de `displayAuthError`
+  (`src/lib/authMessages.ts`), un mapeo solo de presentación (los dos primeros se unifican en "Usuario o
+  contraseña incorrectos."; los códigos desconocidos se muestran tal cual). `RegisterPage` traduce solo
+  tres códigos (usuario repetido, datos inválidos, error al crear) y muestra tal cual cualquier otro mensaje del
+  servidor; traducirlos todos requiere tocar su lógica o el backend.
+- **Errores del motor en su origen.** Los mensajes en inglés que lanzan `src/engine/**` y `src/db/**` no se
+  traducen en su origen; se traducen al mostrarlos con `humanizeError` (`src/lib/errorMessages.ts`). Si
+  aparece un mensaje nuevo sin traducir, se agrega ahí.
+- **Colores dentro de las reglas protegidas.** El color de las cabeceras de los pasos, de los puertos y el
+  borde del paso "en ejecución" viven en `globals.css` (`--node-*`, `--warning`). Cambiarlos requiere
+  autorización del dueño.
+- **Dependencias.** `@anthropic-ai/sdk` y `copy-webpack-plugin` parecen no usarse; quitarlas requiere
+  confirmación.

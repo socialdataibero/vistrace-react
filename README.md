@@ -1,207 +1,113 @@
-# vistrace
+# vistrace (frontend)
 
-vistrace es una aplicacion web para explorar, transformar y presentar datos de forma visual. Combina un lienzo de nodos, ejecucion local con DuckDB y asistencia de IA para construir flujos de analisis sin depender solo de SQL manual.
+vistrace es una aplicación web para explorar, transformar y presentar datos de forma visual. Cada análisis
+es un lienzo con pasos conectados (fuente de datos, SQL, agrupar y resumir, unir tablas, gráficas…) que se
+ejecutan solos. Puedes pedirle ayuda a un asistente de IA, compartir una vista y, si entras desde Ibero Data,
+guardar los resultados allá.
 
-## Que hace esta aplicacion
+Este repositorio es el **frontend** (Next.js, React, TypeScript, Tailwind y Observable Plot).
 
-Con vistrace puedes:
+## Arquitectura
 
-- cargar archivos locales como CSV, JSON, TSV y Parquet;
-- crear flujos visuales con nodos como `Source`, `Group by + Summarize`, `Interactive filter`, `View table`, `Make chart`, `Join tables` y `Custom SQL`;
-- generar nodos con ayuda de IA a partir de instrucciones en lenguaje natural;
-- organizar visualizaciones dentro de frames para compartirlas como presentacion;
-- trabajar con varias paginas dentro del mismo workspace;
-- exportar e importar proyectos completos usando archivos `.vzc`.
-
-## Funciones principales
-
-- Canvas visual para analisis de datos
-- Ejecucion local con DuckDB en el navegador
-- Graficas y tablas interactivas
-- Presentacion y comparticion de nodos o frames
-- Exportacion/importacion del estado completo del proyecto
-- IA para crear nodos y sugerir flujos
-
-## Stack tecnico
-
-- Next.js
-- React
-- TypeScript
-- DuckDB Wasm
-- Observable Plot
-- Anthropic SDK
+- **Frontend** (este repositorio): la interfaz. No ejecuta SQL en el navegador.
+- **Backend** (`vistrace-server`, NestJS): recibe los archivos, ejecuta las consultas con **DuckDB**, y atiende
+  la sesión, el guardado de análisis y el asistente de IA.
+- **MongoDB**: guarda usuarios, análisis y enlaces compartidos.
 
 ## Requisitos
 
-- Linux
-- Node.js 24
-- npm 10 o superior
+- Node.js 24 (el repositorio incluye `.nvmrc`: `nvm install 24 && nvm use 24`) y npm (viene con Node).
+- El repositorio `vistrace-server` (en una carpeta hermana de esta, por ejemplo) con sus dependencias instaladas.
+- Una base MongoDB: la de Atlas del equipo o una local (ver abajo).
 
-Si usas `nvm`, el repo incluye `.nvmrc` con la version recomendada.
+Funciona en macOS y Linux.
 
-## Instalacion en Linux
+## Correr en local
 
-### 1. Clona el repositorio
+### 1. MongoDB
+
+Para trabajar sin la base de Atlas, levanta un MongoDB local en el puerto 27017, por ejemplo con Docker:
 
 ```bash
-git clone <TU_URL_DE_GITHUB> vistrace
-cd vistrace
+docker run -d --name vistrace-mongo -p 27017:27017 mongo:7
 ```
 
-### 2. Usa Node.js 24
+y apunta el backend a él con la variable `MONGO_URI` (ver el siguiente paso). Las colecciones se crean solas.
 
-Con `nvm`:
-
-```bash
-nvm install 24
-nvm use 24
-```
-
-Verifica:
+### 2. Backend
 
 ```bash
-node -v
-npm -v
-```
-
-### 3. Instala dependencias
-
-```bash
+cd ../vistrace-server
 npm ci
 ```
 
-### 4. Configura variables de entorno
+Crea `vistrace-server/.env` (está ignorado por git; nunca lo subas) con estas variables:
 
-Crea el archivo local:
+| Variable | Para qué | ¿Obligatoria? |
+|---|---|---|
+| `MONGO_URI` | Conexión completa a MongoDB. Local: `mongodb://127.0.0.1:27017/vistrace`. Si está definida, se ignoran las cuatro siguientes | Una de las dos opciones |
+| `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_HOST`, `MONGO_DATABASE` | Conexión a Atlas cuando no hay `MONGO_URI` | Solo sin `MONGO_URI` |
+| `JWT_KEY` | Clave con la que se firman las sesiones. Para local sirve cualquier texto | Sí |
+| `PORT` | Puerto del API. Debe ser `3000` para que coincida con el frontend; sin ella el API escucha en `3001` y el frontend no lo alcanza | Sí (`3000`) |
+| `FRONTEND_URL` | Origen permitido por CORS. Para local: `http://localhost:4200` | Recomendada |
+| `IBERO_API_URL` | Habilita la entrada desde Ibero Data | No |
+| `ANTHROPIC_API_KEY` | Habilita el asistente de IA | No |
+
+Los valores reales te los da el equipo; no los pegues en el código, en commits ni en el chat. Arranca el
+servidor **desde la raíz de `vistrace-server`** (crea las carpetas `data/` y `uploads/` en la carpeta
+desde donde lo ejecutes):
 
 ```bash
+npm run start:dev      # API en http://localhost:3000/api
+```
+
+### 3. Frontend
+
+```bash
+npm ci
 cp .env.example .env.local
+npm run dev            # http://localhost:4200
 ```
 
-Edita `.env.local` y agrega tu clave:
+Variables de `.env.local` (no hay secretos en el frontend):
 
-```bash
-ANTHROPIC_API_KEY=tu_clave_real
-```
+| Variable | Para qué |
+|---|---|
+| `PORT` | Puerto del servidor de desarrollo (`4200`). `npm run dev` la lee de `.env.local` o `.env`; una variable de entorno suelta no funciona |
+| `NEXT_PUBLIC_API_URL` | Dirección del API del backend (`http://localhost:3000/api`) |
+| `NEXT_PUBLIC_IBERO_DATA_URL` | Dirección de la plataforma Ibero Data. La usan el enlace "Ir a Ibero Data" del menú de la cuenta (solo para quien entró desde Ibero Data) y el enlace del diálogo "Guardar análisis en Ibero Data". Debe apuntar a Ibero Data; su valor por omisión, `http://localhost:4200`, es este mismo frontend |
 
-## Como correr la app
+Para producción: `npm run build` y `npm run start`.
 
-### Desarrollo
+### Primer uso
 
-```bash
-npm run dev
-```
+1. Abre `http://localhost:4200`, elige **Regístrate** y crea una cuenta: nombre, usuario (de 3 a 60 caracteres
+   sin `@` ni espacios) y contraseña de 8 o más, que escribes dos veces. La cuenta queda activa de inmediato.
+2. Al crearla vuelves a la pantalla de inicio de sesión; entra con **Entrar**.
+3. En el panel **Datos**, usa **Cargar datos de ejemplo** o sube un archivo (CSV, TSV, JSON, Parquet,
+   GeoJSON o TopoJSON).
 
-Abre:
+Sin `IBERO_API_URL` no funcionan la entrada desde Ibero Data ni "Guardar análisis en Ibero Data", y sin
+`ANTHROPIC_API_KEY` el asistente de IA no responde. Todo lo demás funciona.
 
-```text
-http://127.0.0.1:3000
-```
+## Scripts
 
-Si el puerto `3000` esta ocupado:
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` / `npm run start` | Compilación y servidor de producción |
+| `npm test` | Pruebas (Vitest) |
+| `npm run test:watch` / `npm run test:coverage` | Pruebas en modo interactivo / con cobertura |
+| `npm run typecheck` | Revisión de tipos |
+| `npm run lint` | ESLint, incluidas las reglas de accesibilidad (como avisos) |
+| `npm run test:scripts` | Pruebas de los scripts de `scripts/` (revisión de zonas y lectura del puerto) |
+| `npm run check:quick` | Pruebas, pruebas de scripts y tipos |
+| `npm run check` | `check:quick` + compilación (es lo que corre la integración continua) |
+| `npm run check:zones` | Verifica que tus cambios no toquen zonas protegidas |
 
-```bash
-PORT=3003 npm run dev
-```
+## Si vas a modificar el frontend
 
-### Produccion
-
-Compila:
-
-```bash
-npm run build
-```
-
-Levanta el servidor:
-
-```bash
-npm run start
-```
-
-Con puerto alterno:
-
-```bash
-PORT=3003 npm run start
-```
-
-## Uso basico
-
-1. Carga un dataset desde el panel de datos.
-2. Crea un nodo `Source`.
-3. Conecta nodos de transformacion o exploracion.
-4. Usa `Make chart` o `View table` para inspeccionar resultados.
-5. Si quieres ayuda, abre el panel de IA y describe el flujo que quieres construir.
-6. Si quieres compartir una vista, agrupa nodos en un frame y copia el link de presentacion.
-
-## Scripts disponibles
-
-```bash
-npm test
-npm run test:watch
-npm run test:coverage
-npm run dev
-npm run build
-npm run start
-npm run typecheck
-npm run lint
-npm run check:quick
-npm run check
-```
-
-`npm run check:quick` ejecuta:
-
-- `npm test`
-- `npm run typecheck`
-
-`npm run check` ejecuta:
-
-- `npm run check:quick`
-- `npm run build`
-
-`npm run lint` queda disponible por separado. A dia de hoy no se incluye en `check` porque el repo ya tiene deuda previa de lint en codigo fuente.
-
-## Estructura del proyecto
-
-```text
-src/
-  app/          rutas de Next.js
-  components/   canvas, panels, nodos y UI
-  db/           integracion con DuckDB
-  engine/       ejecucion del DAG
-  hooks/        hooks de React
-  lib/          utilidades puras y logica del canvas
-  stores/       estado de la aplicacion
-  types/        tipos compartidos
-public/         assets estaticos
-```
-
-## CI para GitHub
-
-El repo incluye `.github/workflows/ci.yml`, que en Ubuntu ejecuta:
-
-- `npm ci`
-- `npm run check`
-
-## Testing y TDD
-
-- `npm test` corre la suite de Vitest.
-- `npm run test:watch` deja Vitest en modo interactivo.
-- `npm run test:coverage` genera un reporte de cobertura en texto y HTML.
-- `npm run check:quick` valida tests + typecheck para iterar mas rapido.
-- Usa red/green TDD para cambios de comportamiento en `src/engine`, `src/lib` y `src/app/api`.
-- Para una guia corta de colaboracion y niveles de validacion, revisa `CONTRIBUTING.md`.
-
-## Subirlo a GitHub
-
-Si ya creaste el repositorio remoto:
-
-```bash
-git remote add origin <TU_URL_DE_GITHUB>
-git push -u origin main
-```
-
-## Notas
-
-- Las funciones de IA requieren `ANTHROPIC_API_KEY`.
-- Los datasets se exploran localmente con DuckDB en el navegador.
-- Los proyectos se pueden exportar y compartir como `.vzc`.
+Lee [`docs/GUIA-FRONTEND.md`](docs/GUIA-FRONTEND.md): mapa de zonas (qué se puede y qué no se puede
+tocar), cómo está organizado el código, dónde cambiar cada cosa, lista de accesibilidad y flujo de
+validación. Trabaja en `development` o en una rama creada desde ella, nunca en `main`. Para colaborar,
+consulta también [`CONTRIBUTING.md`](CONTRIBUTING.md).
