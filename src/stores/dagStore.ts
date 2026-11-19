@@ -1,6 +1,6 @@
 import { createStore, useStore } from "@/lib/createStore";
 import { v4 as uuidv4 } from "uuid";
-import { ColumnInfo, ControlsConfig, FromConfig, GroupConfig, JavaScriptConfig, JoinConfig, NodeType, NodeConfig, QueryResult, SQLConfig } from "@/types/nodes";
+import { ColumnInfo, FromConfig, GroupConfig, JavaScriptConfig, JoinConfig, NodeType, NodeConfig, QueryResult, SQLConfig } from "@/types/nodes";
 import { DAGNode, DAGEdge, ExecutionContext } from "@/engine/types";
 import { topologicalSortRecord, getDownstreamNodes, getUpstreamNodes } from "@/engine/dag";
 import { getExecutor } from "@/engine/executor";
@@ -260,34 +260,6 @@ const dagStore = createStore<DAGState>((set, get) => ({
       const lastRunVersion = config.lastRunVersion ?? 0;
 
       if (!hasJoinColumns || lastRunVersion < configVersion) {
-        set((currentState) => resetNodeExecutionState(nodeId, currentState));
-        return;
-      }
-    }
-
-    if (node.type === "controls") {
-      const config = node.config as ControlsConfig;
-      const validControlCount =
-        config.controls?.filter((control) => {
-          if (!control.column) return false;
-          switch (control.type) {
-            case "dropdown":
-            case "text":
-              return String(control.value ?? "").trim().length > 0;
-            case "slider":
-              if (Array.isArray(control.value)) {
-                return control.value.length === 2 && control.value.every((value) => value !== undefined && value !== null && value !== "");
-              }
-              return control.value !== undefined && control.value !== null && control.value !== "";
-            case "date":
-              if (Array.isArray(control.value)) {
-                return control.value.length === 2 && control.value.every((value) => String(value ?? "").trim().length > 0);
-              }
-              return String(control.value ?? "").trim().length > 0;
-          }
-        }).length ?? 0;
-
-      if (validControlCount === 0) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
         return;
       }
