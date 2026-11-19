@@ -3,6 +3,8 @@
 import { apiFetch } from "@/lib/session";
 
 import { useState } from "react";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { t } from "@/i18n";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
 import { LogoMark } from "./LoginPage";
 
@@ -33,6 +35,7 @@ export default function RegisterPage({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  useDocumentTitle(t("auth.register.documentTitle"));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,10 +80,10 @@ export default function RegisterPage({
   }
 
   const inputClass =
-    "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
+    "rounded-xl border border-border-strong bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
 
   return (
-    <div className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
+    <main aria-labelledby="register-title" className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
       <div
         aria-hidden
         className="pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"
@@ -97,8 +100,8 @@ export default function RegisterPage({
               <LogoMark />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-800">Crear cuenta</h1>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <h1 id="register-title" className="text-2xl font-bold tracking-tight text-slate-800">Crear cuenta</h1>
+              <p className="mt-1.5 text-sm text-ink-muted">
                 Únete a vistrace y empieza a analizar tus datos
               </p>
             </div>
@@ -156,9 +159,8 @@ export default function RegisterPage({
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  tabIndex={-1}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-muted transition hover:text-ink"
                 >
                   {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
                 </button>
@@ -182,7 +184,7 @@ export default function RegisterPage({
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-danger-ink" role="alert">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>
               </div>
@@ -191,7 +193,7 @@ export default function RegisterPage({
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent-strong py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-accent-strong-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <FiLoader size={16} className="animate-spin" />}
               {loading ? "Creando cuenta..." : "Crear cuenta"}
@@ -200,7 +202,7 @@ export default function RegisterPage({
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-teal-700"
+              className="flex items-center justify-center gap-2 text-sm font-medium text-ink-muted transition hover:text-teal-700"
             >
               <FiArrowLeft size={15} />
               ¿Ya tienes cuenta? Inicia sesión
@@ -208,6 +210,6 @@ export default function RegisterPage({
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

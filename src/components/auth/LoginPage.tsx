@@ -3,6 +3,9 @@
 import { SESSION_MESSAGE_KEY, apiFetch } from "@/lib/session";
 
 import { useState } from "react";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { t } from "@/i18n";
+import { displayAuthError } from "@/lib/authMessages";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiCheckCircle } from "react-icons/fi";
 import { useAuthStore, type AuthUser } from "@/stores/authStore";
 import RegisterPage from "./RegisterPage";
@@ -36,6 +39,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
   const [registerSuccess, setRegisterSuccess] = useState(false);
+  useDocumentTitle(t("auth.login.documentTitle"));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,7 +81,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
+    <main aria-labelledby="login-title" className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
       {/* Glow decorativo detrás de la tarjeta */}
       <div
         aria-hidden
@@ -96,8 +100,8 @@ export default function LoginPage() {
               <LogoMark />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-800">vistrace</h1>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <h1 id="login-title" className="text-2xl font-bold tracking-tight text-slate-800">vistrace</h1>
+              <p className="mt-1.5 text-sm text-ink-muted">
                 Análisis de datos visual — conecta, transforma, visualiza
               </p>
             </div>
@@ -105,7 +109,7 @@ export default function LoginPage() {
 
           {registerSuccess && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
-              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-teal-600" />
+              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-accent-ink" />
               <span>
                 <strong>Cuenta creada con éxito.</strong> Inicia sesión con tu
                 usuario y contraseña.
@@ -125,7 +129,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                className="rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                className="rounded-xl border border-border-strong bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                 required
                 autoFocus
               />
@@ -143,15 +147,14 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 pr-12 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                  className="w-full rounded-xl border border-border-strong bg-white px-4 py-3.5 pr-12 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  tabIndex={-1}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-muted transition hover:text-ink"
                 >
                   {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
                 </button>
@@ -159,27 +162,27 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-danger-ink" role="alert">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
-                <span>{error}</span>
+                <span>{displayAuthError(error)}</span>
               </div>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-accent-strong py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-accent-strong-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <FiLoader size={16} className="animate-spin" />}
               {loading ? "Entrando..." : "Entrar"}
             </button>
 
-            <p className="text-center text-sm text-slate-500">
+            <p className="text-center text-sm text-ink-muted">
               ¿No tienes cuenta?{" "}
               <button
                 type="button"
                 onClick={() => setShowRegister(true)}
-                className="font-semibold text-teal-600 transition hover:text-teal-800"
+                className="font-semibold text-accent-ink transition hover:text-teal-800"
               >
                 Regístrate
               </button>
@@ -187,10 +190,10 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          Carga tus datos, conecta nodos y genera visualizaciones en segundos.
+        <p className="mt-6 text-center text-xs text-ink-muted">
+          {t("auth.login.footer")}
         </p>
       </div>
-    </div>
+    </main>
   );
 }

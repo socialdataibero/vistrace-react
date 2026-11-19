@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback } from "react";
+import { t } from "@/i18n";
+import { humanizeError } from "@/lib/errorMessages";
 import { dagStoreApi } from "@/stores/dagStore";
 import { DataTable } from "@/types/data";
 import { ChartConfig, GroupConfig, NodeType } from "@/types/nodes";
@@ -42,7 +44,7 @@ export function useAIPlanOrchestration({
 
       if (plan.nodes.length === 0) return issues;
       if (plan.nodes.length > 1 && plan.edges.length === 0) {
-        issues.push("La IA creó varios nodos sin conexiones; puede que necesiten enlazarse manualmente.");
+        issues.push(t("ai.plan.disconnectedSteps"));
       }
 
       const existingNodesOnPage = Object.fromEntries(
@@ -83,7 +85,7 @@ export function useAIPlanOrchestration({
         if (!fromId || !toId) continue;
         if (!createdNodeIds.has(fromId) && !createdNodeIds.has(toId)) continue;
         const edgeId = dagStoreApi.getState().addEdge(fromId, toId, edge.toInputIndex);
-        if (!edgeId) { issues.push(`No se pudo conectar ${edge.from} con ${edge.to}.`); continue; }
+        if (!edgeId) { issues.push(t("ai.plan.cannotConnect", { from: edge.from, to: edge.to })); continue; }
         registerInput(toId, edge.toInputIndex);
       }
 
@@ -103,7 +105,7 @@ export function useAIPlanOrchestration({
           const edgeId = dagStoreApi.getState().addEdge(autoSource.id, realId, missingIndex);
           if (!edgeId) continue;
           registerInput(realId, missingIndex);
-          issues.push(`Se conectó automáticamente ${describeAINode(autoSource)} al nodo ${getNodeTypeLabel(plannedNode.type)}.`);
+          issues.push(t("ai.plan.autoConnected", { source: describeAINode(autoSource), step: getNodeTypeLabel(plannedNode.type) }));
           continue;
         }
 
@@ -111,7 +113,7 @@ export function useAIPlanOrchestration({
         const edgeId = dagStoreApi.getState().addEdge(autoSource.id, realId, 0);
         if (!edgeId) continue;
         registerInput(realId, 0);
-        issues.push(`Se conectó automáticamente ${describeAINode(autoSource)} al nodo ${getNodeTypeLabel(plannedNode.type)}.`);
+        issues.push(t("ai.plan.autoConnected", { source: describeAINode(autoSource), step: getNodeTypeLabel(plannedNode.type) }));
       }
 
       const unresolvedRoots = plan.nodes.filter((pn) => {
@@ -122,7 +124,7 @@ export function useAIPlanOrchestration({
         return pn.type === "join" ? ci.size < 2 : ci.size === 0;
       });
       if (unresolvedRoots.length > 0 && !autoSource) {
-        issues.push("La IA no pudo identificar con claridad qué nodo existente debía alimentar el flujo nuevo.");
+        issues.push(t("ai.plan.unclearSource"));
       }
 
       for (const plannedNode of plan.nodes) {
@@ -151,7 +153,7 @@ export function useAIPlanOrchestration({
 
         if (nextGroupByCols.join("|") !== (currentConfig.groupByColumns ?? []).join("|")) {
           dagStoreApi.getState().updateNodeConfig(realId, { groupByColumns: nextGroupByCols } as Partial<GroupConfig>);
-          issues.push("Se completó automáticamente la agrupación mínima del nodo group.");
+          issues.push(t("ai.plan.groupCompleted"));
         }
       }
 
@@ -168,7 +170,7 @@ export function useAIPlanOrchestration({
         const configPatch = inferChartConfigDefaults(created.config as ChartConfig, availableCols);
         if (Object.keys(configPatch).length === 0) continue;
         dagStoreApi.getState().updateNodeConfig(realId, configPatch);
-        issues.push("Se completó automáticamente la configuración mínima del nodo chart.");
+        issues.push(t("ai.plan.chartCompleted"));
       }
 
       const finalNodes = dagStoreApi.getState().nodes;
@@ -176,12 +178,12 @@ export function useAIPlanOrchestration({
         .map((pn) => {
           const n = finalNodes[nodeIdMap[pn.id]];
           if (!n || n.status !== "error") return null;
-          return `${getNodeTypeLabel(pn.type)}: ${n.error ?? "error desconocido"}`;
+          return `${getNodeTypeLabel(pn.type)}: ${n.error ? humanizeError(n.error, { nodeType: pn.type }).title : t("ai.plan.unknownError")}`;
         })
         .filter((e): e is string => e !== null);
 
       if (failedNodes.length > 0) {
-        issues.push(`Algunos nodos necesitan revisión: ${failedNodes.join(" | ")}`);
+        issues.push(t("ai.plan.stepsNeedReview", { details: failedNodes.join(" | ") }));
       }
 
       const preferredFocusId = plan.focusNodeId ? nodeIdMap[plan.focusNodeId] : undefined;

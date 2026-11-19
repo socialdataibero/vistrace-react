@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
+import { t, tp } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { CHART_CATALOG } from "@/lib/chartCatalog";
 import { DataTable } from "@/types/data";
@@ -354,7 +355,7 @@ function addInferredEdge(
   if (exists || from === to) return;
 
   edges.push({ from, to, toInputIndex });
-  warnings.push(`Se infirió una conexión faltante entre "${from}" y "${to}".`);
+  warnings.push(t("ai.plan.inferredEdge", { from, to }));
 }
 
 function inferMissingEdges(nodes: AIGraphNode[], edges: AIGraphEdge[], warnings: string[]): void {
@@ -435,9 +436,9 @@ function normalizeFromConfig(
     : [];
 
   if (!tableName && tables.length > 0) {
-    warnings.push("La IA no devolvió una tabla válida para un nodo From.");
+    warnings.push(t("ai.plan.noValidTable"));
   } else if (coerceString(rawConfig.tableName) && tableName && coerceString(rawConfig.tableName) !== tableName) {
-    warnings.push(`Se reemplazó la tabla solicitada por "${tableName}" para el nodo From.`);
+    warnings.push(t("ai.plan.replacedTable", { table: tableName }));
   }
 
   return {
@@ -573,15 +574,13 @@ function normalizeChartConfig(rawConfig: Record<string, unknown>, warnings: stri
     !SUPPORTED_CHART_TYPES.includes(requestedChartType as ChartType) &&
     !aliasedChartType
   ) {
-    warnings.push(`La IA devolvió un chartType no soportado: "${requestedChartType}".`);
+    warnings.push(t("ai.plan.unsupportedChartType", { value: requestedChartType }));
   }
   if (requestedChartCatalogId && !requestedChartEntry) {
-    warnings.push(`La IA devolvió un chartCatalogId no soportado: "${requestedChartCatalogId}".`);
+    warnings.push(t("ai.plan.unsupportedChartVariant", { value: requestedChartCatalogId }));
   }
   if (requestedChartEntry && normalizedChartType && requestedChartEntry.chartType !== normalizedChartType) {
-    warnings.push(
-      `Se ajustó el chartType a "${requestedChartEntry.chartType}" para coincidir con la variante "${requestedChartEntry.id}".`
-    );
+    warnings.push(t("ai.plan.adjustedChartType", { type: String(requestedChartEntry.chartType), variant: requestedChartEntry.id ?? requestedChartCatalogId }));
   }
 
   return {
@@ -691,9 +690,9 @@ function normalizeSummary(summary: unknown, nodeCount: number): string {
   const text = coerceString(summary);
   if (text) return text;
   if (nodeCount > 0) {
-    return `Creé ${nodeCount} nodo${nodeCount === 1 ? "" : "s"} en el canvas.`;
+    return tp("ai.plan.summaryCreated", nodeCount);
   }
-  return "Puedo ayudarte a diseñar el flujo, pero no hubo nodos nuevos para crear.";
+  return t("ai.plan.summaryNone");
 }
 
 export function normalizeAIGraphPlan(
@@ -713,7 +712,7 @@ export function normalizeAIGraphPlan(
 
     const type = coerceString(entry.type) as NodeType | undefined;
     if (!type || !SUPPORTED_NODE_TYPES.includes(type)) {
-      warnings.push("La IA devolvió un tipo de nodo no soportado y se omitió.");
+      warnings.push(t("ai.plan.unsupportedStep"));
       continue;
     }
 
@@ -743,11 +742,11 @@ export function normalizeAIGraphPlan(
     const fromExists = nodeIds.has(from) || existingNodes.some((node) => node.nodeId === from);
     const toExists = nodeIds.has(to) || existingNodes.some((node) => node.nodeId === to);
     if (!fromExists || !toExists) {
-      warnings.push("La IA devolvió una conexión entre nodos inexistentes y se omitió.");
+      warnings.push(t("ai.plan.edgeMissingSteps"));
       continue;
     }
     if (!nodeIds.has(from) && !nodeIds.has(to)) {
-      warnings.push("La IA devolvió una conexión solo entre nodos existentes y se omitió.");
+      warnings.push(t("ai.plan.edgeExistingOnly"));
       continue;
     }
 

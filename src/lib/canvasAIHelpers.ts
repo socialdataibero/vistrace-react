@@ -1,4 +1,6 @@
 import { DAGNode } from "@/engine/types";
+import { t } from "@/i18n";
+import { getNodeTypeLabel } from "@/lib/utils";
 import { DataTable } from "@/types/data";
 import { ColumnInfo, FromConfig, NodeType } from "@/types/nodes";
 
@@ -19,9 +21,9 @@ export function isReusableAISourceNode(node: DAGNode): boolean {
 
 export function describeAINode(node: DAGNode): string {
   if (node.type === "from") {
-    return `el nodo Source "${(node.config as FromConfig).tableName}"`;
+    return t("ai.plan.sourceFrom", { table: (node.config as FromConfig).tableName ?? "" });
   }
-  return `el nodo ${node.type}`;
+  return t("ai.plan.sourceStep", { step: getNodeTypeLabel(node.type) });
 }
 
 export function isNumericColumn(column: ColumnInfo): boolean {

@@ -2,7 +2,10 @@
 
 import { apiFetch } from "@/lib/session";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useId, useState, useRef, useEffect } from "react";
+import { FiSend, FiX } from "react-icons/fi";
+import { t, tp } from "@/i18n";
+import { humanizeError } from "@/lib/errorMessages";
 import { buildAIGraphContextNodes, normalizeAIGraphPlan, AIGraphPlan } from "@/lib/aiGraph";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -13,6 +16,13 @@ import { getToken } from "@/stores/authStore";
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+/** The AI endpoint answered with an HTTP error; `status` lets the panel tell "not available" from other failures. */
+class AIRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
 }
 
 interface Props {
@@ -61,9 +71,9 @@ export default function AIPanel({ onApplyPlan }: Props) {
       const payload = JSON.stringify({
         messages: updatedMessages,
         context: {
-          tables: tables.map((t) => ({
-            name: t.name,
-            columns: t.columns.map((c) => ({ name: c.name, type: c.type })),
+          tables: tables.map((table) => ({
+            name: table.name,
+            columns: table.columns.map((c) => ({ name: c.name, type: c.type })),
           })),
           nodeCount,
           existingNodes: existingNodeContext.map((node) => ({
@@ -100,12 +110,12 @@ export default function AIPanel({ onApplyPlan }: Props) {
       if (!res) {
         throw lastError instanceof Error
           ? lastError
-          : new Error("No se pudo conectar con el servicio de IA.");
+          : new Error(t("ai.panel.connection"));
       }
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || `HTTP ${res.status}`);
+        const err = await res.json().catch(() => ({}));
+        throw new AIRequestError(err.error || `HTTP ${res.status}`, res.status);
       }
 
       const data = await res.json();
@@ -120,11 +130,11 @@ export default function AIPanel({ onApplyPlan }: Props) {
       const assistantReply =
         typeof data.reply === "string" && data.reply.trim()
           ? data.reply.trim()
-          : normalizedPlan?.summary ?? "Preparé una respuesta, pero quedó vacía.";
+          : normalizedPlan?.summary ?? t("ai.panel.emptyReply");
 
       const assistantMessage =
         notes.length > 0
-          ? `${assistantReply}\n\nNotas:\n${notes.map((note) => `- ${note}`).join("\n")}`
+          ? `${assistantReply}\n\n${t("ai.panel.notes")}\n${notes.map((note) => `- ${note}`).join("\n")}`
           : assistantReply;
 
       setMessages((prev) => [...prev, { role: "assistant", content: assistantMessage }]);
@@ -132,17 +142,21 @@ export default function AIPanel({ onApplyPlan }: Props) {
         setTokenCount((prev) => prev + data.usage.input_tokens + data.usage.output_tokens);
       }
     } catch (err) {
-      const networkError =
-        err instanceof TypeError && /fetch/i.test(err.message);
-      const message = networkError
-        ? "No pude conectar con el servicio de IA. La app pudo haberse reiniciado; recarga la página e inténtalo de nuevo."
-        : err instanceof Error
-          ? err.message
-          : "Unknown error";
+      const networkError = err instanceof TypeError && /fetch/i.test(err.message);
+      let message: string;
+      if (networkError) {
+        message = t("ai.panel.connection");
+      } else if (err instanceof AIRequestError && (err.status >= 500 || err.status === 404)) {
+        // The service is down or not configured (for example no API key on the server).
+        message = t("ai.panel.unavailable");
+      } else {
+        const human = humanizeError(err);
+        message = human.detail ? `${human.title} ${human.detail}` : human.title;
+      }
 
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: `Error: ${message}` },
+        { role: "assistant", content: message },
       ]);
     } finally {
       setLoading(false);
@@ -157,92 +171,104 @@ export default function AIPanel({ onApplyPlan }: Props) {
     }
   };
 
-  const greeting = tables.length > 0
-    ? `How can I help with your data exploration? I can see ${tables.length} table${tables.length !== 1 ? "s" : ""}.`
-    : "How can I help with your data exploration?";
+  const headingId = useId();
+  const contextId = useId();
+  const greeting = tables.length > 0 ? tp("ai.panel.greetingTables", tables.length) : t("ai.panel.greeting");
 
   return (
-    <div className="panel flex flex-col" style={{ width: 300, maxHeight: "70vh", minHeight: 340 }}>
+    <section aria-labelledby={headingId} className="panel flex flex-col" style={{ width: 300, maxHeight: "70vh", minHeight: 340 }}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <span style={{ color: "#8b5cf6" }}>✦</span>
-          <span className="text-xs font-semibold text-gray-700">AI Assistant</span>
+          <span aria-hidden="true" className="text-ai-ink">✦</span>
+          <h2 id={headingId} className="m-0 text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</h2>
         </div>
-        <button onClick={toggleAIPanel} className="text-gray-400 hover:text-gray-600 text-sm leading-none">✕</button>
+        <button
+          type="button"
+          onClick={toggleAIPanel}
+          aria-label={t("ai.panel.close")}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-ink-muted hover:bg-slate-100 hover:text-ink"
+        >
+          <FiX size={14} />
+        </button>
       </div>
 
       {/* Chat area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
         {/* Greeting */}
-        <div className="text-xs text-gray-500 font-medium">{greeting}</div>
+        <p className="m-0 text-xs font-medium text-ink-muted">{greeting}</p>
 
         {/* Context section */}
         {tables.length > 0 && (
           <div className="rounded-lg border border-gray-100 bg-gray-50 text-xs">
             <button
+              type="button"
               onClick={() => setContextExpanded((v) => !v)}
-              className="flex items-center gap-1.5 w-full px-2.5 py-1.5 text-left text-gray-600 hover:bg-gray-100 rounded-lg"
+              aria-expanded={contextExpanded}
+              aria-controls={contextId}
+              className="flex items-center gap-1.5 w-full px-2.5 py-1.5 text-left text-ink-secondary hover:bg-gray-100 rounded-lg"
             >
-              <span className="text-[10px]">{contextExpanded ? "▾" : "▸"}</span>
-              <span className="font-medium">Context</span>
+              <span aria-hidden="true" className="text-[11px]">{contextExpanded ? "▾" : "▸"}</span>
+              <span className="font-medium">{t("ai.panel.context")}</span>
             </button>
-            {contextExpanded && (
-              <div className="px-2.5 pb-2 space-y-1">
-                <div className="text-[10px] text-gray-500">
-                  {tables.length} table{tables.length !== 1 ? "s" : ""} available
+            <div id={contextId} hidden={!contextExpanded} className="px-2.5 pb-2 space-y-1">
+              <div className="text-[11px] text-ink-muted">{tp("ai.panel.contextTables", tables.length)}</div>
+              {tables.slice(0, 5).map((table) => (
+                <div key={table.name} className="text-[11px] text-ink-secondary">
+                  <span className="font-medium">{table.name}</span>
+                  <span className="text-ink-muted"> ({tp("ai.panel.contextColumns", table.columns.length)})</span>
                 </div>
-                {tables.slice(0, 5).map((t) => (
-                  <div key={t.name} className="text-[10px] text-gray-700">
-                    <span className="font-medium">{t.name}</span>
-                    <span className="text-gray-400"> ({t.columns.length} cols)</span>
-                  </div>
-                ))}
-                {tables.length > 5 && (
-                  <div className="text-[10px] text-gray-400">+{tables.length - 5} more</div>
-                )}
-                {nodeCount > 0 && (
-                  <div className="text-[10px] text-gray-500 mt-1">{nodeCount} node{nodeCount !== 1 ? "s" : ""} on canvas</div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Messages */}
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            {msg.role === "user" ? (
-              <div className="chat-bubble-user">{msg.content}</div>
-            ) : (
-              <div className="chat-bubble-ai whitespace-pre-wrap">{msg.content}</div>
-            )}
-          </div>
-        ))}
-
-        {/* Thinking indicator */}
-        {loading && (
-          <div className="flex justify-start">
-            <div className="thinking-indicator">
-              <span style={{ color: "#8b5cf6" }}>✦</span>
-              <span className="text-[11px]">Thinking…</span>
-              <div className="flex gap-1 ml-1">
-                <div className="thinking-dot" />
-                <div className="thinking-dot" />
-                <div className="thinking-dot" />
-              </div>
+              ))}
+              {tables.length > 5 && (
+                <div className="text-[11px] text-ink-muted">{t("ai.panel.contextMore", { count: tables.length - 5 })}</div>
+              )}
+              {nodeCount > 0 && (
+                <div className="text-[11px] text-ink-muted mt-1">{tp("ai.panel.contextSteps", nodeCount)}</div>
+              )}
             </div>
           </div>
         )}
+
+        {/* Messages: a polite live region so new answers are announced */}
+        <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t("ai.panel.messagesLabel")} className="space-y-3">
+          {messages.map((msg, i) => (
+            <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+              {msg.role === "user" ? (
+                <div className="chat-bubble-user">
+                  <span className="sr-only">{t("ai.panel.userSaid")} </span>
+                  {msg.content}
+                </div>
+              ) : (
+                <div className="chat-bubble-ai whitespace-pre-wrap">
+                  <span className="sr-only">{t("ai.panel.assistantSaid")} </span>
+                  {msg.content}
+                </div>
+              )}
+            </div>
+          ))}
+
+          {/* Thinking indicator */}
+          {loading && (
+            <div className="flex justify-start">
+              <div className="thinking-indicator">
+                <span aria-hidden="true" className="text-ai-ink">✦</span>
+                <span className="text-[11px]">{t("ai.panel.thinking")}</span>
+                <div aria-hidden="true" className="flex gap-1 ml-1">
+                  <div className="thinking-dot" />
+                  <div className="thinking-dot" />
+                  <div className="thinking-dot" />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Token count + disclaimer */}
       <div className="px-3 py-1 border-t border-gray-50">
-        <p className="text-[9px] text-gray-400 leading-tight">
-          Studio collects all conversations to improve the AI experience.
-        </p>
+        <p className="m-0 text-[11px] text-ink-muted leading-tight">{t("ai.panel.privacy")}</p>
         {tokenCount > 0 && (
-          <p className="text-[9px] text-gray-400">{tokenCount.toLocaleString()} tokens used</p>
+          <p className="m-0 text-[11px] text-ink-muted">{t("ai.panel.tokens", { count: tokenCount })}</p>
         )}
       </div>
 
@@ -254,19 +280,21 @@ export default function AIPanel({ onApplyPlan }: Props) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Type your message…"
+          aria-label={t("ai.panel.inputLabel")}
+          placeholder={t("ai.panel.inputPlaceholder")}
           disabled={loading}
-          className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-xs outline-none focus:border-teal-400 disabled:opacity-50"
+          className="flex-1 rounded-lg border border-border-strong px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-accent-strong disabled:opacity-50"
         />
         <button
+          type="button"
           onClick={() => void sendMessage()}
           disabled={loading || !input.trim()}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-white disabled:opacity-40 transition-opacity"
-          style={{ background: "#14b8a6" }}
+          aria-label={t("ai.panel.send")}
+          className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover disabled:opacity-40 transition-opacity"
         >
-          <span className="text-sm">➤</span>
+          <FiSend size={14} />
         </button>
       </div>
-    </div>
+    </section>
   );
 }

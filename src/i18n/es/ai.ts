@@ -1,2 +1,59 @@
-// Área "ai" del catálogo — la llena el paquete help-dialogs.
-export const ai = {} as const;
+// Área "ai" del catálogo — panel del asistente de IA y avisos del plan (paquete help-dialogs).
+export const ai = {
+  panel: {
+    title: "Asistente de IA",
+    close: "Cerrar asistente",
+    greeting: "¿En qué te ayudo con tus datos?",
+    greetingTables: {
+      one: "¿En qué te ayudo con tus datos? Veo {count} tabla.",
+      other: "¿En qué te ayudo con tus datos? Veo {count} tablas.",
+    },
+    context: "Contexto",
+    contextTables: { one: "{count} tabla disponible", other: "{count} tablas disponibles" },
+    contextColumns: { one: "{count} columna", other: "{count} columnas" },
+    contextMore: "y {count} más",
+    contextSteps: { one: "{count} paso en el análisis", other: "{count} pasos en el análisis" },
+    messagesLabel: "Conversación con el asistente",
+    userSaid: "Tú:",
+    assistantSaid: "Asistente:",
+    thinking: "Pensando…",
+    privacy: "Se recopilan todas las conversaciones para mejorar la experiencia de IA.",
+    tokens: "Consumo de esta conversación: {count} unidades de uso",
+    inputLabel: "Mensaje para el asistente",
+    inputPlaceholder: "Escribe tu mensaje…",
+    send: "Enviar mensaje",
+    emptyReply: "Preparé una respuesta, pero quedó vacía.",
+    notes: "Notas:",
+    unavailable: "El asistente no está disponible en este momento.",
+    connection:
+      "No pude conectar con el servicio de IA. Recarga la página e inténtalo de nuevo.",
+  },
+  plan: {
+    disconnectedSteps:
+      "Creé varios pasos sin conexiones; puede que necesites conectarlos manualmente.",
+    cannotConnect: "No se pudo conectar {from} con {to}.",
+    autoConnected: "Se conectó automáticamente {source} al paso «{step}».",
+    sourceFrom: "la fuente de datos «{table}»",
+    sourceStep: "el paso «{step}»",
+    unclearSource:
+      "No pude identificar con claridad qué paso existente debía alimentar el flujo nuevo.",
+    groupCompleted: "Se completó automáticamente la agrupación mínima del paso «Agrupar y resumir».",
+    chartCompleted: "Se completó automáticamente la configuración mínima de la gráfica.",
+    stepsNeedReview: "Algunos pasos necesitan revisión: {details}",
+    unknownError: "error desconocido",
+    inferredEdge: "Se infirió una conexión faltante entre «{from}» y «{to}».",
+    noValidTable: "No obtuve una tabla válida para un paso «Fuente de datos».",
+    replacedTable: "Se reemplazó la tabla solicitada por «{table}» en el paso «Fuente de datos».",
+    unsupportedChartType: "Propuse un tipo de gráfica no disponible: «{value}».",
+    unsupportedChartVariant: "Propuse una variante de gráfica no disponible: «{value}».",
+    adjustedChartType: "Se ajustó el tipo de gráfica a «{type}» para coincidir con la variante «{variant}».",
+    summaryCreated: {
+      one: "Creé {count} paso en el análisis.",
+      other: "Creé {count} pasos en el análisis.",
+    },
+    summaryNone: "Puedo ayudarte a diseñar el flujo, pero no hubo pasos nuevos para crear.",
+    unsupportedStep: "Propuse un tipo de paso no disponible y se omitió.",
+    edgeMissingSteps: "Propuse una conexión entre pasos que no existen y se omitió.",
+    edgeExistingOnly: "Propuse una conexión solo entre pasos que ya existían y se omitió.",
+  },
+} as const;

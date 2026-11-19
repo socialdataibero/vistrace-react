@@ -13,6 +13,7 @@ import {
   FiDatabase,
 } from "react-icons/fi";
 import { useAuthStore, userFromToken, type AuthUser } from "@/stores/authStore";
+import { t } from "@/i18n";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 const IBERO_DATA_URL = process.env.NEXT_PUBLIC_IBERO_DATA_URL ?? "http://localhost:4200";
@@ -114,8 +115,9 @@ export default function UserMenu() {
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setOpen((v) => !v)}
-          title={user?.name || user?.username || "Cuenta"}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-teal-700 text-sm font-bold text-white shadow-md ring-2 ring-white transition hover:scale-105 hover:shadow-lg"
+          aria-label={t("auth.userMenu.button", { initials: initials(user), name: user?.name || user?.username || "" })}
+          aria-expanded={open}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-strong text-sm font-bold text-white shadow-md ring-2 ring-white transition hover:scale-105 hover:shadow-lg"
         >
           {initials(user)}
         </button>
@@ -128,10 +130,10 @@ export default function UserMenu() {
                 {user?.name || user?.username || "Usuario"}
               </p>
               {user?.username && (
-                <p className="truncate text-xs text-slate-400">@{user.username}</p>
+                <p className="truncate text-xs text-ink-muted">@{user.username}</p>
               )}
               <div className="mt-2 flex items-center gap-1.5">
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
                   {roleLabel(user?.role)}
                 </span>
                 {isIbero && (
@@ -148,7 +150,7 @@ export default function UserMenu() {
                 onClick={openProfile}
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
               >
-                <FiUser size={15} className="text-slate-400" />
+                <FiUser size={15} className="text-ink-muted" />
                 Mi perfil
               </button>
               {isIbero && (
@@ -158,14 +160,14 @@ export default function UserMenu() {
                   rel="noreferrer"
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
                 >
-                  <FiDatabase size={15} className="text-slate-400" />
+                  <FiDatabase size={15} className="text-ink-muted" />
                   Ir a Ibero Data
                 </a>
               )}
               <div className="mx-2 my-1 h-px bg-slate-100" />
               <button
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-danger-ink transition hover:bg-red-50"
               >
                 <FiLogOut size={15} />
                 Cerrar sesión
@@ -183,12 +185,12 @@ export default function UserMenu() {
             if (e.target === e.currentTarget) setProfileOpen(false);
           }}
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-2xl">
+          <div role="dialog" aria-labelledby="profile-title" className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 shadow-2xl">
             <div className="mb-5 flex items-start justify-between">
-              <h2 className="text-lg font-bold text-slate-800">Mi perfil</h2>
+              <h2 id="profile-title" className="text-lg font-bold text-slate-800">Mi perfil</h2>
               <button
                 onClick={() => setProfileOpen(false)}
-                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1 text-ink-muted transition hover:bg-slate-100 hover:text-ink"
                 aria-label="Cerrar"
               >
                 <FiX size={18} />
@@ -196,16 +198,16 @@ export default function UserMenu() {
             </div>
 
             <div className="mb-6 flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-teal-700 text-xl font-bold text-white">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-strong text-xl font-bold text-white">
                 {initials(user)}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-base font-semibold text-slate-800">
                   {user?.name || user?.username}
                 </p>
-                <p className="truncate text-sm text-slate-400">@{user?.username}</p>
+                <p className="truncate text-sm text-ink-muted">@{user?.username}</p>
                 <div className="mt-1.5 flex items-center gap-1.5">
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
                     {roleLabel(user?.role)}
                   </span>
                   {isIbero && (
@@ -219,7 +221,7 @@ export default function UserMenu() {
             </div>
 
             {isIbero ? (
-              <p className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
+              <p className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-ink-muted">
                 Tu cuenta se administra desde Ibero Data. Para cambiar tu
                 nombre o contraseña, hazlo desde tu perfil en Ibero Data.
               </p>
@@ -235,7 +237,7 @@ export default function UserMenu() {
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     placeholder="Tu nombre"
-                    className="rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                    className="rounded-lg border border-border-strong px-3.5 py-2.5 text-sm text-slate-800 transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                   />
                 </div>
 
@@ -244,7 +246,7 @@ export default function UserMenu() {
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${
                       saveMsg.kind === "ok"
                         ? "bg-teal-50 text-teal-700"
-                        : "bg-red-50 text-red-600"
+                        : "bg-red-50 text-danger-ink"
                     }`}
                   >
                     {saveMsg.kind === "ok" ? <FiCheck size={13} /> : <FiAlertCircle size={13} />}
@@ -255,7 +257,7 @@ export default function UserMenu() {
                 <button
                   onClick={() => void handleSaveName()}
                   disabled={saving || !nameDraft.trim()}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-accent-strong py-2.5 text-sm font-semibold text-white transition hover:bg-accent-strong-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving && <FiLoader size={13} className="animate-spin" />}
                   {saving ? "Guardando..." : "Guardar cambios"}
