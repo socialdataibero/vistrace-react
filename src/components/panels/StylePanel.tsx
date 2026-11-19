@@ -1,23 +1,27 @@
 "use client";
 
 import React from "react";
-import { LuPalette } from "react-icons/lu";
+import { LuPalette, LuX } from "react-icons/lu";
 import { useUIStore } from "@/stores/uiStore";
+import { t } from "@/i18n";
+import IconButton from "@/components/ui/IconButton";
 
 export default function StylePanel() {
   const toggleStylePanel = useUIStore((s) => s.toggleStylePanel);
 
   return (
-    <div className="panel w-56">
-      <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Style</span>
-        <button onClick={toggleStylePanel} className="text-gray-400 hover:text-gray-600 text-sm">✕</button>
+    <section aria-labelledby="vt-style-heading" className="panel w-56">
+      <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+        <h2 id="vt-style-heading" className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          {t("sidebar.style.heading")}
+        </h2>
+        <IconButton label={t("sidebar.style.close")} size="sm" icon={LuX} onClick={toggleStylePanel} />
       </div>
-      <div className="p-3 flex flex-col items-center justify-center gap-2 text-center py-8">
-        <LuPalette className="h-8 w-8 text-gray-300" />
-        <p className="text-xs text-gray-500">Style controls coming soon</p>
-        <p className="text-[10px] text-gray-400">Select a node to customize its appearance</p>
+      <div className="flex flex-col items-center justify-center gap-2 p-3 py-8 text-center">
+        <LuPalette className="h-8 w-8 text-ink-subtle" />
+        <p className="text-xs text-ink-muted">{t("sidebar.style.soon")}</p>
+        <p className="text-[10px] text-ink-subtle">{t("sidebar.style.hint")}</p>
       </div>
-    </div>
+    </section>
   );
 }
