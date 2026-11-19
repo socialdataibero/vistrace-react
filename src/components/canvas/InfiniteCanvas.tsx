@@ -29,7 +29,7 @@ import {
   getStepOwningFocus,
   useCanvasSelection,
 } from "@/hooks/useCanvasSelection";
-import { useCanvasViewport } from "@/hooks/useCanvasViewport";
+import { useCanvasViewport, type CanvasRevealRequest } from "@/hooks/useCanvasViewport";
 import { useCanvasInteractions } from "@/hooks/useCanvasInteractions";
 import { useCanvasShortcuts } from "@/hooks/useCanvasShortcuts";
 import { useCanvasContextMenus } from "@/hooks/useCanvasContextMenus";
@@ -62,6 +62,8 @@ interface Props {
   presentationMode?: boolean;
   presentationFrameId?: string | null;
   linkedNodeIds?: string[];
+  /** Step just added: brought into view (and selected when `select`) once it renders on this page. */
+  revealRequest?: CanvasRevealRequest | null;
   onNodeMove: (nodeId: string, x: number, y: number) => void;
   onNodeResize: (nodeId: string, size: { width: number; height: number }, position?: { x: number; y: number }) => void;
   onDeleteNode: (nodeId: string) => void;
@@ -83,6 +85,7 @@ export default function InfiniteCanvas({
   presentationMode = false,
   presentationFrameId = null,
   linkedNodeIds = [],
+  revealRequest = null,
   onNodeMove,
   onNodeResize,
   onDeleteNode,
@@ -234,6 +237,22 @@ export default function InfiniteCanvas({
     getNodeHeight,
   });
 
+  // Only a step on the current page of an interactive canvas is revealed or selected; anything else
+  // (another page, presentation mode, the shared guest view) drops the request.
+  const canRevealNode = useCallback(
+    (nodeId: string) => !presentationMode && Boolean(visibleNodes[nodeId]),
+    [presentationMode, visibleNodes]
+  );
+
+  // The bottom toolbar makes the step it adds the single selected step (also dropping a multi-selection).
+  const selectedRevealTokenRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!revealRequest?.select || selectedRevealTokenRef.current === revealRequest.token) return;
+    if (!nodes[revealRequest.nodeId]) return;
+    selectedRevealTokenRef.current = revealRequest.token;
+    if (canRevealNode(revealRequest.nodeId)) setNodeSelection([revealRequest.nodeId]);
+  }, [canRevealNode, nodes, revealRequest, setNodeSelection]);
+
   const {
     canvasRef,
     pan,
@@ -261,6 +280,8 @@ export default function InfiniteCanvas({
     getSelectionBounds,
     setSelectedFrameId,
     setNodeSelection,
+    revealRequest,
+    canRevealNode,
   });
 
   const isHandModeActive = activeTool === "hand" || spacePressed;

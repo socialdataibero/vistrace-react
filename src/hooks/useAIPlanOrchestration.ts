@@ -26,6 +26,8 @@ interface Params {
   tables: DataTable[];
   setNodePositions: React.Dispatch<React.SetStateAction<Record<string, { x: number; y: number }>>>;
   setSelectedNode: (id: string | null) => void;
+  /** Brings the step it selects into view (the canvas pans only when it is outside the visible area). */
+  onRevealNode?: (nodeId: string) => void;
 }
 
 export function useAIPlanOrchestration({
@@ -37,6 +39,7 @@ export function useAIPlanOrchestration({
   tables,
   setNodePositions,
   setSelectedNode,
+  onRevealNode,
 }: Params) {
   return useCallback(
     async (plan: AIGraphPlan): Promise<string[]> => {
@@ -188,10 +191,12 @@ export function useAIPlanOrchestration({
 
       const preferredFocusId = plan.focusNodeId ? nodeIdMap[plan.focusNodeId] : undefined;
       const fallbackFocusId = nodeIdMap[plan.nodes[plan.nodes.length - 1]?.id];
-      setSelectedNode(preferredFocusId ?? fallbackFocusId ?? null);
+      const focusId = preferredFocusId ?? fallbackFocusId ?? null;
+      setSelectedNode(focusId);
+      if (focusId) onRevealNode?.(focusId);
 
       return issues;
     },
-    [addNode, currentPageId, nodePositions, nodeSizes, selectedNodeId, setNodePositions, setSelectedNode, tables],
+    [addNode, currentPageId, nodePositions, nodeSizes, onRevealNode, selectedNodeId, setNodePositions, setSelectedNode, tables],
   );
 }

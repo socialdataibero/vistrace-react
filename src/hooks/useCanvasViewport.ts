@@ -20,6 +20,17 @@ import {
 import { notifyCanvasViewportChange } from "@/lib/canvasViewportEvents";
 import { CanvasFrame } from "@/types/canvas";
 
+/**
+ * Asks the canvas to bring a step into view once it is rendered (a step that was just added).
+ * `token` is unique per request: the same token is applied at most once.
+ * `select` makes it the single selected step (the bottom toolbar).
+ */
+export interface CanvasRevealRequest {
+  nodeId: string;
+  token: number;
+  select?: boolean;
+}
+
 interface UseCanvasViewportParams {
   currentPageId: string;
   visibleFrames: CanvasFrame[];
@@ -29,6 +40,9 @@ interface UseCanvasViewportParams {
   getSelectionBounds: (nodeIds: string[]) => CanvasViewportBounds | null;
   setSelectedFrameId: (frameId: string | null) => void;
   setNodeSelection: (nodeIds: string[]) => void;
+  revealRequest?: CanvasRevealRequest | null;
+  /** False when the step is not on the current page or the canvas is not interactive: the request is dropped. */
+  canRevealNode?: (nodeId: string) => boolean;
 }
 
 export function useCanvasViewport({
@@ -40,6 +54,8 @@ export function useCanvasViewport({
   getSelectionBounds,
   setSelectedFrameId,
   setNodeSelection,
+  revealRequest = null,
+  canRevealNode = alwaysRevealable,
 }: UseCanvasViewportParams) {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -274,6 +290,50 @@ export function useCanvasViewport({
     };
   }, [applyViewport]);
 
+  // A step that was just added is brought into the visible area once its element is in the DOM (it may
+  // render on a later commit than the request). Each token is handled once, so a later pan by the person
+  // is never undone. Same pan rule and margin as the keyboard-focus reveal above; the zoom does not change.
+  const handledRevealTokenRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!revealRequest || handledRevealTokenRef.current === revealRequest.token) return;
+    const { nodeId, token } = revealRequest;
+    let frame = 0;
+    let attempts = 0;
+    const attempt = () => {
+      const element = canvasRef.current;
+      if (!element || !canRevealNode(nodeId)) {
+        handledRevealTokenRef.current = token;
+        return;
+      }
+      const step = findStepElement(element, nodeId);
+      if (!step) {
+        attempts += 1;
+        if (attempts > REVEAL_MAX_FRAMES) handledRevealTokenRef.current = token;
+        else frame = window.requestAnimationFrame(attempt);
+        return;
+      }
+      handledRevealTokenRef.current = token;
+      const canvasRect = element.getBoundingClientRect();
+      const stepRect = step.getBoundingClientRect();
+      const next = panToReveal(
+        viewportRef.current.pan,
+        {
+          left: stepRect.left - canvasRect.left,
+          top: stepRect.top - canvasRect.top,
+          width: stepRect.width,
+          height: stepRect.height,
+        },
+        readVisibleArea(element),
+        REVEAL_STEP_MARGIN
+      );
+      if (!next) return;
+      notifyCanvasViewportChange();
+      applyViewport({ zoom: viewportRef.current.zoom, pan: next });
+    };
+    attempt();
+    return () => window.cancelAnimationFrame(frame);
+  }, [applyViewport, canRevealNode, revealRequest]);
+
   const zoomIn = useCallback(() => {
     zoomAtCenter(nextZoomStep(viewportRef.current.zoom));
   }, [zoomAtCenter]);
@@ -315,6 +375,19 @@ export function useCanvasViewport({
 
 const REVEAL_STEP_MARGIN = 24;
 const REVEAL_CONTROL_MARGIN = 16;
+/** Frames to wait for the element of a step that was just added before giving up on revealing it. */
+const REVEAL_MAX_FRAMES = 10;
+
+function alwaysRevealable() {
+  return true;
+}
+
+function findStepElement(root: HTMLElement, nodeId: string): HTMLElement | null {
+  for (const element of root.querySelectorAll<HTMLElement>("[data-node-id]")) {
+    if (element.dataset.nodeId === nodeId) return element;
+  }
+  return null;
+}
 
 /** Pointer presses this recent mean the focus came from the pointer, not from the keyboard. */
 const POINTER_FOCUS_WINDOW_MS = 800;

@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useCanvasViewport } from "./useCanvasViewport";
+import { useCanvasViewport, type CanvasRevealRequest } from "./useCanvasViewport";
 
 let latest: ReturnType<typeof useCanvasViewport>;
 
@@ -9,7 +9,15 @@ function report(viewport: ReturnType<typeof useCanvasViewport>) {
   latest = viewport;
 }
 
-function Harness({ children }: { children?: React.ReactNode }) {
+function Harness({
+  children,
+  revealRequest = null,
+  canRevealNode = () => true,
+}: {
+  children?: React.ReactNode;
+  revealRequest?: CanvasRevealRequest | null;
+  canRevealNode?: (nodeId: string) => boolean;
+}) {
   const viewport = useCanvasViewport({
     currentPageId: "p1",
     visibleFrames: [],
@@ -19,6 +27,8 @@ function Harness({ children }: { children?: React.ReactNode }) {
     getSelectionBounds: () => null,
     setSelectedFrameId: () => {},
     setNodeSelection: () => {},
+    revealRequest,
+    canRevealNode,
   });
   const { canvasRef } = viewport;
   useEffect(() => report(viewport));
@@ -224,5 +234,82 @@ describe("useCanvasViewport visible area", () => {
     vi.spyOn(step, "getBoundingClientRect").mockReturnValue(rect(600, 700, 300, 300));
     act(() => step.focus());
     expect(latest.pan).toEqual({ x: 0, y: 804 - 24 - 1000 });
+  });
+});
+
+describe("useCanvasViewport reveal requests (a step just added)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  /** Canvas 1440x900 inside `.vt-app` with a 284px docked sidebar: visible area x 284…1428, y 72…804. */
+  function renderWithStep(stepRect: DOMRect, canRevealNode: (nodeId: string) => boolean = () => true) {
+    const app = document.createElement("div");
+    app.className = "vt-app";
+    app.style.setProperty("--vt-sidebar-w", "284px");
+    document.body.appendChild(app);
+    const tree = (request: CanvasRevealRequest | null) => (
+      <Harness revealRequest={request} canRevealNode={canRevealNode}>
+        <div data-node-id="n1" data-testid="step" />
+      </Harness>
+    );
+    const utils = render(tree(null), { container: app });
+    vi.spyOn(app, "getBoundingClientRect").mockReturnValue(rect(0, 0, 1440, 900));
+    vi.spyOn(utils.getByTestId("canvas"), "getBoundingClientRect").mockReturnValue(rect(0, 0, 1440, 900));
+    vi.spyOn(utils.getByTestId("step"), "getBoundingClientRect").mockReturnValue(stepRect);
+    return { ...utils, request: (value: CanvasRevealRequest | null) => utils.rerender(tree(value)) };
+  }
+
+  it("pans the minimum so a step outside the visible area lies inside it, keeping the zoom", () => {
+    // The new step was placed far to the right of the window.
+    const { request } = renderWithStep(rect(1600, 200, 300, 200));
+    act(() => request({ nodeId: "n1", token: 1 }));
+    expect(latest.pan).toEqual({ x: 1428 - 24 - 1900, y: 0 });
+    expect(latest.zoom).toBe(1);
+  });
+
+  it("does not move the canvas when the step is already fully visible", () => {
+    const { request } = renderWithStep(rect(400, 200, 300, 200));
+    act(() => request({ nodeId: "n1", token: 1 }));
+    expect(latest.pan).toEqual({ x: 0, y: 0 });
+  });
+
+  it("applies each request once and never fights a later pan", () => {
+    const { request } = renderWithStep(rect(1600, 200, 300, 200));
+    const first = { nodeId: "n1", token: 1 };
+    act(() => request(first));
+    expect(latest.pan).toEqual({ x: -496, y: 0 });
+    // The person pans away; re-renders with the same request do not pull the view back.
+    act(() => latest.panBy(800, 0));
+    act(() => request(first));
+    act(() => request({ ...first }));
+    expect(latest.pan).toEqual({ x: 304, y: 0 });
+    // A new request (another step added) is applied from the current pan (the mocked rect is still at 1600).
+    act(() => request({ nodeId: "n1", token: 2 }));
+    expect(latest.pan).toEqual({ x: 304 - 496, y: 0 });
+  });
+
+  it("ignores a request for a step that is not on the current page or when the canvas is not interactive", () => {
+    let revealable = false;
+    const { request } = renderWithStep(rect(1600, 200, 300, 200), () => revealable);
+    act(() => request({ nodeId: "n1", token: 1 }));
+    expect(latest.pan).toEqual({ x: 0, y: 0 });
+    // Becoming revealable later does not replay the dropped request.
+    revealable = true;
+    act(() => request({ nodeId: "n1", token: 1 }));
+    expect(latest.pan).toEqual({ x: 0, y: 0 });
+  });
+
+  it("waits until the step element exists before revealing it", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    const { request, getByTestId } = renderWithStep(rect(1600, 200, 300, 200));
+    getByTestId("step").removeAttribute("data-node-id");
+    act(() => request({ nodeId: "n1", token: 1 }));
+    expect(latest.pan).toEqual({ x: 0, y: 0 });
+    // The step shows up on a later commit.
+    getByTestId("step").setAttribute("data-node-id", "n1");
+    act(() => request({ nodeId: "n1", token: 1 }));
+    expect(latest.pan).toEqual({ x: -496, y: 0 });
   });
 });

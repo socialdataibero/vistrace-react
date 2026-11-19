@@ -26,6 +26,8 @@ interface Params {
   setNodePositions: React.Dispatch<React.SetStateAction<Record<string, { x: number; y: number }>>>;
   setSelectedNode: (id: string | null) => void;
   onError?: (title: string, message: string) => void;
+  /** Brings the chart step it selects into view (the canvas pans only when it is outside the visible area). */
+  onRevealNode?: (nodeId: string) => void;
 }
 
 export function useMapFlowCreation({
@@ -38,6 +40,7 @@ export function useMapFlowCreation({
   setNodePositions,
   setSelectedNode,
   onError,
+  onRevealNode,
 }: Params) {
   return useCallback(
     (tableName: string, selectedSuggestion?: SuggestedMapFlow) => {
@@ -126,9 +129,10 @@ export function useMapFlowCreation({
         dagStoreApi.getState().addEdge(dataSourceId, joinId, 1);
         dagStoreApi.getState().addEdge(joinId, chartId, 0);
         setSelectedNode(chartId);
+        onRevealNode?.(chartId);
         void dagStoreApi.getState().executeAll();
       }, 80);
     },
-    [addNode, currentPageId, nodePositions, nodeSizes, nodes, onError, setNodePositions, setSelectedNode, tables],
+    [addNode, currentPageId, nodePositions, nodeSizes, nodes, onError, onRevealNode, setNodePositions, setSelectedNode, tables],
   );
 }

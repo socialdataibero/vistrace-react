@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import type { DAGNode } from "@/engine/types";
 import { dagStoreApi } from "@/stores/dagStore";
 import { canvasStoreApi } from "@/stores/canvasStore";
+import { useUIStore } from "@/stores/uiStore";
 import InfiniteCanvas from "./InfiniteCanvas";
 
 vi.mock("@/components/nodes/FromNode", () => ({ default: () => <div>cuerpo</div> }));
@@ -27,7 +28,7 @@ function makeNode(id: string, pageId: string): DAGNode {
  * The real canvas inside `<main id="lienzo">`, with steps that live in the dag store: deleting a step
  * removes it from the store, so its NodeShell really unmounts (as in the app).
  */
-function renderCanvas() {
+function renderCanvas(extraProps: Partial<React.ComponentProps<typeof InfiniteCanvas>> = {}) {
   const pageId = canvasStoreApi.getState().currentPageId;
   dagStoreApi.setState({
     nodes: Object.fromEntries(IDS.map((id) => [id, makeNode(id, pageId)])),
@@ -35,7 +36,7 @@ function renderCanvas() {
   });
   const onDeleteNode = vi.fn((nodeId: string) => dagStoreApi.getState().removeNode(nodeId));
   const nodePositions = Object.fromEntries(IDS.map((id, index) => [id, { x: 100 + index * 400, y: 50 + index * 100 }]));
-  const utils = render(
+  const tree = (props: Partial<React.ComponentProps<typeof InfiniteCanvas>>) => (
     <main id="lienzo" tabIndex={-1}>
       <InfiniteCanvas
         nodePositions={nodePositions}
@@ -53,10 +54,14 @@ function renderCanvas() {
         redoCanvas={vi.fn()}
         toggleFocusMode={vi.fn()}
         persistCanvasStateNow={vi.fn()}
+        {...props}
       />
     </main>
   );
-  return { ...utils, onDeleteNode };
+  const utils = render(tree(extraProps));
+  const rerenderWith = (props: Partial<React.ComponentProps<typeof InfiniteCanvas>>) =>
+    utils.rerender(tree({ ...extraProps, ...props }));
+  return { ...utils, onDeleteNode, rerenderWith };
 }
 
 const stepRoot = (id: string) => document.querySelector<HTMLElement>(`[data-node-id="${id}"]`);
@@ -142,5 +147,38 @@ describe("InfiniteCanvas — focus after deleting steps (never <body>)", () => {
     fireEvent.keyDown(stepRoot("aaaaa-1")!, { key: "Escape" });
     expect(isSelected("aaaaa-1")).toBe(false);
     expect(document.activeElement).toBe(document.getElementById("lienzo"));
+  });
+});
+
+describe("InfiniteCanvas — reveal request from the bottom toolbar", () => {
+  // An earlier test leaves the hand tool active in the shared ui store; clicks select only with the select tool.
+  beforeEach(() => {
+    const { result, unmount } = renderHook(() => useUIStore((state) => state.setActiveTool));
+    act(() => result.current("select"));
+    unmount();
+  });
+
+  it("makes the requested step the single selected step, once per request", () => {
+    const { rerenderWith } = renderCanvas();
+    fireEvent.click(stepRoot("aaaaa-1")!);
+    fireEvent.click(stepRoot("bbbbb-2")!, { shiftKey: true });
+    expect(isSelected("aaaaa-1") && isSelected("bbbbb-2")).toBe(true);
+
+    const request = { nodeId: "ccccc-3", token: 1, select: true };
+    rerenderWith({ revealRequest: request });
+    expect(["aaaaa-1", "bbbbb-2", "ccccc-3"].map(isSelected)).toEqual([false, false, true]);
+
+    // The person selects something else: the same request does not take the selection back.
+    fireEvent.click(stepRoot("aaaaa-1")!);
+    rerenderWith({ revealRequest: { ...request } });
+    expect(["aaaaa-1", "ccccc-3"].map(isSelected)).toEqual([true, false]);
+  });
+
+  it("selects nothing in presentation mode or for a request without select", () => {
+    const { rerenderWith } = renderCanvas();
+    rerenderWith({ revealRequest: { nodeId: "ccccc-3", token: 1 } });
+    expect(isSelected("ccccc-3")).toBe(false);
+    rerenderWith({ presentationMode: true, revealRequest: { nodeId: "ccccc-3", token: 2, select: true } });
+    expect(isSelected("ccccc-3")).toBe(false);
   });
 });

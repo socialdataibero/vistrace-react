@@ -41,6 +41,7 @@ import {
   normalizeFrameMembership,
 } from "@/lib/canvasLayout";
 import { getDefaultNodeConfig } from "@/lib/nodeConfig";
+import { getNodeTypeLabel } from "@/lib/utils";
 import {
   buildPersistedAppState,
   readPersistedSnapshots,
@@ -61,6 +62,7 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useSaveStatus } from "@/hooks/useSaveStatus";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { useIberoAnalysisTitle } from "@/hooks/useIberoAnalysisTitle";
+import type { CanvasRevealRequest } from "@/hooks/useCanvasViewport";
 import { v4 as uuidv4 } from "uuid";
 import IberoPublishDialog from "@/components/panels/IberoPublishDialog";
 import { replaceIberoPages } from "@/lib/iberoCanvas";
@@ -183,6 +185,27 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   /** Where keyboard focus goes after the next commit, when an action unmounts the focused control. */
   const pendingFocusRef = useRef<(() => HTMLElement | null) | null>(null);
   const focusExitRef = useRef<HTMLButtonElement>(null);
+  /** Last step added, for the canvas to bring into view (a new token per added step). UI-only. */
+  const [revealRequest, setRevealRequest] = useState<CanvasRevealRequest | null>(null);
+  const revealTokenRef = useRef(0);
+  /** Polite announcement of the step added from the bottom toolbar; the token re-announces a repeated text. */
+  const [toolbarAnnouncement, setToolbarAnnouncement] = useState<{ token: number; text: string } | null>(null);
+
+  /**
+   * Asks the canvas to bring a step into view once it renders (`select` also makes it the single selected
+   * step). Every way of adding steps calls this; each call gets a new token, applied once. Returns the token.
+   */
+  const requestReveal = useCallback((nodeId: string, options?: { select?: boolean }) => {
+    revealTokenRef.current += 1;
+    const token = revealTokenRef.current;
+    setRevealRequest({ nodeId, token, select: options?.select });
+    return token;
+  }, []);
+
+  /** Polite announcement of a step added from the bottom toolbar or the data panel. */
+  const announceStepAdded = useCallback((token: number, type: NodeType) => {
+    setToolbarAnnouncement({ token, text: t("toolbar.stepAdded", { label: getNodeTypeLabel(type) }) });
+  }, []);
 
   useEffect(() => {
     framesRef.current = frames;
@@ -529,8 +552,10 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         : { x: 200 + Math.random() * 400, y: 200 + Math.random() * 300 }
     );
     setNodePositions((prev) => ({ ...prev, [nodeId]: pos }));
+    // The canvas pans to the new step when it lands outside the visible area.
+    requestReveal(nodeId);
     return nodeId;
-  }, [addNode, currentPageId, nodePositions, nodeSizes, nodes, selectedNodeId]);
+  }, [addNode, currentPageId, nodePositions, nodeSizes, nodes, requestReveal, selectedNodeId]);
 
   const handleAddToolbarNode = useCallback((type: NodeType) => {
     const pageNodes = Object.entries(nodes).filter(([, node]) => node.pageId === currentPageId);
@@ -571,6 +596,15 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
     return handleAddNode(type, preferredPosition);
   }, [currentPageId, handleAddNode, nodePositions, nodeSizes, nodes, selectedNodeId]);
+
+  // Bottom toolbar: same placement, then the new step becomes the single selected step and is announced.
+  // Focus stays on the toolbar button so the person can keep adding.
+  const handleToolbarAddStep = useCallback((type: NodeType) => {
+    const nodeId = handleAddToolbarNode(type);
+    setSelectedNode(nodeId);
+    announceStepAdded(requestReveal(nodeId, { select: true }), type);
+    return nodeId;
+  }, [announceStepAdded, handleAddToolbarNode, requestReveal, setSelectedNode]);
 
   // Undo/redo and other whole-state changes leave the opened version behind.
   const handleUndoCanvas = useCallback(() => {
@@ -699,8 +733,12 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         })
       : { x: 200 + Math.random() * 400, y: 200 + Math.random() * 300 };
     setNodePositions((prev) => ({ ...prev, [nodeId]: pos }));
+    // Same as the bottom toolbar: the new source step is selected, brought into view and announced.
+    // Focus stays on the data panel button.
+    setSelectedNode(nodeId);
+    announceStepAdded(requestReveal(nodeId, { select: true }), "from");
     setTimeout(() => dagStoreApi.getState().executeNode(nodeId), 100);
-  }, [addNode, currentPageId, nodes]);
+  }, [addNode, announceStepAdded, currentPageId, nodes, requestReveal, setSelectedNode]);
 
   const handleCreateMapFlow = useMapFlowCreation({
     addNode,
@@ -712,6 +750,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     setNodePositions,
     setSelectedNode,
     onError: (title, message) => setDialog({ type: "error", title, message }),
+    onRevealNode: requestReveal,
   });
 
   const handleNodeMove = useCallback((nodeId: string, x: number, y: number) => {
@@ -874,6 +913,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     tables,
     setNodePositions,
     setSelectedNode,
+    onRevealNode: requestReveal,
   });
 
   useEffect(() => {
@@ -1207,7 +1247,10 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           </section>
 
           <section aria-label={t("shell.app.toolsLabel")} className="vt-bottom-bar">
-            <Toolbar onAddNode={handleAddToolbarNode} />
+            <Toolbar onAddNode={handleToolbarAddStep} />
+            <p role="status" aria-live="polite" className="sr-only">
+              {toolbarAnnouncement ? <span key={toolbarAnnouncement.token}>{toolbarAnnouncement.text}</span> : null}
+            </p>
           </section>
 
           {stylePanelOpen && (
@@ -1257,6 +1300,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           presentationMode={presentationMode}
           presentationFrameId={presentationFrameId}
           linkedNodeIds={sharedNodeIds}
+          revealRequest={revealRequest}
           onNodeMove={handleNodeMove}
           onNodeResize={handleNodeResize}
           onDeleteNode={handleDeleteNode}

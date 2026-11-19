@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import CanvasApp from "./CanvasApp";
 import { canvasFixture, iberoContext, sessionToken } from "@/test/iberoFixtures";
 import { canvasStoreApi } from "@/stores/canvasStore";
 import { dagStoreApi } from "@/stores/dagStore";
+import { dataStoreApi } from "@/stores/dataStore";
+import type { DataTable } from "@/types/data";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useIberoStore } from "@/stores/iberoStore";
@@ -12,7 +15,14 @@ import { WELCOME_DISMISSED_KEY } from "@/components/help/WelcomeDialog";
 import { SIDEBAR_STORAGE_KEY } from "./CanvasSidebar";
 
 vi.mock("@/hooks/useDuckDB", () => ({ useDuckDB: () => ({ ready: true, loading: false, error: null }) }));
-vi.mock("./InfiniteCanvas", () => ({ default: () => <div>Canvas surface</div> }));
+/** Last props the (mocked) canvas received: lets the tests read the reveal requests sent to it. */
+const canvasProps = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
+vi.mock("./InfiniteCanvas", () => ({
+  default: (props: Record<string, unknown>) => {
+    canvasProps.current = props;
+    return <div>Canvas surface</div>;
+  },
+}));
 vi.mock("@/db/duckdb", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/duckdb")>()),
   clearAllTables: vi.fn(async () => {}),
@@ -24,6 +34,13 @@ function setDataPanelOpen(open: boolean) {
   const { result, unmount } = renderHook(() => useUIStore((state) => state));
   if (result.current.dataPanelOpen !== open) act(() => result.current.toggleDataPanel());
   unmount();
+}
+
+function selectedNodeId() {
+  const { result, unmount } = renderHook(() => useUIStore((state) => state.selectedNodeId));
+  const value = result.current;
+  unmount();
+  return value;
 }
 
 beforeEach(() => {
@@ -195,6 +212,126 @@ describe("app chrome", () => {
     startWithHandoff();
     const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
     expect(tools.firstElementChild).toHaveAttribute("role", "toolbar");
+  });
+});
+
+describe("adding steps from the bottom toolbar", () => {
+  const newNodeIds = (before: string[]) =>
+    Object.keys(dagStoreApi.getState().nodes).filter((nodeId) => !before.includes(nodeId));
+
+  it("selects the new step, asks the canvas to reveal it, keeps focus on the button and announces it", async () => {
+    const user = userEvent.setup();
+    startWithHandoff();
+    const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const label = t("nodeTypes.types.join.label");
+    const button = within(tools).getByRole("button", { name: label });
+
+    await user.click(button);
+
+    const [nodeId] = newNodeIds(before);
+    expect(dagStoreApi.getState().nodes[nodeId]?.type).toBe("join");
+    expect(selectedNodeId()).toBe(nodeId);
+    expect(canvasProps.current?.revealRequest).toMatchObject({ nodeId, select: true });
+    expect(button).toHaveFocus();
+    expect(within(tools).getByRole("status")).toHaveTextContent(t("toolbar.stepAdded", { label }));
+
+    // Adding again issues a new request (new token) for the new step, anchored on the one just selected.
+    const firstRequest = canvasProps.current?.revealRequest as { token: number };
+    await user.click(button);
+    const [, secondId] = newNodeIds(before);
+    expect(selectedNodeId()).toBe(secondId);
+    expect(canvasProps.current?.revealRequest).toMatchObject({ nodeId: secondId, select: true });
+    expect((canvasProps.current?.revealRequest as { token: number }).token).not.toBe(firstRequest.token);
+    expect(button).toHaveFocus();
+  });
+
+  it("reveals steps added in other ways without changing what they select", async () => {
+    startWithHandoff();
+    const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const onAddNode = canvasProps.current?.onAddNode as (type: string, position?: { x: number; y: number }) => string;
+    let nodeId = "";
+    act(() => {
+      nodeId = onAddNode("table", { x: 5000, y: 40 });
+    });
+    expect(newNodeIds(before)).toEqual([nodeId]);
+    expect(canvasProps.current?.revealRequest).toEqual(expect.objectContaining({ nodeId }));
+    expect((canvasProps.current?.revealRequest as { select?: boolean }).select).toBeFalsy();
+    expect(selectedNodeId()).toBeNull();
+    expect(within(tools).getByRole("status")).toBeEmptyDOMElement();
+  });
+});
+
+describe("adding steps from the data panel", () => {
+  const { executeAll, executeNode } = dagStoreApi.getState();
+  const ventas: DataTable = {
+    name: "ventas",
+    rowCount: 10,
+    columns: [
+      { name: "estado", type: "VARCHAR", nullable: false },
+      { name: "total", type: "DOUBLE", nullable: false },
+    ],
+  };
+  const estados: DataTable = {
+    name: "estados",
+    rowCount: 32,
+    columns: [
+      { name: "geom", type: "GEOMETRY", nullable: false, role: "geometry" },
+      { name: "cve", type: "VARCHAR", nullable: false },
+    ],
+    suggestedMapFlows: [
+      {
+        geoTableName: "estados",
+        dataTableName: "ventas",
+        join: { leftColumn: "cve", rightColumn: "estado", score: 80, sharedValueCount: 20, sampleCoverage: 1, reason: "same key" },
+      },
+    ],
+  };
+  const newNodeIds = (before: string[]) =>
+    Object.keys(dagStoreApi.getState().nodes).filter((nodeId) => !before.includes(nodeId));
+
+  beforeEach(() => {
+    dagStoreApi.setState({ executeAll: vi.fn(async () => {}), executeNode: vi.fn(async () => {}) });
+    dataStoreApi.setState({ tables: [ventas, estados] });
+  });
+  afterEach(() => {
+    dagStoreApi.setState({ executeAll, executeNode });
+    dataStoreApi.setState({ tables: [] });
+  });
+
+  it("«open as source» selects and reveals the new source step, announces it and leaves focus on the button", async () => {
+    const user = userEvent.setup();
+    startWithHandoff();
+    const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const button = screen.getByRole("button", { name: t("sidebar.data.row.openAsSource", { table: "ventas" }) });
+
+    await user.click(button);
+
+    const [nodeId] = newNodeIds(before);
+    expect(dagStoreApi.getState().nodes[nodeId]?.type).toBe("from");
+    expect(selectedNodeId()).toBe(nodeId);
+    expect(canvasProps.current?.revealRequest).toMatchObject({ nodeId, select: true });
+    expect(within(tools).getByRole("status")).toHaveTextContent(
+      t("toolbar.stepAdded", { label: t("nodeTypes.types.from.label") }),
+    );
+    expect(button).toHaveFocus();
+  });
+
+  it("a map flow reveals the chart step it selects, without forcing the selection on the canvas", async () => {
+    startWithHandoff();
+    await screen.findByText("Canvas surface");
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.click(screen.getByRole("button", { name: t("sidebar.data.row.createMap", { table: "estados" }) }));
+    await act(() => vi.advanceTimersByTimeAsync(100));
+
+    const chartId = newNodeIds(before).find((nodeId) => dagStoreApi.getState().nodes[nodeId]?.type === "chart");
+    expect(chartId).toBeDefined();
+    expect(selectedNodeId()).toBe(chartId);
+    expect(canvasProps.current?.revealRequest).toMatchObject({ nodeId: chartId });
+    expect((canvasProps.current?.revealRequest as { select?: boolean }).select).toBeFalsy();
   });
 });
 
