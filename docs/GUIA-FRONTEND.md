@@ -69,6 +69,7 @@ la rama base: es lo esperado.
 | Fecha | Archivos | Qué cambió y por qué | Commit |
 |---|---|---|---|
 | 2026-11-19 | `src/stores/dagStore.ts`, `src/engine/executors/controls.ts` (y sus pruebas nuevas) | El almacén ya no apaga un paso de filtros cuando ningún filtro tiene valor: el paso deja pasar todas las filas. La regla de qué control es utilizable pasó al ejecutor, que además acepta varios valores (`IN`) y búsqueda sin distinguir mayúsculas (`ILIKE`, solo si el control lo pide). Sin esto, «Todas» dejaba vacíos los pasos siguientes | `36f5343` |
+| 2026-11-19 | Repositorio `vistrace-server`: solo `src/modules/ai/**` (código, pruebas y `README.md` del módulo) | El asistente de IA ya no depende de un solo proveedor: el backend elige por configuración (`AI_MODEL` en su `.env`) entre Anthropic, OpenAI o cualquier servidor compatible con OpenAI, sin paquetes nuevos. Sin variables nuevas, la petición a Anthropic es idéntica a la anterior (lo fijan pruebas escritas contra el código previo). No se tocaron el controlador, la guarda JWT, el límite de peticiones, DuckDB ni la validación de SQL, y el frontend no cambia. Probado con respuestas simuladas, todavía no con una llave real. Variables y límites: `src/modules/ai/README.md` del backend | `e72e19f` (en `vistrace-server`) |
 
 > **Cuidado al editar `src/stores/**` o `src/engine/**` con la app abierta.** Mientras corre `npm run dev`,
 > cualquier cambio que haga reevaluar `dagStore.ts` (el propio archivo, el motor o algo que importen) recrea
