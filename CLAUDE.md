@@ -44,6 +44,12 @@ sin que te lo pidan.
 Si una tarea parece requerir una ruta protegida, **detente**, busca una alternativa en la capa de interfaz y,
 si no la hay, pide la decisión al dueño del producto.
 
+Un cambio en una zona protegida solo se hace con autorización explícita del dueño para archivos y propósito
+concretos, va en su propio commit y se anota en `docs/GUIA-FRONTEND.md` («Cambios autorizados en zonas
+protegidas»). Antes de editar `src/stores/**` o `src/engine/**`, pide cerrar las pestañas de la app o detén
+`npm run dev`: la recarga en caliente recrea los almacenes vacíos y el autoguardado sobrescribe el análisis
+que esté abierto.
+
 ## Cómo se escribe el código
 
 - **Colores:** solo tokens (`text-ink-muted`, `bg-accent-strong`…, definidos en `src/styles/tokens.css`). Sin

@@ -60,6 +60,23 @@ El script falla si cambia, se elimina o se renombra cualquiera de estas rutas (y
 Si un cambio parece necesitar una de estas rutas, **detente** y busca una solución en la capa de interfaz.
 Si no la hay, pídele la decisión al dueño del producto.
 
+#### Cambios autorizados en zonas protegidas
+
+Una autorización vale solo para los archivos y el propósito que nombra, y el cambio va en un commit propio
+para poder revertirlo solo. `npm run check:zones` seguirá marcando esos archivos hasta que el commit esté en
+la rama base: es lo esperado.
+
+| Fecha | Archivos | Qué cambió y por qué | Commit |
+|---|---|---|---|
+| 2026-11-19 | `src/stores/dagStore.ts`, `src/engine/executors/controls.ts` (y sus pruebas nuevas) | El almacén ya no apaga un paso de filtros cuando ningún filtro tiene valor: el paso deja pasar todas las filas. La regla de qué control es utilizable pasó al ejecutor, que además acepta varios valores (`IN`) y búsqueda sin distinguir mayúsculas (`ILIKE`, solo si el control lo pide). Sin esto, «Todas» dejaba vacíos los pasos siguientes | `36f5343` |
+
+> **Cuidado al editar `src/stores/**` o `src/engine/**` con la app abierta.** Mientras corre `npm run dev`,
+> cualquier cambio que haga reevaluar `dagStore.ts` (el propio archivo, el motor o algo que importen) recrea
+> el almacén vacío en cada pestaña abierta, sin recargar la página, y el autoguardado escribe ese análisis
+> sin pasos en el servidor. No hay historial que lo recupere. Antes de tocar esos archivos, cierra las
+> pestañas de la app o detén el servidor de desarrollo. Si ya pasó y la pestaña sigue abierta, Ctrl/⌘+Z
+> puede devolver los pasos.
+
 **Regla de dependencias:** los almacenes, el motor y la capa de datos no pueden importar el catálogo de
 textos ni componentes; los textos se resuelven en la capa de interfaz. Si un módulo de `src/stores`,
 `src/engine` o `src/db` llegara a importar (aunque sea a través de otro archivo) `src/i18n/**`,
@@ -163,6 +180,15 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
   área `nodeTypes` del catálogo.
+- **Paso de filtros («Filtro interactivo», tipo `controls`).** El cuerpo es `ControlsNode.tsx` con dos vistas:
+  «Usar filtros» (`controls/FilterBar.tsx`, la barra) y «Configurar» (`controls/FilterEditor.tsx`). Cada
+  control está en `controls/widgets/`. Lo que se guarda y el SQL que resulta se deciden en
+  `src/lib/filterControls/` (biblioteca pura, sin React ni catálogo; sus pruebas pasan cada valor por el
+  ejecutor real). Las opciones de las listas y los límites de los rangos salen de consultas de solo lectura
+  sobre el resultado del paso anterior (`controls/useColumnProfile.ts`); los cambios se aplican una vez por
+  gesto y de uno en uno (`controls/useFilterExecution.ts`). Los campos extra de cada control (`label`,
+  `widget`, `allLabel`, `suffix`, `onValue`, `caseInsensitive`) viajan dentro del objeto guardado; el tipo
+  está en `src/lib/filterControls/types.ts`, no en `src/types`.
 - **Gráficas.** `ChartNode.tsx` dibuja con Observable Plot. Cada familia está en `chartTypes/*.ts`
   (`BarCharts`, `LineAreaCharts`, `ScatterCharts`, `DistribCharts`, `SpecialCharts`) y las utilidades
   comunes en `chartUtils.ts`. `chartTheme.ts` (en la misma carpeta) reúne el color de las marcas sin serie, las tintas, los tamaños de letra y
@@ -198,6 +224,7 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 | La **disposición** de un panel o de la barra inferior | El componente en `src/components/panels/` o `src/components/canvas/`, y las medidas en `src/styles/canvas-chrome.css`. En `CanvasApp.tsx` solo el JSX, nunca los bloques de persistencia | `npm run check:zones` |
 | Un **atajo de teclado** | El comportamiento, en `src/hooks/useCanvasShortcuts.ts`; la lista que se muestra a las personas, en `src/lib/shortcutsCatalog.ts` (es la única fuente: la ayuda la lee). Cambia las dos juntas | Prueba el atajo a mano, fuera de campos de texto |
 | El **contenido de la ayuda** | Los textos, en el área `help` de `src/i18n/es/help.ts`; el orden y la estructura, en `src/lib/helpContent.ts` | `npx vitest run src/components/help src/lib/helpContent.test.ts src/lib/shortcutsCatalog.test.ts` |
+| Un **control del paso de filtros** (o agregar uno nuevo) | El aspecto, en `src/components/nodes/controls/widgets/`; qué columnas lo admiten, en `src/lib/filterControls/columnKinds.ts`; cómo se guarda, en `encoding.ts`; su texto de solo lectura, en `describe.ts` y `controls/describeText.ts`. Solo puede guardar lo que el ejecutor entiende (`src/engine/executors/controls.ts`, protegido) | `npx vitest run src/lib/filterControls src/components/nodes/controls` y prueba en el navegador con datos reales |
 | Un **radio, sombra, capa o medida** | `src/styles/tokens.css` (`--vt-radius-*`, `--vt-shadow-*`, `--vt-z-*`) | |
 | Agregar un **tipo de gráfica nuevo** | Revisa [`catalogo_chart.md`](../catalogo_chart.md) (galería de Observable Plot con el ejemplo de cada gráfica); define la entrada en `src/lib/chartCatalog.ts` y sus campos en `chartFields.ts`; implementa el render en la familia correspondiente de `chartTypes/`; agrega su ícono en el selector y sus textos en el área `charts` | `npm run test` y revisión en el navegador |
 
@@ -270,3 +297,17 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   autorización del dueño.
 - **Dependencias.** `@anthropic-ai/sdk` y `copy-webpack-plugin` parecen no usarse; quitarlas requiere
   confirmación.
+- **Paso de filtros: lo que el motor todavía no sabe hacer.** Buscar en todas las columnas a la vez; ignorar
+  acentos (hoy «mexico» no encuentra «México»); tratar `%` y `_` como texto en vez de comodines; excluir
+  valores o filtrar los vacíos; rangos con un solo extremo sin usar un tope artificial; y límites exactos por
+  encima de 2^53 en columnas de enteros muy grandes. El ejecutor tampoco escapa las comillas dobles en el
+  nombre de una columna, así que esas columnas no se ofrecen para filtrar. Todo eso vive en
+  `src/engine/executors/controls.ts` (protegido).
+- **Filtros en las vistas de solo lectura.** En el modo presentación y en los enlaces compartidos los filtros
+  se muestran como texto («Etiqueta: valor»), no se pueden mover: la vista compartida no tiene motor ni
+  tablas.
+- **Ejecuciones que se pisan.** El almacén no descarta el resultado de una ejecución vieja cuando ya empezó
+  otra. El paso de filtros se protege por su cuenta, pero un paso posterior puede quedarse un instante con
+  filas de la ejecución anterior si coinciden dos. La corrección de fondo está en `src/stores/dagStore.ts`.
+- **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
+  más grandes conviene agrupar antes de graficar.
