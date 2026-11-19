@@ -2,6 +2,8 @@ import { useEffect, useMemo } from "react";
 import { CanvasFrame, CanvasPage } from "@/types/canvas";
 import { DAGNode } from "@/engine/types";
 import { getNodeTypeLabel } from "@/lib/utils";
+import { tp } from "@/i18n";
+import { displayFrameName } from "@/i18n/display";
 
 interface UseCanvasPresentationParams {
   hydrated: boolean;
@@ -82,9 +84,9 @@ export function useCanvasPresentation({
   );
 
   const presentationTitle = useMemo(() => {
-    if (presentationFrame) return presentationFrame.name;
+    if (presentationFrame) return displayFrameName(presentationFrame.name);
     if (presentationNodes.length === 1) return getNodeTypeLabel(presentationNodes[0].type);
-    if (presentationNodes.length > 1) return `${presentationNodes.length} nodes`;
+    if (presentationNodes.length > 1) return tp("shell.presentation.stepCount", presentationNodes.length);
     return null;
   }, [presentationFrame, presentationNodes]);
 

@@ -1,19 +1,64 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { LuDownload, LuFolderArchive, LuKeyboard, LuShare2 } from "react-icons/lu";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useCanvasStore } from "@/stores/canvasStore";
-import { useUIStore } from "@/stores/uiStore";
+import {
+  LuBookmarkPlus,
+  LuCheck,
+  LuCircleHelp,
+  LuDownload,
+  LuFolderOpen,
+  LuHistory,
+  LuMenu,
+  LuShare2,
+} from "react-icons/lu";
+import { t } from "@/i18n";
+import { displayCanvasTitle } from "@/i18n/display";
+import { formatDateTime } from "@/i18n/format";
+import { canvasStoreApi, useCanvasStore } from "@/stores/canvasStore";
+import { useIberoStore } from "@/stores/iberoStore";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
+import { humanizeError } from "@/lib/errorMessages";
+import { openHelp } from "@/lib/helpState";
+import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
+import { cn } from "@/lib/utils";
 import Dialog from "@/components/ui/Dialog";
+import IconButton from "@/components/ui/IconButton";
+import ModalShell from "@/components/ui/ModalShell";
+import SaveVersionDialog from "@/components/ui/SaveVersionDialog";
+import type { VersionSnapshot } from "@/types/canvas";
 
 interface TitleCardProps {
-  onSaveSnapshot?: () => void;
+  onSaveSnapshot?: (label: string) => void;
   onRestoreSnapshot?: (snapshotId: string) => void;
   onExportVistrace?: () => Promise<void> | void;
   onImportVistrace?: (file: File) => Promise<void> | void;
   onSharePage?: () => Promise<void> | void;
+  /** Saved version currently open (UI-only state owned by CanvasApp). */
+  activeVersionId?: string | null;
+  /** Slot for the save-status indicator. */
+  saveStatus?: ReactNode;
+  /** Extra control at the end of the first row (the sidebar hide/show button). */
+  trailing?: ReactNode;
+  /** Collapsed sidebar card: only the menu, the title and `trailing`. */
+  compact?: boolean;
+}
+
+const MENU_WIDTH = 280;
+const VIEWPORT_PADDING = 12;
+
+function versionLabel(label: string | undefined, fallback: string) {
+  return displayCanvasTitle(label?.trim() || fallback);
+}
+
+/** Id of the analysis a saved version belongs to, or null when its data cannot be read. */
+function snapshotCanvasId(snapshot: VersionSnapshot): string | null {
+  try {
+    const parsed = JSON.parse(snapshot.data) as { canvas?: { id?: unknown } } | null;
+    return typeof parsed?.canvas?.id === "string" ? parsed.canvas.id : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function TitleCard({
@@ -22,256 +67,505 @@ export default function TitleCard({
   onExportVistrace,
   onImportVistrace,
   onSharePage,
+  activeVersionId = null,
+  saveStatus,
+  trailing,
+  compact = false,
 }: TitleCardProps) {
+  const id = useId();
+  const menuId = `${id}-menu`;
+  const versionsHelpId = `${id}-versions-help`;
+  const versionsEmptyId = `${id}-versions-empty`;
+  const renameHintId = `${id}-rename-hint`;
+  const importTitleId = `${id}-import-title`;
+  const importMessageId = `${id}-import-message`;
+  const importNoteId = `${id}-import-note`;
+
   const title = useCanvasStore((s) => s.title);
-  const setTitle = useCanvasStore((s) => s.setTitle);
+  const canvasId = useCanvasStore((s) => s.id);
   const snapshots = useCanvasStore((s) => s.snapshots);
-  const toggleShortcutsModal = useUIStore((s) => s.toggleShortcutsModal);
+  const iberoContext = useIberoStore((s) => s.context);
+  const displayTitle = displayCanvasTitle(title);
+
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [busyAction, setBusyAction] = useState<"export" | "import" | "share" | null>(null);
-  const [errorDialog, setErrorDialog] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const menuContentRef = useRef<HTMLDivElement>(null);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
+  const [saveVersionOpen, setSaveVersionOpen] = useState(false);
+  const [restoreCandidate, setRestoreCandidate] = useState<string | null>(null);
+  const [importConfirmOpen, setImportConfirmOpen] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; message: string } | null>(null);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const importCancelRef = useRef<HTMLButtonElement>(null);
+  const returnTitleFocusRef = useRef(false);
+
+  const closeMenu = () => setMenuOpen(false);
+  const onMenuKeyDown = useMenuKeyboard({ open: menuOpen, menuRef, triggerRef: menuButtonRef, onClose: closeMenu });
 
   useEffect(() => {
-    if (editing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
+    if (editing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    } else if (returnTitleFocusRef.current) {
+      returnTitleFocusRef.current = false;
+      titleButtonRef.current?.focus();
     }
   }, [editing]);
 
   useEffect(() => {
     if (!menuOpen) return;
-
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node | null;
-      const clickedButton = target ? menuButtonRef.current?.contains(target) : false;
-      const clickedMenu = target ? menuContentRef.current?.contains(target) : false;
-      if (clickedButton || clickedMenu) return;
+      if (target && (menuButtonRef.current?.contains(target) || menuRef.current?.contains(target))) return;
       setMenuOpen(false);
     };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    };
-
-    const handleViewportChange = () => {
-      setMenuOpen(false);
-    };
-
+    const handleViewportChange = () => setMenuOpen(false);
     document.addEventListener("mousedown", handlePointerDown, true);
-    window.addEventListener("keydown", handleKeyDown);
     window.addEventListener(CANVAS_VIEWPORT_CHANGE_EVENT, handleViewportChange);
-
     return () => {
       document.removeEventListener("mousedown", handlePointerDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener(CANVAS_VIEWPORT_CHANGE_EVENT, handleViewportChange);
     };
   }, [menuOpen]);
 
+  // The open version is always visible when the menu opens, even when it is far down the scrolling list.
   useEffect(() => {
     if (!menuOpen) return;
+    const current = menuRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (current && typeof current.scrollIntoView === "function") current.scrollIntoView({ block: "nearest" });
+  }, [menuOpen]);
 
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
     const updatePosition = () => {
       const rect = menuButtonRef.current?.getBoundingClientRect();
       if (!rect) return;
-
-      const menuWidth = 240;
-      const viewportPadding = 12;
-      const left = Math.max(viewportPadding, rect.left);
-      const top = Math.min(rect.bottom + 8, window.innerHeight - viewportPadding);
-
       setMenuPosition({
-        top,
-        left: Math.min(left, window.innerWidth - menuWidth - viewportPadding),
+        top: Math.min(rect.bottom + 8, window.innerHeight - VIEWPORT_PADDING),
+        left: Math.max(VIEWPORT_PADDING, Math.min(rect.left, window.innerWidth - MENU_WIDTH - VIEWPORT_PADDING)),
       });
     };
-
     updatePosition();
-    window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
-
+    window.addEventListener("scroll", updatePosition, true);
     return () => {
-      window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
     };
   }, [menuOpen]);
 
-  const runMenuAction = async (action: "export" | "import" | "share", callback: () => Promise<void> | void) => {
+  const showError = (err: unknown) => {
+    const human = humanizeError(err instanceof Error || typeof err === "string" ? err : t("shell.titleCard.actionFailed"));
+    setError({ title: human.title, message: [human.detail, human.hint].filter(Boolean).join(" ") });
+  };
+
+  const runAction = async (callback: () => Promise<void> | void) => {
     try {
-      setBusyAction(action);
       await callback();
-      setMenuOpen(false);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "No se pudo completar la acción.";
-      setErrorDialog(message);
-    } finally {
-      setBusyAction(null);
+    } catch (err) {
+      showError(err);
     }
   };
 
-  const recentSnapshots = [...snapshots]
-    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
-    .slice(0, 5);
+  /** Closes the menu and puts focus back on its button; dialogs opened next return focus there too. */
+  const leaveMenu = () => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  const startEditing = () => {
+    setDraft(displayTitle);
+    setEditing(true);
+  };
+
+  const finishEditing = (save: boolean) => {
+    const next = draft.trim();
+    if (save && next && next !== displayTitle) canvasStoreApi.getState().setTitle(next);
+    returnTitleFocusRef.current = true;
+    setEditing(false);
+  };
+
+  // The storage is shared by every analysis in this browser: versions of THIS analysis first, then every other
+  // stored version (including those whose analysis cannot be read), each group newest first. Nothing stored is
+  // hidden, so the versions of an analysis replaced by "Abrir copia" stay reachable.
+  const { ownSnapshots, otherSnapshots } = useMemo(() => {
+    const newestFirst = [...snapshots].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+    const own: VersionSnapshot[] = [];
+    const other: VersionSnapshot[] = [];
+    for (const snapshot of newestFirst) (snapshotCanvasId(snapshot) === canvasId ? own : other).push(snapshot);
+    return { ownSnapshots: own, otherSnapshots: other };
+  }, [snapshots, canvasId]);
+  const restoreIsForeign = restoreCandidate ? otherSnapshots.some((snapshot) => snapshot.id === restoreCandidate) : false;
+  const activeSnapshot = activeVersionId ? snapshots.find((snapshot) => snapshot.id === activeVersionId) : undefined;
+  const restoreSnapshot = restoreCandidate ? snapshots.find((snapshot) => snapshot.id === restoreCandidate) : undefined;
+
+  const badge = iberoContext
+    ? t("shell.titleCard.badgeIbero", { dataset: iberoContext.datasetTitle || iberoContext.organizationName })
+    : t("shell.titleCard.badgeDefault");
+
+  const menuItemClass = "context-menu-item w-full";
+
+  const renderVersionItem = (snapshot: VersionSnapshot) => {
+    const isActive = snapshot.id === activeVersionId;
+    return (
+      <button
+        key={snapshot.id}
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        aria-current={isActive ? "true" : undefined}
+        className={cn(menuItemClass, "items-start")}
+        onClick={() => {
+          leaveMenu();
+          setRestoreCandidate(snapshot.id);
+        }}
+      >
+        {isActive ? (
+          <LuCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent-ink" aria-hidden="true" focusable="false" />
+        ) : (
+          <LuHistory className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+        )}
+        <span className="flex min-w-0 flex-col text-left">
+          <span className="truncate font-medium">{versionLabel(snapshot.label, title)}</span>
+          <span className="text-xs text-ink-muted">{formatDateTime(snapshot.timestamp)}</span>
+          {isActive ? <span className="sr-only">{t("shell.versions.activeMarker")}</span> : null}
+        </span>
+      </button>
+    );
+  };
 
   return (
-    <div ref={rootRef} className="panel flex items-center gap-2 px-3 py-2 relative">
-      {/* Menu button */}
-      <button
-        ref={menuButtonRef}
-        onClick={() => setMenuOpen(!menuOpen)}
-        className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-gray-100 text-gray-500"
-      >
-        ☰
-      </button>
-
-      {/* Title */}
-      {editing ? (
-        <input
-          ref={inputRef}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => setEditing(false)}
-          onKeyDown={(e) => e.key === "Enter" && setEditing(false)}
-          className="border-b border-indigo-400 bg-transparent text-sm font-semibold outline-none px-1"
+    <div className={cn("flex min-w-0 flex-col gap-1", compact ? "" : "w-full")}>
+      <div className="flex min-w-0 items-center gap-1">
+        <IconButton
+          ref={menuButtonRef}
+          label={t("shell.titleCard.menu")}
+          icon={LuMenu}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-controls={menuOpen ? menuId : undefined}
+          onClick={() => setMenuOpen((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" && !menuOpen) {
+              event.preventDefault();
+              setMenuOpen(true);
+            }
+          }}
         />
-      ) : (
-        <button
-          onClick={() => setEditing(true)}
-          className="text-sm font-semibold text-gray-800 hover:text-indigo-600 truncate max-w-[160px]"
-        >
-          {title}
-        </button>
-      )}
 
-      {/* Logo badge */}
-      <span className="ml-auto text-[10px] font-medium text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded">
-        Canvas
-      </span>
+        {editing ? (
+          <input
+            ref={inputRef}
+            value={draft}
+            aria-label={t("shell.titleCard.nameInput")}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => finishEditing(true)}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === "Enter") {
+                event.preventDefault();
+                finishEditing(true);
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                finishEditing(false);
+              }
+            }}
+            className="min-w-0 flex-1 rounded border border-border-strong bg-surface px-1.5 py-0.5 text-sm font-semibold text-ink"
+          />
+        ) : (
+          <>
+            <h1 className={cn("m-0 min-w-0 text-sm font-semibold leading-tight", compact ? "max-w-[10rem] vt-compact-title" : "flex-1")}>
+              <button
+                ref={titleButtonRef}
+                type="button"
+                onClick={startEditing}
+                aria-describedby={renameHintId}
+                className="block max-w-full truncate rounded px-1 py-0.5 text-left text-ink hover:bg-slate-100"
+              >
+                {displayTitle}
+              </button>
+            </h1>
+            <span id={renameHintId} hidden>
+              {t("shell.titleCard.renameHint")}
+            </span>
+          </>
+        )}
+
+        {trailing}
+      </div>
+
+      {!compact ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-1">
+          <span className="max-w-full truncate rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
+            {badge}
+          </span>
+          {saveStatus}
+          {activeSnapshot ? (
+            <span
+              role="status"
+              className="max-w-full truncate rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink ring-1 ring-amber-200"
+            >
+              {t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <input
         ref={importInputRef}
         type="file"
         accept=".vistrace,.vzc,application/json"
         className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.currentTarget.value = "";
           if (!file || !onImportVistrace) return;
-          void runMenuAction("import", async () => {
-            await onImportVistrace(file);
-          });
-          e.currentTarget.value = "";
+          void runAction(() => onImportVistrace(file));
         }}
       />
 
-      {/* Dropdown menu */}
-      {menuOpen && typeof document !== "undefined" && createPortal(
-        <div
-          ref={menuContentRef}
-          className="context-menu fixed"
-          style={{ top: menuPosition.top, left: menuPosition.left, zIndex: 2000, minWidth: "240px" }}
-        >
-          <button
-            className="context-menu-item"
-            onClick={() => {
-              onSaveSnapshot?.();
-              setMenuOpen(false);
-            }}
-          >
-            💾 Save Snapshot
-          </button>
-          {recentSnapshots.length > 0 && (
-            <>
-              <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Recent Snapshots
-              </div>
-              <div className="flex flex-col gap-1 px-2 pb-2">
-                {recentSnapshots.map((snapshot) => (
-                  <button
-                    key={snapshot.id}
-                    className="rounded-lg px-2 py-2 text-left hover:bg-slate-50"
-                    onClick={() => {
-                      onRestoreSnapshot?.(snapshot.id);
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <div className="text-sm font-medium text-slate-700">
-                      {snapshot.label?.trim() || title}
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      {new Date(snapshot.timestamp).toLocaleString()}
-                    </div>
-                  </button>
-                ))}
-              </div>
-              <hr className="my-1 border-gray-200" />
-            </>
-          )}
-          {onSharePage && (
-            <button
-              className="context-menu-item"
-              disabled={busyAction === "share"}
-              onClick={() => {
-                void runMenuAction("share", async () => {
-                  await onSharePage();
-                });
+      {menuOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={menuRef}
+              id={menuId}
+              role="menu"
+              tabIndex={-1}
+              aria-label={t("shell.titleCard.menu")}
+              className="context-menu fixed z-[var(--vt-z-popover)]"
+              style={{ top: menuPosition.top, left: menuPosition.left, width: MENU_WIDTH }}
+              onKeyDown={onMenuKeyDown}
+              onBlur={(event) => {
+                const next = event.relatedTarget as Node | null;
+                if (next && (menuRef.current?.contains(next) || menuButtonRef.current?.contains(next))) return;
+                if (next) setMenuOpen(false);
               }}
             >
-              <span className="inline-flex items-center gap-2">
-                <LuShare2 className="h-4 w-4" />
-                <span>{busyAction === "share" ? "Creando enlace..." : "Compartir página (solo lectura)"}</span>
-              </span>
-            </button>
-          )}
-          <button
-            className="context-menu-item"
-            disabled={busyAction === "export"}
-            onClick={() => {
-              if (!onExportVistrace) return;
-              void runMenuAction("export", async () => {
-                await onExportVistrace();
-              });
-            }}
-          >
-            <span className="inline-flex items-center gap-2">
-              <LuFolderArchive className="h-4 w-4" />
-              <span>{busyAction === "export" ? "Exporting .vistrace..." : "Export .vistrace"}</span>
-            </span>
-          </button>
-          <button
-            className="context-menu-item"
-            disabled={busyAction === "import"}
-            onClick={() => importInputRef.current?.click()}
-          >
-            <span className="inline-flex items-center gap-2">
-              <LuDownload className="h-4 w-4" />
-              <span>{busyAction === "import" ? "Importing .vistrace..." : "Import .vistrace"}</span>
-            </span>
-          </button>
-          <button className="context-menu-item" onClick={() => { toggleShortcutsModal(); setMenuOpen(false); }}>
-            <LuKeyboard className="h-4 w-4" /> Keyboard Shortcuts
-          </button>
-          <hr className="my-1 border-gray-200" />
-          <button className="context-menu-item" onClick={() => setMenuOpen(false)}>
-            ❌ Close
-          </button>
-        </div>,
-        document.body
-      )}
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className={menuItemClass}
+                onClick={() => {
+                  leaveMenu();
+                  setSaveVersionOpen(true);
+                }}
+              >
+                <LuBookmarkPlus className="h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+                {t("shell.versions.save")}
+              </button>
+
+              <div role="none">
+                <div className="context-menu-label" aria-hidden="true">
+                  {t("shell.versions.group")}
+                </div>
+                <div role="none" id={versionsHelpId} className="px-3 pb-1 text-xs leading-snug text-ink-muted">
+                  {t("shell.versions.helper")}
+                </div>
+                <div role="none" className="max-h-60 overflow-y-auto" data-versions-list>
+                  <div
+                    role="group"
+                    aria-label={t("shell.versions.ownGroupName")}
+                    aria-describedby={ownSnapshots.length === 0 ? `${versionsHelpId} ${versionsEmptyId}` : versionsHelpId}
+                  >
+                    <div className="context-menu-label" aria-hidden="true">
+                      {t("shell.versions.ownGroup")}
+                    </div>
+                    {ownSnapshots.length === 0 ? (
+                      <div role="none" id={versionsEmptyId} className="px-3 pb-2 text-xs text-ink-muted">
+                        {t(otherSnapshots.length > 0 ? "shell.versions.emptyOwn" : "shell.versions.empty")}
+                      </div>
+                    ) : (
+                      ownSnapshots.map(renderVersionItem)
+                    )}
+                  </div>
+                  {otherSnapshots.length > 0 ? (
+                    <div role="group" aria-label={t("shell.versions.otherGroupName")}>
+                      <div className="context-menu-label" aria-hidden="true">
+                        {t("shell.versions.otherGroup")}
+                      </div>
+                      {otherSnapshots.map(renderVersionItem)}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div role="separator" className="context-menu-separator" />
+
+              {onSharePage ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  className={menuItemClass}
+                  onClick={() => {
+                    leaveMenu();
+                    void runAction(onSharePage);
+                  }}
+                >
+                  <LuShare2 className="h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+                  {t("shell.titleCard.shareCurrentPage")}
+                </button>
+              ) : null}
+              {onExportVistrace ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  className={menuItemClass}
+                  onClick={() => {
+                    leaveMenu();
+                    void runAction(onExportVistrace);
+                  }}
+                >
+                  <LuDownload className="h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+                  {t("shell.titleCard.exportCopy")}
+                </button>
+              ) : null}
+              {onImportVistrace ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  className={menuItemClass}
+                  onClick={() => {
+                    leaveMenu();
+                    setImportNotice(null);
+                    setImportConfirmOpen(true);
+                  }}
+                >
+                  <LuFolderOpen className="h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+                  {t("shell.titleCard.importCopy")}
+                </button>
+              ) : null}
+
+              <div role="separator" className="context-menu-separator" />
+
+              <button
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className={menuItemClass}
+                onClick={() => {
+                  setMenuOpen(false);
+                  openHelp("primeros-pasos");
+                }}
+              >
+                <LuCircleHelp className="h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
+                {t("shell.titleCard.help")}
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {saveVersionOpen ? (
+        <SaveVersionDialog
+          open
+          defaultLabel={t("shell.versions.defaultLabel", { title: displayTitle, date: formatDateTime(new Date()) })}
+          onSave={(label) => onSaveSnapshot?.(label)}
+          onClose={() => setSaveVersionOpen(false)}
+          returnFocusRef={menuButtonRef}
+        />
+      ) : null}
+
       <Dialog
-        open={!!errorDialog}
+        open={Boolean(restoreSnapshot)}
+        type="confirm"
+        confirmTone="primary"
+        title={t(restoreIsForeign ? "shell.versions.openForeignTitle" : "shell.versions.openTitle")}
+        message={
+          restoreSnapshot
+            ? t(restoreIsForeign ? "shell.versions.openForeignMessage" : "shell.versions.openMessage", {
+                label: versionLabel(restoreSnapshot.label, title),
+                date: formatDateTime(restoreSnapshot.timestamp),
+              })
+            : ""
+        }
+        confirmLabel={t(restoreIsForeign ? "shell.versions.openForeignConfirm" : "shell.versions.openConfirm")}
+        returnFocusRef={menuButtonRef}
+        onConfirm={() => {
+          if (restoreSnapshot) onRestoreSnapshot?.(restoreSnapshot.id);
+        }}
+        onClose={() => setRestoreCandidate(null)}
+      />
+
+      <ModalShell
+        open={importConfirmOpen}
+        onClose={() => setImportConfirmOpen(false)}
+        labelledBy={importTitleId}
+        describedBy={importMessageId}
+        initialFocusRef={importCancelRef}
+        returnFocusRef={menuButtonRef}
+        className="w-full max-w-md"
+      >
+        <div className="p-5">
+          <h2 id={importTitleId} className="text-sm font-semibold text-ink">
+            {t("shell.importCopy.title")}
+          </h2>
+          <p id={importMessageId} className="mt-1 text-sm leading-relaxed text-ink-muted">
+            {t("shell.importCopy.message")}
+          </p>
+          {onExportVistrace ? (
+            <p id={importNoteId} className="mt-2 text-xs leading-relaxed text-ink-muted">
+              {t("shell.importCopy.downloadNote")}
+            </p>
+          ) : null}
+          <p role="status" className="mt-2 text-xs text-success-ink">
+            {importNotice}
+          </p>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-surface-subtle px-5 py-3">
+          <button
+            ref={importCancelRef}
+            type="button"
+            onClick={() => setImportConfirmOpen(false)}
+            className="rounded-lg px-3 py-1.5 text-sm text-ink-secondary transition-colors hover:bg-slate-200"
+          >
+            {t("common.actions.cancel")}
+          </button>
+          {onExportVistrace ? (
+            <button
+              type="button"
+              aria-describedby={importNoteId}
+              onClick={() => {
+                void runAction(async () => {
+                  await onExportVistrace();
+                  setImportNotice(t("shell.importCopy.downloaded"));
+                });
+              }}
+              className="rounded-lg border border-border-strong px-3 py-1.5 text-sm text-ink-secondary transition-colors hover:bg-slate-100"
+            >
+              {t("shell.importCopy.downloadFirst")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              setImportConfirmOpen(false);
+              importInputRef.current?.click();
+            }}
+            className="rounded-lg bg-danger-strong px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-danger-strong-hover"
+          >
+            {t("shell.importCopy.chooseFile")}
+          </button>
+        </div>
+      </ModalShell>
+
+      <Dialog
+        open={Boolean(error)}
         type="error"
-        title="Error"
-        message={errorDialog ?? ""}
-        onClose={() => setErrorDialog(null)}
+        title={error?.title ?? ""}
+        message={error?.message ?? ""}
+        onClose={() => setError(null)}
       />
     </div>
   );

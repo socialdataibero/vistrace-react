@@ -8,18 +8,25 @@ import {
   PersistedAppState,
   VISTRACE_FILE_EXTENSION,
 } from "@/lib/persistence";
+import { t } from "@/i18n";
 import { clearAllTables, exportTableData, importTableData } from "@/db/duckdb";
 
 interface UseVistraceIOParams {
   title: string;
   buildCurrentPersistedState: () => PersistedAppState;
   applyPersistedState: (state: PersistedAppState) => void;
+  /**
+   * Runs once the file is known to be a valid copy, before anything is replaced (CanvasApp saves the current
+   * content as a version there, so the replaced analysis stays recoverable).
+   */
+  onBeforeReplace?: (file: File) => void;
 }
 
 export function useVistraceIO({
   title,
   buildCurrentPersistedState,
   applyPersistedState,
+  onBeforeReplace,
 }: UseVistraceIOParams) {
   const exportVistrace = useCallback(async () => {
     const currentTables = dataStoreApi.getState().tables;
@@ -51,9 +58,10 @@ export function useVistraceIO({
   const importVistrace = useCallback(async (file: File) => {
     const parsed = parseVistraceFile(await file.text());
     if (!parsed) {
-      throw new Error("El archivo no es valido o no tiene un formato compatible.");
+      throw new Error(t("shell.io.invalidFile"));
     }
 
+    onBeforeReplace?.(file);
     await clearAllTables();
 
     for (const table of parsed.data.tables) {
@@ -77,7 +85,7 @@ export function useVistraceIO({
 
     applyPersistedState(parsed.appState);
     await dagStoreApi.getState().executeAll();
-  }, [applyPersistedState]);
+  }, [applyPersistedState, onBeforeReplace]);
 
   return {
     exportVistrace,

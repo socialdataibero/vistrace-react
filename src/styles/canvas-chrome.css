@@ -1,4 +1,247 @@
 /*
  * Disposición del marco de la app (barra lateral, barra inferior, reglas responsive).
  * Lo llena el paquete "shell". Usa los tokens de tokens.css (var(--vt-*)).
+ *
+ * Variables de disposición (las leen la barra inferior y el dock de zoom):
+ *   --vt-sidebar-w  espacio que reserva la barra lateral (0 si está oculta o es un cajón superpuesto)
+ *   --vt-zoom-w     espacio que reserva el dock de zoom en la esquina inferior derecha
+ * Ancho mínimo soportado: 768px. De 360px a 767px la barra inferior se desplaza en horizontal; con el cajón
+ * lateral abierto, el grupo de cuenta queda debajo del cajón (salvo si tiene el foco) para no tapar sus controles.
  */
+
+.vt-app {
+  --vt-sidebar-w: 284px;
+  --vt-zoom-w: 15rem;
+  --vt-gap: 12px;
+  /* "clip" (no "hidden"): ni el foco ni scrollIntoView pueden desplazar la raíz y mover toda la interfaz.
+     CanvasApp además regresa scrollLeft/scrollTop a 0 en navegadores sin "clip". */
+  overflow: hidden;
+  overflow: clip;
+}
+
+.vt-app[data-sidebar="collapsed"],
+.vt-app[data-chrome="hidden"] {
+  --vt-sidebar-w: 0px;
+}
+
+/* Enlace "Ir al lienzo": oculto hasta recibir foco. */
+.vt-skip-link {
+  position: absolute;
+  left: var(--vt-gap);
+  top: var(--vt-gap);
+  z-index: var(--vt-z-toast);
+  padding: 8px 12px;
+  border-radius: var(--vt-radius-md);
+  background: var(--vt-surface-inverse);
+  color: var(--vt-on-inverse);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - 2 * var(--vt-gap)));
+}
+
+.vt-skip-link:focus {
+  transform: none;
+}
+
+/* Barra lateral abierta: anclada a la izquierda, ocupa toda la altura. */
+.vt-sidebar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: var(--vt-z-floating);
+  display: flex;
+  flex-direction: column;
+  width: 284px;
+  max-width: min(320px, 100vw);
+  overflow: hidden;
+  background: var(--vt-surface);
+  border-right: 1px solid #e2e8f0;
+  box-shadow: var(--vt-shadow-panel);
+}
+
+.vt-sidebar__header {
+  flex: none;
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* Páginas y Datos se reparten la altura y cada uno se desplaza por su cuenta. */
+.vt-sidebar__pages {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 6.5rem;
+  max-height: 45%;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.vt-sidebar[data-data-open="false"] .vt-sidebar__pages {
+  flex: 1 1 auto;
+  max-height: none;
+}
+
+.vt-sidebar__data {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.vt-sidebar[data-data-open="false"] .vt-sidebar__data {
+  flex: none;
+}
+
+.vt-sidebar__data > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Barra lateral oculta: tarjeta compacta arriba a la izquierda. */
+.vt-sidebar-card {
+  position: absolute;
+  left: var(--vt-gap);
+  top: var(--vt-gap);
+  z-index: var(--vt-z-chrome);
+  max-width: calc(100vw - 2 * var(--vt-gap));
+  padding: 4px 6px;
+}
+
+/* Cuenta y publicación: arriba a la derecha. Va por encima de la barra lateral, el panel de estilo y el
+   asistente, porque el menú de la cuenta y el panel de perfil se dibujan dentro de este contenedor. */
+.vt-account {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: calc(var(--vt-z-floating) + 1);
+  display: flex;
+  max-width: calc(100vw - var(--vt-sidebar-w));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding: var(--vt-gap);
+  pointer-events: none;
+}
+
+.vt-account > * {
+  pointer-events: auto;
+}
+
+/* Cajón superpuesto abierto (< 1024px): el grupo de cuenta baja de capa para no tapar el botón "Ocultar panel"
+   ni el resto del encabezado del cajón. Si el foco entra al grupo (Tab), vuelve a subir para que su menú se vea. */
+.vt-app[data-sidebar="open"][data-sidebar-overlay="true"] .vt-account:not(:focus-within) {
+  z-index: var(--vt-z-chrome);
+}
+
+/* Región de estado de la conexión: siempre montada (también con el panel oculto, en el cajón y en modo
+   enfoque). Sin conexión muestra un aviso pequeño arriba al centro, sin tapar la tarjeta del título ni el
+   grupo de cuenta; no recibe el puntero. */
+.vt-connection-notice {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  z-index: var(--vt-z-chrome);
+  max-width: calc(100vw - 2 * var(--vt-gap));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.vt-connection-notice__banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #fcd34d;
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-surface);
+  box-shadow: var(--vt-shadow-panel);
+  color: var(--vt-warning-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+@media (min-width: 1280px) {
+  .vt-app[data-chrome="visible"] .vt-connection-notice {
+    top: var(--vt-gap);
+  }
+}
+
+.vt-style-panel {
+  position: absolute;
+  right: var(--vt-gap);
+  top: 64px;
+  z-index: var(--vt-z-chrome);
+}
+
+/* Barra inferior: ancho definido entre la barra lateral y el dock de zoom. Ni la sección ni la raíz de la
+   barra de herramientas reciben el puntero: las franjas transparentes junto al panel dejan pasar clics,
+   arrastres, clic derecho, rueda y pellizco al lienzo (solo el .panel visible las recibe). */
+.vt-bottom-bar {
+  position: absolute;
+  left: calc(var(--vt-sidebar-w) + var(--vt-gap));
+  right: calc(var(--vt-zoom-w) + var(--vt-gap));
+  bottom: var(--vt-gap);
+  z-index: var(--vt-z-chrome);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.vt-bottom-bar > * {
+  min-width: 0;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+/* Asistente de IA: por encima de la barra inferior y del dock de zoom. */
+.vt-ai-panel {
+  position: absolute;
+  right: var(--vt-gap);
+  bottom: 80px;
+  z-index: var(--vt-z-floating);
+  max-height: calc(100vh - 160px);
+  max-width: calc(100vw - 2 * var(--vt-gap));
+  overflow: auto;
+}
+
+/* Debajo de 1024px la barra lateral es un cajón superpuesto: no reserva espacio. */
+@media (max-width: 1023px) {
+  .vt-app {
+    --vt-sidebar-w: 0px;
+  }
+
+  .vt-sidebar {
+    box-shadow: var(--vt-shadow-overlay);
+  }
+}
+
+/* Debajo de 1100px el dock de zoom usa su variante compacta (ZoomControls cambia en el mismo punto),
+   para que la barra de herramientas quepa completa a 1024px y a 768px. */
+@media (max-width: 1099px) {
+  .vt-app {
+    --vt-zoom-w: 10rem;
+  }
+}
+
+@media (max-width: 767px) {
+
+  /* El texto del botón de Ibero Data queda solo para lectores de pantalla; el ícono sigue visible. */
+  .vt-hide-narrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .vt-compact-title {
+    max-width: 6rem;
+  }
+
+  .vt-sidebar {
+    width: min(284px, 100vw);
+  }
+}

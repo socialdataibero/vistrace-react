@@ -14,6 +14,7 @@ import {
 } from "@/lib/canvasPlacement";
 import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
 import { getDefaultNodeConfig } from "@/lib/nodeConfig";
+import { t } from "@/i18n";
 
 interface Params {
   addNode: (type: NodeType, config: object, pageId: string) => string;
@@ -47,21 +48,21 @@ export function useMapFlowCreation({
           : tables.find((t) => t.name === tableName)?.suggestedMapFlows?.[0];
 
       if (!suggestion) {
-        onError?.("No se pudo crear el mapa", "Necesito una tabla geográfica y otra tabular con una llave común para inferir el mapa automáticamente.");
+        onError?.(t("shell.mapFlow.noSuggestionTitle"), t("shell.mapFlow.noSuggestionMessage"));
         return;
       }
 
       const geoTable = tables.find((t) => t.name === suggestion.geoTableName);
       const dataTable = tables.find((t) => t.name === suggestion.dataTableName);
       if (!geoTable || !dataTable) {
-        onError?.("Tablas no encontradas", "No se pudieron resolver las tablas necesarias para crear el flujo de mapa.");
+        onError?.(t("shell.mapFlow.tablesMissingTitle"), t("shell.mapFlow.tablesMissingMessage"));
         return;
       }
 
       const labelColumn = chooseMapLabelColumn(geoTable.columns, [suggestion.join.leftColumn])?.name ?? suggestion.join.leftColumn;
       const valueColumn = chooseMetricColumn(dataTable.columns, [suggestion.join.rightColumn])?.name;
       if (!valueColumn) {
-        onError?.("Sin columna numérica", "No encontré una columna numérica para colorear el mapa en la tabla tabular.");
+        onError?.(t("shell.mapFlow.noNumericTitle"), t("shell.mapFlow.noNumericMessage"));
         return;
       }
 
@@ -128,6 +129,6 @@ export function useMapFlowCreation({
         void dagStoreApi.getState().executeAll();
       }, 80);
     },
-    [addNode, currentPageId, nodePositions, nodeSizes, nodes, setNodePositions, setSelectedNode, tables],
+    [addNode, currentPageId, nodePositions, nodeSizes, nodes, onError, setNodePositions, setSelectedNode, tables],
   );
 }

@@ -1,5 +1,6 @@
 import { CanvasFrame, CanvasPage } from "@/types/canvas";
 import { DAGEdge, DAGNode } from "@/engine/types";
+import { t } from "@/i18n";
 
 type NodePosition = { x: number; y: number };
 type NodeSize = { width: number; height: number };
@@ -77,6 +78,40 @@ export function buildDeletedPageState(args: DeletePageStateArgs): DeletePageStat
     frames: frames.filter((frame) => frame.pageId !== pageId),
     shouldClearSelectedNode: Boolean(selectedNodeId && pageNodeIdSet.has(selectedNodeId)),
   };
+}
+
+interface DeletePagesStateArgs extends Omit<DeletePageStateArgs, "pageId"> {
+  pageIds: string[];
+}
+
+/**
+ * Deletes several pages at once by folding buildDeletedPageState over the list, so every page's nodes,
+ * edges, positions, sizes and frames are removed from the same accumulated state. Returns null when
+ * nothing would be deleted or when the request would leave the analysis without pages.
+ */
+export function buildDeletedPagesState(args: DeletePagesStateArgs): DeletePageStateResult | null {
+  const existing = new Set(args.pages.map((page) => page.id));
+  const pageIds = Array.from(new Set(args.pageIds)).filter((pageId) => existing.has(pageId));
+  if (pageIds.length === 0 || pageIds.length >= args.pages.length) return null;
+
+  let state: DeletePageStateResult = {
+    pages: args.pages,
+    currentPageId: args.currentPageId,
+    nodes: args.nodes,
+    edges: args.edges,
+    nodePositions: args.nodePositions,
+    nodeSizes: args.nodeSizes,
+    frames: args.frames,
+    shouldClearSelectedNode: false,
+  };
+
+  for (const pageId of pageIds) {
+    const next = buildDeletedPageState({ ...state, pageId, selectedNodeId: args.selectedNodeId });
+    if (!next) break;
+    state = { ...next, shouldClearSelectedNode: state.shouldClearSelectedNode || next.shouldClearSelectedNode };
+  }
+
+  return state;
 }
 
 interface DuplicatePageStateArgs {
@@ -185,7 +220,7 @@ export function buildDuplicatedPageState(args: DuplicatePageStateArgs): Duplicat
       ...pages,
       {
         id: newPageId,
-        name: `${sourcePage.name} (copy)`,
+        name: `${sourcePage.name} ${t("common.defaults.copySuffix")}`,
         order: pages.length,
       },
     ]),

@@ -8,17 +8,22 @@ import { useUIStore } from "@/stores/uiStore";
 import { useDagStore, dagStoreApi } from "@/stores/dagStore";
 import InfiniteCanvas from "./InfiniteCanvas";
 import Toolbar from "./Toolbar";
+import CanvasSidebar, { useSidebarCollapsed } from "./CanvasSidebar";
 import DataPanel from "@/components/panels/DataPanel";
 import StylePanel from "@/components/panels/StylePanel";
 import TitleCard from "@/components/panels/TitleCard";
 import AIPanel from "@/components/panels/AIPanel";
-import PageTabs from "@/components/panels/PageTabs";
+import PagesPanel from "@/components/panels/PagesPanel";
 import ShortcutsModal from "@/components/ui/ShortcutsModal";
+import SaveStatusIndicator, { ConnectionNotice } from "@/components/ui/SaveStatusIndicator";
+import Tooltip from "@/components/ui/Tooltip";
 import UserMenu from "@/components/auth/UserMenu";
+import HelpCenter, { HelpButton } from "@/components/help/HelpCenter";
+import EmptyCanvasHint from "@/components/help/EmptyCanvasHint";
 import Dialog from "@/components/ui/Dialog";
 import { NodeType, FromConfig } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
-import { buildDeletedPageState, buildDuplicatedPageState } from "@/lib/canvasPages";
+import { buildDeletedPagesState, buildDuplicatedPageState } from "@/lib/canvasPages";
 import {
   buildCenteredDownstreamNodePosition,
   buildFirstNodeVerticalPosition,
@@ -45,16 +50,92 @@ import {
 import { fetchRemoteCanvasState, saveRemoteCanvasState } from "@/db/canvasState";
 import { createShare } from "@/db/shares";
 import { clearHydratedNodeExecution, hasReferencedSampleData } from "@/lib/canvasAIHelpers";
+import { humanizeError } from "@/lib/errorMessages";
+import { copyText } from "@/lib/clipboard";
 import { useCanvasHistory } from "@/hooks/useCanvasHistory";
 import { useCanvasPresentation } from "@/hooks/useCanvasPresentation";
 import { useVistraceIO } from "@/hooks/useVistraceIO";
 import { useMapFlowCreation } from "@/hooks/useMapFlowCreation";
 import { useAIPlanOrchestration } from "@/hooks/useAIPlanOrchestration";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useSaveStatus } from "@/hooks/useSaveStatus";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
+import { useIberoAnalysisTitle } from "@/hooks/useIberoAnalysisTitle";
 import { v4 as uuidv4 } from "uuid";
 import IberoPublishDialog from "@/components/panels/IberoPublishDialog";
 import { replaceIberoPages } from "@/lib/iberoCanvas";
 import { iberoWorkspace, useIberoStore } from "@/stores/iberoStore";
 import { FiUploadCloud } from "react-icons/fi";
+import { t } from "@/i18n";
+import { displayCanvasTitle } from "@/i18n/display";
+import { formatDateTime } from "@/i18n/format";
+
+/** How long after opening a version its own layout follow-ups (frame bounds, step heights) are not counted as edits. */
+const VERSION_SETTLE_MS = 800;
+
+function isMacPlatform() {
+  return typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
+}
+
+/** Content of a saved state, ignoring when it was saved and the execution results of its steps. */
+function contentSignature(state: PersistedAppState): string {
+  return JSON.stringify({
+    ...state,
+    savedAt: "",
+    dag: { ...state.dag, nodes: clearHydratedNodeExecution(state.dag?.nodes ?? {}) },
+  });
+}
+
+/**
+ * The state exactly as the live analysis reads back (buildRemoteSaveState) right after `state` is applied:
+ * same normalization as applyPersistedState, so a stored version and the live content compare equal.
+ */
+function appliedState(state: PersistedAppState): PersistedAppState {
+  const nodes = clearHydratedNodeExecution(state.dag.nodes);
+  const nodeSizes = state.nodeSizes ?? {};
+  return buildPersistedAppState({
+    nodePositions: state.nodePositions,
+    nodeSizes,
+    frames: normalizeFrameMembership(state.frames ?? [], nodes, state.nodePositions, nodeSizes),
+    canvas: {
+      id: state.canvas.id,
+      title: state.canvas.title,
+      pages: state.canvas.pages,
+      currentPageId: state.canvas.currentPageId,
+      focusMode: state.canvas.focusMode,
+    },
+    dag: { nodes, edges: state.dag.edges },
+  });
+}
+
+/** Content without layout measurements (positions, step sizes, frame bounds). */
+function structureSignature(state: PersistedAppState): string {
+  return contentSignature({
+    ...state,
+    nodePositions: {},
+    nodeSizes: {},
+    frames: (state.frames ?? []).map((frame) => ({ ...frame, x: 0, y: 0, width: 0, height: 0 })),
+  });
+}
+
+function storedSignature(data: string): string | null {
+  const parsed = parsePersistedAppState(data);
+  return parsed ? contentSignature(appliedState(parsed)) : null;
+}
+
+interface VersionBaseline {
+  /** Signature of the version's own content, as it reads back once applied. */
+  full: string;
+  structure: string;
+}
+
+function versionBaseline(state: PersistedAppState): VersionBaseline {
+  return { full: contentSignature(state), structure: structureSignature(state) };
+}
+
+function focusCanvas() {
+  document.getElementById("lienzo")?.focus({ preventScroll: true });
+}
 
 export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: PersistedAppState | null } = {}) {
   const isGuest = Boolean(guestSnapshot);
@@ -69,6 +150,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const setSelectedNode = useUIStore((s) => s.setSelectedNode);
   const selectedNodeId = useUIStore((s) => s.selectedNodeId);
   const dataPanelOpen = useUIStore((s) => s.dataPanelOpen);
+  const toggleDataPanel = useUIStore((s) => s.toggleDataPanel);
   const stylePanelOpen = useUIStore((s) => s.stylePanelOpen);
   const aiPanelOpen = useUIStore((s) => s.aiPanelOpen);
   const tables = useDataStore((s) => s.tables);
@@ -90,6 +172,17 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const iberoContext = useIberoStore((s) => s.context);
   const workspace = iberoWorkspace(iberoContext);
   const [iberoPublishOpen, setIberoPublishOpen] = useState(false);
+  const [iberoSavedAt, setIberoSavedAt] = useState<number | null>(null);
+  /** Saved version currently open. UI-only: never persisted, never in the stores. */
+  const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
+  /** Until when layout-only updates after opening a version are its own settling, not an edit. */
+  const versionSettleUntilRef = useRef(0);
+  /** Content of the version currently open, taken from the version itself (see the "Viendo versión" effect). */
+  const versionBaselineRef = useRef<VersionBaseline | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed, sidebarOverlay] = useSidebarCollapsed();
+  /** Where keyboard focus goes after the next commit, when an action unmounts the focused control. */
+  const pendingFocusRef = useRef<(() => HTMLElement | null) | null>(null);
+  const focusExitRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     framesRef.current = frames;
@@ -185,9 +278,12 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     return () => clearTimeout(timeout);
   }, [hydrated, isGuest, buildRemoteSaveState, workspace]);
 
-  const handleSaveSnapshot = useCallback(() => {
+  const handleSaveSnapshot = useCallback((label?: string) => {
     const snapshotData = JSON.stringify(buildCurrentPersistedState());
-    canvasStoreApi.getState().saveSnapshot(snapshotData, title);
+    const store = canvasStoreApi.getState();
+    store.saveSnapshot(snapshotData, label?.trim() || title);
+    const saved = canvasStoreApi.getState().snapshots.at(-1);
+    return saved?.id ?? null;
   }, [buildCurrentPersistedState, title]);
 
   const buildHistoryState = useCallback(() => ({
@@ -266,7 +362,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
       ([, node]) => node.pageId === currentPageId
     );
     if (pageNodeEntries.length === 0) {
-      setDialog({ type: "warning", title: "Nada que compartir", message: "Esta página no tiene nodos todavía." });
+      setDialog({ type: "warning", title: t("shell.share.emptyTitle"), message: t("shell.share.emptyMessage") });
       return;
     }
     const pageNodeIds = new Set(pageNodeEntries.map(([id]) => id));
@@ -299,37 +395,68 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
     try {
       const { url } = await createShare(snapshot);
-      await navigator.clipboard?.writeText(url).catch(() => {});
+      const copied = await copyText(url);
       setDialog({
         type: "info",
-        title: "Enlace de solo lectura creado",
-        message: `Copiado al portapapeles. Válido para un invitado único (24 h):\n\n${url}`,
+        title: t("shell.share.createdTitle"),
+        message: t(copied ? "shell.share.createdMessageCopied" : "shell.share.createdMessageManual", { url }),
       });
     } catch (err) {
+      const human = humanizeError(err);
       setDialog({
         type: "error",
-        title: "No se pudo compartir",
-        message: err instanceof Error ? err.message : "Error al crear el enlace",
+        title: t("shell.share.failedTitle"),
+        message: [human.title, human.hint].filter(Boolean).join(" "),
       });
     }
   }, [canvasId, currentPageId, edges, frames, nodePositions, nodeSizes, pages, title]);
 
+  const handleSaveVersion = useCallback((label: string) => {
+    const savedId = handleSaveSnapshot(label);
+    // The version just saved is the one being viewed now; nothing is applied, so there is nothing to settle.
+    versionBaselineRef.current = savedId ? versionBaseline(buildRemoteSaveState()) : null;
+    versionSettleUntilRef.current = 0;
+    setActiveVersionId(savedId);
+  }, [buildRemoteSaveState, handleSaveSnapshot]);
+
+  /** True when the current content is already stored: the version open and unchanged, or the newest version. */
+  const isCurrentContentStored = useCallback(() => {
+    const currentSignature = contentSignature(buildRemoteSaveState());
+    const stored = canvasStoreApi.getState().snapshots;
+    const openVersion = activeVersionId ? stored.find((entry) => entry.id === activeVersionId) : undefined;
+    if (openVersion && versionBaselineRef.current?.full === currentSignature) return true;
+    return [openVersion, stored.at(-1)].some(
+      (entry) => entry !== undefined && storedSignature(entry.data) === currentSignature,
+    );
+  }, [activeVersionId, buildRemoteSaveState]);
+
   const handleRestoreSnapshot = useCallback(async (snapshotId: string) => {
     const snapshot = canvasStoreApi.getState().snapshots.find((entry) => entry.id === snapshotId);
     if (!snapshot) {
-      setDialog({ type: "error", title: "Snapshot no encontrado", message: "No se encontró el snapshot seleccionado." });
+      setDialog({ type: "error", title: t("shell.versions.notFoundTitle"), message: t("shell.versions.notFoundMessage") });
       return;
     }
 
     const parsedState = parsePersistedAppState(snapshot.data);
     if (!parsedState) {
-      setDialog({ type: "error", title: "Formato inválido", message: "El snapshot guardado no tiene un formato válido." });
+      setDialog({ type: "error", title: t("shell.versions.invalidTitle"), message: t("shell.versions.invalidMessage") });
       return;
     }
 
+    // Keep a way back that survives a reload, but only when the current content is not already stored:
+    // not the version open and unchanged, and not the newest saved version.
+    if (!isCurrentContentStored()) {
+      handleSaveSnapshot(
+        t("shell.versions.beforeOpening", { label: displayCanvasTitle(snapshot.label?.trim() || parsedState.canvas.title) }),
+      );
+    }
     applyPersistedState(parsedState);
+    // The baseline is the version's own content, never whatever renders while it settles.
+    versionBaselineRef.current = versionBaseline(appliedState(parsedState));
+    versionSettleUntilRef.current = Date.now() + VERSION_SETTLE_MS;
+    setActiveVersionId(snapshot.id);
     await dagStoreApi.getState().executeAll();
-  }, [applyPersistedState]);
+  }, [applyPersistedState, handleSaveSnapshot, isCurrentContentStored]);
 
   const { undoCanvas, redoCanvas } = useCanvasHistory({
     hydrated,
@@ -445,13 +572,25 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     return handleAddNode(type, preferredPosition);
   }, [currentPageId, handleAddNode, nodePositions, nodeSizes, nodes, selectedNodeId]);
 
+  // Undo/redo and other whole-state changes leave the opened version behind.
+  const handleUndoCanvas = useCallback(() => {
+    setActiveVersionId(null);
+    return undoCanvas();
+  }, [undoCanvas]);
+
+  const handleRedoCanvas = useCallback(() => {
+    setActiveVersionId(null);
+    return redoCanvas();
+  }, [redoCanvas]);
+
   const handleSelectPage = useCallback((pageId: string) => {
     canvasStoreApi.getState().setCurrentPage(pageId);
     setSelectedNode(null);
   }, [setSelectedNode]);
 
   const handleAddPage = useCallback(() => {
-    const pageId = canvasStoreApi.getState().addPage();
+    const n = canvasStoreApi.getState().pages.length + 1;
+    const pageId = canvasStoreApi.getState().addPage(t("shell.pages.defaultName", { n }));
     setSelectedNode(null);
     return pageId;
   }, [setSelectedNode]);
@@ -460,11 +599,11 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     canvasStoreApi.getState().renamePage(pageId, name);
   }, []);
 
-  const handleDeletePage = useCallback((pageId: string) => {
+  const handleDeletePages = useCallback((pageIds: string[]) => {
     const canvasState = canvasStoreApi.getState();
     const dagState = dagStoreApi.getState();
-    const nextState = buildDeletedPageState({
-      pageId,
+    const nextState = buildDeletedPagesState({
+      pageIds,
       pages: canvasState.pages,
       currentPageId: canvasState.currentPageId,
       nodes: dagState.nodes,
@@ -530,14 +669,24 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     return nextState.newPageId;
   }, [frames, nodePositions, nodeSizes, setSelectedNode]);
 
+
   const {
     exportVistrace: handleExportVistrace,
-    importVistrace: handleImportVistrace,
+    importVistrace,
   } = useVistraceIO({
     title,
     buildCurrentPersistedState,
     applyPersistedState,
+    // Opening a copy replaces the whole analysis: keep the current content as a version first.
+    onBeforeReplace: (file) => {
+      if (!isCurrentContentStored()) handleSaveSnapshot(t("shell.versions.beforeImport", { file: file.name }));
+    },
   });
+
+  const handleImportVistrace = useCallback(async (file: File) => {
+    await importVistrace(file);
+    setActiveVersionId(null);
+  }, [importVistrace]);
 
   const handleAddFromNode = useCallback((tableName: string) => {
     const config: FromConfig = { tableName, filters: [] };
@@ -598,7 +747,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     const nextFrame: CanvasFrame = {
       id: frameId,
       pageId: currentPageId,
-      name: name || `Frame ${frames.filter((frame) => frame.pageId === currentPageId).length + 1}`,
+      name: name || t("shell.frames.defaultName", { n: frames.filter((frame) => frame.pageId === currentPageId).length + 1 }),
       x: bounds.x,
       y: bounds.y,
       width: bounds.width,
@@ -819,161 +968,318 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     void dagStoreApi.getState().executeAll();
   }, [hydrated, ready, isGuest, tables]);
 
+  const saveStatus = useSaveStatus({
+    enabled: hydrated && !isGuest,
+    trigger: buildRemoteSaveState,
+    onReconnect: persistCanvasStateNow,
+  });
+  useUnsavedChangesGuard({ enabled: hydrated && !isGuest, pending: saveStatus.unsaved, onFlush: persistCanvasStateNow });
+  useIberoAnalysisTitle(hydrated, isGuest);
+
+  // The "Viendo versión" badge goes away with the first change made after opening the version. Right after
+  // opening, layout-only updates (frame bounds, minimum step heights) are the version settling and become part
+  // of the baseline; a content change is an edit at any time and is never absorbed.
+  useEffect(() => {
+    if (!activeVersionId) {
+      versionBaselineRef.current = null;
+      return;
+    }
+    const baseline = versionBaselineRef.current;
+    if (!baseline) return;
+    const live = buildRemoteSaveState();
+    const signature = contentSignature(live);
+    if (signature === baseline.full) return;
+    if (Date.now() < versionSettleUntilRef.current && structureSignature(live) === baseline.structure) {
+      versionBaselineRef.current = { ...baseline, full: signature };
+      return;
+    }
+    versionBaselineRef.current = null;
+    setActiveVersionId(null);
+  }, [activeVersionId, buildRemoteSaveState]);
+
+  const showingLoadScreen = !loadError && (!hydrated || (loading && !ready && !isGuest));
+  const displayTitle = displayCanvasTitle(title);
+  useDocumentTitle(
+    showingLoadScreen
+      ? t("shell.app.loadingTitle")
+      : isGuest
+        ? t("shell.app.guestDocumentTitle", { title: displayTitle })
+        : displayTitle,
+  );
+
+  const currentPage = pages.find((page) => page.id === currentPageId);
+  const currentPageHasSteps = Object.values(nodes).some((node) => node.pageId === currentPageId);
+
+  const chromeHidden = focusMode || presentationMode;
+
+  // An action may unmount the control that had focus (the empty-page hint, the hidden chrome): put focus
+  // somewhere useful instead of letting it fall to <body>.
+  useEffect(() => {
+    const resolve = pendingFocusRef.current;
+    if (!resolve) return;
+    pendingFocusRef.current = null;
+    const target = resolve();
+    target?.focus();
+    if (!target || document.activeElement !== target) focusCanvas();
+  });
+
+  const chromeHiddenRef = useRef(chromeHidden);
+  useEffect(() => {
+    if (chromeHiddenRef.current === chromeHidden) return;
+    chromeHiddenRef.current = chromeHidden;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    if (chromeHidden && focusMode && !presentationMode && focusExitRef.current) {
+      focusExitRef.current.focus();
+    } else {
+      focusCanvas();
+    }
+  }, [chromeHidden, focusMode, presentationMode]);
+
+  const handleOpenData = useCallback(() => {
+    setSidebarCollapsed(false);
+    if (!dataPanelOpen) toggleDataPanel();
+    pendingFocusRef.current = () => document.getElementById("vt-data-heading");
+  }, [dataPanelOpen, setSidebarCollapsed, toggleDataPanel]);
+
+  const handleAddSourceStep = useCallback(() => {
+    const nodeId = handleAddNode("from");
+    pendingFocusRef.current = () => document.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
+  }, [handleAddNode]);
+
+  const resetRootScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
+    // Scrolling a hidden control into view must never shift the whole app (fallback for engines without overflow: clip).
+    const root = event.currentTarget;
+    if (event.target !== root) return;
+    if (root.scrollLeft !== 0) root.scrollLeft = 0;
+    if (root.scrollTop !== 0) root.scrollTop = 0;
+  }, []);
+
+  const skipToCanvas = useCallback((event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    document.getElementById("lienzo")?.focus();
+  }, []);
+
   if (loadError) {
+    const human = humanizeError(loadError);
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50 text-gray-900">
-        <div className="max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p role="alert" className="mb-4 text-red-600">{loadError}</p>
-          <button onClick={() => window.location.reload()} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700">Reintentar</button>
+      <main className="flex h-screen items-center justify-center bg-surface-subtle text-ink">
+        <div className="max-w-md rounded-xl border border-slate-200 bg-surface p-6 shadow-sm">
+          <div role="alert">
+            <h1 className="text-base font-semibold text-ink">{t("shell.app.loadErrorTitle")}</h1>
+            <p className="mt-2 text-sm text-danger-ink">{human.title}</p>
+            {human.hint ? <p className="mt-1 text-sm text-ink-muted">{human.hint}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-lg bg-accent-strong px-4 py-2 text-sm text-white hover:bg-accent-strong-hover"
+          >
+            {t("shell.app.retry")}
+          </button>
         </div>
-      </div>
+      </main>
     );
   }
 
-  if (!hydrated || (loading && !ready && !isGuest)) {
+  if (showingLoadScreen) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
+      <main className="flex h-screen w-screen items-center justify-center bg-surface-subtle">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
-          <p className="text-sm text-gray-500">Cargando canvas...</p>
+          <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-teal-100 border-t-accent-strong" />
+          <p role="status" className="text-sm text-ink-muted">{t("shell.app.loading")}</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (error) {
+    const human = humanizeError(error);
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="text-4xl">⚠️</div>
-          <p className="text-sm text-red-600">Error initializing: {error}</p>
+      <main className="flex h-screen w-screen items-center justify-center bg-surface-subtle">
+        <div className="flex max-w-md flex-col items-center gap-3 text-center">
+          <div role="alert">
+            <h1 className="text-base font-semibold text-ink">{t("shell.app.initErrorTitle")}</h1>
+            <p className="mt-2 text-sm text-danger-ink">{human.title}</p>
+            {human.hint ? <p className="mt-1 text-sm text-ink-muted">{human.hint}</p> : null}
+          </div>
+          <details className="text-left text-xs text-ink-muted">
+            <summary className="cursor-pointer">{t("common.errorDetails.technicalDetails")}</summary>
+            <pre className="mt-1 whitespace-pre-wrap break-words">{human.raw}</pre>
+          </details>
           <button
+            type="button"
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"
+            className="rounded-lg bg-accent-strong px-4 py-2 text-sm text-white hover:bg-accent-strong-hover"
           >
-            Retry
+            {t("shell.app.retry")}
           </button>
         </div>
-      </div>
+      </main>
     );
   }
 
+  const iberoLinked = Boolean(currentPage?.iberoAnalysisId);
+  const showEmptyHint = !isGuest && !chromeHidden && !currentPageHasSteps;
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden">
-      <InfiniteCanvas
-        nodePositions={nodePositions}
-        nodeSizes={nodeSizes}
-        frames={frames}
-        presentationMode={presentationMode}
-        presentationFrameId={presentationFrameId}
-        linkedNodeIds={sharedNodeIds}
-        onNodeMove={handleNodeMove}
-        onNodeResize={handleNodeResize}
-        onDeleteNode={handleDeleteNode}
-        onAddNode={handleAddNode}
-        onCreateFrameFromSelection={createFrameFromNodeIds}
-        onMoveFrame={handleMoveFrame}
-        onDeleteFrame={handleDeleteFrame}
-        onRenameFrame={handleRenameFrame}
-        undoCanvas={undoCanvas}
-        redoCanvas={redoCanvas}
-        toggleFocusMode={toggleFocusMode}
-        persistCanvasStateNow={persistCanvasStateNow}
-      />
+    <div
+      className="vt-app relative h-screen w-screen overflow-hidden"
+      data-sidebar={sidebarCollapsed ? "collapsed" : "open"}
+      data-chrome={chromeHidden ? "hidden" : "visible"}
+      data-sidebar-overlay={sidebarOverlay ? "true" : undefined}
+      onScroll={resetRootScroll}
+    >
+      <a href="#lienzo" className="vt-skip-link" onClick={skipToCanvas}>
+        {t("shell.app.skipToCanvas")}
+      </a>
 
-      {presentationMode && showPresentationTitle && presentationTitle && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center pt-4">
-          <div className="rounded-full border border-white/80 bg-white/92 px-4 py-2 text-sm font-semibold text-slate-700 shadow-lg backdrop-blur">
-            {presentationTitle}
-          </div>
-        </div>
-      )}
-
-      {!(focusMode || presentationMode) && (
+      {!chromeHidden && (
         <>
-          <div className="pointer-events-none absolute left-0 top-0 z-20 flex flex-col gap-2 p-3">
-            <div className="pointer-events-auto">
+          <CanvasSidebar
+            collapsed={sidebarCollapsed}
+            onCollapsedChange={setSidebarCollapsed}
+            overlay={sidebarOverlay}
+            dataOpen={dataPanelOpen}
+            renderTitle={({ trailing, compact }) => (
               <TitleCard
-                onSaveSnapshot={handleSaveSnapshot}
+                compact={compact}
+                trailing={trailing}
+                onSaveSnapshot={handleSaveVersion}
                 onRestoreSnapshot={(snapshotId) => { void handleRestoreSnapshot(snapshotId); }}
                 onExportVistrace={handleExportVistrace}
                 onImportVistrace={handleImportVistrace}
                 onSharePage={handleSharePage}
+                activeVersionId={activeVersionId}
+                saveStatus={<SaveStatusIndicator status={saveStatus.status} />}
               />
-            </div>
-            {dataPanelOpen && (
-              <div className="pointer-events-auto">
-                <DataPanel onAddFromNode={handleAddFromNode} onCreateMapFlow={handleCreateMapFlow} />
-              </div>
             )}
-          </div>
+            pages={
+              <PagesPanel
+                onSelectPage={handleSelectPage}
+                onAddPage={handleAddPage}
+                onRenamePage={handleRenamePage}
+                onDeletePages={handleDeletePages}
+                onDuplicatePage={handleDuplicatePage}
+                className="min-h-0 flex-1"
+              />
+            }
+            data={
+              <DataPanel
+                className="min-h-0 flex-1"
+                onAddFromNode={handleAddFromNode}
+                onCreateMapFlow={handleCreateMapFlow}
+              />
+            }
+          />
 
-          {/* Top Right - User Menu + Style Panel */}
-          <div className="pointer-events-none absolute right-0 top-0 z-20 flex flex-col items-end gap-2 p-3">
-            <div className="pointer-events-auto flex items-center gap-2">
+          <section aria-label={t("shell.app.accountLabel")} className="vt-account">
+            <div className="flex items-center gap-2">
               {iberoContext?.canPublish && !isGuest && (
-                <button
-                  onClick={() => setIberoPublishOpen(true)}
-                  title={`${iberoContext.organizationName} / ${iberoContext.datasetTitle}`}
-                  className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-teal-700 shadow-md ring-1 ring-slate-200 transition hover:bg-teal-50"
+                <Tooltip
+                  label={t("shell.ibero.destination", {
+                    organization: iberoContext.organizationName,
+                    dataset: iberoContext.datasetTitle,
+                  })}
+                  mode="description"
+                  placement="bottom"
                 >
-                  <FiUploadCloud size={15} />
-                  Guardar en Ibero Data
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setIberoPublishOpen(true)}
+                    className="flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium text-accent-ink shadow-md ring-1 ring-slate-200 transition hover:bg-accent-soft"
+                  >
+                    <FiUploadCloud size={15} aria-hidden="true" />
+                    <span className="vt-hide-narrow">
+                      {iberoLinked ? t("shell.ibero.update") : t("shell.ibero.save")}
+                    </span>
+                  </button>
+                </Tooltip>
               )}
+              <HelpButton />
               <UserMenu />
             </div>
-            {stylePanelOpen && (
-              <div className="pointer-events-auto">
-                <StylePanel />
-              </div>
-            )}
-          </div>
+            {iberoSavedAt !== null ? (
+              <p role="status" className="rounded-md bg-surface px-2 py-0.5 text-xs text-success-ink shadow-sm">
+                {t("shell.ibero.saved", { time: formatDateTime(iberoSavedAt, { timeStyle: "short" }) })}
+              </p>
+            ) : null}
+          </section>
 
-          {/* Bottom Center - Toolbar */}
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4">
-            <div className="pointer-events-auto">
-              <Toolbar onAddNode={handleAddToolbarNode} />
+          <section aria-label={t("shell.app.toolsLabel")} className="vt-bottom-bar">
+            <Toolbar onAddNode={handleAddToolbarNode} />
+          </section>
+
+          {stylePanelOpen && (
+            <div className="vt-style-panel">
+              <StylePanel />
             </div>
-          </div>
+          )}
 
-          {/* Page Tabs - Bottom Left */}
-          <div className="pointer-events-none absolute bottom-0 left-0 z-20 pb-4 pl-3">
-              <div className="pointer-events-auto">
-                <PageTabs
-                  onSelectPage={handleSelectPage}
-                  onAddPage={handleAddPage}
-                  onRenamePage={handleRenamePage}
-                  onDeletePage={handleDeletePage}
-                  onDuplicatePage={handleDuplicatePage}
-                />
-              </div>
-            </div>
-
-          {/* Right Side - AI Panel */}
           {aiPanelOpen && (
-            <div className="pointer-events-none absolute bottom-0 right-0 z-20 p-3 pb-4">
-              <div className="pointer-events-auto">
-                <AIPanel onApplyPlan={applyAIPlan} />
-              </div>
+            <div className="vt-ai-panel">
+              <AIPanel onApplyPlan={applyAIPlan} />
             </div>
           )}
         </>
       )}
 
-      {/* Focus mode indicator */}
-        {focusMode && !presentationMode && (
-          <div className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
-            <button
-              onClick={toggleFocusMode}
-              className="rounded-full bg-black/70 px-4 py-2 text-xs text-white backdrop-blur hover:bg-black/80"
-            >
-              {`Press ${typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent) ? "\u2318" : "Ctrl"}+. to exit focus mode`}
-            </button>
-          </div>
-        )}
+      {!isGuest && <ConnectionNotice status={saveStatus.status} reconnected={saveStatus.reconnected} />}
 
-      {/* Shortcuts Modal */}
+      {presentationMode && showPresentationTitle && presentationTitle && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center pt-4">
+          <div className="rounded-full border border-white/80 bg-white/92 px-4 py-2 text-sm font-semibold text-ink-secondary shadow-lg backdrop-blur">
+            {presentationTitle}
+          </div>
+        </div>
+      )}
+
+      {focusMode && !presentationMode && (
+        <div className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
+          <button
+            ref={focusExitRef}
+            type="button"
+            onClick={toggleFocusMode}
+            aria-keyshortcuts={isMacPlatform() ? "Meta+." : "Control+."}
+            className="rounded-full bg-black/75 px-4 py-2 text-xs text-white backdrop-blur hover:bg-black/85"
+          >
+            {t("shell.app.focusModeExit", { keys: isMacPlatform() ? "⌘+." : "Ctrl+." })}
+          </button>
+        </div>
+      )}
+
+      <main id="lienzo" tabIndex={-1} aria-label={t("shell.app.canvasLabel")} className="absolute inset-0">
+        {chromeHidden ? <h1 className="sr-only">{displayTitle}</h1> : null}
+        <InfiniteCanvas
+          nodePositions={nodePositions}
+          nodeSizes={nodeSizes}
+          frames={frames}
+          presentationMode={presentationMode}
+          presentationFrameId={presentationFrameId}
+          linkedNodeIds={sharedNodeIds}
+          onNodeMove={handleNodeMove}
+          onNodeResize={handleNodeResize}
+          onDeleteNode={handleDeleteNode}
+          onAddNode={handleAddNode}
+          onCreateFrameFromSelection={createFrameFromNodeIds}
+          onMoveFrame={handleMoveFrame}
+          onDeleteFrame={handleDeleteFrame}
+          onRenameFrame={handleRenameFrame}
+          undoCanvas={handleUndoCanvas}
+          redoCanvas={handleRedoCanvas}
+          toggleFocusMode={toggleFocusMode}
+          persistCanvasStateNow={persistCanvasStateNow}
+        />
+      </main>
+
+      {showEmptyHint && (
+        <EmptyCanvasHint
+          onOpenData={handleOpenData}
+          onAddSource={handleAddSourceStep}
+          dataPanelOpen={dataPanelOpen && !sidebarCollapsed}
+        />
+      )}
+
       {shortcutsModalOpen && <ShortcutsModal onClose={toggleShortcutsModal} />}
       {iberoPublishOpen && (
         <IberoPublishDialog
@@ -983,7 +1289,10 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           currentPageId={currentPageId}
           selectedNodeId={selectedNodeId}
           buildState={buildRemoteSaveState}
-          onPublished={(analysisId) => canvasStoreApi.setState({ pages: pages.map((page) => page.id === currentPageId ? { ...page, iberoAnalysisId: analysisId } : page) })}
+          onPublished={(analysisId) => {
+            canvasStoreApi.setState({ pages: pages.map((page) => page.id === currentPageId ? { ...page, iberoAnalysisId: analysisId } : page) });
+            setIberoSavedAt(Date.now());
+          }}
           onClose={() => setIberoPublishOpen(false)}
         />
       )}
@@ -996,6 +1305,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           onClose={() => setDialog(null)}
         />
       )}
+      <HelpCenter enableWelcome={!isGuest && !presentationMode} />
     </div>
   );
 }
