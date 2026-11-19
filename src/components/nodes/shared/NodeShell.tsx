@@ -2,45 +2,24 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { LuChevronDown, LuChevronRight, LuEllipsisVertical, LuPlus } from "react-icons/lu";
 import ContextMenu from "@/components/ui/ContextMenu";
+import IconButton from "@/components/ui/IconButton";
+import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
+import { useJoinErrorContext } from "@/hooks/useJoinErrorContext";
+import { t } from "@/i18n";
 import { ResizeDirection } from "@/lib/canvasInteractionTypes";
 import { buildNodeOptionsMenuItems } from "@/lib/contextMenuActions";
-import { getMenuTitle } from "@/lib/contextMenuLabels";
 import { CONTEXT_MENU_NODE_GROUPS } from "@/lib/nodeConfig";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
 import { getInputPortOffsetPercent } from "@/lib/inputPorts";
+import { getNodeHeaderColor } from "@/lib/nodeColors";
 import { getNodeTypeLabel } from "@/lib/utils";
 import { getNodeTypeIcon } from "@/lib/iconography";
 import { NodeType } from "@/types/nodes";
-
-const NODE_HEADER_COLORS: Record<string, string> = {
-  from:       "#1e3a5f",
-  sql:        "#5b21b6",
-  chart:      "#0f766e",
-  join:       "#b45309",
-  group:      "#be185d",
-  table:      "#1d4ed8",
-  distinct:   "#0e7490",
-  javascript: "#c2410c",
-  controls:   "#0369a1",
-};
+import NodeErrorNotice from "./NodeErrorNotice";
 
 const RESIZE_DIRECTIONS: ResizeDirection[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
-
-function formatNodeError(nodeType: string, error?: string) {
-  if (!error) return null;
-
-  const normalizedError = error.replace(/^Error:\s*/i, "").trim();
-
-  if (
-    nodeType === "sql" &&
-    normalizedError.includes('Connect an input table first. "SELECT * FROM input" only works when this SQL node has an upstream table.')
-  ) {
-    return 'Connect a table first. The alias "input" is only available when this SQL node has an upstream connection.';
-  }
-
-  return normalizedError;
-}
 
 interface Props {
   nodeType: string;
@@ -64,6 +43,11 @@ interface Props {
   onToggleCollapse?: () => void;
   onResizeStart?: (direction: ResizeDirection, e: React.MouseEvent<HTMLDivElement>) => void;
   fillParent?: boolean;
+  /**
+   * Called when the step root itself receives keyboard focus (not pointer focus), so the owner can select
+   * the step through the same path a click uses.
+   */
+  onKeyboardFocus?: () => void;
 }
 
 export default function NodeShell({
@@ -88,10 +72,12 @@ export default function NodeShell({
   onToggleCollapse,
   onResizeStart,
   fillParent = false,
+  onKeyboardFocus,
 }: Props) {
   const scope = "node" as const;
   const label = getNodeTypeLabel(nodeType);
-  const headerColor = NODE_HEADER_COLORS[nodeType] || "#374151";
+  const headerColor = getNodeHeaderColor(nodeType);
+  const errorContext = useJoinErrorContext(nodeId, nodeType);
 
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -101,6 +87,34 @@ export default function NodeShell({
   const optionsContentRef = useRef<HTMLDivElement>(null);
   const [addMenuPosition, setAddMenuPosition] = useState({ top: 0, left: 0 });
   const [optionsMenuPosition, setOptionsMenuPosition] = useState({ top: 0, left: 0 });
+
+  // A pointer press focuses the root too; only keyboard focus selects (a click selects on its own and
+  // Shift+click must not be undone by a focus-driven single selection).
+  const pointerPressRef = useRef(false);
+  const pointerResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (pointerResetRef.current) clearTimeout(pointerResetRef.current);
+  }, []);
+
+  // After a menu item runs, its menuitem unmounts: focus goes to a sensible element, never to <body>.
+  // Requested through state and applied in an effect, once the menu has closed.
+  const [focusRequest, setFocusRequest] = useState<{ target: "options" | "add"; n: number } | null>(null);
+  const restoreFocusTo = (target: "options" | "add") =>
+    setFocusRequest((prev) => ({ target, n: (prev?.n ?? 0) + 1 }));
+  useEffect(() => {
+    if (!focusRequest) return;
+    const element = focusRequest.target === "options" ? optionsButtonRef.current : addMenuButtonRef.current;
+    element?.focus({ preventScroll: true });
+  }, [focusRequest]);
+
+  const closeAddMenu = React.useCallback(() => setAddMenuOpen(false), [setAddMenuOpen]);
+  const closeOptionsMenu = React.useCallback(() => setOptionsOpen(false), [setOptionsOpen]);
+  const onAddMenuKeyDown = useMenuKeyboard({
+    open: addMenuOpen,
+    menuRef: addMenuContentRef,
+    triggerRef: addMenuButtonRef,
+    onClose: closeAddMenu,
+  });
 
   // Close menus on outside click
   useEffect(() => {
@@ -204,27 +218,64 @@ export default function NodeShell({
     e.stopPropagation();
   };
 
+  const handleRootMouseDownCapture = () => {
+    pointerPressRef.current = true;
+    if (pointerResetRef.current) clearTimeout(pointerResetRef.current);
+    pointerResetRef.current = setTimeout(() => { pointerPressRef.current = false; }, 0);
+  };
+
+  const handleRootFocus = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || presentationMode) return;
+    if (pointerPressRef.current) return;
+    onKeyboardFocus?.();
+  };
+
   const displayName = nodeName || `${label}_${nodeId.slice(0, 6)}`;
-  const displayError = formatNodeError(nodeType, error);
+  const rootLabelKey = status === "error"
+    ? "nodes.shell.rootLabelError"
+    : status === "running"
+      ? "nodes.shell.rootLabelRunning"
+      : "nodes.shell.rootLabel";
+  const rootLabel = t(rootLabelKey, { type: label, name: displayName });
+  const actionsLabel = t("nodes.shell.actions", { name: displayName });
   const optionsMenuItems = buildNodeOptionsMenuItems({
     scope,
     onCopy: () => {
       onCopy?.();
       setOptionsOpen(false);
+      restoreFocusTo("options");
     },
     onDuplicate: () => {
       onDuplicate?.();
       setOptionsOpen(false);
+      restoreFocusTo("options");
     },
     onDelete: () => {
+      // The owner moves focus to the nearest remaining step (InfiniteCanvas.handleDeleteNodes) before
+      // this step unmounts. If it did not, focus would fall to <body> with the menu: park it on the canvas
+      // now, synchronously, because this component may already be gone when an effect would run.
       onDelete();
+      const active = document.activeElement;
+      const inOwnMenu = active?.closest("[data-owner-node-id]")?.getAttribute("data-owner-node-id") === nodeId;
+      if (!active || active === document.body || inOwnMenu) {
+        document.getElementById("lienzo")?.focus({ preventScroll: true });
+      }
       setOptionsOpen(false);
     },
   });
+  // Announce the error only if it appeared or changed while this step was on screen.
+  const [initialError, setInitialError] = useState(error);
+  if (!error && initialError !== undefined) setInitialError(undefined);
+  const announceError = Boolean(error) && error !== initialError;
 
   return (
     <div
       data-node-id={nodeId}
+      role="group"
+      aria-label={rootLabel}
+      tabIndex={presentationMode ? undefined : 0}
+      onMouseDownCapture={handleRootMouseDownCapture}
+      onFocus={handleRootFocus}
       className={`data-node ${presentationMode ? "presentation-node" : ""} ${isSelected ? "selected" : ""} ${status === "error" ? "error" : ""} ${status === "running" ? "running" : ""}`}
       style={{ position: "relative", width: "100%", height: fillParent ? "100%" : undefined }}
     >
@@ -240,8 +291,8 @@ export default function NodeShell({
           }}
           title={
             inputPortCount > 1
-              ? `Drop connection on input ${inputIndex + 1}`
-              : "Drop connection here"
+              ? t("nodes.shell.portInputN", { n: inputIndex + 1 })
+              : t("nodes.shell.portInput")
           }
         />
       ))}
@@ -255,7 +306,7 @@ export default function NodeShell({
             e.stopPropagation();
             onPortDragStart();
           }}
-          title="Drag to connect"
+          title={t("nodes.shell.portOutput")}
         />
       )}
 
@@ -265,54 +316,59 @@ export default function NodeShell({
           className="absolute z-20"
           style={{ top: -12, right: -12 }}
         >
-          <button
+          <IconButton
             ref={addMenuButtonRef}
+            label={t("nodes.shell.addNext", { name: displayName })}
+            icon={LuPlus}
+            size="sm"
+            aria-haspopup="menu"
+            aria-expanded={addMenuOpen}
             onClick={(e) => { e.stopPropagation(); setAddMenuOpen((v) => !v); }}
-            className="flex h-6 w-6 items-center justify-center rounded-full bg-white border-2 shadow text-gray-500 hover:border-teal-400 hover:text-teal-600 text-xs font-bold transition-all"
-            style={{ borderColor: isSelected ? "#3b82f6" : "#d1d5db" }}
-            title="Add next step"
-          >
-            +
-          </button>
+            className={`rounded-full border-2 bg-white shadow hover:border-accent-ink hover:text-accent-ink ${
+              isSelected ? "border-focus" : "border-border-strong"
+            }`}
+          />
         </div>
       )}
 
       {addMenuOpen && typeof document !== "undefined" && createPortal(
         <div
           ref={addMenuContentRef}
+          data-owner-node-id={nodeId}
+          role="menu"
+          tabIndex={-1}
+          aria-label={t("nodes.shell.addMenuTitle")}
           className="context-menu node-add-dropdown fixed"
           style={{ top: addMenuPosition.top, left: addMenuPosition.left }}
+          onKeyDown={onAddMenuKeyDown}
         >
-          <div className="context-menu-label">Add analysis step</div>
+          <div className="context-menu-label" aria-hidden="true">{t("nodes.shell.addMenuTitle")}</div>
           {CONTEXT_MENU_NODE_GROUPS.map((group, groupIndex) => (
             <React.Fragment key={group.id}>
-              {groupIndex > 0 && <div className="context-menu-separator" />}
-              <div className="context-menu-label">{group.label}</div>
-              {group.items.map((item) => (
-                <button
-                  key={item.type}
-                  className="context-menu-item"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAddDownstream?.(item.type);
-                    setAddMenuOpen(false);
-                  }}
-                >
-                  {React.createElement(item.icon, { className: "h-4 w-4" })}
-                  {item.label}
-                </button>
-              ))}
+              {groupIndex > 0 && <div role="separator" className="context-menu-separator" />}
+              <div role="group" aria-label={group.label}>
+                <div className="context-menu-label" aria-hidden="true">{group.label}</div>
+                {group.items.map((item) => (
+                  <button
+                    key={item.type}
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    className="context-menu-item"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAddDownstream?.(item.type);
+                      setAddMenuOpen(false);
+                      restoreFocusTo("add");
+                    }}
+                  >
+                    {React.createElement(item.icon, { className: "h-4 w-4", "aria-hidden": true, focusable: "false" })}
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </React.Fragment>
           ))}
-          <button
-            className="context-menu-item text-gray-400"
-            onClick={(e) => {
-              e.stopPropagation();
-              setAddMenuOpen(false);
-            }}
-          >
-            Cancel
-          </button>
         </div>,
         document.body
       )}
@@ -345,15 +401,15 @@ export default function NodeShell({
             <span>{label}</span>
           </span>
 
-          {/* Collapse toggle (») */}
+          {/* Collapse toggle */}
           {onToggleCollapse && !presentationMode && (
-            <button
+            <IconButton
+              label={collapsed ? t("nodes.shell.expand", { name: displayName }) : t("nodes.shell.collapse", { name: displayName })}
+              icon={collapsed ? LuChevronRight : LuChevronDown}
+              size="sm"
+              aria-expanded={!collapsed}
               onClick={(e) => { e.stopPropagation(); onToggleCollapse(); }}
-              className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-600 text-[10px] flex-shrink-0"
-              title={collapsed ? "Expand" : "Collapse"}
-            >
-              {collapsed ? "▶" : "◀"}
-            </button>
+            />
           )}
 
           {/* Node name */}
@@ -361,33 +417,44 @@ export default function NodeShell({
 
           {/* Status */}
           {!presentationMode && status === "running" && (
-            <span className="status-badge running flex-shrink-0">
-              <span className="animate-spin inline-block">↻</span>
+            <span
+              role="img"
+              aria-label={t("nodes.shell.statusRunning")}
+              className="status-badge running flex-shrink-0"
+            >
+              <span aria-hidden="true" className="animate-spin inline-block">↻</span>
             </span>
           )}
-          {!presentationMode && status === "success" && (
-            <span className="node-timestamp flex-shrink-0">Just now</span>
-          )}
           {!presentationMode && status === "error" && (
-            <span className="status-badge error flex-shrink-0">!</span>
+            <span
+              role="img"
+              aria-label={t("nodes.shell.statusError")}
+              className="status-badge error flex-shrink-0"
+            >
+              <span aria-hidden="true">!</span>
+            </span>
           )}
 
           {/* ⋮ Options menu */}
           {!presentationMode && <div className="relative flex-shrink-0">
-            <button
+            <IconButton
               ref={optionsButtonRef}
+              label={actionsLabel}
+              icon={LuEllipsisVertical}
+              size="sm"
+              aria-haspopup="menu"
+              aria-expanded={optionsOpen}
               onClick={(e) => { e.stopPropagation(); setOptionsOpen((v) => !v); }}
-              className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-700 text-sm"
-            >
-              ⋮
-            </button>
+            />
             {optionsOpen && typeof document !== "undefined" && createPortal(
-              <div ref={optionsContentRef}>
+              <div ref={optionsContentRef} data-owner-node-id={nodeId}>
                 <ContextMenu
-                  title={getMenuTitle(scope)}
+                  title={actionsLabel}
                   items={optionsMenuItems}
                   className="context-menu fixed"
                   style={{ top: optionsMenuPosition.top, left: optionsMenuPosition.left, minWidth: "160px", zIndex: 2000 }}
+                  onClose={closeOptionsMenu}
+                  triggerRef={optionsButtonRef}
                 />
               </div>,
               document.body
@@ -396,11 +463,7 @@ export default function NodeShell({
         </div>
 
         {/* Error message */}
-        {displayError && (
-          <div className="subtle-scrollbar border-b border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-600 break-words max-h-[60px] overflow-y-auto">
-            {displayError.length > 200 ? displayError.slice(0, 200) + "..." : displayError}
-          </div>
-        )}
+        {error && <NodeErrorNotice key={error} error={error} context={errorContext} announce={announceError} />}
 
         {/* Body */}
         {!collapsed && (

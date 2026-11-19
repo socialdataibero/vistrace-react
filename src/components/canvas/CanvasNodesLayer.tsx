@@ -78,6 +78,11 @@ export default function CanvasNodesLayer({
                 if (isHandModeActive) return;
                 onNodeSelect(id, event);
               }}
+              onKeyboardSelect={() => {
+                // Keyboard focus selects whatever tool is active; only pointer clicks pan in hand mode.
+                if (presentationMode) return;
+                onNodeSelect(id, { shiftKey: false } as React.MouseEvent<HTMLDivElement>);
+              }}
               onDelete={() => onDeleteNode(id)}
               onCopyNode={() => void onCopyNode(id)}
               onDuplicateNode={() => onDuplicateNode(id)}

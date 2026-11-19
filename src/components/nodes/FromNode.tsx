@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
+import { tp, t } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { FromConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
@@ -18,6 +19,8 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
   const tables = useDataStore((s) => s.tables);
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
 
+  const selectId = useId();
+
   const handleTableChange = (tableName: string) => {
     updateNodeConfig(node.id, { tableName, filters: [] } as Partial<FromConfig>);
   };
@@ -26,13 +29,14 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       {/* Table selector */}
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">Source table</label>
+        <label htmlFor={selectId} className="text-[10px] font-medium text-ink-muted uppercase">{t("nodes.from.sourceTable")}</label>
         <select
+          id={selectId}
           value={config.tableName || ""}
           onChange={(e) => handleTableChange(e.target.value)}
-          className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-indigo-400"
+          className="mt-0.5 w-full rounded-md border border-border-strong bg-white px-2 py-1.5 text-xs"
         >
-          <option value="">Select a table...</option>
+          <option value="">{t("nodes.from.selectTable")}</option>
           {tables.map((t) => (
             <option key={t.name} value={t.name}>{t.name}</option>
           ))}
@@ -42,7 +46,7 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
       {/* Filters summary */}
       {config.filters && config.filters.length > 0 && (
         <div className="flex-shrink-0 rounded bg-indigo-50 px-2 py-1 text-[10px] text-indigo-700">
-          {config.filters.length} filter{config.filters.length > 1 ? "s" : ""} applied
+          {tp("nodes.from.filtersApplied", config.filters.length)}
         </div>
       )}
 
@@ -53,13 +57,6 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
           maxRows={expandTablePreview ? 20 : INITIAL_TABLE_VISIBLE_ROWS}
           fillAvailableHeight={expandTablePreview}
         />
-      )}
-
-      {/* Row count */}
-      {node.result && (
-        <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
-          {node.result.totalRows.toLocaleString()} rows · {node.result.columns.length} columns
-        </div>
       )}
     </div>
   );

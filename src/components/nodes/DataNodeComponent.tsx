@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback } from "react";
+import { t } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { ResizeDirection } from "@/lib/canvasInteractionTypes";
 import { getCanvasNodeHeight } from "@/lib/canvasLayout";
@@ -30,6 +31,12 @@ interface Props {
   onPortDragStart: () => void;
   onResizeStart: (direction: ResizeDirection, e: React.MouseEvent<HTMLDivElement>) => void;
   onSelect: (e: React.MouseEvent<HTMLDivElement>) => void;
+  /**
+   * Selects the step when its root gets keyboard focus. Separate from `onSelect` because pointer
+   * selection depends on the active tool (the hand tool pans) and keyboard selection must not.
+   * Falls back to `onSelect` without modifiers.
+   */
+  onKeyboardSelect?: () => void;
   onDelete: () => void;
   onCopyNode?: (nodeId: string) => void;
   onDuplicateNode?: (nodeId: string) => void;
@@ -47,7 +54,7 @@ function getNodeBody(node: DAGNode, presentationMode = false, expandTablePreview
     case "distinct": return presentationMode ? <PresentationNodeBody node={node} /> : <DistinctNodeBody node={node} expandTablePreview={expandTablePreview} />;
     case "javascript": return presentationMode ? <PresentationNodeBody node={node} /> : <JSNodeBody node={node} expandTablePreview={expandTablePreview} />;
     case "controls": return presentationMode ? <PresentationNodeBody node={node} /> : <ControlsNodeBody node={node} expandTablePreview={expandTablePreview} />;
-    default: return <div className="text-xs text-gray-400">Unknown node type</div>;
+    default: return <div className="text-xs text-ink-muted">{t("nodes.shell.unknownType")}</div>;
   }
 }
 
@@ -55,7 +62,7 @@ function getNodeDisplayName(node: DAGNode, presentationMode = false): string {
   if (presentationMode) {
     switch (node.type) {
       case "from":
-        return (node.config as FromConfig).tableName || "Source";
+        return (node.config as FromConfig).tableName || t("nodes.presentation.source");
       case "group": {
         const config = node.config as GroupConfig;
         const groupCount = config.groupByColumns?.length ?? 0;
@@ -63,52 +70,53 @@ function getNodeDisplayName(node: DAGNode, presentationMode = false): string {
           (aggregation) => aggregation.function && aggregation.column
         ).length;
         if (groupCount > 0 || metricCount > 0) {
-          return "Group by + Summarize";
+          return t("nodeTypes.types.group.label");
         }
-        return "Grouped result";
+        return t("nodes.presentation.groupedResult");
       }
       case "join":
-        return "Joined result";
+        return t("nodes.presentation.joinedResult");
       case "chart":
-        return (node.config as ChartConfig).title?.trim() || "Chart";
+        return (node.config as ChartConfig).title?.trim() || t("nodes.presentation.chart");
       case "table":
-        return "Table";
+        return t("nodes.presentation.table");
       case "distinct":
-        return "Unique rows";
+        return t("nodes.presentation.uniqueRows");
       case "controls":
-        return "Interactive filters";
+        return t("nodeTypes.types.controls.label");
       case "sql":
-        return "Custom SQL";
+        return t("nodeTypes.types.sql.label");
       case "javascript":
-        return "JavaScript";
+        return t("nodeTypes.types.javascript.label");
       default:
         return node.type;
     }
   }
 
+  // Display-only: generated names are never stored or compared, so they can be Spanish.
   const suffix = node.id.slice(0, 5);
 
   switch (node.type) {
     case "from":
-      return (node.config as FromConfig).tableName || `source_${suffix}`;
+      return (node.config as FromConfig).tableName || `${t("nodes.defaultNames.from")}_${suffix}`;
     case "group":
-      return `summary_${suffix}`;
+      return `${t("nodes.defaultNames.group")}_${suffix}`;
     case "join":
-      return `join_${suffix}`;
+      return `${t("nodes.defaultNames.join")}_${suffix}`;
     case "chart":
-      return `chart_${suffix}`;
+      return `${t("nodes.defaultNames.chart")}_${suffix}`;
     case "table":
-      return `table_${suffix}`;
+      return `${t("nodes.defaultNames.table")}_${suffix}`;
     case "distinct":
-      return `unique_${suffix}`;
+      return `${t("nodes.defaultNames.distinct")}_${suffix}`;
     case "controls": {
       const filterCount = (node.config as ControlsConfig).controls?.length ?? 0;
-      return filterCount > 0 ? `filters_${suffix}` : `filter_${suffix}`;
+      return `${t(filterCount > 0 ? "nodes.defaultNames.controlsMany" : "nodes.defaultNames.controls")}_${suffix}`;
     }
     case "sql":
-      return `sql_${suffix}`;
+      return `${t("nodes.defaultNames.sql")}_${suffix}`;
     case "javascript":
-      return `javascript_${suffix}`;
+      return `${t("nodes.defaultNames.javascript")}_${suffix}`;
     default:
       return `${node.type}_${suffix}`;
   }
@@ -124,6 +132,7 @@ export default function DataNodeComponent({
   onPortDragStart,
   onResizeStart,
   onSelect,
+  onKeyboardSelect,
   onDelete,
   onCopyNode,
   onDuplicateNode,
@@ -156,6 +165,17 @@ export default function DataNodeComponent({
       setTimeout(() => addEdge(node.id, newNodeId), 50);
     }
   }, [onAddDownstreamNode, node.id, node.type, addEdge, position, size.height, size.minHeight, size.width]);
+
+  // Keyboard focus on the step root selects it through the same path as a click (no modifiers, so a
+  // plain single selection). A step that is already selected keeps the current selection untouched.
+  const handleKeyboardFocus = useCallback(() => {
+    if (presentationMode || isSelected) return;
+    if (onKeyboardSelect) {
+      onKeyboardSelect();
+      return;
+    }
+    onSelect({ shiftKey: false } as React.MouseEvent<HTMLDivElement>);
+  }, [presentationMode, isSelected, onKeyboardSelect, onSelect]);
 
   return (
     <div
@@ -193,6 +213,7 @@ export default function DataNodeComponent({
         showOutputPort={presentationMode ? false : showOutputPort}
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed(!collapsed)}
+        onKeyboardFocus={handleKeyboardFocus}
         onResizeStart={presentationMode ? undefined : onResizeStart}
         fillParent={Boolean(size.height)}
       >

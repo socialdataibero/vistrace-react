@@ -1,0 +1,247 @@
+import React from "react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { t } from "@/i18n";
+import NodeShell from "./NodeShell";
+
+vi.mock("@/stores/dagStore", () => ({
+  useDagStore: (sel: (s: unknown) => unknown) => sel({ nodes: {}, getUpstreamNodeIds: () => [] }),
+}));
+
+function renderShell(props: Partial<React.ComponentProps<typeof NodeShell>> = {}) {
+  return render(
+    <NodeShell
+      nodeType="from"
+      nodeId="abcdef123"
+      nodeName="juegos"
+      status="idle"
+      isSelected={false}
+      onDragStart={vi.fn()}
+      onPortDragStart={vi.fn()}
+      onDelete={vi.fn()}
+      onAddDownstream={vi.fn()}
+      onToggleCollapse={vi.fn()}
+      {...props}
+    >
+      <div>cuerpo</div>
+    </NodeShell>
+  );
+}
+
+describe("NodeShell header", () => {
+  it("names every header button and uses no title attribute on them", () => {
+    const { container } = renderShell();
+    for (const name of [
+      t("nodes.shell.addNext", { name: "juegos" }),
+      t("nodes.shell.collapse", { name: "juegos" }),
+      t("nodes.shell.actions", { name: "juegos" }),
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    container.querySelectorAll("button").forEach((button) => {
+      expect(button).not.toHaveAttribute("title");
+      expect(button.getAttribute("aria-label")).toBeTruthy();
+    });
+  });
+
+  it("opens the add menu without a Cancelar item, and Escape closes it and returns focus", () => {
+    renderShell();
+    const plus = screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "juegos" }) });
+    fireEvent.click(plus);
+    expect(plus).toHaveAttribute("aria-haspopup", "menu");
+    expect(plus).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("menu", { name: t("nodes.shell.addMenuTitle") });
+    expect(screen.queryByRole("menuitem", { name: /cancel/i })).toBeNull();
+    expect(menu).not.toHaveTextContent(/cancel/i);
+    const items = screen.getAllByRole("menuitem");
+    expect(items.length).toBeGreaterThan(5);
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(items[0], { key: "ArrowDown" });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(items[1], { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(plus).toHaveFocus();
+    expect(plus).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes the actions menu with Escape and on an outside click", () => {
+    renderShell();
+    const more = screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) });
+    fireEvent.click(more);
+    const menu = screen.getByRole("menu");
+    expect(menu).toBeInTheDocument();
+    fireEvent.keyDown(screen.getAllByRole("menuitem")[0], { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(more).toHaveFocus();
+
+    fireEvent.click(more);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("toggles collapse with an accurate name and aria-expanded", () => {
+    renderShell({ collapsed: true });
+    const expand = screen.getByRole("button", { name: t("nodes.shell.expand", { name: "juegos" }) });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows no fake timestamp and names the status glyphs", () => {
+    const { rerender } = renderShell({ status: "success" });
+    expect(screen.queryByText(/just now|hace un momento/i)).toBeNull();
+    rerender(
+      <NodeShell nodeType="from" nodeId="abcdef123" nodeName="juegos" status="running" isSelected={false} onDragStart={vi.fn()} onPortDragStart={vi.fn()} onDelete={vi.fn()}>
+        <div />
+      </NodeShell>
+    );
+    expect(screen.getByRole("img", { name: t("nodes.shell.statusRunning") })).toBeInTheDocument();
+  });
+
+  it("renders the humanized error notice instead of the truncated strip", () => {
+    renderShell({ status: "error", error: "Error: Join node requires two input connections" });
+    expect(screen.getByRole("group", { name: t("nodes.errorNotice.groupLabel") })).toHaveTextContent(t("errors.joinInputs.title"));
+    expect(screen.getByRole("img", { name: t("nodes.shell.statusError") })).toBeInTheDocument();
+  });
+});
+
+describe("NodeShell keyboard access", () => {
+  const root = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-node-id]")!;
+
+  it("makes the step root a focusable named group", () => {
+    const { container } = renderShell();
+    const el = root(container);
+    expect(el).toHaveAttribute("tabindex", "0");
+    expect(el).toHaveAttribute("role", "group");
+    expect(el).toHaveAttribute("aria-label", t("nodes.shell.rootLabel", { type: "Fuente de datos", name: "juegos" }));
+  });
+
+  it("says in words when the step has an error or is running", () => {
+    const { container, rerender } = renderShell({ status: "error", error: "Error: boom" });
+    expect(root(container).getAttribute("aria-label")).toContain("con error");
+    rerender(
+      <NodeShell nodeType="from" nodeId="abcdef123" nodeName="juegos" status="running" isSelected={false} onDragStart={vi.fn()} onPortDragStart={vi.fn()} onDelete={vi.fn()}>
+        <div />
+      </NodeShell>
+    );
+    expect(root(container).getAttribute("aria-label")).toContain("ejecutándose");
+  });
+
+  it("asks to select the step only when the root itself gets keyboard focus", () => {
+    const onKeyboardFocus = vi.fn();
+    const { container } = renderShell({ onKeyboardFocus });
+    root(container).focus();
+    expect(onKeyboardFocus).toHaveBeenCalledTimes(1);
+    onKeyboardFocus.mockClear();
+    screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) }).focus();
+    expect(onKeyboardFocus).not.toHaveBeenCalled();
+  });
+
+  it("does not select on focus caused by a pointer press", () => {
+    const onKeyboardFocus = vi.fn();
+    const { container } = renderShell({ onKeyboardFocus });
+    fireEvent.mouseDown(root(container));
+    root(container).focus();
+    expect(onKeyboardFocus).not.toHaveBeenCalled();
+  });
+
+  it("is not focusable in presentation mode", () => {
+    const { container } = renderShell({ presentationMode: true });
+    expect(root(container)).not.toHaveAttribute("tabindex");
+  });
+
+  it("titles the actions menu with the step name", () => {
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) }));
+    expect(screen.getByRole("menu", { name: t("nodes.shell.actions", { name: "juegos" }) })).toBeInTheDocument();
+  });
+
+  it("returns focus to the actions trigger after Copy and Duplicate", () => {
+    const onCopy = vi.fn();
+    const onDuplicate = vi.fn();
+    renderShell({ onCopy, onDuplicate });
+    const more = screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) });
+    fireEvent.click(more);
+    fireEvent.click(screen.getAllByRole("menuitem")[0]);
+    expect(onCopy).toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(more).toHaveFocus();
+    fireEvent.click(more);
+    fireEvent.click(screen.getAllByRole("menuitem")[1]);
+    expect(onDuplicate).toHaveBeenCalled();
+    expect(more).toHaveFocus();
+  });
+
+  it("moves focus to the canvas after Delete when the step really unmounts and its owner does not move focus", () => {
+    function Host() {
+      const [present, setPresent] = React.useState(true);
+      return (
+        <main id="lienzo" tabIndex={-1}>
+          {present ? (
+            <NodeShell
+              nodeType="from"
+              nodeId="abcdef123"
+              nodeName="juegos"
+              status="idle"
+              isSelected={false}
+              onDragStart={vi.fn()}
+              onPortDragStart={vi.fn()}
+              onDelete={() => setPresent(false)}
+            >
+              <div>cuerpo</div>
+            </NodeShell>
+          ) : null}
+        </main>
+      );
+    }
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) }));
+    const items = screen.getAllByRole("menuitem");
+    items[items.length - 1].focus();
+    expect(items[items.length - 1]).toHaveFocus();
+    fireEvent.click(items[items.length - 1]);
+    expect(document.querySelector("[data-node-id]")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.getElementById("lienzo")).toHaveFocus();
+  });
+
+  it("keeps the focus its owner chose when deleting (e.g. the nearest remaining step)", () => {
+    const next = document.createElement("div");
+    next.tabIndex = 0;
+    document.body.appendChild(next);
+    renderShell({ onDelete: () => next.focus() });
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) }));
+    const items = screen.getAllByRole("menuitem");
+    fireEvent.click(items[items.length - 1]);
+    expect(next).toHaveFocus();
+    next.remove();
+  });
+
+  it("marks its portaled menus with the step they belong to", () => {
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) }));
+    expect(screen.getByRole("menu").closest("[data-owner-node-id]")).toHaveAttribute("data-owner-node-id", "abcdef123");
+  });
+
+  it("returns focus to the add button after choosing a step type", () => {
+    const onAddDownstream = vi.fn();
+    renderShell({ onAddDownstream });
+    const plus = screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "juegos" }) });
+    fireEvent.click(plus);
+    fireEvent.click(screen.getAllByRole("menuitem")[0]);
+    expect(onAddDownstream).toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(plus).toHaveFocus();
+  });
+
+  it("announces an error only when it appears or changes, not when the step mounts already in error", async () => {
+    const { rerender } = renderShell({ status: "error", error: "Error: Join node requires two input connections" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    const props = { nodeType: "from", nodeId: "abcdef123", nodeName: "juegos", isSelected: false, onDragStart: vi.fn(), onPortDragStart: vi.fn(), onDelete: vi.fn() };
+    rerender(<NodeShell {...props} status="error" error="Error: Out of Memory Error: boom"><div /></NodeShell>);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    rerender(<NodeShell {...props} status="success"><div /></NodeShell>);
+    expect(screen.queryByRole("alert")).toBeNull();
+    rerender(<NodeShell {...props} status="error" error="Error: Join node requires two input connections"><div /></NodeShell>);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});

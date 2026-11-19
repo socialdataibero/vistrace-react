@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { DAGNode } from "@/engine/types";
-import { CanvasFrame } from "@/types/canvas";
 import { NodeType } from "@/types/nodes";
 import {
   buildFrameContextMenuItems,
@@ -23,8 +22,8 @@ interface UseCanvasContextMenusParams {
   copyFrameLink: (frameId: string, presentation?: boolean) => Promise<void>;
   handleCreateFrameSelection: (nodeIds: string[]) => string | null;
   handleDeleteNodes: (nodeIds: string[]) => void;
-  getFrameRect: (frameId: string) => CanvasFrame | null;
-  onRenameFrame: (frameId: string, name: string) => void;
+  /** Starts the inline rename of a frame (the frame title becomes a labelled input). */
+  onStartRenameFrame: (frameId: string) => void;
   onDeleteFrame: (frameId: string) => void;
   setSelectedFrameId: (frameId: string | null) => void;
   closeMenus: () => void;
@@ -45,8 +44,7 @@ export function useCanvasContextMenus({
   copyFrameLink,
   handleCreateFrameSelection,
   handleDeleteNodes,
-  getFrameRect,
-  onRenameFrame,
+  onStartRenameFrame,
   onDeleteFrame,
   setSelectedFrameId,
   closeMenus,
@@ -138,14 +136,8 @@ export function useCanvasContextMenus({
 
     return buildFrameContextMenuItems({
       onRename: () => {
-        const frame = getFrameRect(frameContextMenuFrameId);
-        if (frame) {
-          const nextName = window.prompt("Frame name", frame.name);
-          if (nextName !== null) {
-            onRenameFrame(frame.id, nextName);
-          }
-        }
         closeMenus();
+        onStartRenameFrame(frameContextMenuFrameId);
       },
       onCopyLink: () => {
         void copyFrameLink(frameContextMenuFrameId, false);
@@ -165,9 +157,8 @@ export function useCanvasContextMenus({
     closeMenus,
     copyFrameLink,
     frameContextMenuFrameId,
-    getFrameRect,
     onDeleteFrame,
-    onRenameFrame,
+    onStartRenameFrame,
     setSelectedFrameId,
   ]);
 

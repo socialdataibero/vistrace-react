@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
-import { LuChartColumnBig, LuCopy, LuSquarePen } from "react-icons/lu";
+import React, { useState, useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { LuArrowDownNarrowWide, LuArrowUpNarrowWide, LuChartColumnBig, LuCopy, LuEllipsisVertical } from "react-icons/lu";
+import IconButton from "@/components/ui/IconButton";
+import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
+import { t, tp } from "@/i18n";
+import { formatCompact, formatInteger, formatNumber } from "@/i18n/format";
 import { getTablePreviewMinHeight, INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
+import { formatColumnCount, formatRowsSummary } from "@/lib/tablePreviewSummary";
 import { QueryResult, ColumnInfo } from "@/types/nodes";
 
 interface ColumnContextMenu {
@@ -14,7 +20,8 @@ interface ColumnContextMenu {
 interface Props {
   result: QueryResult;
   maxRows?: number;
-  onSort?: (column: string) => void;
+  /** Called with just the column to toggle the direction, or with an explicit direction from the column menu. */
+  onSort?: (column: string, direction?: "asc" | "desc") => void;
   sortColumn?: string;
   sortDirection?: "asc" | "desc";
   onCreateChart?: (column: string) => void;
@@ -84,10 +91,14 @@ function countDistinctValues(rows: Record<string, unknown>[], colName: string) {
 }
 
 function formatCompactCount(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    notation: value >= 1000 ? "compact" : "standard",
-    maximumFractionDigits: value >= 1000 ? 1 : 0,
-  }).format(value);
+  return value >= 1000 ? formatCompact(value) : formatInteger(value);
+}
+
+function typeLabel(type: string): string {
+  if (isNumericType(type)) return t("nodes.preview.typeLabel.number");
+  if (isDateType(type)) return t("nodes.preview.typeLabel.date");
+  if (/bool/i.test(type)) return t("nodes.preview.typeLabel.boolean");
+  return t("nodes.preview.typeLabel.text");
 }
 
 export default function TablePreview({
@@ -103,11 +114,32 @@ export default function TablePreview({
   initialVisibleRows = INITIAL_TABLE_VISIBLE_ROWS,
 }: Props) {
   const [colMenu, setColMenu] = useState<ColumnContextMenu | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLElement | null>(null);
 
   const closeMenu = useCallback(() => setColMenu(null), []);
+  const onMenuKeyDown = useMenuKeyboard({
+    open: colMenu !== null,
+    menuRef,
+    triggerRef: menuTriggerRef,
+    onClose: closeMenu,
+  });
+
+  // Outside click closes the menu (Escape is handled by the menu itself).
+  useEffect(() => {
+    if (!colMenu) return;
+    const handler = (event: PointerEvent) => {
+      const target = event.target as Node;
+      // The trigger toggles the menu itself in its click handler.
+      if (menuRef.current?.contains(target) || menuTriggerRef.current?.contains(target)) return;
+      setColMenu(null);
+    };
+    document.addEventListener("pointerdown", handler, true);
+    return () => document.removeEventListener("pointerdown", handler, true);
+  }, [colMenu]);
 
   if (!result || !result.columns || result.columns.length === 0) {
-    return <div className="p-3 text-xs text-gray-400 text-center">No data</div>;
+    return <div className="p-3 text-center text-xs text-ink-muted">{t("nodes.preview.noData")}</div>;
   }
 
   const previewRowLimit = fillAvailableHeight
@@ -117,12 +149,16 @@ export default function TablePreview({
   const initialPreviewHeight = getTablePreviewMinHeight(initialVisibleRows, !presentation);
 
   const formatValue = (val: unknown, colType: string): React.ReactNode => {
-    if (val === null || val === undefined) return <span className="text-gray-300 italic text-[10px]">∅</span>;
-    if (typeof val === "number") {
-      if (Number.isInteger(val)) return val.toLocaleString();
-      return val.toFixed(2);
+    if (val === null || val === undefined) {
+      return (
+        <span role="img" aria-label={t("nodes.preview.nullValue")} className="text-ink-subtle italic text-[10px]">∅</span>
+      );
     }
-    if (typeof val === "boolean") return val ? "true" : "false";
+    if (typeof val === "number") {
+      if (Number.isInteger(val)) return formatInteger(val);
+      return formatNumber(val, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    if (typeof val === "boolean") return val ? t("nodes.preview.trueValue") : t("nodes.preview.falseValue");
     if (val instanceof Date) return val.toISOString().split("T")[0];
     const s = String(val);
     const display = s.length > 30 ? s.slice(0, 28) + "…" : s;
@@ -137,12 +173,42 @@ export default function TablePreview({
     if (readOnly) return;
     e.preventDefault();
     e.stopPropagation();
+    menuTriggerRef.current = e.currentTarget.querySelector<HTMLElement>("[data-column-menu-trigger]");
     setColMenu({ col: colName, x: e.clientX, y: e.clientY });
   };
 
-  const visibleRowsLabel = result.totalRows > previewRowLimit
-    ? `Showing ${previewRowLimit} of ${result.totalRows.toLocaleString()} rows`
-    : `${result.totalRows.toLocaleString()} rows`;
+  // Keyboard equivalent of the right click: the Menu key or Shift+F10 on a column header.
+  const handleColKeyDown = (e: React.KeyboardEvent<HTMLElement>, colName: string) => {
+    if (readOnly) return;
+    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    menuTriggerRef.current = e.currentTarget;
+    setColMenu({ col: colName, x: rect.left, y: rect.bottom });
+  };
+
+  // Opens the column menu from its own named button (pointer, Enter or Space).
+  const handleColMenuButton = (e: React.MouseEvent<HTMLButtonElement>, colName: string) => {
+    e.stopPropagation();
+    if (colMenu?.col === colName) {
+      setColMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    menuTriggerRef.current = e.currentTarget;
+    setColMenu({ col: colName, x: rect.left, y: rect.bottom });
+  };
+
+  // After an item runs, focus goes back to the control that opened the menu, never to <body>.
+  const closeMenuAndRestoreFocus = () => {
+    closeMenu();
+    menuTriggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const shownRows = Math.min(rows.length, result.totalRows);
+  const visibleRowsLabel = formatRowsSummary(shownRows, result.totalRows);
+  const columnCountLabel = formatColumnCount(result.columns.length);
 
   return (
     <div
@@ -157,7 +223,6 @@ export default function TablePreview({
               maxHeight: initialPreviewHeight,
             }
       }
-      onClick={closeMenu}
     >
       <div className="subtle-scrollbar min-h-0 flex-1 overflow-auto">
         <table className="preview-table">
@@ -165,18 +230,50 @@ export default function TablePreview({
             <tr>
               {result.columns.map((col) => {
                 const { icon, cls } = getColTypeIcon(col.type);
+                const isSorted = sortColumn === col.name;
+                const headerTop = (
+                  <>
+                    <span className={cls} aria-hidden="true">{icon}</span>
+                    <span className="sr-only">{typeLabel(col.type)}: </span>
+                    <span className="preview-header-name">{col.name}</span>
+                    {isSorted && (
+                      <span className="preview-header-sort" aria-hidden="true">{sortDirection === "asc" ? "↑" : "↓"}</span>
+                    )}
+                  </>
+                );
                 return (
                   <th
                     key={col.name}
-                    onClick={() => onSort?.(col.name)}
+                    title={col.name}
+                    aria-sort={onSort ? (isSorted ? (sortDirection === "desc" ? "descending" : "ascending") : "none") : undefined}
                     onContextMenu={(e) => handleColRightClick(e, col.name)}
-                    className={`${onSort ? "cursor-pointer" : ""} ${sortColumn === col.name ? "sorted" : ""}`}
+                    className={isSorted ? "sorted" : ""}
                   >
                     <div className="preview-header-top">
-                      <span className={cls}>{icon}</span>
-                      <span className="preview-header-name" title={col.name}>{col.name}</span>
-                      {sortColumn === col.name && (
-                        <span className="preview-header-sort">{sortDirection === "asc" ? "↑" : "↓"}</span>
+                      {onSort ? (
+                        <button
+                          type="button"
+                          aria-label={t("nodes.preview.sortBy", { column: col.name })}
+                          onClick={() => onSort(col.name)}
+                          onKeyDown={(e) => handleColKeyDown(e, col.name)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-sm bg-transparent p-0 text-left"
+                        >
+                          {headerTop}
+                        </button>
+                      ) : (
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">{headerTop}</div>
+                      )}
+                      {!readOnly && (
+                        <IconButton
+                          data-column-menu-trigger=""
+                          label={t("nodes.preview.columnActions", { column: col.name })}
+                          icon={LuEllipsisVertical}
+                          size="sm"
+                          aria-haspopup="menu"
+                          aria-expanded={colMenu?.col === col.name}
+                          onClick={(e) => handleColMenuButton(e, col.name)}
+                          className="flex-shrink-0"
+                        />
                       )}
                     </div>
                     {!presentation && (
@@ -201,7 +298,7 @@ export default function TablePreview({
                                   ) : (
                                     <div className="preview-header-empty">—</div>
                                   )}
-                                  <div className="preview-header-meta">{formatCompactCount(numericCount)} values</div>
+                                  <div className="preview-header-meta">{tp("nodes.preview.values", numericCount, { count: formatCompactCount(numericCount) })}</div>
                                 </>
                               );
                             })()}
@@ -229,16 +326,16 @@ export default function TablePreview({
                                     )}
                                   </div>
                                   <div className="preview-header-meta">
-                                    {formatCompactCount(distinctCount)} categories
+                                    {tp("nodes.preview.categories", distinctCount, { count: formatCompactCount(distinctCount) })}
                                   </div>
                                 </>
                               );
                             })()}
                           </>
                         ) : isDateType(col.type) ? (
-                          <div className="preview-header-meta">{formatCompactCount(rows.filter((row) => row[col.name]).length)} dates</div>
+                          <div className="preview-header-meta">{(() => { const n = rows.filter((row) => row[col.name]).length; return tp("nodes.preview.dates", n, { count: formatCompactCount(n) }); })()}</div>
                         ) : (
-                          <div className="preview-header-meta">{formatCompactCount(rows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length)} values</div>
+                          <div className="preview-header-meta">{(() => { const n = rows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length; return tp("nodes.preview.values", n, { count: formatCompactCount(n) }); })()}</div>
                         )}
                       </div>
                     )}
@@ -264,50 +361,65 @@ export default function TablePreview({
       </div>
 
       {/* Footer */}
-      <div
-        className={`border-t border-gray-100 px-3 py-1.5 text-[10px] text-gray-400 ${
+      <p
+        className={`border-t border-slate-100 px-3 py-1.5 text-[10px] text-ink-muted ${
           presentation
             ? "bg-white text-right"
-            : "flex items-center justify-between bg-gray-50"
+            : "flex items-center justify-between bg-surface-subtle"
         }`}
       >
         {presentation ? (
           <span>{visibleRowsLabel}</span>
         ) : (
           <>
-            <span>{result.columns.length} columns</span>
+            <span>{columnCountLabel}</span>
             <span>{visibleRowsLabel}</span>
           </>
         )}
-      </div>
+      </p>
 
       {/* Column context menu */}
-      {colMenu && !readOnly && (
+      {colMenu && !readOnly && typeof document !== "undefined" && createPortal(
         <div
-          className="context-menu fixed z-[1000]"
+          ref={menuRef}
+          role="menu"
+          tabIndex={-1}
+          aria-label={t("nodes.preview.columnMenu", { column: colMenu.col })}
+          className="context-menu fixed z-[var(--vt-z-popover)]"
           style={{ left: colMenu.x, top: colMenu.y }}
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={onMenuKeyDown}
         >
-          <button className="context-menu-item" onClick={() => { onSort?.(colMenu.col); closeMenu(); }}>
-            <span>↑≡</span> Sort ascending
-          </button>
-          <button className="context-menu-item" onClick={() => { onSort?.(colMenu.col); closeMenu(); }}>
-            <span>↓≡</span> Sort descending
-          </button>
-          <div className="context-menu-separator" />
-          <button className="context-menu-item" onClick={() => { onCreateChart?.(colMenu.col); closeMenu(); }}>
-            <LuChartColumnBig className="h-4 w-4" /> Create chart
-            <span className="shortcut">⌘⇧K</span>
-          </button>
-          <button className="context-menu-item" onClick={closeMenu}>
-            <LuSquarePen className="h-4 w-4" /> Add derived column
-          </button>
-          <div className="context-menu-separator" />
-          <button className="context-menu-item" onClick={() => { navigator.clipboard?.writeText(colMenu.col); closeMenu(); }}>
-            <LuCopy className="h-4 w-4" /> Copy column name
-          </button>
-        </div>
+          {onSort && (
+            <>
+              <MenuItem icon={LuArrowUpNarrowWide} label={t("nodes.preview.sortAsc")} onSelect={() => { onSort(colMenu.col, "asc"); closeMenuAndRestoreFocus(); }} />
+              <MenuItem icon={LuArrowDownNarrowWide} label={t("nodes.preview.sortDesc")} onSelect={() => { onSort(colMenu.col, "desc"); closeMenuAndRestoreFocus(); }} />
+              <div role="separator" className="context-menu-separator" />
+            </>
+          )}
+          {onCreateChart && (
+            <MenuItem icon={LuChartColumnBig} label={t("nodes.preview.createChart")} onSelect={() => { onCreateChart(colMenu.col); closeMenuAndRestoreFocus(); }} />
+          )}
+          <MenuItem
+            icon={LuCopy}
+            label={t("nodes.preview.copyColumnName")}
+            onSelect={() => {
+              void navigator.clipboard?.writeText(colMenu.col);
+              closeMenuAndRestoreFocus();
+            }}
+          />
+        </div>,
+        document.body
       )}
     </div>
+  );
+}
+
+function MenuItem({ icon: Icon, label, onSelect }: { icon: React.ComponentType<{ className?: string }>; label: string; onSelect: () => void }) {
+  return (
+    <button type="button" role="menuitem" tabIndex={-1} className="context-menu-item" onClick={onSelect}>
+      <Icon className="h-4 w-4 flex-shrink-0" />
+      {label}
+    </button>
   );
 }

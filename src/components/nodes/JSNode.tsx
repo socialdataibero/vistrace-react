@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
+import { LuPlay } from "react-icons/lu";
+import { t } from "@/i18n";
+import { humanizeError } from "@/lib/errorMessages";
 import { DAGNode } from "@/engine/types";
 import { JavaScriptConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
+import { useRunShortcutLabel } from "./shared/useRunShortcutLabel";
 
 interface Props {
   node: DAGNode;
@@ -13,6 +17,8 @@ interface Props {
 export default function JSNodeBody({ node, expandTablePreview = false }: Props) {
   const config = node.config as JavaScriptConfig;
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
+  const codeId = useId();
+  const runShortcut = useRunShortcutLabel();
   const [code, setCode] = useState(config.code || "// input is available\nreturn input;");
   const maxPreviewChars = expandTablePreview ? 2000 : 500;
   const output = useMemo(() => {
@@ -24,7 +30,7 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
     }
 
     if (node.error) {
-      return node.error;
+      return t("nodes.javascript.errorSummary", { title: humanizeError(node.error, { nodeType: "javascript" }).title });
     }
 
     return "";
@@ -37,8 +43,9 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
   return (
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">JavaScript (Experimental)</label>
+        <label htmlFor={codeId} className="text-[10px] font-medium text-ink-muted uppercase">{t("nodes.javascript.code")}</label>
         <textarea
+          id={codeId}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => {
@@ -48,25 +55,27 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
             }
           }}
           rows={5}
-          className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs font-mono outline-none focus:border-orange-400 resize-y"
+          className="mt-0.5 w-full rounded-md border border-border-strong px-2 py-1.5 text-xs font-mono resize-y"
           spellCheck={false}
         />
       </div>
 
       <div className="flex flex-shrink-0 items-center gap-2">
         <button
+          type="button"
           onClick={handleRun}
-          className="rounded-md bg-orange-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-700"
+          className="inline-flex items-center gap-1 rounded-md bg-orange-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-800"
         >
-          ▶ Run
+          <LuPlay className="h-3 w-3" />
+          {t("nodes.javascript.run")}
         </button>
-        <span className="text-[10px] text-gray-400">⌘+Enter</span>
+        <span className="text-[10px] text-ink-muted">{runShortcut}</span>
       </div>
 
       {output && (
-        <pre className={`subtle-scrollbar rounded-md p-2 text-xs font-mono text-gray-700 overflow-auto whitespace-pre-wrap ${
+        <pre className={`subtle-scrollbar rounded-md p-2 text-xs font-mono text-ink-secondary overflow-auto whitespace-pre-wrap ${
           expandTablePreview ? "min-h-0 flex-1" : "max-h-[150px]"
-        } ${node.error ? "border border-red-200 bg-red-50 text-red-600" : "bg-gray-50"}`}>
+        } ${node.error ? "border border-red-200 bg-red-50 text-danger-ink" : "bg-slate-50"}`}>
           {output}
         </pre>
       )}

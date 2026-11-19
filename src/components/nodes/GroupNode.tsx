@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo } from "react";
-import { LuSigma } from "react-icons/lu";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import { LuPlus, LuSigma, LuX } from "react-icons/lu";
+import { t, tp } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { GroupConfig, AggregationConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
+import IconButton from "@/components/ui/IconButton";
 import TablePreview from "./shared/TablePreview";
-import NodeInfoTooltip from "./shared/NodeInfoTooltip";
+import NodeIntroHeader from "./shared/NodeIntroHeader";
 
 interface Props {
   node: DAGNode;
@@ -130,136 +132,150 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
     updateGroupConfig({ aggregations: aggs });
   };
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const focusAfterRemoveRef = useRef<number | null>(null);
+
   const handleRemoveAgg = (index: number) => {
     const aggs = aggregations.filter((_, i) => i !== index);
+    focusAfterRemoveRef.current = index;
     updateGroupConfig({ aggregations: aggs });
   };
 
+  // The focused X button disappears with its row: focus the next row's X, or the "add summary" button.
+  useEffect(() => {
+    const index = focusAfterRemoveRef.current;
+    if (index === null) return;
+    focusAfterRemoveRef.current = null;
+    const removeButtons = rootRef.current?.querySelectorAll<HTMLElement>("[data-remove-row]") ?? [];
+    const target = removeButtons[Math.min(index, removeButtons.length - 1)]
+      ?? rootRef.current?.querySelector<HTMLElement>("[data-add-row]");
+    target?.focus({ preventScroll: true });
+  }, [aggregations.length]);
+
   if (availableColumns.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-ink-muted">
         <LuSigma className="h-7 w-7" />
-        Connect an input first
+        {t("nodes.empty.connectInput")}
       </div>
     );
   }
 
   return (
-    <div className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
-      <div className="flex-shrink-0 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">1</span>
-            <span className="text-[11px] font-semibold text-indigo-900">Group by</span>
-            <NodeInfoTooltip
-              title="Group by"
-              description="Choose the columns that define each group of rows before calculating summaries."
-            />
-          </div>
-          <span className="text-[10px] text-indigo-700/80">
-            {groupByColumns.length > 0 ? `${groupByColumns.length} selected` : "Optional"}
-          </span>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1">
+    <div ref={rootRef} className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
+      <NodeIntroHeader
+        nodeType="group"
+        step={1}
+        title={t("nodes.group.groupByTitle")}
+        description={t("nodes.group.groupByDescription")}
+        meta={groupByColumns.length > 0 ? tp("nodes.group.groupsSelected", groupByColumns.length) : t("nodes.group.optional")}
+      >
+        <div role="group" aria-label={t("nodes.group.columnsGroup")} className="mt-2 flex flex-wrap gap-1">
           {availableColumns.map((col) => (
-            <label key={col.name} className="flex items-center gap-1 rounded bg-gray-50 px-2 py-1 text-xs cursor-pointer hover:bg-gray-100">
+            <label key={col.name} className="flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs cursor-pointer hover:bg-slate-100">
               <input
                 type="checkbox"
                 checked={groupByColumns.includes(col.name)}
                 onChange={(e) => handleGroupByChange(col.name, e.target.checked)}
-                className="accent-indigo-500"
+                className="accent-accent-strong"
               />
               {col.name}
             </label>
           ))}
         </div>
         {groupByColumns.length === 0 && (
-          <div className="mt-2 text-[10px] text-indigo-700/75">
-            Whole table
+          <div className="mt-2 text-[10px] text-ink-muted">
+            {t("nodes.group.wholeTable")}
           </div>
         )}
-      </div>
+      </NodeIntroHeader>
 
-      <div className="flex-shrink-0 rounded-lg border border-fuchsia-100 bg-fuchsia-50/70 px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-fuchsia-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">2</span>
-            <span className="text-[11px] font-semibold text-fuchsia-900">Summarize</span>
-            <NodeInfoTooltip
-              title="Summarize"
-              description="Add metrics such as totals, averages, counts, minimums, or maximums for each group."
-            />
-          </div>
-          <span className="text-[10px] text-fuchsia-700/80">
-            {validAggregationCount > 0 ? `${validAggregationCount} summary${validAggregationCount === 1 ? "" : "ies"}` : "Optional"}
-          </span>
-        </div>
-        {displayAggregations.map((agg, i) => (
-          <div key={i} className="mt-1 flex items-center gap-1">
-            {(() => {
-              const selectedColumnType = agg.column ? columnTypeByName.get(agg.column) || "" : "";
-              const selectedFunctionNeedsNumber = requiresNumericColumn(agg.function);
-              const numericOnly = agg.column ? !isNumericType(selectedColumnType) : false;
+      <NodeIntroHeader
+        nodeType="group"
+        step={2}
+        title={t("nodes.group.summarizeTitle")}
+        description={t("nodes.group.summarizeDescription")}
+        meta={validAggregationCount > 0 ? tp("nodes.group.summariesCount", validAggregationCount) : t("nodes.group.optional")}
+      >
+        {displayAggregations.map((agg, i) => {
+          const selectedColumnType = agg.column ? columnTypeByName.get(agg.column) || "" : "";
+          const selectedFunctionNeedsNumber = requiresNumericColumn(agg.function);
+          const numericOnly = agg.column ? !isNumericType(selectedColumnType) : false;
 
-              return (
-                <>
-            <select
-              value={agg.function || ""}
-              onChange={(e) => handleUpdateAgg(i, {
-                function: e.target.value ? (e.target.value as AggregationConfig["function"]) : undefined,
-              })}
-              className="rounded border border-gray-200 px-1.5 py-1 text-xs"
-            >
-              <option value="">Select</option>
-              {["COUNT", "SUM", "AVG", "MIN", "MAX"].map((fn) => (
-                <option
-                  key={fn}
-                  value={fn}
-                  disabled={numericOnly && fn !== "COUNT"}
-                >
-                  {fn}
-                </option>
-              ))}
-            </select>
-            <select
-              value={agg.column || ""}
-              onChange={(e) => handleUpdateAgg(i, { column: e.target.value || undefined })}
-              className="flex-1 rounded border border-gray-200 px-1.5 py-1 text-xs"
-            >
-              <option value="">Select column</option>
-              {availableColumns.map((col) => (
-                <option
-                  key={col.name}
-                  value={col.name}
-                  disabled={selectedFunctionNeedsNumber && !isNumericType(col.type)}
-                >
-                  {col.name}
-                </option>
-              ))}
-            </select>
-            <button onClick={() => handleRemoveAgg(i)} className="text-red-400 hover:text-red-600 text-xs">✕</button>
-                </>
-              );
-            })()}
-          </div>
-        ))}
-        <button onClick={handleAddAggregation} className="mt-2 text-xs font-medium text-fuchsia-700 hover:text-fuchsia-900">
-          + Add summary
+          return (
+            <div key={i} className="mt-1 flex items-center gap-1">
+              <select
+                aria-label={t("nodes.group.functionLabel", { n: i + 1 })}
+                value={agg.function || ""}
+                onChange={(e) => handleUpdateAgg(i, {
+                  function: e.target.value ? (e.target.value as AggregationConfig["function"]) : undefined,
+                })}
+                className="rounded border border-border-strong bg-white px-1.5 py-1 text-xs"
+              >
+                <option value="">{t("nodes.group.selectFunction")}</option>
+                {(["COUNT", "SUM", "AVG", "MIN", "MAX"] as const).map((fn) => (
+                  <option
+                    key={fn}
+                    value={fn}
+                    disabled={numericOnly && fn !== "COUNT"}
+                  >
+                    {t(`nodes.group.functions.${fn}`)}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={t("nodes.group.columnLabel", { n: i + 1 })}
+                value={agg.column || ""}
+                onChange={(e) => handleUpdateAgg(i, { column: e.target.value || undefined })}
+                className="min-w-0 flex-1 rounded border border-border-strong bg-white px-1.5 py-1 text-xs"
+              >
+                <option value="">{t("nodes.group.selectColumn")}</option>
+                {availableColumns.map((col) => (
+                  <option
+                    key={col.name}
+                    value={col.name}
+                    disabled={selectedFunctionNeedsNumber && !isNumericType(col.type)}
+                  >
+                    {col.name}
+                  </option>
+                ))}
+              </select>
+              <IconButton
+                data-remove-row=""
+                label={t("nodes.group.removeSummary", { n: i + 1 })}
+                icon={LuX}
+                size="sm"
+                onClick={() => handleRemoveAgg(i)}
+                className="text-danger-ink hover:text-red-800"
+              />
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          data-add-row=""
+          onClick={handleAddAggregation}
+          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-fuchsia-700 hover:text-fuchsia-900"
+        >
+          <LuPlus className="h-3 w-3" />
+          {t("nodes.group.addSummary")}
         </button>
-      </div>
+      </NodeIntroHeader>
 
-      <div className="flex-shrink-0 text-[10px] text-gray-400">
-        {!hasOperation
-          ? hasPartialAggregation
-            ? "Complete the summary to apply it. Showing input rows."
-            : "Showing input rows. Select groups or summaries."
-          : hasPendingChanges
-            ? "Applying automatically..."
-            : hasPartialAggregation
-              ? "Applied current setup. Complete the pending summary to include it."
-            : node.status === "success"
-              ? "Upstream changes will keep propagating."
-              : "Ready."}
+      <div className="flex-shrink-0 text-[10px] text-ink-muted">
+        {node.status === "error"
+          ? t("nodes.status.seeError")
+          : !hasOperation
+            ? hasPartialAggregation
+              ? t("nodes.group.status.incomplete")
+              : t("nodes.group.status.nothingChosen")
+            : hasPendingChanges
+              ? t("nodes.status.applying")
+              : hasPartialAggregation
+                ? t("nodes.group.status.partial")
+                : node.status === "success"
+                  ? t("nodes.status.propagating")
+                  : t("nodes.status.ready")}
       </div>
 
       {previewResult && (

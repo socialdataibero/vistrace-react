@@ -2,6 +2,7 @@
 
 import React from "react";
 import { LuTableProperties } from "react-icons/lu";
+import { t } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { TableDisplayConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
@@ -17,11 +18,10 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
   const config = node.config as TableDisplayConfig;
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
 
-  const handleSort = (column: string) => {
+  const handleSort = (column: string, direction?: "asc" | "desc") => {
     const newDir =
-      config.sortColumn === column && config.sortDirection === "asc"
-        ? "desc"
-        : "asc";
+      direction ??
+      (config.sortColumn === column && config.sortDirection === "asc" ? "desc" : "asc");
     updateNodeConfig(node.id, {
       sortColumn: column,
       sortDirection: newDir,
@@ -30,9 +30,9 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
 
   if (!node.result) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-ink-muted">
         <LuTableProperties className="h-7 w-7" />
-        Connect an input to display data
+        {t("nodes.table.connectInput")}
       </div>
     );
   }

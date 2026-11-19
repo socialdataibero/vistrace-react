@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { t } from "@/i18n";
+import NodeIntroHeader from "./NodeIntroHeader";
+
+describe("NodeIntroHeader", () => {
+  it("renders the title as a heading and is not an alert", () => {
+    const { container } = render(<NodeIntroHeader nodeType="join" title="Unir tablas" description="Combina dos tablas." />);
+    expect(screen.getByRole("heading", { name: "Unir tablas" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.innerHTML).not.toMatch(/amber|yellow|red-/);
+  });
+
+  it("is not a landmark: no region per step intro", () => {
+    render(<NodeIntroHeader nodeType="join" title="Unir tablas" />);
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("reaches the info tooltip with the keyboard and closes it with Escape", async () => {
+    const user = userEvent.setup();
+    render(<NodeIntroHeader nodeType="join" title="Unir tablas" description="Combina dos tablas." />);
+    await user.tab();
+    const trigger = screen.getByRole("button", { name: t("nodes.info.label", { title: "Unir tablas" }) });
+    expect(trigger).toHaveFocus();
+    expect(await screen.findByRole("tooltip", { hidden: true })).toHaveTextContent("Combina dos tablas.");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+  });
+
+  it("omits the info button when there is no description", () => {
+    render(<NodeIntroHeader nodeType="controls" title="Filtro interactivo" />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

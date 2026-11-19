@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDagStore } from "@/stores/dagStore";
 import { useUIStore } from "@/stores/uiStore";
 import { useCanvasStore } from "@/stores/canvasStore";
@@ -21,9 +21,14 @@ import {
   rectanglesOverlap,
 } from "@/lib/canvasPlacement";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
+import { visibleAreaCenter } from "@/lib/canvasZoom";
 import { useCanvasShareLinks } from "@/hooks/useCanvasShareLinks";
 import { useCanvasClipboard } from "@/hooks/useCanvasClipboard";
-import { useCanvasSelection } from "@/hooks/useCanvasSelection";
+import {
+  focusNearestStepAfterRemoval,
+  getStepOwningFocus,
+  useCanvasSelection,
+} from "@/hooks/useCanvasSelection";
 import { useCanvasViewport } from "@/hooks/useCanvasViewport";
 import { useCanvasInteractions } from "@/hooks/useCanvasInteractions";
 import { useCanvasShortcuts } from "@/hooks/useCanvasShortcuts";
@@ -234,7 +239,6 @@ export default function InfiniteCanvas({
     pan,
     setPan,
     zoom,
-    setZoom,
     isPanning,
     setIsPanning,
     spacePressed,
@@ -242,7 +246,12 @@ export default function InfiniteCanvas({
     lastMouse,
     setLastMouse,
     screenToCanvas,
-    handleWheel,
+    zoomAtCenter,
+    zoomIn,
+    zoomOut,
+    fitToBounds,
+    getVisibleArea,
+    panBy,
   } = useCanvasViewport({
     currentPageId,
     visibleFrames,
@@ -255,6 +264,60 @@ export default function InfiniteCanvas({
   });
 
   const isHandModeActive = activeTool === "hand" || spacePressed;
+  const menuOpen = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu);
+  const [renamingFrameId, setRenamingFrameId] = useState<string | null>(null);
+  const canFit = Object.keys(visibleNodes).length > 0 || visibleFrames.length > 0;
+
+  const fitToScreen = useCallback(() => {
+    fitToBounds([
+      getSelectionBounds(Object.keys(visibleNodes)),
+      ...visibleFrames.map((frame) => ({
+        minX: frame.x,
+        minY: frame.y,
+        maxX: frame.x + frame.width,
+        maxY: frame.y + frame.height,
+      })),
+    ]);
+  }, [fitToBounds, getSelectionBounds, visibleFrames, visibleNodes]);
+
+  const zoomReset = useCallback(() => zoomAtCenter(1), [zoomAtCenter]);
+
+  /** Centre of the visible canvas area, in pixels relative to the canvas element. */
+  const getVisibleCenter = useCallback(() => {
+    const area = getVisibleArea();
+    if (!area.width || !area.height) return { x: 400, y: 300 };
+    return visibleAreaCenter(area);
+  }, [getVisibleArea]);
+
+  const openAddStepMenu = useCallback(() => {
+    const screenCenter = getVisibleCenter();
+    const center = screenToCanvas(screenCenter.x, screenCenter.y);
+    closeMenus();
+    setCanvasContextMenu({
+      x: screenCenter.x,
+      y: screenCenter.y,
+      canvasX: center.x - 160,
+      canvasY: center.y - 100,
+    });
+  }, [closeMenus, getVisibleCenter, screenToCanvas, setCanvasContextMenu]);
+
+  const openNodeContextMenu = useCallback((nodeId: string) => {
+    const node = visibleNodes[nodeId];
+    if (!node) return;
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const canvasWidth = rect?.width || 800;
+    const canvasHeight = rect?.height || 600;
+    const position = nodePositions[nodeId] ?? { x: 100, y: 100 };
+    const width = nodeSizes[nodeId]?.width ?? getNodeWidth(node.type);
+    const clamp = (value: number, max: number) => Math.max(8, Math.min(value, Math.max(8, max)));
+    closeMenus();
+    setSelectedFrameId(null);
+    setNodeContextMenu({
+      x: clamp(pan.x + (position.x + width) * zoom + 8, canvasWidth - 260),
+      y: clamp(pan.y + position.y * zoom, canvasHeight - 340),
+      nodeId,
+    });
+  }, [canvasRef, closeMenus, nodePositions, nodeSizes, pan, setNodeContextMenu, setSelectedFrameId, visibleNodes, zoom]);
 
   const isEditingTarget = useCallback((target: HTMLElement | null) => {
     return Boolean(target?.closest("input, textarea, select, button, .cm-editor, [contenteditable='true']"));
@@ -308,15 +371,32 @@ export default function InfiniteCanvas({
     getSelectionScope,
   });
 
+  // What had focus when a canvas menu opened (the step root for Shift+F10): tells which step a menu
+  // belongs to when that step is deleted from it.
+  const menuReturnFocusRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const active = document.activeElement;
+    menuReturnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+  }, [menuOpen]);
+
+  // Every way of deleting steps ends here (step "Acciones" menu, context menu, Delete key), so this is
+  // the one place that keeps focus off <body> when the step that owns focus goes away.
   const handleDeleteNodes = useCallback((nodeIds: string[]) => {
     const scope = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId]));
     if (scope.length === 0) return;
 
+    const canvas = canvasRef.current;
+    const focusOwner = getStepOwningFocus(canvas, menuReturnFocusRef.current);
     for (const nodeId of scope) {
       onDeleteNode(nodeId);
     }
     clearNodeSelection();
-  }, [clearNodeSelection, onDeleteNode, visibleNodes]);
+    if (focusOwner && scope.includes(focusOwner)) {
+      const nextStepId = focusNearestStepAfterRemoval(canvas, scope, focusOwner);
+      if (nextStepId) setNodeSelection([nextStepId]);
+    }
+  }, [canvasRef, clearNodeSelection, onDeleteNode, setNodeSelection, visibleNodes]);
 
   const handleCreateFrameSelection = useCallback((nodeIds: string[]) => {
     const scope = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId] && nodePositions[nodeId]));
@@ -440,13 +520,20 @@ export default function InfiniteCanvas({
     });
   }, [nodePositions, nodeSizes, onAddNode, visibleNodes]);
 
+  const moveSelection = useCallback((dx: number, dy: number, nodeIds?: string[]) => {
+    for (const nodeId of nodeIds ?? getSelectionScope()) {
+      const position = nodePositions[nodeId];
+      if (position) onNodeMove(nodeId, position.x + dx, position.y + dy);
+    }
+  }, [getSelectionScope, nodePositions, onNodeMove]);
+
   useCanvasShortcuts({
     canvasRef,
     presentationMode,
-    pan,
-    zoom,
     selectedFrameId,
     getSelectionScope,
+    getVisibleCenter,
+    screenToCanvas,
     handleCopySelection,
     handleDuplicateSelection,
     handlePasteSelection,
@@ -455,15 +542,23 @@ export default function InfiniteCanvas({
     setSelectedFrameId,
     onAddNode,
     closeMenus,
+    clearSelection: clearNodeSelection,
     setActiveTool,
     isEditingTarget,
     setSpacePressed,
-    setZoom,
-    setPan,
     undoCanvas,
     redoCanvas,
     toggleFocusMode,
     nodeShortcuts: NODE_SHORTCUTS,
+    menuOpen,
+    zoomIn,
+    zoomOut,
+    zoomReset,
+    fitToScreen,
+    openAddStepMenu,
+    openNodeContextMenu,
+    moveSelection,
+    panBy,
   });
 
   const nodesArray = Object.entries(visibleNodes);
@@ -487,8 +582,7 @@ export default function InfiniteCanvas({
     copyFrameLink,
     handleCreateFrameSelection,
     handleDeleteNodes,
-    getFrameRect,
-    onRenameFrame,
+    onStartRenameFrame: setRenamingFrameId,
     onDeleteFrame,
     setSelectedFrameId,
     closeMenus,
@@ -513,7 +607,6 @@ export default function InfiniteCanvas({
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onWheel={handleWheel}
       onContextMenu={handleContextMenu}
       onClick={closeMenus}
     >
@@ -543,6 +636,9 @@ export default function InfiniteCanvas({
             onFrameDragStart={handleFrameDragStart}
             onFrameRightClick={handleFrameRightClick}
             onFrameSelect={handleFrameSelect}
+            renamingFrameId={renamingFrameId}
+            onRenameFrame={onRenameFrame}
+            onRenameEnd={() => setRenamingFrameId(null)}
           />
         ) : null}
 
@@ -571,11 +667,14 @@ export default function InfiniteCanvas({
 
       <ZoomControls
         zoom={zoom}
-        onZoomChange={setZoom}
-        onReset={() => {
-          setZoom(1);
-          setPan({ x: 0, y: 0 });
-        }}
+        activeTool={activeTool}
+        spacePressed={spacePressed}
+        onToolChange={presentationMode ? undefined : setActiveTool}
+        onZoomIn={zoomIn}
+        onZoomOut={zoomOut}
+        onZoomTo={zoomAtCenter}
+        onFitToScreen={fitToScreen}
+        canFit={canFit}
       />
 
       <CanvasMenusOverlay

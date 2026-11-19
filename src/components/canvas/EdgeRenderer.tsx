@@ -16,6 +16,8 @@ interface Props {
 
 const NODE_WIDTH = 300;
 const NODE_HEIGHT = 60;
+// Slate-500: 4.2:1 against the canvas background (#f0f2f5), above the 3:1 needed by graphics.
+const EDGE_COLOR = "#64748b";
 
 interface NodeAnchorMetrics {
   inputs: Array<{ x: number; y: number }>;
@@ -158,6 +160,8 @@ export default function EdgeRenderer({ edges, nodes, nodePositions, connectingFr
 
   return (
     <svg
+      aria-hidden="true"
+      focusable="false"
       className="pointer-events-none absolute"
       style={{
         left: -5000,
@@ -176,7 +180,7 @@ export default function EdgeRenderer({ edges, nodes, nodePositions, connectingFr
           refY="3.5"
           orient="auto"
         >
-          <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
+          <polygon points="0 0, 10 3.5, 0 7" fill={EDGE_COLOR} />
         </marker>
       </defs>
 
@@ -188,7 +192,7 @@ export default function EdgeRenderer({ edges, nodes, nodePositions, connectingFr
           <g key={edge.id}>
             <path
               d={makePath(from.x + 5000, from.y + 5000, to.x + 5000, to.y + 5000)}
-              stroke="#94a3b8"
+              stroke={EDGE_COLOR}
               strokeWidth={2}
               fill="none"
               markerEnd="url(#arrowhead)"

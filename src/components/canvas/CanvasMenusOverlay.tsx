@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import AddAnalysisStepMenu from "@/components/canvas/AddAnalysisStepMenu";
 import ContextMenu from "@/components/ui/ContextMenu";
@@ -32,6 +32,46 @@ interface CanvasMenusOverlayProps {
   onCloseMenus: () => void;
 }
 
+/**
+ * Remembers what had focus when a menu opened and gives focus back to it when the menu closes
+ * while focus was inside it (Escape, Tab or choosing an item), so keyboard users never land on <body>.
+ */
+function useMenuFocusReturn(open: boolean) {
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const focusInsideRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const active = document.activeElement;
+    returnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    focusInsideRef.current = false;
+
+    return () => {
+      const target = returnFocusRef.current;
+      if (!focusInsideRef.current || !target) return;
+      queueMicrotask(() => {
+        const current = document.activeElement;
+        if ((!current || current === document.body) && target.isConnected) {
+          target.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, [open]);
+
+  const focusHandlers = {
+    onFocus: () => {
+      focusInsideRef.current = true;
+    },
+    onBlur: (event: React.FocusEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        focusInsideRef.current = false;
+      }
+    },
+  };
+
+  return { returnFocusRef, focusHandlers };
+}
+
 export default function CanvasMenusOverlay({
   canvasContextMenu,
   nodeContextMenu,
@@ -44,39 +84,53 @@ export default function CanvasMenusOverlay({
   onAddNode,
   onCloseMenus,
 }: CanvasMenusOverlayProps) {
+  const open = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu);
+  const { returnFocusRef, focusHandlers } = useMenuFocusReturn(open);
+
   return (
     <>
       {canvasContextMenu ? (
-        <AddAnalysisStepMenu
-          x={canvasContextMenu.x}
-          y={canvasContextMenu.y}
-          canvasX={canvasContextMenu.canvasX}
-          canvasY={canvasContextMenu.canvasY}
-          groups={nodeGroups}
-          onAddNode={onAddNode}
-          onClose={onCloseMenus}
-        />
+        <div {...focusHandlers}>
+          <AddAnalysisStepMenu
+            x={canvasContextMenu.x}
+            y={canvasContextMenu.y}
+            canvasX={canvasContextMenu.canvasX}
+            canvasY={canvasContextMenu.canvasY}
+            groups={nodeGroups}
+            onAddNode={onAddNode}
+            onClose={onCloseMenus}
+            triggerRef={returnFocusRef}
+          />
+        </div>
       ) : null}
 
       {nodeContextMenu ? (
-        <ContextMenu
-          title={nodeContextMenuTitle}
-          items={nodeContextMenuItems}
-          className="context-menu absolute z-50"
-          style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
-          onClick={(event) => event.stopPropagation()}
-        />
+        <div {...focusHandlers}>
+          <ContextMenu
+            title={nodeContextMenuTitle}
+            items={nodeContextMenuItems}
+            className="context-menu absolute z-50"
+            style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
+            onClick={(event) => event.stopPropagation()}
+            onClose={onCloseMenus}
+            triggerRef={returnFocusRef}
+          />
+        </div>
       ) : null}
 
       {frameContextMenu && typeof document !== "undefined"
         ? createPortal(
-            <ContextMenu
-              title={frameContextMenuTitle}
-              items={frameContextMenuItems}
-              className="context-menu fixed z-[120]"
-              style={{ left: frameContextMenu.x, top: frameContextMenu.y }}
-              onClick={(event) => event.stopPropagation()}
-            />,
+            <div {...focusHandlers}>
+              <ContextMenu
+                title={frameContextMenuTitle}
+                items={frameContextMenuItems}
+                className="context-menu fixed z-[120]"
+                style={{ left: frameContextMenu.x, top: frameContextMenu.y }}
+                onClick={(event) => event.stopPropagation()}
+                onClose={onCloseMenus}
+                triggerRef={returnFocusRef}
+              />
+            </div>,
             document.body
           )
         : null}

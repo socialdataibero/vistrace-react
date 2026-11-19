@@ -109,10 +109,10 @@ export default function NodeActionSidebar({ nodeId, nodeType, position, nodeWidt
             const Icon = action.nodeType ? getNodeTypeIcon(action.nodeType) : null;
             return (
               <button
+                type="button"
                 key={i}
                 className="node-action-btn"
                 onClick={() => handleAction(action)}
-                title={action.label}
               >
                 {Icon ? <Icon className="h-4 w-4" /> : null}
                 <span className="tooltip">{action.label}</span>

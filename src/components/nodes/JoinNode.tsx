@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo } from "react";
-import { LuMerge } from "react-icons/lu";
+import React, { useCallback, useEffect, useId, useMemo } from "react";
+import { LuCheck, LuMerge, LuTriangleAlert } from "react-icons/lu";
+import { t } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { JoinConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
-import { formatColumnDisplayName, getJoinSuggestions } from "@/lib/columnSemantics";
+import { getJoinSuggestions } from "@/lib/columnSemantics";
+import { describeJoinReason, formatColumnDisplayName, getJoinTypeMismatch } from "@/lib/columnLabels";
 import TablePreview from "./shared/TablePreview";
-import NodeInfoTooltip from "./shared/NodeInfoTooltip";
+import NodeIntroHeader from "./shared/NodeIntroHeader";
 
 interface Props {
   node: DAGNode;
@@ -39,6 +41,18 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
     [leftColumns, leftNode?.result?.rows, rightColumns, rightNode?.result?.rows]
   );
 
+  const typeMismatch = useMemo(
+    () =>
+      getJoinTypeMismatch(
+        leftColumns.find((c) => c.name === config.leftColumn),
+        rightColumns.find((c) => c.name === config.rightColumn)
+      ),
+    [leftColumns, rightColumns, config.leftColumn, config.rightColumn]
+  );
+  const joinTypeId = useId();
+  const leftColumnId = useId();
+  const rightColumnId = useId();
+
   const updateJoinConfig = useCallback((patch: Partial<JoinConfig>) => {
     updateNodeConfig(
       node.id,
@@ -62,25 +76,18 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
 
   if (upstreamIds.length < 2) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-ink-muted">
         <LuMerge className="h-7 w-7" />
-        {upstreamIds.length === 0 ? "Connect two inputs to join" : "Connect one more input to complete the join"}
+        {upstreamIds.length === 0 ? t("nodes.join.connectTwo") : t("nodes.join.connectOne")}
       </div>
     );
   }
 
   return (
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
-      <div className="flex-shrink-0 rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2">
-        <div className="flex items-center gap-2">
-          <div className="text-[11px] font-semibold text-amber-900">Join two sources</div>
-          <NodeInfoTooltip
-            title="Join two sources"
-            description="Match rows from the left and right inputs using the selected key columns."
-          />
-        </div>
+      <NodeIntroHeader nodeType="join" title={t("nodes.join.title")} description={t("nodes.join.description")}>
         {joinSuggestions.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div role="group" aria-label={t("nodes.join.suggestionsLabel")} className="mt-2 flex flex-wrap gap-1.5">
             {joinSuggestions.slice(0, 3).map((suggestion) => {
               const isActive =
                 config.leftColumn === suggestion.leftColumn &&
@@ -89,48 +96,57 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
               return (
                 <button
                   key={`${suggestion.leftColumn}:${suggestion.rightColumn}`}
+                  type="button"
+                  aria-pressed={isActive}
+                  aria-label={t("nodes.join.suggestionLabel", {
+                    left: suggestion.leftColumn,
+                    right: suggestion.rightColumn,
+                    reason: describeJoinReason(suggestion),
+                  })}
                   onClick={() => updateJoinConfig({
                     leftColumn: suggestion.leftColumn,
                     rightColumn: suggestion.rightColumn,
                   })}
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
                     isActive
-                      ? "border-amber-300 bg-amber-200 text-amber-950"
-                      : "border-amber-200 bg-white text-amber-800 hover:bg-amber-100"
+                      ? "border-accent-strong bg-accent-soft text-accent-strong-hover"
+                      : "border-border-strong bg-white text-ink-secondary hover:bg-slate-100"
                   }`}
-                  title={suggestion.reason}
                 >
+                  {isActive && <LuCheck className="h-3 w-3" />}
                   {suggestion.leftColumn} = {suggestion.rightColumn}
                 </button>
               );
             })}
           </div>
         )}
-      </div>
+      </NodeIntroHeader>
 
       {/* Join type */}
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">Join Type</label>
+        <label htmlFor={joinTypeId} className="text-[10px] font-medium text-ink-muted uppercase">{t("nodes.join.joinType")}</label>
         <select
+          id={joinTypeId}
           value={config.joinType || "INNER"}
           onChange={(e) => updateJoinConfig({ joinType: e.target.value as JoinConfig["joinType"] })}
-          className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs"
+          className="mt-0.5 w-full rounded-md border border-border-strong bg-white px-2 py-1.5 text-xs"
         >
-          {["INNER", "LEFT", "RIGHT", "FULL"].map((jt) => (
-            <option key={jt} value={jt}>{jt} JOIN</option>
+          {(["INNER", "LEFT", "RIGHT", "FULL"] as const).map((jt) => (
+            <option key={jt} value={jt}>{t(`nodes.join.types.${jt}`)}</option>
           ))}
         </select>
       </div>
 
       {/* Left column */}
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">Left Column</label>
+        <label htmlFor={leftColumnId} className="text-[10px] font-medium text-ink-muted uppercase">{t("nodes.join.leftColumn")}</label>
         <select
+          id={leftColumnId}
           value={config.leftColumn || ""}
           onChange={(e) => updateJoinConfig({ leftColumn: e.target.value })}
-          className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs"
+          className="mt-0.5 w-full rounded-md border border-border-strong bg-white px-2 py-1.5 text-xs"
         >
-          <option value="">Select...</option>
+          <option value="">{t("nodes.join.selectColumn")}</option>
           {leftColumns.map((col) => (
             <option key={col.name} value={col.name}>{formatColumnDisplayName(col)}</option>
           ))}
@@ -139,27 +155,54 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
 
       {/* Right column */}
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">Right Column</label>
+        <label htmlFor={rightColumnId} className="text-[10px] font-medium text-ink-muted uppercase">{t("nodes.join.rightColumn")}</label>
         <select
+          id={rightColumnId}
           value={config.rightColumn || ""}
           onChange={(e) => updateJoinConfig({ rightColumn: e.target.value })}
-          className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs"
+          className="mt-0.5 w-full rounded-md border border-border-strong bg-white px-2 py-1.5 text-xs"
         >
-          <option value="">Select...</option>
+          <option value="">{t("nodes.join.selectColumn")}</option>
           {rightColumns.map((col) => (
             <option key={col.name} value={col.name}>{formatColumnDisplayName(col)}</option>
           ))}
         </select>
       </div>
 
-      <div className="flex-shrink-0 text-[10px] text-gray-400">
+      {typeMismatch && (
+        <div
+          role="status"
+          className="flex flex-shrink-0 gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-warning-ink"
+        >
+          <LuTriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+          <div>
+            <p className="font-semibold">{t("nodes.join.mismatch.title")}</p>
+            <p className="mt-0.5">
+              {t("nodes.join.mismatch.detail", {
+                left: config.leftColumn ?? "",
+                leftType: typeMismatch.leftType,
+                right: config.rightColumn ?? "",
+                rightType: typeMismatch.rightType,
+              })}
+            </p>
+            <p className="mt-0.5">
+              <span className="font-medium">{t("common.errorDetails.howToFix")} </span>
+              {t("nodes.join.mismatch.hint")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex-shrink-0 text-[10px] text-ink-muted">
         {!hasJoinColumns
-          ? "Choose the left and right join columns to apply the join."
-          : hasPendingChanges || node.status === "running"
-            ? "Applying automatically..."
-            : node.status === "success"
-              ? "Upstream changes will keep propagating."
-              : "Ready."}
+          ? t("nodes.join.chooseColumns")
+          : node.status === "error"
+            ? t("nodes.status.seeError")
+            : hasPendingChanges || node.status === "running"
+              ? t("nodes.status.applying")
+              : node.status === "success"
+                ? t("nodes.status.propagating")
+                : t("nodes.status.ready")}
       </div>
 
       {node.result && (

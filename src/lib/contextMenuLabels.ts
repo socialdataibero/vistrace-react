@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 export type MenuScope = "node" | "selection";
 
 export function getMenuScope(itemCount: number): MenuScope {
@@ -5,37 +7,37 @@ export function getMenuScope(itemCount: number): MenuScope {
 }
 
 export function getMenuTitle(scope: MenuScope): string {
-  return scope === "selection" ? "Selection actions" : "Node actions";
+  return scope === "selection" ? t("canvas.contextMenu.selectionTitle") : t("canvas.contextMenu.nodeTitle");
 }
 
 export function getFrameMenuTitle(): string {
-  return "Frame actions";
+  return t("canvas.contextMenu.frameTitle");
 }
 
 export function getCopyLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Copy selection" : "Copy node";
+  return scope === "selection" ? t("canvas.contextMenu.copySelection") : t("canvas.contextMenu.copyNode");
 }
 
 export function getDuplicateLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Duplicate selection" : "Duplicate node";
+  return scope === "selection" ? t("canvas.contextMenu.duplicateSelection") : t("canvas.contextMenu.duplicateNode");
 }
 
 export function getDeleteLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Delete selection" : "Delete node";
+  return scope === "selection" ? t("canvas.contextMenu.deleteSelection") : t("canvas.contextMenu.deleteNode");
 }
 
 export function getLinkLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Copy selection link" : "Copy node link";
+  return scope === "selection" ? t("canvas.contextMenu.linkSelection") : t("canvas.contextMenu.linkNode");
 }
 
 export function getPresentationLinkLabel(scope: MenuScope): string {
   return scope === "selection"
-    ? "Copy selection presentation link"
-    : "Copy node presentation link";
+    ? t("canvas.contextMenu.presentationLinkSelection")
+    : t("canvas.contextMenu.presentationLinkNode");
 }
 
 export function getCreateFrameLabel(scope: MenuScope): string {
   return scope === "selection"
-    ? "Create frame from selection"
-    : "Create frame from node";
+    ? t("canvas.contextMenu.createFrameSelection")
+    : t("canvas.contextMenu.createFrameNode");
 }

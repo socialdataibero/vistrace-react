@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { t, tp } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { useDagStore } from "@/stores/dagStore";
 import { ControlsConfig, DistinctConfig, FromConfig, GroupConfig } from "@/types/nodes";
@@ -14,7 +15,7 @@ function getPresentationSummary(node: DAGNode): string | null {
   switch (node.type) {
     case "from": {
       const tableName = (node.config as FromConfig).tableName?.trim();
-      return tableName ? `Source: ${tableName}` : "Source preview";
+      return tableName ? t("nodes.presentation.sourceNamed", { table: tableName }) : t("nodes.presentation.sourcePreview");
     }
     case "group": {
       const config = node.config as GroupConfig;
@@ -24,12 +25,12 @@ function getPresentationSummary(node: DAGNode): string | null {
         .map((aggregation) => `${aggregation.function}(${aggregation.column})`);
 
       if (groups.length === 0 && metrics.length === 0) {
-        return "Grouped result";
+        return t("nodes.presentation.groupedResult");
       }
 
       const parts: string[] = [];
       if (groups.length > 0) {
-        parts.push(`By ${groups.join(", ")}`);
+        parts.push(t("nodes.presentation.groupedBy", { columns: groups.join(", ") }));
       }
       if (metrics.length > 0) {
         parts.push(metrics.join(" · "));
@@ -38,20 +39,20 @@ function getPresentationSummary(node: DAGNode): string | null {
     }
     case "controls": {
       const activeControls = (node.config as ControlsConfig).controls?.length ?? 0;
-      return activeControls > 0 ? `${activeControls} interactive filter${activeControls === 1 ? "" : "s"}` : "Filtered result";
+      return activeControls > 0 ? tp("nodes.presentation.filtersCount", activeControls) : t("nodes.presentation.filteredResult");
     }
     case "distinct": {
       const columns = (node.config as DistinctConfig).columns ?? [];
-      return columns.length > 0 ? `Unique by ${columns.join(", ")}` : "Unique rows";
+      return columns.length > 0 ? t("nodes.presentation.uniqueBy", { columns: columns.join(", ") }) : t("nodes.presentation.uniqueRows");
     }
     case "table":
-      return "Table preview";
+      return t("nodes.presentation.tablePreview");
     case "join":
-      return "Joined result";
+      return t("nodes.presentation.joinedResult");
     case "sql":
-      return "Query result";
+      return t("nodes.presentation.queryResult");
     case "javascript":
-      return "Script result";
+      return t("nodes.presentation.scriptResult");
     default:
       return null;
   }
@@ -65,8 +66,8 @@ export default function PresentationNodeBody({ node }: Props) {
 
   if (!previewResult) {
     return (
-      <div className="flex h-full min-h-[180px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-400">
-        No result to present
+      <div className="flex h-full min-h-[180px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-ink-muted">
+        {t("nodes.empty.noResult")}
       </div>
     );
   }
@@ -74,7 +75,7 @@ export default function PresentationNodeBody({ node }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {summary && (
-        <div className="px-1 text-[11px] font-medium text-slate-500">
+        <div className="px-1 text-[11px] font-medium text-ink-muted">
           {summary}
         </div>
       )}

@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
+import { LuCopyMinus, LuPlay } from "react-icons/lu";
+import { t } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { DistinctConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import TablePreview from "./shared/TablePreview";
-import NodeInfoTooltip from "./shared/NodeInfoTooltip";
+import NodeIntroHeader from "./shared/NodeIntroHeader";
 
 interface Props {
   node: DAGNode;
@@ -30,43 +32,38 @@ export default function DistinctNodeBody({ node, expandTablePreview = false }: P
 
   if (availableColumns.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
-        <span className="text-2xl">🎯</span>
-        Connect an input first
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-ink-muted">
+        <LuCopyMinus className="h-7 w-7" />
+        {t("nodes.empty.connectInput")}
       </div>
     );
   }
 
   return (
     <div className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
-      <div className="flex-shrink-0 rounded-lg border border-cyan-100 bg-cyan-50/70 px-3 py-2">
-        <div className="flex items-center gap-2">
-          <div className="text-[11px] font-semibold text-cyan-900">Keep unique rows</div>
-          <NodeInfoTooltip
-            title="Keep unique rows"
-            description="Choose the columns that define what counts as a duplicate. Leave empty to compare the whole row."
-          />
-        </div>
-        <div className="mt-2 flex flex-wrap gap-1">
+      <NodeIntroHeader nodeType="distinct" title={t("nodes.distinct.title")} description={t("nodes.distinct.description")}>
+        <div role="group" aria-label={t("nodes.distinct.columnsGroup")} className="mt-2 flex flex-wrap gap-1">
           {availableColumns.map((col) => (
-            <label key={col.name} className="flex items-center gap-1 rounded bg-gray-50 px-2 py-1 text-xs cursor-pointer hover:bg-gray-100">
+            <label key={col.name} className="flex items-center gap-1 rounded bg-white px-2 py-1 text-xs cursor-pointer border border-slate-200 hover:bg-slate-100">
               <input
                 type="checkbox"
                 checked={(config.columns || []).includes(col.name)}
                 onChange={(e) => handleColumnToggle(col.name, e.target.checked)}
-                className="accent-indigo-500"
+                className="accent-accent-strong"
               />
               {col.name}
             </label>
           ))}
         </div>
-      </div>
+      </NodeIntroHeader>
 
       <button
+        type="button"
         onClick={() => void executeDirty(node.id)}
-        className="w-full flex-shrink-0 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+        className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1 rounded-md bg-accent-strong px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-strong-hover"
       >
-        ▶ Remove duplicates
+        <LuPlay className="h-3 w-3" />
+        {t("nodes.distinct.run")}
       </button>
 
       {node.result && (

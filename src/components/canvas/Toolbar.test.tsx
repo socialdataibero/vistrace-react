@@ -1,0 +1,105 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { t } from "@/i18n";
+import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";
+import Toolbar from "./Toolbar";
+
+function mockFocusVisible(value: boolean) {
+  const original = Element.prototype.matches;
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+    return selector === ":focus-visible" ? value : original.call(this, selector);
+  });
+}
+
+function renderToolbar() {
+  const onAddNode = vi.fn(() => "node-id");
+  render(<Toolbar onAddNode={onAddNode} />);
+  return { onAddNode, toolbar: screen.getByRole("toolbar", { name: t("toolbar.label") }) };
+}
+
+describe("Toolbar", () => {
+  it("is a horizontal toolbar with named groups and no workspace group", () => {
+    const { toolbar } = renderToolbar();
+    expect(toolbar).toHaveAttribute("aria-orientation", "horizontal");
+    const groups = within(toolbar).getAllByRole("group");
+    const names = groups.map((group) => group.getAttribute("aria-labelledby")).map((id) => document.getElementById(id!)?.textContent);
+    expect(names).toEqual([...TOOLBAR_NODE_GROUPS.map((group) => group.label), t("nodeTypes.groups.assist")]);
+    expect(toolbar.textContent ?? "").not.toMatch(/workspace|assist/i);
+    expect(screen.queryByRole("button", { name: /panel de datos|data source/i })).toBeNull();
+  });
+
+  it("names every button and uses no title attributes", () => {
+    const { toolbar } = renderToolbar();
+    const buttons = within(toolbar).getAllByRole("button");
+    expect(buttons).toHaveLength(TOOLBAR_NODE_GROUPS.flatMap((group) => group.items).length + 2);
+    for (const button of buttons) {
+      expect(button).toHaveAccessibleName();
+      expect(button).toHaveAttribute("type", "button");
+    }
+    expect(toolbar.querySelector("[title]")).toBeNull();
+    expect(screen.getByRole("button", { name: t("nodeTypes.types.from.label") })).toHaveAttribute("aria-keyshortcuts", "F");
+  });
+
+  it("has a single tab stop and moves with the arrow keys, Home and End", async () => {
+    const user = userEvent.setup();
+    const { toolbar } = renderToolbar();
+    const buttons = within(toolbar).getAllByRole("button");
+    expect(buttons.filter((button) => button.tabIndex === 0)).toHaveLength(1);
+
+    await user.tab();
+    expect(buttons[0]).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    expect(buttons[1]).toHaveFocus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(buttons[buttons.length - 1]).toHaveFocus();
+    await user.keyboard("{Home}");
+    expect(buttons[0]).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(buttons[buttons.length - 1]).toHaveFocus();
+    expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([buttons[buttons.length - 1]]);
+
+    await user.tab();
+    expect(toolbar).not.toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("adds a step when a step button is pressed", async () => {
+    const user = userEvent.setup();
+    const { onAddNode } = renderToolbar();
+    await user.click(screen.getByRole("button", { name: t("nodeTypes.types.chart.label") }));
+    expect(onAddNode).toHaveBeenCalledWith("chart");
+  });
+
+  it("reflects the style panel and AI assistant state with aria-pressed", async () => {
+    const user = userEvent.setup();
+    renderToolbar();
+    const style = screen.getByRole("button", { name: t("toolbar.stylePanel") });
+    const ai = screen.getByRole("button", { name: t("toolbar.aiAssistant") });
+    expect(style).toHaveAttribute("aria-pressed", "false");
+    expect(ai).toHaveAttribute("aria-pressed", "false");
+    await user.click(style);
+    expect(style).toHaveAttribute("aria-pressed", "true");
+    await user.click(style);
+    expect(style).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows the tooltip with the shortcut on keyboard focus", () => {
+    mockFocusVisible(true);
+    renderToolbar();
+    const button = screen.getByRole("button", { name: t("nodeTypes.types.from.label") });
+    act(() => button.focus());
+    const bubble = document.querySelector(".vt-tooltip");
+    expect(bubble).toHaveTextContent(t("nodeTypes.types.from.label"));
+    expect(bubble?.querySelector("kbd")).toHaveTextContent("F");
+    fireEvent.blur(button);
+  });
+
+  it("lets the pointer through the transparent strips: only the visible panel is interactive", () => {
+    const { toolbar } = renderToolbar();
+    expect(toolbar.className).toContain("w-full");
+    expect(toolbar.className).not.toMatch(/calc\(/);
+    expect(toolbar.style.pointerEvents).toBe("none");
+    const panel = toolbar.querySelector<HTMLElement>(".panel");
+    expect(panel?.style.pointerEvents).toBe("auto");
+  });
+});
