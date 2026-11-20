@@ -3,6 +3,8 @@
 import React, { useId, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import IconButton from "@/components/ui/IconButton";
+import VisuallyHidden from "@/components/ui/VisuallyHidden";
+import type { AIAssistantStatus } from "@/components/panels/AIPanel";
 import { t } from "@/i18n";
 import { APP_ICONS } from "@/lib/iconography";
 import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";
@@ -12,6 +14,8 @@ import { NodeType } from "@/types/nodes";
 
 interface Props {
   onAddNode: (type: NodeType, position?: { x: number; y: number }) => string;
+  /** The assistant button driven by CanvasApp. Without it the button reads and toggles the store. */
+  ai?: { pressed: boolean; status: AIAssistantStatus; onToggle: () => void };
 }
 
 interface ToolbarButton {
@@ -20,6 +24,8 @@ interface ToolbarButton {
   icon: IconType;
   shortcut?: string;
   pressed?: boolean;
+  /** id of a visually hidden description; also shows the small dot on the button. */
+  describedBy?: string;
   onClick: () => void;
 }
 
@@ -33,7 +39,7 @@ interface ToolbarGroup {
  * Bottom bar to add steps. WAI-ARIA toolbar: one Tab stop, arrows / Home / End move between buttons.
  * Group labels become visually hidden (still announced) when the bar does not fit with them.
  */
-export default function Toolbar({ onAddNode }: Props) {
+export default function Toolbar({ onAddNode, ai }: Props) {
   const toggleStylePanel = useUIStore((s) => s.toggleStylePanel);
   const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);
   const stylePanelOpen = useUIStore((s) => s.stylePanelOpen);
@@ -41,6 +47,13 @@ export default function Toolbar({ onAddNode }: Props) {
   const idPrefix = useId();
   const [activeIndex, setActiveIndex] = useState(0);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const aiDescriptionId = `${idPrefix}-ai-status`;
+  const aiDescription =
+    ai?.status === "working"
+      ? t("toolbar.aiAssistantWorking")
+      : ai?.status === "unread"
+        ? t("toolbar.aiAssistantUnread")
+        : null;
 
   const groups: ToolbarGroup[] = [
     ...TOOLBAR_NODE_GROUPS.map((group) => ({
@@ -69,8 +82,9 @@ export default function Toolbar({ onAddNode }: Props) {
           key: "ai-assistant",
           label: t("toolbar.aiAssistant"),
           icon: APP_ICONS.aiAssistant,
-          pressed: aiPanelOpen,
-          onClick: toggleAIPanel,
+          pressed: ai ? ai.pressed : aiPanelOpen,
+          describedBy: aiDescription ? aiDescriptionId : undefined,
+          onClick: ai ? ai.onToggle : toggleAIPanel,
         },
       ],
     },
@@ -145,10 +159,14 @@ export default function Toolbar({ onAddNode }: Props) {
                       ariaKeyShortcuts={button.shortcut}
                       pressed={button.pressed}
                       tabIndex={index === activeIndex ? 0 : -1}
-                      className={cn("toolbar-btn", button.pressed && "active")}
+                      data-toolbar-key={button.key}
+                      aria-describedby={button.describedBy}
+                      className={cn("toolbar-btn", button.pressed && "active", button.describedBy && "relative")}
                       onFocus={() => setActiveIndex(index)}
                       onClick={button.onClick}
-                    />
+                    >
+                      {button.describedBy ? <span className="vt-ai-dot" /> : null}
+                    </IconButton>
                   );
                 })}
               </div>
@@ -156,6 +174,7 @@ export default function Toolbar({ onAddNode }: Props) {
           );
         })}
       </div>
+      {aiDescription ? <VisuallyHidden id={aiDescriptionId}>{aiDescription}</VisuallyHidden> : null}
     </div>
   );
 }

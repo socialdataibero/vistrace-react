@@ -26,7 +26,21 @@ export const ai = {
     notes: "Notas:",
     unavailable: "El asistente no está disponible en este momento.",
     connection:
-      "No pude conectar con el servicio de IA. Recarga la página e inténtalo de nuevo.",
+      "No pude conectar con el servicio de IA. Revisa tu conexión e inténtalo de nuevo.",
+    minimize: "Minimizar asistente",
+    /** Prefijo solo para lectores de pantalla del botón de la barra minimizada: «Mostrar Asistente de IA». */
+    restorePrefix: "Mostrar",
+    unread: "Respuesta nueva",
+    newConversation: "Nueva conversación",
+    newConversationTitle: "¿Empezar una conversación nueva?",
+    newConversationMessage:
+      "Se borrarán los mensajes de esta conversación. Los pasos que el asistente ya creó se quedan en tu análisis.",
+    newConversationConfirm: "Borrar y empezar de nuevo",
+    newConversationDone: "Empezaste una conversación nueva.",
+    answerArrived: "El asistente respondió. Abre la conversación para leer la respuesta.",
+    closedKept:
+      "Cerraste el asistente. La conversación se conserva hasta que recargues la página o cierres sesión.",
+    inputHint: "Intro envía · Mayús + Intro agrega una línea",
   },
   plan: {
     disconnectedSteps:

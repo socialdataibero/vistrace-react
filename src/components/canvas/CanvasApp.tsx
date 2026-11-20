@@ -12,7 +12,7 @@ import CanvasSidebar, { useSidebarCollapsed } from "./CanvasSidebar";
 import DataPanel from "@/components/panels/DataPanel";
 import StylePanel from "@/components/panels/StylePanel";
 import TitleCard from "@/components/panels/TitleCard";
-import AIPanel from "@/components/panels/AIPanel";
+import AIPanel, { type AIAssistantStatus } from "@/components/panels/AIPanel";
 import PagesPanel from "@/components/panels/PagesPanel";
 import ShortcutsModal from "@/components/ui/ShortcutsModal";
 import SaveStatusIndicator, { ConnectionNotice } from "@/components/ui/SaveStatusIndicator";
@@ -1087,6 +1087,28 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     pendingFocusRef.current = () => document.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
   }, [handleAddNode]);
 
+  // AI assistant: AIPanel stays mounted and keeps the conversation; here only what is shown (UI state).
+  const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);
+  const [aiMinimized, setAiMinimized] = useState(false);
+  const [aiStatus, setAiStatus] = useState<AIAssistantStatus>("idle");
+  const aiExpanded = aiPanelOpen && !aiMinimized;
+
+  const handleToggleAI = useCallback(() => {
+    if (aiExpanded) {
+      toggleAIPanel();
+      return;
+    }
+    if (!aiPanelOpen) toggleAIPanel();
+    setAiMinimized(false);
+    pendingFocusRef.current = () => document.querySelector<HTMLElement>("[data-vt-ai-input]");
+  }, [aiExpanded, aiPanelOpen, toggleAIPanel]);
+
+  const handleCloseAI = useCallback(() => {
+    setAiMinimized(false);
+    if (aiPanelOpen) toggleAIPanel();
+    pendingFocusRef.current = () => document.querySelector<HTMLElement>('[data-toolbar-key="ai-assistant"]');
+  }, [aiPanelOpen, toggleAIPanel]);
+
   const resetRootScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
     // Scrolling a hidden control into view must never shift the whole app (fallback for engines without overflow: clip).
     const root = event.currentTarget;
@@ -1247,7 +1269,10 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           </section>
 
           <section aria-label={t("shell.app.toolsLabel")} className="vt-bottom-bar">
-            <Toolbar onAddNode={handleToolbarAddStep} />
+            <Toolbar
+              onAddNode={handleToolbarAddStep}
+              ai={{ pressed: aiExpanded, status: aiExpanded ? "idle" : aiStatus, onToggle: handleToggleAI }}
+            />
             <p role="status" aria-live="polite" className="sr-only">
               {toolbarAnnouncement ? <span key={toolbarAnnouncement.token}>{toolbarAnnouncement.text}</span> : null}
             </p>
@@ -1258,13 +1283,18 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
               <StylePanel />
             </div>
           )}
-
-          {aiPanelOpen && (
-            <div className="vt-ai-panel">
-              <AIPanel onApplyPlan={applyAIPlan} />
-            </div>
-          )}
         </>
+      )}
+
+      {!isGuest && (
+        <AIPanel
+          onApplyPlan={applyAIPlan}
+          open={aiPanelOpen && !chromeHidden}
+          minimized={aiMinimized}
+          onMinimizedChange={setAiMinimized}
+          onClose={handleCloseAI}
+          onStatusChange={setAiStatus}
+        />
       )}
 
       {!isGuest && <ConnectionNotice status={saveStatus.status} reconnected={saveStatus.reconnected} />}

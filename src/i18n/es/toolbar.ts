@@ -3,6 +3,9 @@ export const toolbar = {
   label: "Agregar pasos",
   stylePanel: "Panel de estilo",
   aiAssistant: "Asistente de IA",
+  /** Descripción (no nombre) del botón del asistente cuando está oculto o minimizado. */
+  aiAssistantWorking: "El asistente está preparando una respuesta.",
+  aiAssistantUnread: "El asistente tiene una respuesta nueva.",
   /** Aviso para lectores de pantalla al agregar un paso desde la barra inferior. */
   stepAdded: "Se agregó el paso «{label}» y quedó seleccionado.",
 } as const;

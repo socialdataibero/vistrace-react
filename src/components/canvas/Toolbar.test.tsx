@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -92,6 +94,72 @@ describe("Toolbar", () => {
     expect(bubble).toHaveTextContent(t("nodeTypes.types.from.label"));
     expect(bubble?.querySelector("kbd")).toHaveTextContent("F");
     fireEvent.blur(button);
+  });
+
+  it("marks every button with its toolbar key", () => {
+    const { toolbar } = renderToolbar();
+    const buttons = within(toolbar).getAllByRole("button");
+    for (const button of buttons) expect(button).toHaveAttribute("data-toolbar-key");
+    expect(toolbar.querySelector('[data-toolbar-key="ai-assistant"]')).toBe(
+      screen.getByRole("button", { name: t("toolbar.aiAssistant") }),
+    );
+    expect(toolbar.querySelector('[data-toolbar-key="chart"]')).toBe(
+      screen.getByRole("button", { name: t("nodeTypes.types.chart.label") }),
+    );
+  });
+
+  it("without the ai prop toggles the assistant through the store", async () => {
+    const user = userEvent.setup();
+    renderToolbar();
+    const ai = screen.getByRole("button", { name: t("toolbar.aiAssistant") });
+    expect(ai).toHaveAttribute("aria-pressed", "false");
+    await user.click(ai);
+    expect(ai).toHaveAttribute("aria-pressed", "true");
+    expect(ai).not.toHaveAttribute("aria-describedby");
+    expect(ai.querySelector(".vt-ai-dot")).toBeNull();
+    await user.click(ai);
+    expect(ai).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("with the ai prop shows an unseen answer as a dot and a description, keeping the name", async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    render(<Toolbar onAddNode={vi.fn(() => "node-id")} ai={{ pressed: false, status: "unread", onToggle }} />);
+    const ai = screen.getByRole("button", { name: t("toolbar.aiAssistant") });
+    expect(ai).toHaveAccessibleName(t("toolbar.aiAssistant"));
+    expect(ai).toHaveAttribute("aria-pressed", "false");
+    expect(ai).toHaveAccessibleDescription(t("toolbar.aiAssistantUnread"));
+    const dot = ai.querySelector(".vt-ai-dot");
+    expect(dot).not.toBeNull();
+    expect(dot?.closest('[aria-hidden="true"]')).not.toBeNull();
+    await user.click(ai);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    // pressed comes from the prop, not from the store
+    expect(ai).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("describes a request in flight", () => {
+    render(<Toolbar onAddNode={vi.fn(() => "node-id")} ai={{ pressed: false, status: "working", onToggle: vi.fn() }} />);
+    const ai = screen.getByRole("button", { name: t("toolbar.aiAssistant") });
+    expect(ai).toHaveAccessibleDescription(t("toolbar.aiAssistantWorking"));
+    expect(ai.querySelector(".vt-ai-dot")).not.toBeNull();
+  });
+
+  it("keeps the dot visible in forced-colors mode (Windows High Contrast)", () => {
+    // Forced colours repaint backgrounds with Canvas and drop box-shadow: the dot must opt out with system colours.
+    const css = readFileSync(path.resolve(__dirname, "../../styles/canvas-chrome.css"), "utf8");
+    const forced = css.match(/@media\s*\(forced-colors:\s*active\)\s*\{\s*\.vt-ai-dot\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(forced).toMatch(/forced-color-adjust:\s*none/);
+    expect(forced).toMatch(/background:\s*CanvasText/);
+    expect(forced).toMatch(/box-shadow:\s*0 0 0 2px Canvas\b/);
+  });
+
+  it("with an idle assistant shows no dot and no description, and reflects pressed", () => {
+    render(<Toolbar onAddNode={vi.fn(() => "node-id")} ai={{ pressed: true, status: "idle", onToggle: vi.fn() }} />);
+    const ai = screen.getByRole("button", { name: t("toolbar.aiAssistant") });
+    expect(ai).toHaveAttribute("aria-pressed", "true");
+    expect(ai).not.toHaveAttribute("aria-describedby");
+    expect(ai.querySelector(".vt-ai-dot")).toBeNull();
   });
 
   it("lets the pointer through the transparent strips: only the visible panel is interactive", () => {

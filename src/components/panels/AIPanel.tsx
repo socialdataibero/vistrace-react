@@ -2,16 +2,20 @@
 
 import { apiFetch } from "@/lib/session";
 
-import React, { useId, useState, useRef, useEffect } from "react";
-import { FiSend, FiX } from "react-icons/fi";
+import React, { memo, useId, useState, useRef, useEffect, useLayoutEffect } from "react";
 import { t, tp } from "@/i18n";
 import { humanizeError } from "@/lib/errorMessages";
 import { buildAIGraphContextNodes, normalizeAIGraphPlan, AIGraphPlan } from "@/lib/aiGraph";
-import { useCanvasStore } from "@/stores/canvasStore";
+import { APP_ICONS } from "@/lib/iconography";
+import { canvasStoreApi } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
 import { useDataStore } from "@/stores/dataStore";
-import { useDagStore } from "@/stores/dagStore";
+import { dagStoreApi, useDagStore } from "@/stores/dagStore";
 import { getToken } from "@/stores/authStore";
+import Dialog from "@/components/ui/Dialog";
+import IconButton from "@/components/ui/IconButton";
+import Tooltip from "@/components/ui/Tooltip";
+import VisuallyHidden from "@/components/ui/VisuallyHidden";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -25,41 +29,122 @@ class AIRequestError extends Error {
   }
 }
 
+/** What the toolbar shows while the panel is hidden or minimized. */
+export type AIAssistantStatus = "idle" | "working" | "unread";
+
 interface Props {
   onApplyPlan: (plan: AIGraphPlan) => Promise<string[]>;
+  /** false hides the assistant without losing the conversation (default true). */
+  open?: boolean;
+  /** true shows a one-line bar instead of the conversation (default false). */
+  minimized?: boolean;
+  onMinimizedChange?: (minimized: boolean) => void;
+  /** Default: the store's toggleAIPanel. */
+  onClose?: () => void;
+  onStatusChange?: (status: AIAssistantStatus) => void;
 }
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export default function AIPanel({ onApplyPlan }: Props) {
+const RestoreIcon = APP_ICONS.restore;
+const NewConversationIcon = APP_ICONS.newConversation;
+const SendIcon = APP_ICONS.send;
+
+/**
+ * The conversation lives here and only here: it survives minimizing, closing and focus / presentation mode
+ * because CanvasApp keeps this component mounted. It is never stored (shared computers).
+ */
+function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChange, onClose, onStatusChange }: Props) {
   const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);
   const tables = useDataStore((s) => s.tables);
-  const currentPageId = useCanvasStore((s) => s.currentPageId);
-  const nodes = useDagStore((s) => s.nodes);
+  // Only the number of steps: the panel stays mounted while hidden and must not re-render on every step change.
+  const nodeCount = useDagStore((s) => Object.keys(s.nodes).length);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [contextExpanded, setContextExpanded] = useState(false);
   const [tokenCount, setTokenCount] = useState(0);
+  const [unread, setUnread] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [announcement, setAnnouncement] = useState<{ token: number; text: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const restoreRef = useRef<HTMLButtonElement>(null);
+  const pendingFocusRef = useRef<"restore" | "prompt" | null>(null);
+  const expandedRef = useRef(false);
+  const mountedRef = useRef(true);
+  const requestRef = useRef<AbortController | null>(null);
+  const statusChangeRef = useRef(onStatusChange);
 
-  const nodeCount = Object.keys(nodes).length;
-  const existingNodeContext = buildAIGraphContextNodes(nodes, currentPageId);
+  const expanded = open && !minimized;
+  // Seeing the conversation clears the unseen answer.
+  if (expanded && unread) setUnread(false);
+  const status: AIAssistantStatus = loading ? "working" : unread ? "unread" : "idle";
 
-  // Auto-scroll to bottom
+  useLayoutEffect(() => {
+    expandedRef.current = expanded;
+    statusChangeRef.current = onStatusChange;
+  });
+
+  useEffect(() => {
+    statusChangeRef.current?.(status);
+  }, [status]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestRef.current?.abort();
+    };
+  }, []);
+
+  // Auto-scroll to bottom (also when the conversation is shown again)
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, loading]);
+  }, [messages, loading, expanded]);
+
+  // Focus after minimizing or restoring from the bar, once the parent has switched the view.
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
+    (pending === "restore" ? restoreRef.current : inputRef.current)?.focus();
+  });
+
+  // The prompt grows with its content up to the CSS max-height, and shrinks back after sending.
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    if (box.scrollHeight > 0) box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  }, [input, expanded]);
+
+  const announce = (text: string) => setAnnouncement((prev) => ({ token: (prev?.token ?? 0) + 1, text }));
+
+  const answerArrived = () => {
+    if (!expandedRef.current) {
+      setUnread(true);
+      announce(t("ai.panel.answerArrived"));
+      return;
+    }
+    // Never pull focus away from the canvas or a step.
+    const active = document.activeElement;
+    if (!active || active === document.body || panelRef.current?.contains(active)) inputRef.current?.focus();
+  };
 
   const sendMessage = async () => {
     const text = input.trim();
     if (!text || loading) return;
+
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const stale = () => controller.signal.aborted || !mountedRef.current;
 
     const newMessage: ChatMessage = { role: "user", content: text };
     const updatedMessages = [...messages, newMessage];
@@ -68,6 +153,8 @@ export default function AIPanel({ onApplyPlan }: Props) {
     setLoading(true);
 
     try {
+      const nodes = dagStoreApi.getState().nodes;
+      const existingNodeContext = buildAIGraphContextNodes(nodes, canvasStoreApi.getState().currentPageId);
       const payload = JSON.stringify({
         messages: updatedMessages,
         context: {
@@ -75,7 +162,7 @@ export default function AIPanel({ onApplyPlan }: Props) {
             name: table.name,
             columns: table.columns.map((c) => ({ name: c.name, type: c.type })),
           })),
-          nodeCount,
+          nodeCount: Object.keys(nodes).length,
           existingNodes: existingNodeContext.map((node) => ({
             ref: node.ref,
             type: node.type,
@@ -96,16 +183,20 @@ export default function AIPanel({ onApplyPlan }: Props) {
             headers: { "Content-Type": "application/json", ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
             cache: "no-store",
             body: payload,
+            signal: controller.signal,
           });
           break;
         } catch (err) {
+          if (stale()) return;
           lastError = err;
           if (attempt === 0) {
             await wait(700);
+            if (stale()) return;
             continue;
           }
         }
       }
+      if (stale()) return;
 
       if (!res) {
         throw lastError instanceof Error
@@ -115,15 +206,18 @@ export default function AIPanel({ onApplyPlan }: Props) {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
+        if (stale()) return;
         throw new AIRequestError(err.error || `HTTP ${res.status}`, res.status);
       }
 
       const data = await res.json();
+      if (stale()) return;
       const normalizedPlan = normalizeAIGraphPlan(data.plan, tables, existingNodeContext);
       const notes = normalizedPlan?.warnings ? [...normalizedPlan.warnings] : [];
 
       if (normalizedPlan && normalizedPlan.nodes.length > 0) {
         const applyWarnings = await onApplyPlan(normalizedPlan);
+        if (stale()) return;
         notes.push(...applyWarnings);
       }
 
@@ -141,7 +235,9 @@ export default function AIPanel({ onApplyPlan }: Props) {
       if (data.usage) {
         setTokenCount((prev) => prev + data.usage.input_tokens + data.usage.output_tokens);
       }
+      answerArrived();
     } catch (err) {
+      if (stale()) return;
       const networkError = err instanceof TypeError && /fetch/i.test(err.message);
       let message: string;
       if (networkError) {
@@ -158,143 +254,234 @@ export default function AIPanel({ onApplyPlan }: Props) {
         ...prev,
         { role: "assistant", content: message },
       ]);
+      answerArrived();
     } finally {
-      setLoading(false);
-      setTimeout(() => inputRef.current?.focus(), 100);
+      if (!stale()) setLoading(false);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      void sendMessage();
-    }
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== "Enter" || e.shiftKey) return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    // Also while waiting or with a blank draft: nothing is sent and no line break is added.
+    e.preventDefault();
+    void sendMessage();
+  };
+
+  const minimize = () => {
+    pendingFocusRef.current = "restore";
+    onMinimizedChange?.(true);
+  };
+
+  const restore = () => {
+    pendingFocusRef.current = "prompt";
+    onMinimizedChange?.(false);
+  };
+
+  const close = () => {
+    announce(t("ai.panel.closedKept"));
+    (onClose ?? toggleAIPanel)();
+  };
+
+  const startNewConversation = () => {
+    setMessages([]);
+    setTokenCount(0);
+    setUnread(false);
+    setContextExpanded(false);
+    announce(t("ai.panel.newConversationDone"));
   };
 
   const headingId = useId();
   const contextId = useId();
+  const hintId = useId();
   const greeting = tables.length > 0 ? tp("ai.panel.greetingTables", tables.length) : t("ai.panel.greeting");
+  const barStatus = loading ? t("ai.panel.thinking") : unread ? t("ai.panel.unread") : null;
 
   return (
-    <section aria-labelledby={headingId} className="panel flex flex-col" style={{ width: 300, maxHeight: "70vh", minHeight: 340 }}>
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="text-ai-ink">✦</span>
-          <h2 id={headingId} className="m-0 text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</h2>
-        </div>
-        <button
-          type="button"
-          onClick={toggleAIPanel}
-          aria-label={t("ai.panel.close")}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-ink-muted hover:bg-slate-100 hover:text-ink"
-        >
-          <FiX size={14} />
-        </button>
-      </div>
+    <>
+      <VisuallyHidden role="status" aria-live="polite">
+        {announcement ? <span key={announcement.token}>{announcement.text}</span> : null}
+      </VisuallyHidden>
 
-      {/* Chat area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
-        {/* Greeting */}
-        <p className="m-0 text-xs font-medium text-ink-muted">{greeting}</p>
-
-        {/* Context section */}
-        {tables.length > 0 && (
-          <div className="rounded-lg border border-gray-100 bg-gray-50 text-xs">
-            <button
-              type="button"
-              onClick={() => setContextExpanded((v) => !v)}
-              aria-expanded={contextExpanded}
-              aria-controls={contextId}
-              className="flex items-center gap-1.5 w-full px-2.5 py-1.5 text-left text-ink-secondary hover:bg-gray-100 rounded-lg"
-            >
-              <span aria-hidden="true" className="text-[11px]">{contextExpanded ? "▾" : "▸"}</span>
-              <span className="font-medium">{t("ai.panel.context")}</span>
-            </button>
-            <div id={contextId} hidden={!contextExpanded} className="px-2.5 pb-2 space-y-1">
-              <div className="text-[11px] text-ink-muted">{tp("ai.panel.contextTables", tables.length)}</div>
-              {tables.slice(0, 5).map((table) => (
-                <div key={table.name} className="text-[11px] text-ink-secondary">
-                  <span className="font-medium">{table.name}</span>
-                  <span className="text-ink-muted"> ({tp("ai.panel.contextColumns", table.columns.length)})</span>
-                </div>
-              ))}
-              {tables.length > 5 && (
-                <div className="text-[11px] text-ink-muted">{t("ai.panel.contextMore", { count: tables.length - 5 })}</div>
-              )}
-              {nodeCount > 0 && (
-                <div className="text-[11px] text-ink-muted mt-1">{tp("ai.panel.contextSteps", nodeCount)}</div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Messages: a polite live region so new answers are announced */}
-        <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t("ai.panel.messagesLabel")} className="space-y-3">
-          {messages.map((msg, i) => (
-            <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-              {msg.role === "user" ? (
-                <div className="chat-bubble-user">
-                  <span className="sr-only">{t("ai.panel.userSaid")} </span>
-                  {msg.content}
-                </div>
-              ) : (
-                <div className="chat-bubble-ai whitespace-pre-wrap">
-                  <span className="sr-only">{t("ai.panel.assistantSaid")} </span>
-                  {msg.content}
-                </div>
-              )}
-            </div>
-          ))}
-
-          {/* Thinking indicator */}
-          {loading && (
-            <div className="flex justify-start">
-              <div className="thinking-indicator">
+      {open && (
+        <div className="vt-ai-panel">
+          {minimized ? (
+            <div className="panel vt-ai-bar flex items-center gap-1 p-1">
+              <button
+                ref={restoreRef}
+                type="button"
+                aria-expanded={false}
+                onClick={restore}
+                className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-slate-100"
+              >
+                <VisuallyHidden>{t("ai.panel.restorePrefix")}</VisuallyHidden>{" "}
                 <span aria-hidden="true" className="text-ai-ink">✦</span>
-                <span className="text-[11px]">{t("ai.panel.thinking")}</span>
-                <div aria-hidden="true" className="flex gap-1 ml-1">
-                  <div className="thinking-dot" />
-                  <div className="thinking-dot" />
-                  <div className="thinking-dot" />
+                <span className="truncate text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</span>
+                {barStatus ? (
+                  <>
+                    {" "}
+                    <span className="truncate text-[11px] text-ink-muted">{barStatus}</span>
+                  </>
+                ) : null}
+                <RestoreIcon className="ml-auto h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" focusable="false" />
+              </button>
+              <IconButton label={t("ai.panel.close")} icon={APP_ICONS.close} onClick={close} />
+            </div>
+          ) : (
+            <section ref={panelRef} aria-labelledby={headingId} className="panel vt-ai-chat flex flex-col">
+              {/* Header */}
+              <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-3 py-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span aria-hidden="true" className="text-ai-ink">✦</span>
+                  <h2 id={headingId} className="m-0 truncate text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {messages.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingReset(true)}
+                      disabled={loading}
+                      className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-ink-secondary hover:bg-slate-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <NewConversationIcon className="h-3.5 w-3.5" aria-hidden="true" focusable="false" />
+                      {t("ai.panel.newConversation")}
+                    </button>
+                  )}
+                  <IconButton size="sm" label={t("ai.panel.minimize")} icon={APP_ICONS.minimize} onClick={minimize} />
+                  <IconButton size="sm" label={t("ai.panel.close")} icon={APP_ICONS.close} onClick={close} />
                 </div>
               </div>
-            </div>
+
+              {/* Chat area */}
+              <div ref={scrollRef} className="vt-ai-log flex-1 overflow-y-auto p-3 space-y-3">
+                {/* Greeting */}
+                <p className="m-0 text-xs font-medium text-ink-muted">{greeting}</p>
+
+                {/* Context section */}
+                {tables.length > 0 && (
+                  <div className="rounded-lg border border-gray-100 bg-gray-50 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setContextExpanded((v) => !v)}
+                      aria-expanded={contextExpanded}
+                      aria-controls={contextId}
+                      className="flex items-center gap-1.5 w-full px-2.5 py-1.5 text-left text-ink-secondary hover:bg-gray-100 rounded-lg"
+                    >
+                      <span aria-hidden="true" className="text-[11px]">{contextExpanded ? "▾" : "▸"}</span>
+                      <span className="font-medium">{t("ai.panel.context")}</span>
+                    </button>
+                    <div id={contextId} hidden={!contextExpanded} className="px-2.5 pb-2 space-y-1">
+                      <div className="text-[11px] text-ink-muted">{tp("ai.panel.contextTables", tables.length)}</div>
+                      {tables.slice(0, 5).map((table) => (
+                        <div key={table.name} className="text-[11px] text-ink-secondary">
+                          <span className="font-medium">{table.name}</span>
+                          <span className="text-ink-muted"> ({tp("ai.panel.contextColumns", table.columns.length)})</span>
+                        </div>
+                      ))}
+                      {tables.length > 5 && (
+                        <div className="text-[11px] text-ink-muted">{t("ai.panel.contextMore", { count: tables.length - 5 })}</div>
+                      )}
+                      {nodeCount > 0 && (
+                        <div className="text-[11px] text-ink-muted mt-1">{tp("ai.panel.contextSteps", nodeCount)}</div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Messages: a polite live region so new answers are announced */}
+                <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t("ai.panel.messagesLabel")} className="space-y-3">
+                  {messages.map((msg, i) => (
+                    <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                      {msg.role === "user" ? (
+                        <div className="chat-bubble-user whitespace-pre-wrap break-words">
+                          <span className="sr-only">{t("ai.panel.userSaid")} </span>
+                          {msg.content}
+                        </div>
+                      ) : (
+                        <div className="chat-bubble-ai whitespace-pre-wrap">
+                          <span className="sr-only">{t("ai.panel.assistantSaid")} </span>
+                          {msg.content}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Thinking indicator */}
+                  {loading && (
+                    <div className="flex justify-start">
+                      <div className="thinking-indicator">
+                        <span aria-hidden="true" className="text-ai-ink">✦</span>
+                        <span className="text-[11px]">{t("ai.panel.thinking")}</span>
+                        <div aria-hidden="true" className="flex gap-1 ml-1">
+                          <div className="thinking-dot" />
+                          <div className="thinking-dot" />
+                          <div className="thinking-dot" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Token count + disclaimer */}
+              <div className="px-3 py-1 border-t border-gray-50">
+                <p className="m-0 text-[11px] text-ink-muted leading-tight">{t("ai.panel.privacy")}</p>
+                {tokenCount > 0 && (
+                  <p className="m-0 text-[11px] text-ink-muted">{t("ai.panel.tokens", { count: tokenCount })}</p>
+                )}
+              </div>
+
+              {/* Input: never disabled, so people can write the next question while waiting */}
+              <div className="px-3 pb-3">
+                <div className="flex items-end gap-2">
+                  <textarea
+                    ref={inputRef}
+                    data-vt-ai-input=""
+                    rows={3}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    aria-label={t("ai.panel.inputLabel")}
+                    aria-describedby={hintId}
+                    placeholder={t("ai.panel.inputPlaceholder")}
+                    className="vt-ai-input min-w-0 flex-1 rounded-lg border border-border-strong px-3 py-2 text-ink placeholder:text-ink-subtle focus:border-accent-strong"
+                  />
+                  <Tooltip label={t("ai.panel.send")}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void sendMessage();
+                        inputRef.current?.focus();
+                      }}
+                      disabled={loading || !input.trim()}
+                      aria-label={t("ai.panel.send")}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover disabled:opacity-40 transition-opacity"
+                    >
+                      <SendIcon className="h-4 w-4" aria-hidden="true" focusable="false" />
+                    </button>
+                  </Tooltip>
+                </div>
+                <p id={hintId} className="m-0 mt-1 text-[11px] text-ink-muted">{t("ai.panel.inputHint")}</p>
+              </div>
+
+              <Dialog
+                open={confirmingReset}
+                type="confirm"
+                confirmTone="danger"
+                title={t("ai.panel.newConversationTitle")}
+                message={t("ai.panel.newConversationMessage")}
+                confirmLabel={t("ai.panel.newConversationConfirm")}
+                cancelLabel={t("common.actions.cancel")}
+                onConfirm={startNewConversation}
+                onClose={() => setConfirmingReset(false)}
+                returnFocusRef={inputRef}
+              />
+            </section>
           )}
         </div>
-      </div>
-
-      {/* Token count + disclaimer */}
-      <div className="px-3 py-1 border-t border-gray-50">
-        <p className="m-0 text-[11px] text-ink-muted leading-tight">{t("ai.panel.privacy")}</p>
-        {tokenCount > 0 && (
-          <p className="m-0 text-[11px] text-ink-muted">{t("ai.panel.tokens", { count: tokenCount })}</p>
-        )}
-      </div>
-
-      {/* Input */}
-      <div className="flex items-center gap-2 px-3 pb-3">
-        <input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          aria-label={t("ai.panel.inputLabel")}
-          placeholder={t("ai.panel.inputPlaceholder")}
-          disabled={loading}
-          className="flex-1 rounded-lg border border-border-strong px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-accent-strong disabled:opacity-50"
-        />
-        <button
-          type="button"
-          onClick={() => void sendMessage()}
-          disabled={loading || !input.trim()}
-          aria-label={t("ai.panel.send")}
-          className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover disabled:opacity-40 transition-opacity"
-        >
-          <FiSend size={14} />
-        </button>
-      </div>
-    </section>
+      )}
+    </>
   );
 }
+
+export default memo(AIPanel);

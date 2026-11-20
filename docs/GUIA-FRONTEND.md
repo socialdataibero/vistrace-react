@@ -196,6 +196,12 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   los rellenos de mapa. Los esquemas de color que Plot elige solo (`blues`, `greens`, `PiYG` y la paleta
   categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
   `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
+- **Asistente de IA.** `AIPanel.tsx` se queda montado mientras el análisis está abierto (también oculto, minimizado
+  o en modo enfoque o presentación); `CanvasApp.tsx` solo decide qué se ve (`open`, `minimized`) y la barra inferior
+  muestra un punto cuando hay una respuesta en camino o sin ver. La conversación vive solo en el estado de `AIPanel`:
+  **nunca** se guarda en el navegador ni en el servidor, y se pierde al recargar, cerrar sesión o cambiar de
+  espacio de trabajo. Guardarla es decisión del dueño del producto (hay computadoras compartidas). «Cerrar» y
+  «Minimizar» la conservan; solo «Nueva conversación» la borra.
 - **Ayuda.** El contenido se arma en `src/lib/helpContent.ts` con textos del área `help`; el estado
   (`openHelp`, `closeHelp`) en `src/lib/helpState.ts`; los componentes en `src/components/help/`.
 

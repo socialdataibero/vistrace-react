@@ -2,6 +2,7 @@ import type { IconType } from "react-icons";
 import {
   LuBraces,
   LuChartColumnBig,
+  LuChevronUp,
   LuCopy,
   LuCopyMinus,
   LuCopyPlus,
@@ -12,13 +13,17 @@ import {
   LuFrame,
   LuLink2,
   LuMerge,
+  LuMinus,
   LuMonitorPlay,
   LuPalette,
   LuPencil,
+  LuSendHorizontal,
   LuSigma,
   LuSparkles,
+  LuSquarePen,
   LuTableProperties,
   LuTrash2,
+  LuX,
 } from "react-icons/lu";
 import type { NodeType } from "@/types/nodes";
 
@@ -45,6 +50,11 @@ export const APP_ICONS = {
   presentationLink: LuMonitorPlay,
   frame: LuFrame,
   rename: LuPencil,
+  minimize: LuMinus,
+  close: LuX,
+  restore: LuChevronUp,
+  newConversation: LuSquarePen,
+  send: LuSendHorizontal,
 };
 
 export function getNodeTypeIcon(type: string): IconType {

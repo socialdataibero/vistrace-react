@@ -206,6 +206,64 @@
   overflow: auto;
 }
 
+/* La conversación completa. Si la pantalla es muy baja (zoom al 200 %, teléfono en horizontal) y no cabe el
+   mínimo de la lista de mensajes, el panel se desplaza dentro de su propia caja. */
+.vt-ai-chat {
+  width: min(380px, calc(100vw - 2 * var(--vt-gap)));
+  min-height: min(340px, calc(100vh - 160px));
+  max-height: min(36rem, calc(100vh - 160px));
+  overflow-y: auto;
+}
+
+/* Lista de mensajes: nunca se reduce a su relleno; así la conversación sigue legible en pantallas bajas. */
+.vt-ai-log {
+  min-height: 6rem;
+}
+
+/* Asistente minimizado: una sola línea en la misma esquina. */
+.vt-ai-bar {
+  width: min(280px, calc(100vw - 2 * var(--vt-gap)));
+  min-height: 40px;
+}
+
+/* Cuadro del mensaje: crece con el texto (AIPanel ajusta la altura) hasta este tope y luego se desplaza. */
+.vt-ai-input {
+  resize: none;
+  overflow-y: auto;
+  max-height: min(12rem, 30vh);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* 16 px en pantallas chicas y táctiles: evita el zoom automático de iOS al enfocar. */
+@media (max-width: 767px), (pointer: coarse) {
+  .vt-ai-input {
+    font-size: 1rem;
+  }
+}
+
+/* Punto del botón del asistente en la barra inferior: trabajando o con una respuesta sin ver. */
+.vt-ai-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--vt-radius-full);
+  background: var(--vt-ai-ink);
+  box-shadow: 0 0 0 2px var(--vt-surface);
+  pointer-events: none;
+}
+
+/* Colores forzados (Alto contraste de Windows): el fondo pasaría a Canvas y la sombra desaparecería. */
+@media (forced-colors: active) {
+  .vt-ai-dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+}
+
 /* Debajo de 1024px la barra lateral es un cajón superpuesto: no reserva espacio. */
 @media (max-width: 1023px) {
   .vt-app {
