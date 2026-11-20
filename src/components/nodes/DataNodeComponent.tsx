@@ -147,7 +147,6 @@ export default function DataNodeComponent({
   );
 
   const showInputPort = node.type !== "from";
-  const showOutputPort = node.type !== "javascript";
   const inputPortCount = showInputPort ? getInputPortCount(node.type) : 0;
 
   const handleAddDownstream = useCallback((type: NodeType) => {
@@ -210,7 +209,7 @@ export default function DataNodeComponent({
         onAddDownstream={presentationMode ? undefined : onAddDownstreamNode ? handleAddDownstream : undefined}
         showInputPort={presentationMode ? false : showInputPort}
         inputPortCount={presentationMode ? 0 : inputPortCount}
-        showOutputPort={presentationMode ? false : showOutputPort}
+        showOutputPort={!presentationMode}
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed(!collapsed)}
         onKeyboardFocus={handleKeyboardFocus}

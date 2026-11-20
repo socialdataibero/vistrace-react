@@ -1,13 +1,18 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useId, useState } from "react";
 import { LuPlay } from "react-icons/lu";
-import { t } from "@/i18n";
-import { humanizeError } from "@/lib/errorMessages";
+import { t, tp } from "@/i18n";
+import { formatInteger } from "@/i18n/format";
 import { DAGNode } from "@/engine/types";
 import { JavaScriptConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
+import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
+import TablePreview from "./shared/TablePreview";
 import { useRunShortcutLabel } from "./shared/useRunShortcutLabel";
+
+/** Starter code that src/lib/nodeConfig.ts and src/lib/aiGraph.ts still put in every new step. */
+const LEGACY_STARTER_CODE = "// input is available\nreturn input;";
 
 interface Props {
   node: DAGNode;
@@ -19,22 +24,17 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
   const codeId = useId();
   const runShortcut = useRunShortcutLabel();
-  const [code, setCode] = useState(config.code || "// input is available\nreturn input;");
-  const maxPreviewChars = expandTablePreview ? 2000 : 500;
-  const output = useMemo(() => {
-    if (node.result) {
-      const serialized = JSON.stringify(node.result.rows, null, 2);
-      return serialized.length > maxPreviewChars
-        ? `${serialized.slice(0, maxPreviewChars)}\n...`
-        : serialized;
-    }
+  // New steps arrive with the untouched English starter from getDefaultNodeConfig / aiGraph;
+  // treat it like "no code yet" and show the Spanish starter instead.
+  const [code, setCode] = useState(
+    config.code && config.code !== LEGACY_STARTER_CODE ? config.code : t("nodes.javascript.defaultCode"),
+  );
 
-    if (node.error) {
-      return t("nodes.javascript.errorSummary", { title: humanizeError(node.error, { nodeType: "javascript" }).title });
-    }
-
-    return "";
-  }, [maxPreviewChars, node.error, node.result]);
+  // The engine hands the code only the preview rows of the previous step.
+  const upstreamId = useDagStore((s) => s.getUpstreamNodeIds(node.id)[0]);
+  const upstreamShown = useDagStore((s) => (upstreamId ? s.nodes[upstreamId]?.result?.rows.length ?? 0 : 0));
+  const upstreamTotal = useDagStore((s) => (upstreamId ? s.nodes[upstreamId]?.result?.totalRows ?? 0 : 0));
+  const inputTruncated = upstreamTotal > upstreamShown;
 
   const handleRun = () => {
     updateNodeConfig(node.id, { code } as Partial<JavaScriptConfig>);
@@ -42,6 +42,7 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
 
   return (
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
+      {/* Code editor */}
       <div className="flex-shrink-0">
         <label htmlFor={codeId} className="text-[10px] font-medium text-ink-muted uppercase">{t("nodes.javascript.code")}</label>
         <textarea
@@ -60,24 +61,38 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
         />
       </div>
 
+      {/* Run button */}
       <div className="flex flex-shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={handleRun}
-          className="inline-flex items-center gap-1 rounded-md bg-orange-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-800"
+          disabled={node.status === "running"}
+          className="inline-flex items-center gap-1 rounded-md bg-accent-strong px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-strong-hover disabled:opacity-50"
         >
-          <LuPlay className="h-3 w-3" />
-          {t("nodes.javascript.run")}
+          {node.status === "running" ? t("nodes.javascript.running") : (<><LuPlay className="h-3 w-3" />{t("nodes.javascript.run")}</>)}
         </button>
         <span className="text-[10px] text-ink-muted">{runShortcut}</span>
       </div>
 
-      {output && (
-        <pre className={`subtle-scrollbar rounded-md p-2 text-xs font-mono text-ink-secondary overflow-auto whitespace-pre-wrap ${
-          expandTablePreview ? "min-h-0 flex-1" : "max-h-[150px]"
-        } ${node.error ? "border border-red-200 bg-red-50 text-danger-ink" : "bg-slate-50"}`}>
-          {output}
-        </pre>
+      {inputTruncated && (
+        <p className="flex-shrink-0 text-[10px] text-warning-ink">
+          {t("nodes.javascript.truncatedInput", { shown: formatInteger(upstreamShown), total: formatInteger(upstreamTotal) })}
+        </p>
+      )}
+
+      {/* Results preview */}
+      {node.result && (
+        <TablePreview
+          result={node.result}
+          maxRows={expandTablePreview ? 20 : INITIAL_TABLE_VISIBLE_ROWS}
+          fillAvailableHeight={expandTablePreview}
+        />
+      )}
+
+      {node.result && (
+        <div className="flex-shrink-0 text-center text-[10px] text-ink-muted">
+          {tp("common.counts.rows", node.result.totalRows)}
+        </div>
       )}
     </div>
   );

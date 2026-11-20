@@ -67,6 +67,11 @@ describe("DataNodeComponent", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("gives the JavaScript step an output port like every other step", () => {
+    const { container } = renderNode(makeNode("javascript"));
+    expect(container.querySelector(".port.output")).not.toBeNull();
+  });
+
   it("keeps the current selection when an already selected step gets focus", () => {
     const onSelect = vi.fn();
     const { container } = renderNode(makeNode("join"), { onSelect, isSelected: true });

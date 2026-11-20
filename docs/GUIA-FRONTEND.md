@@ -318,3 +318,5 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   filas de la ejecución anterior si coinciden dos. La corrección de fondo está en `src/stores/dagStore.ts`.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar.
+- **El paso JavaScript recibe como máximo 250 filas** del paso anterior (las de su vista previa; es un límite
+  del motor y cambiarlo requiere autorización del dueño). La interfaz ahora lo avisa cuando hay más filas.

@@ -244,7 +244,9 @@ export const nodes = {
   javascript: {
     code: "JavaScript (avanzado)",
     run: "Ejecutar",
-    errorSummary: "El código no se pudo ejecutar: {title}",
+    running: "Ejecutando…",
+    truncatedInput: "El código solo recibe las primeras {shown} de {total} filas del paso anterior.",
+    defaultCode: "// «input» son las filas del paso anterior\nreturn input;",
   },
   table: {
     connectInput: "Conecta un paso anterior para ver datos",
