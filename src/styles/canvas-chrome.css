@@ -235,6 +235,27 @@
   line-height: 1.25rem;
 }
 
+/*
+ * Caja del mensaje: el anillo de foco rodea toda la caja (texto y fila del botón) cuando el cuadro
+ * tiene foco de teclado; el anillo propio del cuadro se oculta porque el overflow-hidden de la caja
+ * lo recortaría y dejaría una línea azul entre el texto y el botón. Con foco en el botón solo
+ * se ve el anillo del botón. Estas reglas ganan a a11y.css por especificidad (0,3,0 frente a 0,1,1) y por orden.
+ */
+.vt-ai-composer:has(.vt-ai-input:focus-visible) {
+  outline: var(--vt-focus-width) solid var(--vt-focus);
+  outline-offset: 0;
+}
+
+.vt-ai-composer .vt-ai-input:focus-visible {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .vt-ai-composer:has(.vt-ai-input:focus-visible) {
+    outline-color: Highlight;
+  }
+}
+
 /* 16 px en pantallas chicas y táctiles: evita el zoom automático de iOS al enfocar. */
 @media (max-width: 767px), (pointer: coarse) {
   .vt-ai-input {

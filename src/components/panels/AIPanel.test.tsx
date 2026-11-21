@@ -367,6 +367,30 @@ describe("AIPanel prompt box", () => {
     expect(screen.getByText(t("ai.panel.inputHint"))).toBeVisible();
   });
 
+  it("keeps the send button in a row below the scrolling textarea, so it never covers the scrollbar", () => {
+    render(<AIPanel onApplyPlan={vi.fn()} />);
+    const box = prompt();
+    const button = screen.getByRole("button", { name: t("ai.panel.send") });
+    const frame = box.parentElement as HTMLElement;
+    expect(frame).toHaveClass("border", "overflow-hidden");
+    expect(box).toHaveClass("border-0");
+    expect(frame.contains(button)).toBe(true);
+    expect(button.parentElement).not.toBe(frame);
+    expect(button.closest("div")?.parentElement).toBe(frame);
+    expect(box.contains(button)).toBe(false);
+    expect(button).not.toHaveClass("absolute");
+    expect(box.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button).toHaveClass("disabled:cursor-not-allowed");
+  });
+
+  it("lets long unbroken words wrap in assistant bubbles", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "a".repeat(200) }));
+    render(<AIPanel onApplyPlan={vi.fn()} />);
+    send("Hola");
+    const reply = await screen.findByText(/a{200}/);
+    expect(reply.closest(".chat-bubble-ai")).toHaveClass("break-words");
+  });
+
   it("sends once with Enter and not with Shift+Enter or while composing", async () => {
     vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
     render(<AIPanel onApplyPlan={vi.fn()} />);
@@ -472,6 +496,15 @@ describe("AIPanel on short screens (200% zoom, landscape phones)", () => {
     expect(scroller).toHaveClass("vt-ai-log");
     expect(scroller).not.toHaveClass("min-h-0");
     expect(rule(".vt-ai-log")).toMatch(/min-height:\s*6rem/);
+  });
+
+  it("draws the focus ring around the whole composer box, not only the textarea", () => {
+    render(<AIPanel onApplyPlan={vi.fn()} />);
+    const frame = screen.getByRole("textbox", { name: t("ai.panel.inputLabel") }).parentElement as HTMLElement;
+    expect(frame).toHaveClass("vt-ai-composer");
+    expect(css).toMatch(/\.vt-ai-composer:has\(\.vt-ai-input:focus-visible\)\s*\{[^}]*outline:\s*var\(--vt-focus-width\) solid var\(--vt-focus\)/);
+    expect(css).toMatch(/\.vt-ai-composer \.vt-ai-input:focus-visible\s*\{[^}]*outline:\s*none/);
+    expect(css).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.vt-ai-composer:has\(\.vt-ai-input:focus-visible\)\s*\{[^}]*outline-color:\s*Highlight/);
   });
 
   it("lets the panel scroll inside its own box when the floor does not fit", () => {

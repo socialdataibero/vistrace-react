@@ -330,7 +330,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
           ) : (
             <section ref={panelRef} aria-labelledby={headingId} className="panel vt-ai-chat flex flex-col">
               {/* Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-gray-100 px-3 py-2">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span aria-hidden="true" className="text-ai-ink">✦</span>
                   <h2 id={headingId} className="m-0 truncate text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</h2>
@@ -398,7 +398,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                           {msg.content}
                         </div>
                       ) : (
-                        <div className="chat-bubble-ai whitespace-pre-wrap">
+                        <div className="chat-bubble-ai whitespace-pre-wrap break-words">
                           <span className="sr-only">{t("ai.panel.assistantSaid")} </span>
                           {msg.content}
                         </div>
@@ -424,16 +424,16 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
               </div>
 
               {/* Token count + disclaimer */}
-              <div className="px-3 py-1 border-t border-gray-50">
-                <p className="m-0 text-[11px] text-ink-muted leading-tight">{t("ai.panel.privacy")}</p>
+              <div className="px-3 py-2 border-t border-slate-200">
+                <p className="m-0 text-[11px] text-ink-muted leading-4 text-balance">{t("ai.panel.privacy")}</p>
                 {tokenCount > 0 && (
-                  <p className="m-0 text-[11px] text-ink-muted">{t("ai.panel.tokens", { count: tokenCount })}</p>
+                  <p className="m-0 text-[11px] leading-4 text-ink-muted">{t("ai.panel.tokens", { count: tokenCount })}</p>
                 )}
               </div>
 
               {/* Input: never disabled, so people can write the next question while waiting */}
               <div className="px-3 pb-3">
-                <div className="flex items-end gap-2">
+                <div className="vt-ai-composer flex flex-col overflow-hidden rounded-lg border border-border-strong focus-within:border-accent-strong">
                   <textarea
                     ref={inputRef}
                     data-vt-ai-input=""
@@ -444,8 +444,9 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                     aria-label={t("ai.panel.inputLabel")}
                     aria-describedby={hintId}
                     placeholder={t("ai.panel.inputPlaceholder")}
-                    className="vt-ai-input min-w-0 flex-1 rounded-lg border border-border-strong px-3 py-2 text-ink placeholder:text-ink-subtle focus:border-accent-strong"
+                    className="vt-ai-input block w-full min-w-0 border-0 bg-transparent px-3 py-2 text-ink placeholder:text-ink-subtle"
                   />
+                  <div className="flex justify-end px-1.5 pb-1.5">
                   <Tooltip label={t("ai.panel.send")}>
                     <button
                       type="button"
@@ -455,13 +456,14 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                       }}
                       disabled={loading || !input.trim()}
                       aria-label={t("ai.panel.send")}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-strong text-white hover:bg-accent-strong-hover disabled:opacity-40 transition-opacity"
+                      className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-ink-subtle"
                     >
                       <SendIcon className="h-4 w-4" aria-hidden="true" focusable="false" />
                     </button>
                   </Tooltip>
+                  </div>
                 </div>
-                <p id={hintId} className="m-0 mt-1 text-[11px] text-ink-muted">{t("ai.panel.inputHint")}</p>
+                <p id={hintId} className="m-0 mt-1 text-[11px] leading-4 text-ink-muted">{t("ai.panel.inputHint")}</p>
               </div>
 
               <Dialog
