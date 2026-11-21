@@ -503,7 +503,6 @@ export type ChartSetupErrorCode =
   | "no-valid-geometries"
   | "grid-columns-invalid"
   | "sankey-same-columns"
-  | "custom-needs-plot"
   | "custom-bad-return";
 
 const SETUP_ERROR_MESSAGES = {
@@ -511,7 +510,6 @@ const SETUP_ERROR_MESSAGES = {
   "no-valid-geometries": "charts.errors.noValidGeometries",
   "grid-columns-invalid": "charts.errors.gridColumnsInvalid",
   "sankey-same-columns": "charts.errors.sankeySameColumns",
-  "custom-needs-plot": "charts.errors.customNeedsPlot",
   "custom-bad-return": "charts.errors.customBadReturn",
 } as const;
 

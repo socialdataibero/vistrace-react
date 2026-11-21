@@ -38,7 +38,8 @@ Aquí puedes trabajar con libertad.
 | `src/lib/chartBarUtils.ts`, `chartCatalog.ts`, `chartFields.ts`, `aiChartDefaults.ts`, `geospatial.ts` | Utilidades y catálogo de gráficas |
 
 En `ChartNode.tsx` cambia solo el render. Las líneas que leen datos de `useDagStore` se quedan como están
-(si necesitas algo, derívalo de lo que ya leen).
+(si necesitas algo, derívalo de lo que ya leen). «Ejecutar» y «Usar la gráfica del catálogo» de la pestaña Código
+escriben con `updateNodeConfig` como antes; las lecturas del almacén no cambiaron.
 
 ### No tocar
 
@@ -196,6 +197,26 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   los rellenos de mapa. Los esquemas de color que Plot elige solo (`blues`, `greens`, `PiYG` y la paleta
   categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
   `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
+- **Gráficas con código.** La pestaña «Código» de una gráfica nunca ejecuta el código en la página de la app. Lo
+  corre un documento aparte, `public/chart-sandbox/` (`index.html`, `runtime.js`, el bloque base de la casa
+  `bloque-base.js` y las copias de `vendor/`), dentro de `<iframe sandbox="allow-scripts">`
+  (`chart/sandbox/CodeChartSurface.tsx`). El iframe lleva **solo** `allow-scripts`: sin `allow-same-origin` el
+  documento tiene un origen opaco y no puede leer el almacenamiento (donde vive la sesión), las cookies ni el DOM
+  de la app; sin `allow-forms`, `allow-popups`, `allow-modals` ni `allow-top-navigation*` tampoco abre ventanas ni
+  mueve la página. La CSP de `next.config.ts` (más un `<meta>` de respaldo) le corta la red. La app y el sandbox
+  hablan solo por `postMessage` con el protocolo de `chart/sandbox/sandboxProtocol.ts` (canal
+  `vistrace-grafica`, versión 1), que valida y recorta todo lo que llega; la app **nunca** inserta marcado que
+  venga del sandbox: el título, el subtítulo, el pie, los avisos y los errores llegan como texto y se muestran como
+  texto de React. El código recibe `datos` (= `data`, las filas del paso anterior ya preparadas por
+  `prepareRows`: números y fechas según el tipo de cada columna), `width`/`ancho`, `height`/`alto`, `columnas`,
+  `totalFilas`, `Plot`, `d3` (con `d3.sankey`), `topojson` y los nombres del bloque base (`T`, `ESTILO`,
+  `titulo`, `subtitulo`, `pie`, `formatear`…); una receta del catálogo de gráficas se pega tal cual. «Ejecutar»
+  (o Ctrl/⌘ + Intro) guarda el código y activa el modo código; elegir un tipo en «Tipo» o el botón «Usar la
+  gráfica del catálogo» vuelve al catálogo sin borrar el código. **Copias de terceros:** los archivos de
+  `public/chart-sandbox/vendor/` se actualizan solo con `cp` desde `node_modules/*/dist/` (nunca se editan) y
+  `sandboxAssets.test.ts` falla si dejan de ser idénticos a la versión instalada. **Bloque base:** se reemplaza
+  el archivo completo por la versión nueva del catálogo (conservando su primera línea de comentario); no se edita
+  a mano.
 - **Asistente de IA.** `AIPanel.tsx` se queda montado mientras el análisis está abierto (también oculto, minimizado
   o en modo enfoque o presentación); `CanvasApp.tsx` solo decide qué se ve (`open`, `minimized`) y la barra inferior
   muestra un punto cuando hay una respuesta en camino o sin ver. La conversación vive solo en el estado de `AIPanel`:
@@ -209,7 +230,10 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 
 Algunas preferencias pertenecen al dispositivo y no a la cuenta, y deben sobrevivir al cierre de sesión:
 `vt-ui:welcome-dismissed:v1` (la bienvenida ya se cerró; `WELCOME_DISMISSED_KEY` en `WelcomeDialog.tsx`) y
-`vt-ui:sidebar-collapsed` (la barra lateral está contraída; `SIDEBAR_STORAGE_KEY` en `CanvasSidebar.tsx`).
+`vt-ui:sidebar-collapsed` (la barra lateral está contraída; `SIDEBAR_STORAGE_KEY` en `CanvasSidebar.tsx`) y
+`vt-ui:chart-run:<id del paso>` (una gráfica con código empezó a dibujarse y no terminó; si sigue ahí al volver a
+abrir, la gráfica queda en pausa hasta que la persona pida dibujarla; `CHART_RUN_MARKER_PREFIX` en
+`chart/sandbox/CodeChartSurface.tsx`).
 
 **La regla:** `clearUserStorage` (`src/lib/userStorage.ts`, protegido) borra de `localStorage` y de
 `sessionStorage` toda clave que empiece con `vistrace-` o `vizcanvas-` al cerrar sesión o vencer la sesión.
@@ -316,6 +340,14 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
 - **Ejecuciones que se pisan.** El almacén no descarta el resultado de una ejecución vieja cuando ya empezó
   otra. El paso de filtros se protege por su cuenta, pero un paso posterior puede quedarse un instante con
   filas de la ejecución anterior si coinciden dos. La corrección de fondo está en `src/stores/dagStore.ts`.
+- **Gráficas con código: lo que el sandbox no impide.** El documento aislado todavía puede navegar a otra
+  dirección por su cuenta y llevarse las filas que se le dieron (no puede llegar a la sesión ni a otros datos; el
+  documento al que navega no recibe el saludo ni datos nuevos: la app desmonta el iframe hasta «Ejecutar»). Un
+  código con un ciclo que nunca termina puede congelar la pestaña una vez; la marca `vt-ui:chart-run:<id>` evita
+  que vuelva a pasar al recargar. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
+  en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
+  catálogo (`entidades`, `paises`) todavía no corren. La revisión en navegador es solo en Chromium; Firefox y
+  Safari no se han probado.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar.
 - **El paso JavaScript recibe como máximo 250 filas** del paso anterior (las de su vista previa; es un límite

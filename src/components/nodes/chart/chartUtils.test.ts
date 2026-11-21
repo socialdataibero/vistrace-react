@@ -7,7 +7,9 @@ import {
   parseIsoDateValue,
   pickLabelColor,
   buildDateTickFormat,
+  type ChartSetupErrorCode,
 } from "./chartUtils";
+import { charts } from "@/i18n/es/charts";
 import { t } from "@/i18n";
 import { getChartCatalogEntry } from "@/lib/chartCatalog";
 import type { ColumnInfo } from "@/types/nodes";
@@ -96,6 +98,14 @@ describe("setup messages and errors", () => {
     const error = new ChartSetupError("no-valid-geometries");
     expect(error.code).toBe("no-valid-geometries");
     expect(error.message).toBe(t("charts.errors.noValidGeometries"));
+  });
+
+  it("no longer requires the code to call Plot.plot: custom-needs-plot is retired", () => {
+    expect(Object.keys(charts.errors)).not.toContain("customNeedsPlot");
+    // @ts-expect-error the code was removed from ChartSetupErrorCode
+    const retired: ChartSetupErrorCode = "custom-needs-plot";
+    expect(retired).toBe("custom-needs-plot");
+    expect(new ChartSetupError("custom-bad-return").message).toBe(t("charts.errors.customBadReturn"));
   });
 
   it("picks a legible label color", () => {

@@ -33,6 +33,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Vendored DuckDB worker bundles.
     "public/duckdb/**",
+    // Sandbox de gráficas: bibliotecas de terceros y el bloque base de la casa, copiados tal cual.
+    "public/chart-sandbox/vendor/**",
+    "public/chart-sandbox/bloque-base.js",
   ]),
 ]);
 

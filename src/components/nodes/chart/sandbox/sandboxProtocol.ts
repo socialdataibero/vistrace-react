@@ -1,0 +1,184 @@
+// Protocolo v1 entre la app y el sandbox de gráficas con código (public/chart-sandbox/runtime.js).
+// Módulo puro: sin React ni catálogo de textos. Todo lo que llega del sandbox se valida y se recorta aquí.
+import type { ColumnInfo } from "@/types/nodes";
+import { isNumericType, parseIsoDateValue } from "../chartUtils";
+
+export const SANDBOX_CHANNEL = "vistrace-grafica";
+export const SANDBOX_VERSION = 1;
+export const SANDBOX_URL = "/chart-sandbox/index.html";
+
+export const SANDBOX_CAPS = {
+  frameText: 300,
+  warnings: 20,
+  warningText: 300,
+  message: 2000,
+  name: 60,
+  maxLine: 100000,
+  idLength: 100,
+  coordinate: 10000,
+} as const;
+
+export type SandboxLegend = "auto" | "oculta";
+export type SandboxErrorClass = "sintaxis" | "ejecucion" | "sin-elemento" | "ayudante-retirado" | "entorno";
+
+export interface HelloMessage {
+  canal: typeof SANDBOX_CHANNEL;
+  v: typeof SANDBOX_VERSION;
+  tipo: "hola";
+}
+
+export interface DrawMessage {
+  canal: typeof SANDBOX_CHANNEL;
+  v: typeof SANDBOX_VERSION;
+  tipo: "dibujar";
+  id: string;
+  codigo: string;
+  datos: Record<string, unknown>[];
+  columnas: { name: string; type: string }[];
+  totalFilas: number;
+  leyenda: SandboxLegend;
+}
+
+export type SandboxMessage =
+  | { tipo: "lista" }
+  | { tipo: "dibujada"; id: string | null; marco: { titulo?: string; subtitulo?: string; pie?: string }; avisos: string[] }
+  | { tipo: "error"; id: string | null; clase: SandboxErrorClass; mensaje: string; linea?: number; nombre?: string }
+  | {
+      tipo: "rueda";
+      deltaX: number | null;
+      deltaY: number | null;
+      deltaMode: number | null;
+      ctrlKey: boolean;
+      metaKey: boolean;
+      x: number | null;
+      y: number | null;
+    }
+  | { tipo: "clic" };
+
+export function buildHelloMessage(): HelloMessage {
+  return { canal: SANDBOX_CHANNEL, v: SANDBOX_VERSION, tipo: "hola" };
+}
+
+export function buildDrawMessage(input: {
+  id: string;
+  code: string;
+  rows: Record<string, unknown>[];
+  columns: ColumnInfo[];
+  totalRows: number;
+  legend: "auto" | "hidden";
+}): DrawMessage {
+  return {
+    canal: SANDBOX_CHANNEL,
+    v: SANDBOX_VERSION,
+    tipo: "dibujar",
+    id: input.id,
+    codigo: input.code,
+    datos: input.rows,
+    columnas: input.columns.map((column) => ({ name: String(column.name), type: String(column.type) })),
+    totalFilas: Number.isFinite(input.totalRows) ? input.totalRows : input.rows.length,
+    leyenda: input.legend === "hidden" ? "oculta" : "auto",
+  };
+}
+
+const ERROR_CLASSES: readonly SandboxErrorClass[] = ["sintaxis", "ejecucion", "sin-elemento", "ayudante-retirado", "entorno"];
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const capText = (value: unknown, max: number): string | undefined => (typeof value === "string" ? value.slice(0, max) : undefined);
+
+function capId(value: unknown): string | null {
+  return typeof value === "string" && value.length >= 1 && value.length <= SANDBOX_CAPS.idLength ? value : null;
+}
+
+function capNumber(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.max(-SANDBOX_CAPS.coordinate, Math.min(SANDBOX_CAPS.coordinate, value));
+}
+
+/** Mensaje del sandbox validado y recortado, o null si no es del protocolo. */
+export function parseSandboxMessage(data: unknown): SandboxMessage | null {
+  if (!isPlainObject(data) || data.canal !== SANDBOX_CHANNEL || data.v !== SANDBOX_VERSION) return null;
+  switch (data.tipo) {
+    case "lista":
+      return { tipo: "lista" };
+    case "clic":
+      return { tipo: "clic" };
+    case "dibujada": {
+      const marcoIn = isPlainObject(data.marco) ? data.marco : {};
+      const marco: { titulo?: string; subtitulo?: string; pie?: string } = {};
+      for (const key of ["titulo", "subtitulo", "pie"] as const) {
+        const text = capText(marcoIn[key], SANDBOX_CAPS.frameText);
+        if (text) marco[key] = text;
+      }
+      const avisos = Array.isArray(data.avisos)
+        ? data.avisos
+            .filter((item): item is string => typeof item === "string")
+            .slice(0, SANDBOX_CAPS.warnings)
+            .map((item) => item.slice(0, SANDBOX_CAPS.warningText))
+        : [];
+      return { tipo: "dibujada", id: capId(data.id), marco, avisos };
+    }
+    case "error": {
+      const clase = ERROR_CLASSES.includes(data.clase as SandboxErrorClass) ? (data.clase as SandboxErrorClass) : "ejecucion";
+      const message: SandboxMessage = {
+        tipo: "error",
+        id: capId(data.id),
+        clase,
+        mensaje: capText(data.mensaje, SANDBOX_CAPS.message) ?? "",
+      };
+      if (typeof data.linea === "number" && Number.isInteger(data.linea) && data.linea >= 1 && data.linea <= SANDBOX_CAPS.maxLine) {
+        message.linea = data.linea;
+      }
+      const nombre = capText(data.nombre, SANDBOX_CAPS.name);
+      if (nombre) message.nombre = nombre;
+      return message;
+    }
+    case "rueda":
+      return {
+        tipo: "rueda",
+        deltaX: capNumber(data.deltaX),
+        deltaY: capNumber(data.deltaY),
+        deltaMode: capNumber(data.deltaMode),
+        ctrlKey: data.ctrlKey === true,
+        metaKey: data.metaKey === true,
+        x: capNumber(data.x),
+        y: capNumber(data.y),
+      };
+    default:
+      return null;
+  }
+}
+
+const PLAIN_DECIMAL = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
+const isTemporalType = (type: string) => /^(date|timestamp)/i.test(type.trim());
+
+/**
+ * Filas listas para el código: en columnas numéricas, bigint y texto decimal pasan a Number; en columnas DATE o
+ * TIMESTAMP, el texto ISO pasa a Date. Devuelve el mismo arreglo si nada cambia y nunca modifica la entrada.
+ */
+export function prepareRows(rows: Record<string, unknown>[], columns: ColumnInfo[]): Record<string, unknown>[] {
+  const numeric = columns.filter((column) => isNumericType(String(column.type))).map((column) => column.name);
+  const temporal = columns.filter((column) => !isNumericType(String(column.type)) && isTemporalType(String(column.type))).map((column) => column.name);
+  if (numeric.length === 0 && temporal.length === 0) return rows;
+
+  let changed = false;
+  const next = rows.map((row) => {
+    const updates: [string, unknown][] = [];
+    for (const key of numeric) {
+      const value = row[key];
+      if (typeof value === "bigint") updates.push([key, Number(value)]);
+      else if (typeof value === "string" && PLAIN_DECIMAL.test(value)) updates.push([key, Number(value)]);
+    }
+    for (const key of temporal) {
+      const value = row[key];
+      if (typeof value !== "string") continue;
+      const parsed = parseIsoDateValue(value);
+      if (parsed) updates.push([key, parsed]);
+    }
+    if (updates.length === 0) return row;
+    changed = true;
+    return { ...row, ...Object.fromEntries(updates) };
+  });
+  return changed ? next : rows;
+}

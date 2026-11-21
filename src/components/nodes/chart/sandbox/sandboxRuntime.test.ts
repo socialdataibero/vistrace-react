@@ -1,0 +1,663 @@
+/**
+ * Pruebas del runtime del sandbox de gráficas (public/chart-sandbox/runtime.js) con el bloque base de la casa.
+ * Se evalúan los dos archivos como texto dentro de una función, con Plot, d3 (+ d3-sankey) y topojson como
+ * globales, y se maneja el runtime por su gancho de pruebas `globalThis.__vtChartSandbox`.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import * as Plot from "@observablehq/plot";
+import * as d3Base from "d3";
+import * as d3Sankey from "d3-sankey";
+import * as topojson from "topojson-client";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { agrupadas, barras, cifra, lineas, sankeyRecipe } from "./fixtures/houseRecipes";
+
+const SANDBOX_DIR = path.resolve(__dirname, "../../../../../public/chart-sandbox");
+const BLOQUE_BASE = fs.readFileSync(path.join(SANDBOX_DIR, "bloque-base.js"), "utf8");
+const RUNTIME = fs.readFileSync(path.join(SANDBOX_DIR, "runtime.js"), "utf8");
+
+const APP_ORIGIN = "http://localhost:3000";
+
+type Respuesta = {
+  canal: string;
+  v: number;
+  tipo: string;
+  id?: string;
+  marco?: { titulo?: string; subtitulo?: string; pie?: string };
+  avisos?: string[];
+  clase?: string;
+  mensaje?: string;
+  linea?: number;
+  nombre?: string;
+};
+
+type Tamano = { ancho: number; alto: number };
+
+interface Gancho {
+  procesar: (mensaje: unknown) => Promise<Respuesta | null>;
+  entorno: { padre: () => unknown; origen: () => string };
+  medir: () => Tamano;
+}
+
+type Global = typeof globalThis & {
+  Plot?: unknown;
+  d3?: unknown;
+  topojson?: unknown;
+  __vtChartSandbox?: Gancho;
+  __vtRan?: boolean;
+};
+const g = globalThis as Global;
+
+function cargarRuntime(): Gancho {
+  new Function(`${BLOQUE_BASE}\n;\n${RUNTIME}`)();
+  const gancho = g.__vtChartSandbox;
+  if (!gancho) throw new Error("runtime did not install its test hook");
+  return gancho;
+}
+
+let gancho: Gancho;
+let padreOriginal: () => unknown;
+let origenOriginal: () => string;
+let medirOriginal: () => Tamano;
+let n = 0;
+
+function dibujar(codigo: string, datos: object[] = [], extra: Record<string, unknown> = {}) {
+  n += 1;
+  return {
+    canal: "vistrace-grafica",
+    v: 1,
+    tipo: "dibujar",
+    id: `d${n}`,
+    codigo,
+    datos,
+    columnas: [],
+    totalFilas: datos.length,
+    leyenda: "auto",
+    ...extra,
+  };
+}
+
+const grafica = () => document.getElementById("grafica") as HTMLElement;
+const puntos = [
+  { a: 1, b: 2 },
+  { a: 2, b: 3 },
+  { a: 3, b: 1 },
+];
+const DOT = 'Plot.dot(datos, { x: "a", y: "b" })';
+
+async function dibujada(codigo: string, datos: object[] = puntos, extra: Record<string, unknown> = {}) {
+  const respuesta = await gancho.procesar(dibujar(codigo, datos, extra));
+  expect(respuesta, JSON.stringify(respuesta)).toMatchObject({ canal: "vistrace-grafica", v: 1, tipo: "dibujada" });
+  return respuesta as Respuesta;
+}
+
+async function fallida(codigo: string, datos: object[] = puntos) {
+  const respuesta = await gancho.procesar(dibujar(codigo, datos));
+  expect(respuesta?.tipo, JSON.stringify(respuesta)).toBe("error");
+  return respuesta as Respuesta;
+}
+
+function mensajeEntrante(data: unknown, source: unknown) {
+  const evento = new Event("message");
+  Object.defineProperty(evento, "data", { value: data });
+  Object.defineProperty(evento, "source", { value: source });
+  window.dispatchEvent(evento);
+}
+
+const esperarUnPoco = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+beforeAll(() => {
+  Object.assign(g, { Plot, d3: { ...d3Base, ...d3Sankey }, topojson });
+  gancho = cargarRuntime();
+  padreOriginal = gancho.entorno.padre;
+  origenOriginal = gancho.entorno.origen;
+  medirOriginal = gancho.medir;
+});
+
+afterAll(() => {
+  for (const name of ["Plot", "d3", "topojson", "__vtChartSandbox"]) Reflect.deleteProperty(globalThis, name);
+});
+
+beforeEach(() => {
+  document.body.innerHTML = '<main id="grafica"></main>';
+  gancho.entorno.padre = padreOriginal;
+  gancho.entorno.origen = origenOriginal;
+  gancho.medir = () => ({ ancho: 640, alto: 400 });
+  delete g.__vtRan;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("arranque", () => {
+  it("aplica el tema claro al documento", () => {
+    expect(document.body.style.fontFamily).toContain("Inter");
+    expect(document.body.style.background).not.toBe("");
+  });
+
+  it("mide el ancho de #grafica y el alto de la ventana menos el relleno", () => {
+    expect(medirOriginal()).toEqual({ ancho: 1, alto: Math.max(1, Math.floor(window.innerHeight - 16)) });
+  });
+
+  it("fuera de un dibujo, mark.plot() se comporta como el original", () => {
+    const figura = Plot.dot(puntos, { x: "a", y: "b" }).plot({ title: "Fuera" });
+    expect(figura.textContent).toContain("Fuera");
+  });
+});
+
+describe("recetas del catálogo de la casa", () => {
+  it("barras: dibuja las barras y pasa título, subtítulo y pie en el marco, fuera de la figura", async () => {
+    const respuesta = await dibujada(barras.code, barras.rows());
+    const svg = grafica().querySelector("svg");
+    expect(svg).not.toBeNull();
+    expect(grafica().querySelectorAll("rect").length).toBeGreaterThanOrEqual(5);
+    expect(respuesta.marco?.titulo).toBe("Asistencia escolar por grupo de edad");
+    expect(respuesta.marco?.subtitulo).toBe("Mujeres · 2024 · Nacional");
+    expect(respuesta.marco?.pie).toMatch(/^INEGI, ENIGH 2024/);
+    const texto = grafica().textContent ?? "";
+    expect(texto).not.toContain("Asistencia escolar");
+    expect(texto).not.toContain("Mujeres · 2024");
+    expect(texto).not.toContain("INEGI");
+    expect(respuesta.avisos).toEqual([]);
+  });
+
+  it("agrupadas: muestra la leyenda, y la quita con leyenda oculta", async () => {
+    await dibujada(agrupadas.code, agrupadas.rows());
+    expect(grafica().querySelector("[class*='-swatches']")).not.toBeNull();
+    expect(grafica().textContent).toContain("Mujeres");
+
+    await dibujada(agrupadas.code, agrupadas.rows(), { leyenda: "oculta" });
+    expect(grafica().querySelector("svg")).not.toBeNull();
+    expect(grafica().querySelector("[class*='-swatches']")).toBeNull();
+  });
+
+  it("cifra: una receta que devuelve un <div> se monta con su número", async () => {
+    const filas = cifra.rows();
+    const respuesta = await dibujada(cifra.code, filas);
+    const ultimo = filas.at(-1)?.valor as number;
+    const numero = `${ultimo.toLocaleString("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+    expect(grafica().firstElementChild?.tagName).toBe("DIV");
+    expect(grafica().textContent).toContain(numero);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+    expect(respuesta.marco).toEqual({});
+  });
+
+  it("lineas: dibuja las líneas", async () => {
+    const respuesta = await dibujada(lineas.code, lineas.rows());
+    expect(grafica().querySelectorAll("path").length).toBeGreaterThan(0);
+    expect(respuesta.marco?.titulo).toBe("Tasa de desocupación");
+  });
+
+  it("una receta con d3.sankey() dibuja sus nodos", async () => {
+    await dibujada(sankeyRecipe.code, sankeyRecipe.rows());
+    // Cuatro nodos: Primaria, Secundaria, Sin estudios y Media superior.
+    expect(grafica().querySelectorAll("rect").length).toBe(4);
+  });
+});
+
+describe("formas del código", () => {
+  it("cuerpo con return", async () => {
+    await dibujada(`const nada = 1;\nreturn Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+  });
+
+  it("expresión suelta con width y height", async () => {
+    await dibujada(`Plot.plot({ width, height, marks: [${DOT}] })`);
+    const svg = grafica().querySelector("svg");
+    expect(svg?.getAttribute("width")).toBe("640");
+    expect(svg?.getAttribute("height")).toBe("400");
+  });
+
+  it("cuerpo sin return cuya última sentencia llama a Plot.plot", async () => {
+    await dibujada(`const marca = ${DOT};\nPlot.plot({ marks: [marca] });`);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+  });
+
+  it("función flecha: recibe (datos, ancho, alto)", async () => {
+    await dibujada(`(filas, w, h) => Plot.plot({ width: w, height: h, marks: [Plot.dot(filas, { x: "a", y: "b" })] })`);
+    const svg = grafica().querySelector("svg");
+    expect(svg?.getAttribute("width")).toBe("640");
+    expect(svg?.getAttribute("height")).toBe("400");
+    expect(grafica().querySelectorAll("circle").length).toBe(3);
+  });
+
+  it("expresión de función seguida de ;", async () => {
+    await dibujada(`function (datos, width, height) {\n  return Plot.plot({ width, marks: [${DOT}] })\n};`);
+    expect(grafica().querySelector("svg")?.getAttribute("width")).toBe("640");
+  });
+
+  it("comentarios // antes de function (", async () => {
+    await dibujada(`// Mi receta\n// copiada del catálogo\nfunction (datos) {\n  return Plot.plot({ marks: [${DOT}] })\n}`);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+  });
+
+  it("mark.plot({ title }) pasa por la envoltura", async () => {
+    const respuesta = await dibujada(`${DOT}.plot({ title: "X" })`);
+    expect(respuesta.marco?.titulo).toBe("X");
+    expect(grafica().textContent).not.toContain("X");
+    expect(grafica().querySelector("svg")).not.toBeNull();
+  });
+
+  it("función async", async () => {
+    await dibujada(`async function (datos) {\n  await null\n  return Plot.plot({ marks: [${DOT}] })\n}`);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+  });
+
+  it("una promesa devuelta", async () => {
+    await dibujada(`return new Promise((listo) => setTimeout(() => listo(Plot.plot({ marks: [${DOT}] })), 5))`);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+  });
+
+  it("el texto de título puede ser número o nodo, y se recorta a 300 caracteres", async () => {
+    const largo = "a".repeat(400);
+    const respuesta = await dibujada(
+      `Plot.plot({ title: 2024, subtitle: subtitulo("  ${largo}  "), caption: "  pie  ", marks: [${DOT}] })`,
+    );
+    expect(respuesta.marco).toEqual({ titulo: "2024", subtitulo: "a".repeat(300), pie: "pie" });
+  });
+
+  it("gana el primer título no vacío del dibujo", async () => {
+    const respuesta = await dibujada(
+      `Plot.plot({ title: "", marks: [${DOT}] });\nPlot.plot({ title: "Primero", marks: [${DOT}] });\nPlot.plot({ title: "Segundo", marks: [${DOT}] });`,
+    );
+    expect(respuesta.marco?.titulo).toBe("Primero");
+  });
+
+  it("recibe columnas y totalFilas del mensaje", async () => {
+    const respuesta = await gancho.procesar(
+      dibujar(`bloque("p", "", columnas.map((c) => c.name + ":" + c.type).join(",") + "|" + totalFilas + "|" + datos.length + "|" + (data === datos))`, puntos, {
+        columnas: [{ name: "a", type: "INTEGER" }, { name: "b", type: "DOUBLE" }],
+        totalFilas: 5000,
+      }),
+    );
+    expect(respuesta?.tipo).toBe("dibujada");
+    expect(grafica().textContent).toBe("a:INTEGER,b:DOUBLE|5000|3|true");
+  });
+});
+
+describe("nombres que el código puede volver a declarar", () => {
+  it("cuerpo que redeclara datos y width", async () => {
+    const respuesta = await gancho.procesar(
+      dibujar(`const datos = data.slice(0, 2); const width = 300;\nreturn Plot.plot({ width, marks: [${DOT}] })`, puntos),
+    );
+    expect(respuesta?.mensaje ?? "").not.toMatch(/already been declared/);
+    expect(respuesta?.tipo).toBe("dibujada");
+    expect(grafica().querySelector("svg")?.getAttribute("width")).toBe("300");
+    expect(grafica().querySelectorAll("circle").length).toBe(2);
+  });
+});
+
+describe("errores", () => {
+  it("error de sintaxis en una receta en forma de función: mensaje del intento como expresión, sin línea", async () => {
+    const codigo = "function (datos) {\n  return Plot.plot({ marks: [ }\n}";
+    let esperado = "";
+    try {
+      new Function(`return (\n${codigo}\n)`);
+    } catch (err) {
+      esperado = (err as Error).message;
+    }
+    const respuesta = await fallida(codigo);
+    expect(respuesta.clase).toBe("sintaxis");
+    expect(respuesta.mensaje).toBe(esperado);
+    expect(respuesta.mensaje).not.toMatch(/require a function name/);
+    expect(respuesta).not.toHaveProperty("linea");
+  });
+
+  it("error de sintaxis en un cuerpo: mensaje del intento como cuerpo", async () => {
+    const codigo = "const x = 1;\nconst = 2";
+    let esperado = "";
+    try {
+      new Function(`return (async function () {\n${codigo}\n}).call(this)`);
+    } catch (err) {
+      esperado = (err as Error).message;
+    }
+    const respuesta = await fallida(codigo);
+    expect(respuesta.clase).toBe("sintaxis");
+    expect(respuesta.mensaje).toBe(esperado);
+  });
+
+  it("un throw en la línea N de una receta en forma de función da linea N", async () => {
+    document.body.innerHTML = '<main id="grafica"><p>antes</p></main>';
+    const respuesta = await fallida('function (datos) {\n  const a = 1\n  throw new Error("boom")\n}');
+    expect(respuesta).toMatchObject({ clase: "ejecucion", mensaje: "boom", linea: 3 });
+    expect(grafica().childNodes.length).toBe(0);
+  });
+
+  it("un throw en la línea N de un cuerpo da linea N", async () => {
+    const respuesta = await fallida('const a = 1\nconst b = 2\n\nthrow new Error("cuatro")');
+    expect(respuesta).toMatchObject({ clase: "ejecucion", mensaje: "cuatro", linea: 4 });
+  });
+
+  it("un error en la primera línea de una expresión da linea 1", async () => {
+    const respuesta = await fallida("Math.max(noExiste)");
+    expect(respuesta).toMatchObject({ clase: "ejecucion", linea: 1 });
+    expect(respuesta.mensaje).toMatch(/noExiste/);
+  });
+
+  it("si el motor atribuye el error a la envoltura (primer símbolo de la expresión), no manda línea", async () => {
+    // V8 sitúa este ReferenceError en el `return (` de la envoltura, antes del código pegado.
+    const respuesta = await fallida("noExiste.plot()");
+    expect(respuesta.clase).toBe("ejecucion");
+    expect(respuesta).not.toHaveProperty("linea");
+  });
+
+  it("lanzar algo que no es Error: mensaje como texto y sin línea", async () => {
+    const respuesta = await fallida('throw "cadena"');
+    expect(respuesta.clase).toBe("ejecucion");
+    expect(respuesta.mensaje).toBe("cadena");
+    expect(respuesta).not.toHaveProperty("linea");
+  });
+
+  it("devolver 42 sin gráfica da sin-elemento", async () => {
+    const respuesta = await fallida("42");
+    expect(respuesta.clase).toBe("sin-elemento");
+    expect(grafica().childNodes.length).toBe(0);
+  });
+
+  it.each([
+    ["geometryFeatures(datos)", "geometryFeatures"],
+    ["waffleY(datos, {})", "waffleY"],
+    ["sankey(datos)", "sankey"],
+    ["return helpers.x", "helpers.x"],
+  ])("%s da ayudante-retirado", async (codigo, nombre) => {
+    const respuesta = await fallida(codigo);
+    expect(respuesta).toMatchObject({ clase: "ayudante-retirado", nombre });
+  });
+});
+
+describe("avisos de Plot", () => {
+  let warnOriginal: typeof console.warn;
+  beforeEach(() => {
+    warnOriginal = console.warn;
+  });
+  afterEach(() => {
+    console.warn = warnOriginal;
+  });
+
+  it("barras sobre fechas en texto: el aviso va en avisos y el ⚠ no queda en la gráfica", async () => {
+    const espia = vi.fn();
+    console.warn = espia;
+    const filas = [
+      { fecha: "2024-01-01", v: 1 },
+      { fecha: "2024-02-01", v: 2 },
+    ];
+    const respuesta = await dibujada('Plot.plot({ marks: [Plot.barY(datos, { x: "fecha", y: "v" })] })', filas);
+    expect(respuesta.avisos?.length).toBeGreaterThan(0);
+    expect(respuesta.avisos?.[0]).toMatch(/strings that appear to be dates/);
+    expect(grafica().querySelector("svg")).not.toBeNull();
+    expect(grafica().textContent).not.toContain("⚠");
+    expect(console.warn).toBe(espia);
+    expect(espia).toHaveBeenCalled();
+  });
+
+  it("console.warn se restaura también cuando Plot.plot lanza", async () => {
+    const espia = vi.fn();
+    console.warn = espia;
+    const respuesta = await fallida(`Plot.plot({ x: { type: "no-existe" }, marks: [${DOT}] })`);
+    expect(respuesta.clase).toBe("ejecucion");
+    expect(console.warn).toBe(espia);
+  });
+});
+
+describe("dibujos que se reemplazan", () => {
+  it("un dibujar nuevo reemplaza al que sigue esperando", async () => {
+    const viejo = gancho.procesar(
+      dibujar('async function () {\n  await new Promise((r) => setTimeout(r, 20))\n  return bloque("div", "", "VIEJA")\n}'),
+    );
+    const nuevo = gancho.procesar(dibujar('bloque("div", "", "NUEVA")'));
+    expect(await nuevo).toMatchObject({ tipo: "dibujada" });
+    expect(await viejo).toBeNull();
+    expect(grafica().textContent).toBe("NUEVA");
+  });
+
+  it("un error del dibujo viejo tampoco se responde ni toca la gráfica", async () => {
+    const viejo = gancho.procesar(
+      dibujar('async function () {\n  await new Promise((r) => setTimeout(r, 20))\n  throw new Error("tarde")\n}'),
+    );
+    const nuevo = gancho.procesar(dibujar('bloque("div", "", "NUEVA")'));
+    await nuevo;
+    expect(await viejo).toBeNull();
+    expect(grafica().textContent).toBe("NUEVA");
+  });
+
+  it("mark.plot() de un dibujo viejo que sigue esperando no se registra en el dibujo actual", async () => {
+    const viejo = gancho.procesar(
+      dibujar(
+        `async function () {\n  await new Promise((r) => setTimeout(r, 10))\n  return ${DOT}.plot({ title: "DE-A" })\n}`,
+        puntos,
+      ),
+    );
+    const nuevo = gancho.procesar(
+      dibujar("async function () {\n  await new Promise((r) => setTimeout(r, 30))\n  return 42\n}", puntos),
+    );
+    expect(await viejo).toBeNull();
+    const respuesta = await nuevo;
+    expect(respuesta, JSON.stringify(respuesta)).toMatchObject({ tipo: "error", clase: "sin-elemento" });
+    expect(grafica().querySelector("svg")).toBeNull();
+  });
+
+  it("mark.plot() del dibujo actual sigue capturando su título después de un await", async () => {
+    const respuesta = await dibujada(
+      `async function () {\n  await new Promise((r) => setTimeout(r, 5))\n  return ${DOT}.plot({ title: "PROPIO" })\n}`,
+    );
+    expect(respuesta.marco).toEqual({ titulo: "PROPIO" });
+    expect(grafica().textContent).not.toContain("PROPIO");
+  });
+
+  it("procesar ignora mensajes que no son un dibujar válido", async () => {
+    expect(await gancho.procesar({ canal: "vistrace-grafica", v: 1, tipo: "hola" })).toBeNull();
+    expect(await gancho.procesar(dibujar(DOT, puntos, { leyenda: "otra" }))).toBeNull();
+    expect(await gancho.procesar(null)).toBeNull();
+  });
+});
+
+describe("transporte", () => {
+  const CODIGO_BANDERA = `globalThis.__vtRan = true;\nreturn Plot.plot({ marks: [${DOT}] })`;
+  let padre: { postMessage: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    padre = { postMessage: vi.fn() };
+    gancho.entorno.padre = () => padre;
+  });
+
+  it("con el origen de la app (no opaco) no ejecuta ni responde nada", async () => {
+    gancho.entorno.origen = () => APP_ORIGIN;
+    document.body.innerHTML = '<main id="grafica"><p id="marca">intacta</p></main>';
+    mensajeEntrante({ canal: "vistrace-grafica", v: 1, tipo: "hola" }, padre);
+    mensajeEntrante(dibujar(CODIGO_BANDERA, puntos), padre);
+    await esperarUnPoco();
+    expect(g.__vtRan).toBeUndefined();
+    expect(padre.postMessage).not.toHaveBeenCalled();
+    expect(document.getElementById("marca")).not.toBeNull();
+  });
+
+  it("con origen opaco y el padre como fuente: hola → lista y dibujar → dibujada", async () => {
+    gancho.entorno.origen = () => "null";
+    mensajeEntrante({ canal: "vistrace-grafica", v: 1, tipo: "hola" }, padre);
+    expect(padre.postMessage).toHaveBeenCalledWith({ canal: "vistrace-grafica", v: 1, tipo: "lista" }, "*");
+
+    const mensaje = dibujar(CODIGO_BANDERA, puntos);
+    mensajeEntrante(mensaje, padre);
+    await vi.waitFor(() => expect(padre.postMessage).toHaveBeenCalledTimes(2));
+    expect(padre.postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ canal: "vistrace-grafica", v: 1, tipo: "dibujada", id: mensaje.id }),
+      "*",
+    );
+    expect(g.__vtRan).toBe(true);
+  });
+
+  it("ignora mensajes cuya fuente no es el padre", async () => {
+    gancho.entorno.origen = () => "null";
+    const otro = { postMessage: vi.fn() };
+    mensajeEntrante({ canal: "vistrace-grafica", v: 1, tipo: "hola" }, otro);
+    mensajeEntrante(dibujar(CODIGO_BANDERA, puntos), otro);
+    mensajeEntrante(dibujar(CODIGO_BANDERA, puntos), null);
+    await esperarUnPoco();
+    expect(g.__vtRan).toBeUndefined();
+    expect(padre.postMessage).not.toHaveBeenCalled();
+    expect(otro.postMessage).not.toHaveBeenCalled();
+  });
+
+  it("no hace nada si no tiene un padre real (el padre es la propia ventana)", async () => {
+    gancho.entorno.origen = () => "null";
+    const postMessage = vi.spyOn(window, "postMessage").mockImplementation(() => {});
+    gancho.entorno.padre = () => window;
+    mensajeEntrante({ canal: "vistrace-grafica", v: 1, tipo: "hola" }, window);
+    mensajeEntrante(dibujar(CODIGO_BANDERA, puntos), window);
+    await esperarUnPoco();
+    expect(g.__vtRan).toBeUndefined();
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["sin canal", { v: 1, tipo: "hola" }],
+    ["otro canal", { canal: "otro", v: 1, tipo: "hola" }],
+    ["otra versión", { canal: "vistrace-grafica", v: 2, tipo: "hola" }],
+    ["versión en texto", { canal: "vistrace-grafica", v: "1", tipo: "hola" }],
+    ["tipo desconocido", { canal: "vistrace-grafica", v: 1, tipo: "lista" }],
+    ["un arreglo", [{ canal: "vistrace-grafica", v: 1, tipo: "hola" }]],
+    ["un texto", "hola"],
+  ])("ignora un hola mal formado (%s)", async (_caso, data) => {
+    gancho.entorno.origen = () => "null";
+    mensajeEntrante(data, padre);
+    await esperarUnPoco();
+    expect(padre.postMessage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["id numérico", { id: 7 }],
+    ["id vacío", { id: "" }],
+    ["id de más de 100", { id: "x".repeat(101) }],
+    ["código no texto", { codigo: 12 }],
+    ["datos no arreglo", { datos: { a: 1 } }],
+    ["filas que no son objetos", { datos: [1, 2] }],
+    ["columnas sin type", { columnas: [{ name: "a" }] }],
+    ["totalFilas en texto", { totalFilas: "3" }],
+    ["leyenda desconocida", { leyenda: "visible" }],
+    ["otra versión", { v: 2 }],
+    ["otro canal", { canal: "x" }],
+  ])("ignora un dibujar mal formado (%s)", async (_caso, cambio) => {
+    gancho.entorno.origen = () => "null";
+    mensajeEntrante({ ...dibujar(CODIGO_BANDERA, puntos), ...cambio }, padre);
+    await esperarUnPoco();
+    expect(g.__vtRan).toBeUndefined();
+    expect(padre.postMessage).not.toHaveBeenCalled();
+  });
+
+  it("la guarda lee el padre y el origen en cada mensaje", async () => {
+    gancho.entorno.origen = () => APP_ORIGIN;
+    mensajeEntrante({ canal: "vistrace-grafica", v: 1, tipo: "hola" }, padre);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+    gancho.entorno.origen = () => "null";
+    mensajeEntrante({ canal: "vistrace-grafica", v: 1, tipo: "hola" }, padre);
+    expect(padre.postMessage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("rueda y clic", () => {
+  let padre: { postMessage: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    padre = { postMessage: vi.fn() };
+    gancho.entorno.padre = () => padre;
+    gancho.entorno.origen = () => "null";
+  });
+
+  it("rueda con Ctrl: evita el comportamiento normal y manda rueda", () => {
+    const evento = new WheelEvent("wheel", {
+      ctrlKey: true, deltaX: 1, deltaY: -5, deltaMode: 0, clientX: 10, clientY: 20, cancelable: true,
+    });
+    window.dispatchEvent(evento);
+    expect(evento.defaultPrevented).toBe(true);
+    expect(padre.postMessage).toHaveBeenCalledWith(
+      {
+        canal: "vistrace-grafica", v: 1, tipo: "rueda",
+        deltaX: 1, deltaY: -5, deltaMode: 0, ctrlKey: true, metaKey: false, x: 10, y: 20,
+      },
+      "*",
+    );
+  });
+
+  it("rueda con ⌘ también manda rueda", () => {
+    const evento = new WheelEvent("wheel", { metaKey: true, deltaY: 3, cancelable: true });
+    window.dispatchEvent(evento);
+    expect(evento.defaultPrevented).toBe(true);
+    expect(padre.postMessage).toHaveBeenCalledWith(expect.objectContaining({ tipo: "rueda", metaKey: true }), "*");
+  });
+
+  it("rueda sin modificador no hace nada", () => {
+    const evento = new WheelEvent("wheel", { deltaY: 3, cancelable: true });
+    window.dispatchEvent(evento);
+    expect(evento.defaultPrevented).toBe(false);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+  });
+
+  it("pointerdown manda clic", () => {
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(padre.postMessage).toHaveBeenCalledWith({ canal: "vistrace-grafica", v: 1, tipo: "clic" }, "*");
+  });
+
+  it("sin origen opaco, ni rueda ni clic salen", () => {
+    gancho.entorno.origen = () => APP_ORIGIN;
+    const evento = new WheelEvent("wheel", { ctrlKey: true, deltaY: 3, cancelable: true });
+    window.dispatchEvent(evento);
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(evento.defaultPrevented).toBe(false);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("cambio de tamaño", () => {
+  let padre: { postMessage: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    padre = { postMessage: vi.fn() };
+    gancho.entorno.padre = () => padre;
+    gancho.entorno.origen = () => "null";
+  });
+
+  it("vuelve a dibujar con el mismo id cuando cambió el tamaño, tras la espera", async () => {
+    vi.useFakeTimers();
+    const mensaje = dibujar(`Plot.plot({ width, marks: [${DOT}] })`, puntos);
+    await gancho.procesar(mensaje);
+    expect(grafica().querySelector("svg")?.getAttribute("width")).toBe("640");
+
+    gancho.medir = () => ({ ancho: 500, alto: 400 });
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(100);
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(149);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(padre.postMessage).toHaveBeenCalledTimes(1);
+    expect(padre.postMessage).toHaveBeenCalledWith(expect.objectContaining({ tipo: "dibujada", id: mensaje.id }), "*");
+    expect(grafica().querySelector("svg")?.getAttribute("width")).toBe("500");
+  });
+
+  it("no vuelve a dibujar si el tamaño no cambió", async () => {
+    vi.useFakeTimers();
+    await gancho.procesar(dibujar(`Plot.plot({ width, marks: [${DOT}] })`, puntos));
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+  });
+});
+
+// Va al final: carga una segunda copia del runtime (sin Plot), cuyos escuchas quedan en la ventana.
+describe("sin Plot", () => {
+  it("cada dibujo responde con un error de entorno", async () => {
+    const principal = gancho;
+    delete g.Plot;
+    try {
+      const sinPlot = cargarRuntime();
+      sinPlot.medir = () => ({ ancho: 640, alto: 400 });
+      const respuesta = await sinPlot.procesar(dibujar(`Plot.plot({ marks: [${DOT}] })`, puntos));
+      expect(respuesta).toMatchObject({ tipo: "error", clase: "entorno" });
+      expect(grafica().childNodes.length).toBe(0);
+    } finally {
+      g.Plot = Plot;
+      g.__vtChartSandbox = principal;
+    }
+  });
+});

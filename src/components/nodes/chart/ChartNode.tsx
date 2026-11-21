@@ -55,13 +55,13 @@ import {
   mergeAxisDisplayOptions,
   getAxisLabel,
   normalizeSvgImageHref,
-  buildWaffleMark,
   coerceTemporalColumns,
   ChartSetupError,
   type ChartSetupErrorCode,
 } from "./chartUtils";
 import { chartTheme } from "./chartTheme";
-import { buildGeometryFeatures } from "./geoUtils";
+import CodeChartSurface, { clearChartRunMarker, type CodeChartError, type CodeChartState } from "./sandbox/CodeChartSurface";
+import { useRunShortcutLabel } from "../shared/useRunShortcutLabel";
 
 // ── Chart builders ────────────────────────────────────────────────────────────
 import {
@@ -99,29 +99,6 @@ import {
   buildSpikeMap,
   buildArcMap,
 } from "./chartTypes/SpecialCharts";
-
-// ── Legacy helpers needed by custom code executor ────────────────────────────
-// buildSankeyPlotConfig still lives here because it's only used by the custom code executor
-async function buildSankeyPlotConfig(
-  Plot: typeof PlotModule,
-  data: Record<string, unknown>[],
-  options: { source: string; target: string; value: string; group?: string },
-  width: number,
-  height: number
-) {
-  const result = await buildSankeyDiagram({
-    Plot,
-    data,
-    marks: [],
-    plotOptions: {},
-    plotSize: { width, height },
-    xColumn: options.source,
-    yColumn: options.target,
-    sizeColumn: options.value,
-    colorColumn: options.group,
-  });
-  return result;
-}
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -167,60 +144,6 @@ const TEMPORAL_X_VARIANTS = ["line-chart", "line", "multi-series-line", "area-ch
 const ORDINAL_X_VARIANTS = ["vertical-bar", "bar", "barY", "stacked-bar", "dot-comparison", "dot", "box-plot", "box", "waffle-chart", "waterfall-chart", "heatmap"];
 const FLEXIBLE_X_VARIANTS = ["line-chart", "line", "multi-series-line", "area-chart", "area", "temporal-histogram", "scatterplot", "color-scatterplot", "scatter", "bubble-chart"];
 
-// ── Helpers needed only inside this file ─────────────────────────────────────
-
-function parseQuotedFieldOption(code: string, key: string) {
-  const match = code.match(new RegExp(`${key}\\s*:\\s*["']([^"']+)["']`));
-  return match?.[1];
-}
-
-function parseAnchorOption(code: string): "top" | "middle" | "bottom" | undefined {
-  const match = code.match(/anchor\s*:\s*(["']top["']|["']middle["']|["']bottom["'])/);
-  if (!match) return undefined;
-  return match[1].replace(/['"]/g, "") as "top" | "middle" | "bottom";
-}
-
-function parseCustomPlotConfig(
-  code: string,
-  availableColumns: ColumnInfo[],
-  currentConfig?: Pick<ChartConfig, "chartType" | "chartCatalogId" | "xColumn" | "yColumn" | "x2Column" | "y2Column" | "colorColumn" | "sizeColumn" | "lengthColumn" | "labelColumn" | "facetColumn" | "beeswarmAnchor">
-): Partial<ChartConfig> | null {
-  const normalized = code.replace(/\s+/g, " ");
-  const columnNames = new Set(availableColumns.map((c) => c.name));
-  const asColumn = (value?: string) => (value && columnNames.has(value) ? value : undefined);
-  const currentVariant = currentConfig?.chartCatalogId;
-
-  const variantMap: Record<string, () => Partial<ChartConfig>> = {
-    "grouped-bar": () => ({ chartType: "bar", chartCatalogId: "grouped-bar", yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn, facetColumn: asColumn(parseQuotedFieldOption(code, "fx")) ?? currentConfig?.facetColumn }),
-    "stacked-bar": () => ({ chartType: "stackedBar", chartCatalogId: "stacked-bar", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "histogram": () => ({ chartType: "histogram", chartCatalogId: "histogram", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn }),
-    "temporal-histogram": () => ({ chartType: "histogram", chartCatalogId: "temporal-histogram", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn }),
-    "faceted-dodge": () => ({ chartType: "dot", chartCatalogId: "faceted-dodge", xColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, facetColumn: asColumn(parseQuotedFieldOption(code, "fx")) ?? currentConfig?.facetColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "multi-series-line": () => ({ chartType: "line", chartCatalogId: "multi-series-line", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "stroke")) ?? currentConfig?.colorColumn }),
-    "area-chart": () => ({ chartType: "area", chartCatalogId: "area-chart", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "bubble-chart": () => ({ chartType: "scatter", chartCatalogId: "bubble-chart", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, sizeColumn: asColumn(parseQuotedFieldOption(code, "r")) ?? currentConfig?.sizeColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "scatterplot": () => ({ chartType: "scatter", chartCatalogId: "scatterplot", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "color-scatterplot": () => ({ chartType: "scatter", chartCatalogId: "color-scatterplot", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "dot-comparison": () => ({ chartType: "dot", chartCatalogId: "dot-comparison", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "beeswarm": () => ({ chartType: "dot", chartCatalogId: "beeswarm", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn, beeswarmAnchor: parseAnchorOption(code) ?? currentConfig?.beeswarmAnchor ?? "middle" }),
-    "barcode-strip-plot": () => ({ chartType: "dot", chartCatalogId: "barcode-strip-plot", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "z")) ?? asColumn(parseQuotedFieldOption(code, "stroke")) ?? currentConfig?.colorColumn }),
-    "box-plot": () => ({ chartType: "box", chartCatalogId: "box-plot", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn }),
-    "heatmap": () => ({ chartType: "heatmap", chartCatalogId: "heatmap", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "waffle-chart": () => ({ chartType: "waffle", chartCatalogId: "waffle-chart", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn, colorColumn: asColumn(parseQuotedFieldOption(code, "fill")) ?? currentConfig?.colorColumn }),
-    "waterfall-chart": () => ({ chartType: "waterfall", chartCatalogId: "waterfall-chart", xColumn: asColumn(parseQuotedFieldOption(code, "x")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y")) ?? currentConfig?.yColumn }),
-    "arc-map": () => ({ chartType: "arc", chartCatalogId: "arc-map", xColumn: asColumn(parseQuotedFieldOption(code, "x1")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y1")) ?? currentConfig?.yColumn, x2Column: asColumn(parseQuotedFieldOption(code, "x2")) ?? currentConfig?.x2Column, y2Column: asColumn(parseQuotedFieldOption(code, "y2")) ?? currentConfig?.y2Column, colorColumn: asColumn(parseQuotedFieldOption(code, "stroke")) ?? currentConfig?.colorColumn }),
-    "link-chart": () => ({ chartType: "link", chartCatalogId: "link-chart", xColumn: asColumn(parseQuotedFieldOption(code, "x1")) ?? currentConfig?.xColumn, yColumn: asColumn(parseQuotedFieldOption(code, "y1")) ?? currentConfig?.yColumn, x2Column: asColumn(parseQuotedFieldOption(code, "x2")) ?? currentConfig?.x2Column, y2Column: asColumn(parseQuotedFieldOption(code, "y2")) ?? currentConfig?.y2Column, colorColumn: asColumn(parseQuotedFieldOption(code, "stroke")) ?? currentConfig?.colorColumn }),
-  };
-
-  if (currentVariant && variantMap[currentVariant]) return variantMap[currentVariant]();
-
-  if (normalized.includes("Plot.barY(")) return { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: parseQuotedFieldOption(code, "x"), yColumn: parseQuotedFieldOption(code, "y"), colorColumn: (() => { const f = parseQuotedFieldOption(code, "fill"); return f && columnNames.has(f) ? f : undefined; })() };
-  if (normalized.includes("Plot.barX(")) return { chartType: "barX", chartCatalogId: "horizontal-bar", xColumn: parseQuotedFieldOption(code, "x"), yColumn: parseQuotedFieldOption(code, "y"), colorColumn: (() => { const f = parseQuotedFieldOption(code, "fill"); return f && columnNames.has(f) ? f : undefined; })() };
-  if (normalized.includes("Plot.line(")) return { chartType: "line", chartCatalogId: "line-chart", xColumn: parseQuotedFieldOption(code, "x"), yColumn: parseQuotedFieldOption(code, "y"), colorColumn: (() => { const s = parseQuotedFieldOption(code, "stroke"); return s && columnNames.has(s) ? s : undefined; })() };
-
-  return null;
-}
-
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function ChartNodeBody({ node, presentationMode = false }: Props) {
@@ -250,8 +173,15 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     return getIncompatibleChartConfigPatch(targetConfig, nextEntry, columns);
   }, [columns]);
 
-  const starterCustomCode = useMemo(() => buildCustomStarterCode(config, selectedCatalogEntry, columns, geometryColumn), [columns, config, geometryColumn, selectedCatalogEntry]);
-  const [customDraft, setCustomDraft] = useState(customCode ?? starterCustomCode);
+  const savedCode = customCode && customCode.trim() ? customCode : undefined;
+  const starterCustomCode = useMemo(
+    () => buildCustomStarterCode({ xColumn, yColumn, sizeColumn, lengthColumn }, columns),
+    [columns, xColumn, yColumn, sizeColumn, lengthColumn]
+  );
+  const [customDraft, setCustomDraft] = useState(savedCode ?? starterCustomCode);
+  const runShortcut = useRunShortcutLabel();
+  const [runToken, setRunToken] = useState(0);
+  const [codeState, setCodeState] = useState<CodeChartState>({ phase: "loading" });
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied">("idle");
   const [plotSize, setPlotSize] = useState({ width: 400, height: 220 });
   const [chartMarkup, setChartMarkup] = useState<string>("");
@@ -280,7 +210,20 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => { setCustomDraft(customCode ?? starterCustomCode); }, [customCode, starterCustomCode]);
+  // Saved code is shown as it is; without it, the starter follows the step's columns while it is untouched.
+  const lastStarterRef = useRef(starterCustomCode);
+  const lastSavedRef = useRef(savedCode);
+  useEffect(() => {
+    const previousStarter = lastStarterRef.current;
+    lastStarterRef.current = starterCustomCode;
+    const savedChanged = lastSavedRef.current !== savedCode;
+    lastSavedRef.current = savedCode;
+    if (savedCode !== undefined) {
+      if (savedChanged) setCustomDraft(savedCode);
+      return;
+    }
+    setCustomDraft((draft) => (savedChanged || draft === previousStarter || !draft.trim() ? starterCustomCode : draft));
+  }, [savedCode, starterCustomCode]);
   useEffect(() => { syncCustomEditorHeight(); }, [activeTab, customDraft]);
   useEffect(() => {
     if (copyFeedback !== "copied") return undefined;
@@ -306,8 +249,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
   // ── Main render effect ──────────────────────────────────────────────────────
   useEffect(() => {
-    const customRunnable = customEnabled && Boolean((customCode ?? "").trim());
-    if (data.length === 0 || (!customRunnable && !isChartReady({ chartType, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn }, selectedCatalogEntry))) {
+    // A code chart is drawn by CodeChartSurface inside the sandbox: this effect only draws catalog charts.
+    if (customEnabled || data.length === 0 || !isChartReady({ chartType, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn }, selectedCatalogEntry)) {
       setChartMarkup("");
       setChartFailure(null);
       setChartEmpty(false);
@@ -321,45 +264,6 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
       try {
         const Plot = await import("@observablehq/plot");
         if (cancelled) return;
-
-        // ── Custom code path ──
-        if (customEnabled && (customCode ?? "").trim()) {
-          if (!customCode?.includes("Plot.plot(")) throw new ChartSetupError("custom-needs-plot");
-          const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (...args: string[]) => (...fnArgs: unknown[]) => Promise<unknown>;
-          let plottedChart: HTMLElement | SVGElement | null = null;
-          const customWarnings: string[] = [];
-          const plotProxy = new Proxy(Plot, {
-            get(target, prop, receiver) {
-              if (prop === "plot") {
-                return (options: Record<string, unknown>) => {
-                  const { value: chart, warnings } = capturePlotWarnings(() => target.plot(options));
-                  customWarnings.push(...warnings);
-                  plottedChart = chart;
-                  return chart;
-                };
-              }
-              return Reflect.get(target, prop, receiver);
-            },
-          });
-          const executeCustomPlot = new AsyncFunction("Plot", "data", "width", "height", "helpers", "geometryFeatures", "waffleY", "sankey", `"use strict";\n${customCode}`);
-          const customResult = await executeCustomPlot(
-            plotProxy, data, plotSize.width, plotSize.height,
-            { geometryFeatures: (rows: Record<string, unknown>[], gf: string, lf: string, vf: string) => buildGeometryFeatures(rows, gf, lf, vf), buildWaffleMark },
-            (rows: Record<string, unknown>[], gf: string, lf: string, vf: string) => buildGeometryFeatures(rows, gf, lf, vf),
-            (plot: typeof PlotModule, rows: Record<string, unknown>[], opts: { x: string; y: string; fill?: string; reducer?: "sum" | "mean" }) => buildWaffleMark(plot, rows, opts),
-            (plot: typeof PlotModule, rows: Record<string, unknown>[], opts: { source: string; target: string; value: string; group?: string }, w: number, h: number) => buildSankeyPlotConfig(plot, rows, opts, w, h)
-          );
-          const customChart = plottedChart ?? customResult;
-          if (!(customChart instanceof HTMLElement) && !(customChart instanceof SVGElement)) throw new ChartSetupError("custom-bad-return");
-          if (!cancelled) {
-            const html = customChart instanceof HTMLElement ? customChart.outerHTML : (() => { const c = document.createElement("div"); c.appendChild(customChart.cloneNode(true)); return c.outerHTML; })();
-            setChartMarkup(stripPlotWarningGlyph(html));
-            setChartFailure(null);
-            setChartEmpty(false);
-            setChartWarnings(describePlotWarnings(customWarnings));
-          }
-          return;
-        }
 
         // ── Standard chart path ──
         const marks: PlotModule.Markish[] = [];
@@ -532,14 +436,14 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
           setChartWarnings([]);
           setChartFailure(err instanceof ChartSetupError
             ? { type: "setup", code: err.code, message: err.message }
-            : { type: "runtime", human: humanizeError(err, { nodeType: customEnabled ? "javascript" : "chart" }) });
+            : { type: "runtime", human: humanizeError(err, { nodeType: "chart" }) });
         }
       }
     }
 
     void renderChart();
     return () => { cancelled = true; };
-  }, [plotData, chartType, colorColumn, customCode, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, selectedCatalogEntry]);
+  }, [plotData, chartType, colorColumn, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, selectedCatalogEntry]);
 
   const numericCols = columns.filter((c) => isNumericType(c.type));
   const allCols = columns;
@@ -562,26 +466,24 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
       ? t("charts.chart.descriptionTitled", { title: config.title, type: selectedCatalogEntry?.label ?? t("charts.chart.typeFallback"), columns: plottedColumns.join(", ") })
       : t("charts.chart.description", { type: selectedCatalogEntry?.label ?? t("charts.chart.typeFallback"), columns: plottedColumns.join(", ") }));
 
-  const syncCustomFromBuilder = (nextConfig: ChartConfig) => {
-    const nextEntry = getChartCatalogEntry(nextConfig.chartCatalogId, nextConfig.chartType);
-    return buildCustomStarterCode(nextConfig, nextEntry, columns, geometryColumn);
-  };
-
-  const updateChartConfig = (patch: Partial<ChartConfig>, options?: { syncCustom?: boolean }) => {
+  const updateChartConfig = (patch: Partial<ChartConfig>) => {
     const nextConfig = { ...config, ...patch } as ChartConfig;
     const incompatiblePatch = getCompatibleConfigPatch(nextConfig);
-    const resolvedPatch = { ...patch, ...incompatiblePatch } as Partial<ChartConfig>;
-    const sanitizedNextConfig = { ...config, ...resolvedPatch } as ChartConfig;
-    if (options?.syncCustom === false) { updateNodeConfig(node.id, resolvedPatch); return; }
-    const nextCustomCode = syncCustomFromBuilder(sanitizedNextConfig);
-    updateNodeConfig(node.id, { ...resolvedPatch, customCode: nextCustomCode, customBaseChartId: sanitizedNextConfig.chartCatalogId } as Partial<ChartConfig>);
-    setCustomDraft(nextCustomCode);
+    updateNodeConfig(node.id, { ...patch, ...incompatiblePatch } as Partial<ChartConfig>);
   };
 
+  const rerunCodeChart = () => setRunToken((token) => token + 1);
+
+  // «Ejecutar» always saves the code and turns code mode on; the catalog chart comes back only with its own button.
   const applyCustomDraft = () => {
-    const parsedConfig = parseCustomPlotConfig(customDraft, columns, { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor: normalizedBeeswarmAnchor });
-    const canSyncBack = Boolean(parsedConfig && Object.keys(parsedConfig).length > 0);
-    updateNodeConfig(node.id, { ...(parsedConfig ?? {}), customCode: customDraft, customEnabled: canSyncBack ? false : true, customBaseChartId: selectedCatalogEntry?.id ?? customBaseChartId ?? chartCatalogId } as Partial<ChartConfig>);
+    if (!customDraft.trim()) return;
+    clearChartRunMarker(node.id);
+    updateNodeConfig(node.id, { customCode: customDraft, customEnabled: true, customBaseChartId: selectedCatalogEntry?.id ?? customBaseChartId ?? chartCatalogId } as Partial<ChartConfig>);
+    rerunCodeChart();
+  };
+
+  const switchToCatalogChart = () => {
+    updateNodeConfig(node.id, { customEnabled: false } as Partial<ChartConfig>);
   };
 
   const updateChartField = (field: keyof Pick<ChartConfig, "xColumn" | "yColumn" | "x2Column" | "y2Column" | "colorColumn" | "sizeColumn" | "lengthColumn" | "labelColumn" | "facetColumn">, value: string) => {
@@ -630,11 +532,12 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     );
   };
 
-  const presentationEmptyState = (title: string, description: string, tone: "neutral" | "error" = "neutral") => (
+  const presentationEmptyState = (title: string, description: string, tone: "neutral" | "error" = "neutral", action?: React.ReactNode) => (
     <div className={`flex h-full min-h-[220px] items-center justify-center rounded-2xl px-6 text-center ${tone === "error" ? "border border-red-100 bg-red-50/80" : "border border-slate-100 bg-slate-50/70"}`}>
       <div className="max-w-xs space-y-2">
         <div className={`text-sm font-semibold ${tone === "error" ? "text-danger-ink" : "text-ink-secondary"}`}>{title}</div>
         <div className={`text-xs leading-relaxed ${tone === "error" ? "text-danger-ink" : "text-ink-muted"}`}>{description}</div>
+        {action}
       </div>
     </div>
   );
@@ -645,21 +548,77 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     <div role="img" aria-label={chartDescription} className={className} dangerouslySetInnerHTML={{ __html: chartMarkup }} />
   );
 
+  // ── Code chart (drawn in the sandbox; its texts arrive as plain strings) ──
+  const isCodeChart = Boolean(customEnabled && savedCode !== undefined && data.length > 0);
+  const codeFrame = isCodeChart && codeState.phase === "drawn" ? codeState.frame : {};
+  const codeFailure = isCodeChart && codeState.phase === "error" ? describeCodeChartError(codeState.error) : null;
+  const displayedWarnings = isCodeChart ? (codeState.phase === "drawn" ? describePlotWarnings(codeState.warnings) : []) : chartWarnings;
+  const shownCaption = config.caption || codeFrame.caption;
+  const captionId = `vt-chart-caption-text-${node.id}`;
+  const secondaryButtonClass = "rounded-md border border-border-strong bg-white px-3 py-1 text-[11px] font-medium text-ink hover:bg-gray-50";
+
+  const pausedBlock = (
+    <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong bg-gray-50/60 px-4 py-3 text-center text-xs text-ink-secondary">
+      <p>{t("charts.code.paused")}</p>
+      <button type="button" onClick={rerunCodeChart} className={secondaryButtonClass}>{t("charts.code.drawAgain")}</button>
+    </div>
+  );
+  const retryButton = codeFailure?.retry ? (
+    <button type="button" onClick={rerunCodeChart} className={secondaryButtonClass}>{t("charts.code.retry")}</button>
+  ) : null;
+
+  const codeChartView = (surfaceClassName: string, renderFailure: (failure: CodeChartFailure) => React.ReactNode) => (
+    <div className="relative h-full min-h-40">
+      <CodeChartSurface
+        nodeId={node.id}
+        code={savedCode ?? ""}
+        rows={data}
+        columns={columns}
+        totalRows={upstreamNode?.result?.totalRows ?? data.length}
+        legend="auto"
+        title={chartDescription}
+        describedBy={shownCaption ? captionId : undefined}
+        className={`${surfaceClassName} ${codeState.phase === "drawn" ? "" : "invisible"}`}
+        runToken={runToken}
+        onState={setCodeState}
+      />
+      {codeState.phase === "loading" && (
+        <div aria-busy="true" className="absolute inset-0 flex items-center justify-center text-[11px] text-ink-muted">{t("charts.chart.drawing")}</div>
+      )}
+      {codeState.phase === "paused" && <div className="absolute inset-0">{pausedBlock}</div>}
+      {codeFailure && <div className="absolute inset-0 overflow-auto">{renderFailure(codeFailure)}</div>}
+    </div>
+  );
+
   if (presentationMode) {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3">
+        {isCodeChart && !config.title && codeFrame.title && <div className="px-1 text-sm font-semibold text-ink-secondary">{codeFrame.title}</div>}
+        {isCodeChart && codeFrame.subtitle && <div className="-mt-2 px-1 text-xs text-ink-muted">{codeFrame.subtitle}</div>}
         <div ref={previewRef} className="flex-1 min-h-[220px] min-w-0">
           {data.length === 0 ? presentationEmptyState(t("charts.states.presentationNoSource"), t("charts.states.presentationNoSourceDescription"))
-            : geoGuidance ? presentationEmptyState(t("charts.states.presentationGeo"), t("charts.states.presentationGeoDescription"))
+            : !isCodeChart && geoGuidance ? presentationEmptyState(t("charts.states.presentationGeo"), t("charts.states.presentationGeoDescription"))
             : !previewReady ? presentationEmptyState(t("charts.states.presentationNotConfigured"), t("charts.states.presentationNotConfiguredDescription"))
+            : isCodeChart ? codeChartView("block h-full min-h-[220px] w-full rounded-xl border border-slate-100 bg-white shadow-sm", (failure) => presentationEmptyState(t("charts.states.presentationUnavailable"), failure.title, "error", retryButton))
             : chartFailure ? presentationEmptyState(t("charts.states.presentationUnavailable"), failureMessage, "error")
             : chartEmpty ? presentationEmptyState(t("charts.states.presentationUnavailable"), t("charts.states.presentationNoMarksDescription"))
             : chartSurface("chart-container h-full min-h-[220px] rounded-xl border border-slate-100 bg-white p-4 shadow-sm")}
         </div>
-        {config.caption && <div className="px-1 text-xs leading-relaxed text-ink-muted">{config.caption}</div>}
+        {shownCaption && <div id={captionId} className="px-1 text-xs leading-relaxed text-ink-muted">{shownCaption}</div>}
       </div>
     );
   }
+
+  const editorId = `vt-chart-code-${node.id}`;
+  const codeStatus = !customEnabled
+    ? t("charts.code.statusInactive")
+    : customDraft === (customCode ?? "") ? t("charts.code.statusActive") : t("charts.code.statusDirty");
+  const codeModeNotice = customEnabled ? (
+    <div className="space-y-1 rounded-md border border-border-strong bg-accent-soft px-2 py-1.5 text-[11px] leading-snug text-ink-secondary">
+      <p>{t("charts.code.modeNotice")}</p>
+      <button type="button" onClick={switchToCatalogChart} className="font-medium text-accent-ink hover:underline">{t("charts.code.useCatalog")}</button>
+    </div>
+  ) : null;
 
   const statePill = (message: string) => (
     <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-border-strong bg-gray-50/60 px-4">
@@ -698,6 +657,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
               <div className="space-y-2 pb-1">
                 {activeTab === "type" && (
                   <div role="tabpanel" id={panelId("type")} aria-labelledby={tabId("type")} className="space-y-2">
+                    {codeModeNotice}
                     {CHART_GALLERY_SECTIONS.map((section) => {
                       const types = CHART_CATALOG.filter((entry) => entry.section === section);
                       if (types.length === 0) return null;
@@ -706,7 +666,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                           <div className={`mb-1 ${sectionHeadingClass}`}>{getChartSectionLabel(section)}</div>
                           <div className="grid grid-cols-3 gap-1">
                             {types.map((entry) => (
-                              <ChartTypeButton key={entry.id} entry={entry} isSelected={selectedCatalogEntry?.id === entry.id} onSelect={() => { if (!entry.supported || !entry.chartType) return; updateChartConfig({ chartCatalogId: entry.id, chartType: entry.chartType } as Partial<ChartConfig>); }} />
+                              <ChartTypeButton key={entry.id} entry={entry} isSelected={selectedCatalogEntry?.id === entry.id} onSelect={() => { if (!entry.supported || !entry.chartType) return; updateChartConfig({ chartCatalogId: entry.id, chartType: entry.chartType, ...(customEnabled ? { customEnabled: false } : {}) } as Partial<ChartConfig>); }} />
                             ))}
                           </div>
                         </div>
@@ -718,6 +678,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
                 {activeTab === "data" && (
                   <div role="tabpanel" id={panelId("data")} aria-labelledby={tabId("data")} className="space-y-2">
+                    {codeModeNotice}
                     <div className={sectionHeadingClass}>{t("charts.data.heading")}</div>
                     {getFieldOrder(selectedCatalogEntry, config.chartType).map(renderEncodingField)}
                     {selectedCatalogEntry?.id === "beeswarm" && (
@@ -742,24 +703,55 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                     <div className={sectionHeadingClass}>{t("charts.options.heading")}</div>
                     <div>
                       <label htmlFor={`vt-chart-title-${node.id}`} className={labelClass}>{t("charts.options.title")}</label>
-                      <input id={`vt-chart-title-${node.id}`} type="text" placeholder={t("charts.options.titlePlaceholder")} value={config.title || ""} onChange={(e) => updateChartConfig({ title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className={`${fieldClass} placeholder:text-ink-subtle`} />
+                      <input id={`vt-chart-title-${node.id}`} type="text" placeholder={t("charts.options.titlePlaceholder")} value={config.title || ""} onChange={(e) => updateChartConfig({ title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} placeholder:text-ink-subtle`} />
                     </div>
                     <div>
                       <label htmlFor={`vt-chart-caption-${node.id}`} className={labelClass}>{t("charts.options.caption")}</label>
-                      <input id={`vt-chart-caption-${node.id}`} type="text" placeholder={t("charts.options.captionPlaceholder")} value={config.caption || ""} onChange={(e) => updateChartConfig({ caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className={`${fieldClass} placeholder:text-ink-subtle`} />
+                      <input id={`vt-chart-caption-${node.id}`} type="text" placeholder={t("charts.options.captionPlaceholder")} value={config.caption || ""} onChange={(e) => updateChartConfig({ caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} placeholder:text-ink-subtle`} />
                     </div>
                     <button type="button" onClick={() => setActiveTab("data")} className={`mt-1 w-full ${navButtonClass}`}>{t("charts.options.backData")}</button>
                   </div>
                 )}
 
                 {activeTab === "customs" && (
-                  <div role="tabpanel" id={panelId("customs")} aria-labelledby={tabId("customs")} className="space-y-2 px-1">
-                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-                      <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
-                        <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
-                        <button type="button" onClick={applyCustomDraft} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">{t("charts.code.run")} <FiPlay className="h-3 w-3" aria-hidden="true" /></button>
-                      </div>
-                      <textarea ref={customEditorRef} aria-label={t("charts.code.editorLabel")} value={customDraft} onChange={(e) => { setCustomDraft(e.target.value); syncCustomEditorHeight(); }} spellCheck={false} className="min-h-[260px] w-full resize-none overflow-hidden bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary" />
+                  <div role="tabpanel" id={panelId("customs")} aria-labelledby={tabId("customs")} className="space-y-2">
+                    <div className={sectionHeadingClass}>{t("charts.code.heading")}</div>
+                    <div>
+                      <label htmlFor={editorId} className={labelClass}>{t("charts.code.editorLabel")}</label>
+                      <textarea
+                        id={editorId}
+                        ref={customEditorRef}
+                        aria-describedby={`${editorId}-help ${editorId}-status`}
+                        value={customDraft}
+                        onChange={(e) => { setCustomDraft(e.target.value); syncCustomEditorHeight(); }}
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                            e.preventDefault();
+                            applyCustomDraft();
+                          }
+                        }}
+                        spellCheck={false}
+                        className="mt-0.5 min-h-[260px] w-full resize-none overflow-hidden rounded-md border border-border-strong bg-white px-2 py-2 font-mono text-[11px] leading-5 text-ink-secondary"
+                      />
+                    </div>
+                    <p id={`${editorId}-help`} className="text-[10px] leading-snug text-ink-muted">{t("charts.code.help")}</p>
+                    <p id={`${editorId}-status`} className="text-[10px] font-medium leading-snug text-ink-secondary">{codeStatus}</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={applyCustomDraft}
+                        disabled={!customDraft.trim()}
+                        className="inline-flex items-center gap-1 rounded-md bg-accent-strong px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-strong-hover disabled:opacity-50"
+                      >
+                        <FiPlay className="h-3 w-3" aria-hidden="true" />{t("charts.code.run")}
+                      </button>
+                      <span className="text-[10px] text-ink-muted">{runShortcut}</span>
+                    </div>
+                    {customEnabled && (
+                      <button type="button" onClick={switchToCatalogChart} className={`w-full ${navButtonClass}`}>{t("charts.code.useCatalog")}</button>
+                    )}
+                    <div className="flex gap-1 pt-1">
+                      <button type="button" onClick={() => setActiveTab("options")} className={navButtonClass}>{t("charts.code.backOptions")}</button>
                     </div>
                   </div>
                 )}
@@ -771,14 +763,15 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         {/* Chart preview */}
         <div className="flex-1 min-w-0 min-h-0">
           <div className="flex h-full min-h-0 flex-col gap-2">
-            {config.title && <div className="px-1 text-[11px] font-semibold text-ink-secondary">{config.title}</div>}
-            {chartWarnings.length > 0 && (
+            {(config.title || codeFrame.title) && <div className="px-1 text-[11px] font-semibold text-ink-secondary">{config.title || codeFrame.title}</div>}
+            {codeFrame.subtitle && <div className="-mt-1.5 px-1 text-[11px] text-ink-muted">{codeFrame.subtitle}</div>}
+            {displayedWarnings.length > 0 && (
               <div role="status" className="chart-warning flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900">
                 <FiAlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning-ink" />
                 <div className="min-w-0">
                   <p className="font-semibold">{t("charts.warnings.title")}</p>
                   <ul className="list-none space-y-1">
-                    {chartWarnings.map((warning) => (
+                    {displayedWarnings.map((warning) => (
                       <li key={`${warning.kind}:${warning.column ?? warning.details ?? ""}`}>
                         {warning.message}
                         {warning.details && (
@@ -796,10 +789,26 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
             <div ref={previewRef} className="flex-1 min-h-0">
               {data.length === 0 ? (
                 statePill(emptySourceMessage)
-              ) : geoGuidance ? (
+              ) : !isCodeChart && geoGuidance ? (
                 statePill(geoGuidance)
               ) : !previewReady ? (
                 statePill(setupMessage)
+              ) : isCodeChart ? (
+                codeChartView("block h-full min-h-40 w-full rounded-lg border-0 bg-white", (failure) => (
+                  <div role="alert" className="flex min-h-40 flex-col items-start justify-center gap-1 rounded-lg border border-dashed border-red-200 bg-red-50 px-4 py-3 text-xs text-danger-ink">
+                    <p className="font-semibold">{failure.title}</p>
+                    {failure.detail && <p>{failure.detail}</p>}
+                    {failure.line !== undefined && <p>{t("charts.errors.codeLine", { line: failure.line })}</p>}
+                    {failure.hint && <p>{failure.hint}</p>}
+                    {retryButton}
+                    {failure.raw && (
+                      <details>
+                        <summary className="cursor-pointer">{t("charts.errors.details")}</summary>
+                        <pre className="whitespace-pre-wrap break-words font-mono text-[10px]">{failure.raw}</pre>
+                      </details>
+                    )}
+                  </div>
+                ))
               ) : chartFailure ? (
                 <div role="alert" className="flex min-h-40 flex-col items-start justify-center gap-1 rounded-lg border border-dashed border-red-200 bg-red-50 px-4 py-3 text-xs text-danger-ink">
                   <p className="font-semibold">{chartFailure.type === "setup" ? chartFailure.message : chartFailure.human.title}</p>
@@ -824,7 +833,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                 chartSurface(`chart-container h-full overflow-hidden rounded-lg bg-white ${isGeospatialChart ? "p-0" : "p-2"}`)
               )}
             </div>
-            {config.caption && <div className="px-1 text-[11px] leading-relaxed text-ink-muted">{config.caption}</div>}
+            {shownCaption && <div id={captionId} className="px-1 text-[11px] leading-relaxed text-ink-muted">{shownCaption}</div>}
           </div>
         </div>
       </div>
@@ -832,9 +841,53 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   );
 }
 
-function buildCustomStarterCode(config: ChartConfig, entry: ChartCatalogEntry | null, columns: ColumnInfo[], geometryColumn: string | null): string {
-  const categoryColumn = config.xColumn ?? columns[0]?.name ?? "category";
-  const numericColumn = config.yColumn ?? config.sizeColumn ?? config.lengthColumn ?? columns.find((c) => isNumericType(c.type))?.name ?? columns[1]?.name ?? "value";
+type CodeChartFailure = { title: string; detail?: string; hint?: string; raw?: string; line?: number; retry?: boolean };
+
+/** Spanish texts for an error reported by the sandbox. Its raw message only goes under "Detalles técnicos". */
+function describeCodeChartError(error: CodeChartError): CodeChartFailure {
+  const raw = error.message || undefined;
+  switch (error.kind) {
+    case "syntax":
+      return { title: t("charts.errors.codeSyntax"), raw, line: error.line };
+    case "runtime": {
+      const human = humanizeError(new Error(error.message), { nodeType: "javascript" });
+      return { title: human.title, detail: human.detail, hint: human.hint, raw: human.raw || raw, line: error.line };
+    }
+    case "no-element":
+      return { title: t("charts.errors.customBadReturn"), raw };
+    case "retired-helper":
+      return { title: t("charts.errors.codeRetiredHelper", { name: error.name ?? "" }), raw };
+    case "environment":
+      return { title: t("charts.errors.codeEnvironment"), raw };
+    case "timeout":
+      return { title: t("charts.errors.codeTimeout"), retry: true };
+    case "data":
+      return { title: t("charts.errors.codeData"), raw };
+  }
+}
+
+/** Starter recipe in the catalog's form; column names are written with JSON.stringify, never raw. */
+function buildCustomStarterCode(
+  fields: Pick<ChartConfig, "xColumn" | "yColumn" | "sizeColumn" | "lengthColumn">,
+  columns: ColumnInfo[]
+): string {
+  const categoryColumn = fields.xColumn ?? columns[0]?.name ?? "categoria";
+  const numericColumn = fields.yColumn ?? fields.sizeColumn ?? fields.lengthColumn ?? columns.find((c) => isNumericType(c.type))?.name ?? columns[1]?.name ?? "valor";
   const reducer = numericColumn.match(/price|cost|rate|ratio|score|avg|mean/i) ? "mean" : "sum";
-  return `Plot.plot({\n  width,\n  height,\n  marks: [\n    Plot.barY(\n      data,\n      Plot.groupX({ y: "${reducer}" }, {\n        x: "${categoryColumn}",\n        y: "${numericColumn}",\n        fill: "${chartTheme.colors.base}"\n      })\n    ),\n    Plot.ruleY([0], { stroke: "${chartTheme.colors.zeroLine}" })\n  ]\n})`;
+  return [
+    `// ${t("charts.code.starterLine1")}`,
+    `// ${t("charts.code.starterLine2")}`,
+    `// ${t("charts.code.starterLine3")}`,
+    "function (datos, width, height) {",
+    "  return Plot.plot({",
+    "    style: ESTILO,",
+    "    width,",
+    "    height,",
+    "    marks: [",
+    `      Plot.barY(datos, Plot.groupX({ y: ${JSON.stringify(reducer)} }, { x: ${JSON.stringify(categoryColumn)}, y: ${JSON.stringify(numericColumn)}, fill: T.rojo })),`,
+    "      Plot.ruleY([0], { stroke: T.gris.regla }),",
+    "    ],",
+    "  })",
+    "}",
+  ].join("\n");
 }
