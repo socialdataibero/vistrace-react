@@ -61,6 +61,8 @@ import {
 } from "./chartUtils";
 import { chartTheme } from "./chartTheme";
 import CodeChartSurface, { clearChartRunMarker, type CodeChartError, type CodeChartState } from "./sandbox/CodeChartSurface";
+import ChartFrame from "./ChartFrame";
+import { chartExtrasPatch, readChartExtras } from "./chartConfigExtras";
 import { useRunShortcutLabel } from "../shared/useRunShortcutLabel";
 
 // ── Chart builders ────────────────────────────────────────────────────────────
@@ -150,6 +152,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const config = node.config as ChartConfig;
   const { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, customCode, customEnabled, customBaseChartId } = config;
   const normalizedBeeswarmAnchor = beeswarmAnchor ?? "middle";
+  const { subtitle: storedSubtitle, legend: legendMode } = readChartExtras(config);
+  const hideLegend = legendMode === "hidden";
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
   const upstreamIds = useDagStore((s) => s.getUpstreamNodeIds(node.id));
   const upstreamNode = useDagStore((s) => upstreamIds[0] ? s.nodes[upstreamIds[0]] : undefined);
@@ -272,7 +276,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         const spikeMapVariant = selectedCatalogEntry?.id === "spike-map";
         const geospatialVariant = ["world-choropleth", "dot-map", "spike-map", "arc-map"].includes(selectedCatalogEntry?.id ?? "");
 
-        const ctx = { Plot, data: plotData, marks, plotOptions, plotSize, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, columns, geometryColumn: geometryColumn ?? undefined, normalizedBeeswarmAnchor };
+        const ctx = { Plot, data: plotData, marks, plotOptions, plotSize, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, columns, geometryColumn: geometryColumn ?? undefined, normalizedBeeswarmAnchor, hideLegend };
 
         // ── Dispatch to chart builder ──
         let showColorLegend = false;
@@ -330,6 +334,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         showColorLegend = result.showColorLegend;
         legendOptions = result.legendOptions;
         showGrid = result.showGrid;
+        // «Leyenda: Oculta»: no Plot legend at all (swatches or colour ramp).
+        if (hideLegend) { showColorLegend = false; legendOptions = null; }
 
         if (marks.length === 0) {
           if (!cancelled) { setChartMarkup(""); setChartFailure(null); setChartEmpty(true); setChartWarnings([]); }
@@ -337,7 +343,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         }
 
         // ── Post-processing (margin, axis labels, color legend) ──
-        const { color: variantColorOptions, ...restPlotOptions } = plotOptions as Record<string, unknown> & { color?: Record<string, unknown> };
+        const { color: builderColorOptions, ...restPlotOptions } = plotOptions as Record<string, unknown> & { color?: Record<string, unknown> };
+        const variantColorOptions = hideLegend && builderColorOptions ? { ...builderColorOptions, legend: false } : builderColorOptions;
 
         const categoricalYLabels = yColumn && ["horizontal-bar", "barX", "barcode-strip-plot", "heatmap"].includes(variantId)
           ? Array.from(new Set(data.map((row) => String((row as Record<string, unknown>)[yColumn] ?? ""))))
@@ -443,7 +450,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
     void renderChart();
     return () => { cancelled = true; };
-  }, [plotData, chartType, colorColumn, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, selectedCatalogEntry]);
+  }, [plotData, chartType, colorColumn, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, selectedCatalogEntry, hideLegend]);
 
   const numericCols = columns.filter((c) => isNumericType(c.type));
   const allCols = columns;
@@ -460,10 +467,27 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     : "";
   const emptySourceMessage = !upstreamNode ? t("charts.states.noSource") : !upstreamNode.result ? t("charts.states.notRun") : t("charts.states.noRows");
   const plottedColumns = Array.from(new Set([xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn].filter((c): c is string => Boolean(c))));
+
+  // ── Code chart (drawn in the sandbox; its texts arrive as plain strings) ──
+  const isCodeChart = Boolean(customEnabled && savedCode !== undefined && data.length > 0);
+  const codeFrame = isCodeChart && codeState.phase === "drawn" ? codeState.frame : {};
+
+  // ── Texts of the frame: a field the person filled always wins over the code ──
+  const configTitle = config.title?.trim() || undefined;
+  const resolvedTitle = configTitle || codeFrame.title || undefined;
+  const resolvedSubtitle = storedSubtitle || codeFrame.subtitle || undefined;
+  const resolvedDescription = config.caption?.trim() || codeFrame.caption || undefined;
+  const captionId = `vt-chart-caption-text-${node.id}`;
+  const describedBy = resolvedDescription ? captionId : undefined;
+  const upstreamTotalRows = upstreamNode?.result?.totalRows;
+  const rowLimitNote = typeof upstreamTotalRows === "number" && data.length > 0 && upstreamTotalRows > data.length
+    ? t("charts.frame.rowLimit", { shown: data.length, total: upstreamTotalRows })
+    : undefined;
+
   const chartDescription = customEnabled
-    ? (config.title ? t("charts.chart.descriptionCustomTitled", { title: config.title }) : t("charts.chart.descriptionCustom"))
-    : (config.title
-      ? t("charts.chart.descriptionTitled", { title: config.title, type: selectedCatalogEntry?.label ?? t("charts.chart.typeFallback"), columns: plottedColumns.join(", ") })
+    ? (resolvedTitle ? t("charts.chart.descriptionCustomTitled", { title: resolvedTitle }) : t("charts.chart.descriptionCustom"))
+    : (resolvedTitle
+      ? t("charts.chart.descriptionTitled", { title: resolvedTitle, type: selectedCatalogEntry?.label ?? t("charts.chart.typeFallback"), columns: plottedColumns.join(", ") })
       : t("charts.chart.description", { type: selectedCatalogEntry?.label ?? t("charts.chart.typeFallback"), columns: plottedColumns.join(", ") }));
 
   const updateChartConfig = (patch: Partial<ChartConfig>) => {
@@ -545,16 +569,11 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const failureMessage = chartFailure ? (chartFailure.type === "setup" ? chartFailure.message : chartFailure.human.title) : "";
 
   const chartSurface = (className: string) => (
-    <div role="img" aria-label={chartDescription} className={className} dangerouslySetInnerHTML={{ __html: chartMarkup }} />
+    <div role="img" aria-label={chartDescription} aria-describedby={describedBy} className={className} dangerouslySetInnerHTML={{ __html: chartMarkup }} />
   );
 
-  // ── Code chart (drawn in the sandbox; its texts arrive as plain strings) ──
-  const isCodeChart = Boolean(customEnabled && savedCode !== undefined && data.length > 0);
-  const codeFrame = isCodeChart && codeState.phase === "drawn" ? codeState.frame : {};
   const codeFailure = isCodeChart && codeState.phase === "error" ? describeCodeChartError(codeState.error) : null;
   const displayedWarnings = isCodeChart ? (codeState.phase === "drawn" ? describePlotWarnings(codeState.warnings) : []) : chartWarnings;
-  const shownCaption = config.caption || codeFrame.caption;
-  const captionId = `vt-chart-caption-text-${node.id}`;
   const secondaryButtonClass = "rounded-md border border-border-strong bg-white px-3 py-1 text-[11px] font-medium text-ink hover:bg-gray-50";
 
   const pausedBlock = (
@@ -575,9 +594,9 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         rows={data}
         columns={columns}
         totalRows={upstreamNode?.result?.totalRows ?? data.length}
-        legend="auto"
+        legend={legendMode}
         title={chartDescription}
-        describedBy={shownCaption ? captionId : undefined}
+        describedBy={describedBy}
         className={`${surfaceClassName} ${codeState.phase === "drawn" ? "" : "invisible"}`}
         runToken={runToken}
         onState={setCodeState}
@@ -592,9 +611,15 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
   if (presentationMode) {
     return (
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        {isCodeChart && !config.title && codeFrame.title && <div className="px-1 text-sm font-semibold text-ink-secondary">{codeFrame.title}</div>}
-        {isCodeChart && codeFrame.subtitle && <div className="-mt-2 px-1 text-xs text-ink-muted">{codeFrame.subtitle}</div>}
+      <ChartFrame
+        variant="presentation"
+        // The step header already shows the config's title: the frame draws only a title that comes from the code.
+        title={configTitle ? undefined : resolvedTitle}
+        subtitle={resolvedSubtitle}
+        description={resolvedDescription}
+        descriptionId={captionId}
+        note={rowLimitNote}
+      >
         <div ref={previewRef} className="flex-1 min-h-[220px] min-w-0">
           {data.length === 0 ? presentationEmptyState(t("charts.states.presentationNoSource"), t("charts.states.presentationNoSourceDescription"))
             : !isCodeChart && geoGuidance ? presentationEmptyState(t("charts.states.presentationGeo"), t("charts.states.presentationGeoDescription"))
@@ -604,8 +629,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
             : chartEmpty ? presentationEmptyState(t("charts.states.presentationUnavailable"), t("charts.states.presentationNoMarksDescription"))
             : chartSurface("chart-container h-full min-h-[220px] rounded-xl border border-slate-100 bg-white p-4 shadow-sm")}
         </div>
-        {shownCaption && <div id={captionId} className="px-1 text-xs leading-relaxed text-ink-muted">{shownCaption}</div>}
-      </div>
+      </ChartFrame>
     );
   }
 
@@ -701,13 +725,26 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                 {activeTab === "options" && (
                   <div role="tabpanel" id={panelId("options")} aria-labelledby={tabId("options")} className="space-y-2">
                     <div className={sectionHeadingClass}>{t("charts.options.heading")}</div>
+                    {customEnabled && <p className="text-[10px] leading-snug text-ink-muted">{t("charts.options.fromCodeHint")}</p>}
                     <div>
                       <label htmlFor={`vt-chart-title-${node.id}`} className={labelClass}>{t("charts.options.title")}</label>
-                      <input id={`vt-chart-title-${node.id}`} type="text" placeholder={t("charts.options.titlePlaceholder")} value={config.title || ""} onChange={(e) => updateChartConfig({ title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} placeholder:text-ink-subtle`} />
+                      <input id={`vt-chart-title-${node.id}`} type="text" placeholder={codeFrame.title || t("charts.options.titlePlaceholder")} value={config.title || ""} onChange={(e) => updateNodeConfig(node.id, { title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} placeholder:text-ink-subtle`} />
+                    </div>
+                    <div>
+                      <label htmlFor={`vt-chart-subtitle-${node.id}`} className={labelClass}>{t("charts.options.subtitle")}</label>
+                      <input id={`vt-chart-subtitle-${node.id}`} type="text" placeholder={codeFrame.subtitle || t("charts.options.subtitlePlaceholder")} value={storedSubtitle ?? ""} onChange={(e) => updateNodeConfig(node.id, chartExtrasPatch({ subtitle: e.target.value }))} className={`${fieldClass} placeholder:text-ink-subtle`} />
+                    </div>
+                    <div>
+                      <label htmlFor={`vt-chart-legend-${node.id}`} className={labelClass}>{t("charts.options.legend")}</label>
+                      <select id={`vt-chart-legend-${node.id}`} value={legendMode} onChange={(e) => updateNodeConfig(node.id, chartExtrasPatch({ legend: e.target.value === "hidden" ? "hidden" : "auto" }))} className={fieldClass}>
+                        <option value="auto">{t("charts.options.legendAuto")}</option>
+                        <option value="hidden">{t("charts.options.legendHidden")}</option>
+                      </select>
                     </div>
                     <div>
                       <label htmlFor={`vt-chart-caption-${node.id}`} className={labelClass}>{t("charts.options.caption")}</label>
-                      <input id={`vt-chart-caption-${node.id}`} type="text" placeholder={t("charts.options.captionPlaceholder")} value={config.caption || ""} onChange={(e) => updateChartConfig({ caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} placeholder:text-ink-subtle`} />
+                      <textarea id={`vt-chart-caption-${node.id}`} rows={3} aria-describedby={`vt-chart-caption-help-${node.id}`} placeholder={codeFrame.caption || t("charts.options.captionPlaceholder")} value={config.caption || ""} onChange={(e) => updateNodeConfig(node.id, { caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} resize-y leading-snug placeholder:text-ink-subtle`} />
+                      <p id={`vt-chart-caption-help-${node.id}`} className="mt-0.5 text-[10px] leading-snug text-ink-muted">{t("charts.options.captionHelp")}</p>
                     </div>
                     <button type="button" onClick={() => setActiveTab("data")} className={`mt-1 w-full ${navButtonClass}`}>{t("charts.options.backData")}</button>
                   </div>
@@ -762,9 +799,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
         {/* Chart preview */}
         <div className="flex-1 min-w-0 min-h-0">
-          <div className="flex h-full min-h-0 flex-col gap-2">
-            {(config.title || codeFrame.title) && <div className="px-1 text-[11px] font-semibold text-ink-secondary">{config.title || codeFrame.title}</div>}
-            {codeFrame.subtitle && <div className="-mt-1.5 px-1 text-[11px] text-ink-muted">{codeFrame.subtitle}</div>}
+          <ChartFrame variant="editor" title={resolvedTitle} subtitle={resolvedSubtitle} description={resolvedDescription} descriptionId={captionId} note={rowLimitNote}>
             {displayedWarnings.length > 0 && (
               <div role="status" className="chart-warning flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900">
                 <FiAlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning-ink" />
@@ -833,8 +868,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                 chartSurface(`chart-container h-full overflow-hidden rounded-lg bg-white ${isGeospatialChart ? "p-0" : "p-2"}`)
               )}
             </div>
-            {shownCaption && <div id={captionId} className="px-1 text-[11px] leading-relaxed text-ink-muted">{shownCaption}</div>}
-          </div>
+          </ChartFrame>
         </div>
       </div>
     </div>

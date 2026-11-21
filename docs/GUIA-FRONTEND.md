@@ -197,6 +197,26 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   los rellenos de mapa. Los esquemas de color que Plot elige solo (`blues`, `greens`, `PiYG` y la paleta
   categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
   `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
+- **Marco de cada gráfica (`chart/ChartFrame.tsx`).** Toda gráfica —del catálogo o con código, en el editor y en
+  presentación o enlace compartido— se dibuja dentro del mismo `<figure>`, de arriba abajo: **título**,
+  **subtítulo**, la gráfica (con la leyenda de Plot adentro), **descripción** (`<figcaption>`) y, si hace falta, una
+  nota cuando la gráfica usa solo parte de las filas (`totalRows` del paso anterior mayor que las filas recibidas).
+  Todo es texto de React con tintas de la app (`text-ink`, `text-ink-muted`, `text-warning-ink`). Los cuatro textos se
+  editan solo en la pestaña «Opciones» (Título, Subtítulo, Leyenda, Descripción). Precedencia: el campo que la persona
+  llenó gana siempre; si está vacío, en una gráfica con código se usa el texto que trae el código (`titulo`,
+  `subtitulo`, `pie`) y el campo lo muestra como texto de ejemplo; lo que trae el código nunca se escribe en la
+  configuración. En presentación el título del paso ya aparece en su encabezado, así que el marco dibuja el título
+  solo cuando viene del código. La descripción (`config.caption`) es además la descripción accesible: la superficie
+  de la gráfica (`role="img"`) y el iframe de una gráfica con código llevan `aria-describedby` hacia ella cuando
+  existe. El elemento que mide el observador de tamaño sigue siendo el área de la gráfica, así que la gráfica se
+  achica cuando los textos ocupan lugar.
+- **Campos extra de la gráfica (`chart/chartConfigExtras.ts`).** `subtitle` y `legend` viajan dentro de la
+  configuración guardada de la gráfica, pero no están en `src/types` (protegido): `readChartExtras` los lee validando
+  su forma y `chartExtrasPatch` los escribe (un subtítulo en blanco y la leyenda «Automática» se guardan como
+  `undefined`, es decir, se quitan). **Leyenda:** «Automática» dibuja exactamente lo de antes; «Oculta» quita toda
+  leyenda de Plot (muestras de color, rampa de color del mapa de calor, del mapa de colores y del cartograma) y la
+  clave de tamaños del mapa de picos (`hideLegend` en el contexto de los constructores). En una gráfica con código
+  la opción se pasa al sandbox (`legend` de `CodeChartSurface`).
 - **Gráficas con código.** La pestaña «Código» de una gráfica nunca ejecuta el código en la página de la app. Lo
   corre un documento aparte, `public/chart-sandbox/` (`index.html`, `runtime.js`, el bloque base de la casa
   `bloque-base.js` y las copias de `vendor/`), dentro de `<iframe sandbox="allow-scripts">`
@@ -353,6 +373,7 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   catálogo (`entidades`, `paises`) todavía no corren. La revisión en navegador es solo en Chromium; Firefox y
   Safari no se han probado.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
-  más grandes conviene agrupar antes de graficar.
+  más grandes conviene agrupar antes de graficar. La interfaz ahora lo avisa: el marco de la gráfica muestra una nota
+  con cuántas filas usa y cuántas tiene el paso anterior, en el editor y en presentación.
 - **El paso JavaScript recibe como máximo 250 filas** del paso anterior (las de su vista previa; es un límite
   del motor y cambiarlo requiere autorización del dueño). La interfaz ahora lo avisa cuando hay más filas.
