@@ -38,8 +38,8 @@ Aquí puedes trabajar con libertad.
 | `src/lib/chartBarUtils.ts`, `chartCatalog.ts`, `chartFields.ts`, `aiChartDefaults.ts`, `geospatial.ts` | Utilidades y catálogo de gráficas |
 
 En `ChartNode.tsx` cambia solo el render. Las líneas que leen datos de `useDagStore` se quedan como están
-(si necesitas algo, derívalo de lo que ya leen). «Ejecutar» y «Usar la gráfica del catálogo» de la pestaña Código
-escriben con `updateNodeConfig` como antes; las lecturas del almacén no cambiaron.
+(si necesitas algo, derívalo de lo que ya leen). «Ejecutar» de la pestaña Código y el editor del paso «Crear
+gráfica desde código» (`CodeChartStep.tsx`, con las mismas lecturas) escriben con `updateNodeConfig`.
 
 ### No tocar
 
@@ -197,27 +197,37 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   los rellenos de mapa. Los esquemas de color que Plot elige solo (`blues`, `greens`, `PiYG` y la paleta
   categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
   `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
-- **Marco de cada gráfica (`chart/ChartFrame.tsx`).** Toda gráfica —del catálogo o con código, en el editor y en
-  presentación o enlace compartido— se dibuja dentro del mismo `<figure>`, de arriba abajo: **título**,
-  **subtítulo**, la gráfica (con la leyenda de Plot adentro), **descripción** (`<figcaption>`) y, si hace falta, una
-  nota cuando la gráfica usa solo parte de las filas (`totalRows` del paso anterior mayor que las filas recibidas).
-  Todo es texto de React con tintas de la app (`text-ink`, `text-ink-muted`, `text-warning-ink`). Los cuatro textos se
-  editan solo en la pestaña «Opciones» (Título, Subtítulo, Leyenda, Descripción). Precedencia: el campo que la persona
-  llenó gana siempre; si está vacío, en una gráfica con código se usa el texto que trae el código (`titulo`,
-  `subtitulo`, `pie`) y el campo lo muestra como texto de ejemplo; lo que trae el código nunca se escribe en la
-  configuración. En presentación el título del paso ya aparece en su encabezado, así que el marco dibuja el título
-  solo cuando viene del código. La descripción (`config.caption`) es además la descripción accesible: la superficie
-  de la gráfica (`role="img"`) y el iframe de una gráfica con código llevan `aria-describedby` hacia ella cuando
-  existe. El elemento que mide el observador de tamaño sigue siendo el área de la gráfica, así que la gráfica se
-  achica cuando los textos ocupan lugar.
-- **Campos extra de la gráfica (`chart/chartConfigExtras.ts`).** `subtitle` y `legend` viajan dentro de la
-  configuración guardada de la gráfica, pero no están en `src/types` (protegido): `readChartExtras` los lee validando
-  su forma y `chartExtrasPatch` los escribe (un subtítulo en blanco y la leyenda «Automática» se guardan como
-  `undefined`, es decir, se quitan). **Leyenda:** «Automática» dibuja exactamente lo de antes; «Oculta» quita toda
-  leyenda de Plot (muestras de color, rampa de color del mapa de calor, del mapa de colores y del cartograma) y la
-  clave de tamaños del mapa de picos (`hideLegend` en el contexto de los constructores). En una gráfica con código
-  la opción se pasa al sandbox (`legend` de `CodeChartSurface`).
-- **Gráficas con código.** La pestaña «Código» de una gráfica nunca ejecuta el código en la página de la app. Lo
+- **«Crear gráfica» es el paso del catálogo y está como antes** (pestañas «Tipo», «Datos», «Opciones» con Título y
+  Pie de la gráfica, y «Código»). Su pestaña «Código» es la tarjeta de siempre, pero el código ya no corre en la
+  página: una gráfica con `customEnabled` y código guardado la dibuja el sandbox (ver abajo) en el editor y en
+  presentación. «Ejecutar» (o Ctrl/⌘ + Intro) guarda el código, activa el modo código y dibuja en un sandbox
+  limpio; nunca convierte el código en una gráfica del catálogo. Elegir un tipo en «Tipo» apaga el modo código sin
+  borrar el código; cambiar tipo, columnas o textos nunca reescribe `customCode`.
+- **«Crear gráfica desde código» (`chart/CodeChartStep.tsx`).** Es un nodo `chart` cuya configuración lleva
+  `variant: "code"` y `customEnabled: true` (`src/lib/nodeKinds.ts`: `CODE_CHART_CONFIG`, `isCodeChartNode`, nombre e
+  ícono de la variante). No es un `NodeType` nuevo porque eso exigiría tocar el motor, los almacenes, `src/types` y
+  las tablas de tamaños, todos protegidos; así el motor, la persistencia, el tamaño (760 × 420), copiar, duplicar y
+  los enlaces lo tratan como cualquier gráfica. La opción de la barra inferior, del menú «Agregar paso» y del «+» de
+  cada paso es `CODE_CHART_PALETTE_ITEM` en `src/lib/nodeConfig.ts` (grupo «Explorar», después de «Crear
+  gráfica»). Al crearlo, la configuración de la variante viaja como tercer argumento de `onAddNode` hasta
+  `handleAddNode` de `CanvasApp.tsx`, que crea el nodo con `{ ...getDefaultNodeConfig(type), ...config }` en una
+  sola escritura. `ChartNode.tsx` solo elige el componente: `CodeChartStep` para la variante y el del catálogo para
+  lo demás (sin hooks, porque deshacer puede cambiar la variante). El paso tiene el código a la izquierda (se puede
+  ocultar) y la gráfica a la derecha. **Se actualiza al escribir:** 700 ms después de la última tecla
+  (`CODE_STEP_LIVE_DELAY_MS`) guarda el borrador (`customCode`, una sola escritura, nunca `variant`) y el sandbox
+  redibuja en el mismo documento; si la gráfica estaba detenida (en pausa, tiempo agotado o entorno), además pide
+  un sandbox limpio. «Ejecutar» y Ctrl/⌘ + Intro guardan al momento y siempre piden un sandbox limpio; salir del
+  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra un código inicial con las columnas del
+  paso anterior (sin escribirlo); el borrador sigue al almacén cuando el código cambia desde fuera (deshacer,
+  rehacer, el asistente). Con código guardado también dibuja sin filas, con `datos = []`, por si el código trae sus
+  propios datos; sin código guardado y sin filas muestra «Conecta este paso…» en lugar de la gráfica.
+  No hay claves de almacenamiento nuevas: usa las mismas `vt-ui:chart-run:<id>` y `vt-ui:chart-sandbox-quarantine`.
+- **Vista compartida de una gráfica con código (`chart/CodeChartView.tsx`).** La usan la pestaña «Código» y el paso
+  nuevo: la superficie del sandbox, los estados «Dibujando…», «Reiniciando…», la pausa con «Dibujar la gráfica», los
+  errores (en el editor, el mensaje del motor y la línea; en presentación, solo el título) e «Intentar de nuevo».
+  La gráfica anterior sigue a la vista mientras se dibuja la siguiente (`hasDrawing` del estado de
+  `CodeChartSurface`). En el paso nuevo, un error de sintaxis deja el dibujo y se muestra junto al editor.
+- **Gráficas con código: el sandbox.** El código nunca se ejecuta en la página de la app. Lo
   corre un documento aparte, `public/chart-sandbox/` (`index.html`, `runtime.js`, el bloque base de la casa
   `bloque-base.js` y las copias de `vendor/`), dentro de `<iframe sandbox="allow-scripts">`
   (`chart/sandbox/CodeChartSurface.tsx`). El iframe lleva **solo** `allow-scripts`: sin `allow-same-origin` el
@@ -228,21 +238,32 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   «Gráficas con código: lo que el sandbox no impide» en la sección 7). La app y el sandbox
   hablan solo por `postMessage` con el protocolo de `chart/sandbox/sandboxProtocol.ts` (canal
   `vistrace-grafica`, versión 1), que valida y recorta todo lo que llega; la app **nunca** inserta marcado que
-  venga del sandbox: el título, el subtítulo, el pie, los avisos y los errores llegan como texto y se muestran como
-  texto de React. El código recibe `datos` (= `data`, las filas del paso anterior ya preparadas por
-  `prepareRows`: números y fechas según el tipo de cada columna), `width`/`ancho`, `height`/`alto`, `columnas`,
-  `totalFilas`, `Plot`, `d3` (con `d3.sankey`), `topojson` y los nombres del bloque base (`T`, `ESTILO`,
-  `titulo`, `subtitulo`, `pie`, `formatear`…); una receta del catálogo de gráficas se pega tal cual. «Ejecutar»
-  (o Ctrl/⌘ + Intro) guarda el código y activa el modo código; elegir un tipo en «Tipo» o el botón «Usar la
-  gráfica del catálogo» vuelve al catálogo sin borrar el código. El sandbox reduce la gráfica (con `zoom`, sin
-  deformarla) para que quepa completa en su marco, y nunca la agranda. Cada ejecución explícita («Ejecutar»,
-  «Intentar de nuevo», «Dibujar la gráfica») empieza en un documento nuevo del sandbox, y un documento cuyo dibujo
-  no respondió nunca se reutiliza: el siguiente dibujo va a un iframe nuevo. **Cuarentena del sandbox:** en Chrome
+  venga del sandbox: los avisos y los errores llegan como texto y se muestran como texto de React. La figura que
+  devuelve Plot se muestra completa, con el título, el subtítulo, la leyenda y el pie que traiga el código.
+  **Nombres disponibles:** `datos` (= `data`, las filas del paso anterior ya preparadas por `prepareRows`: números
+  y fechas según el tipo de cada columna), `width`/`ancho`, `height`/`alto`, `columnas`, `totalFilas`, `Plot`, `d3`
+  (con `d3.sankey`), `topojson`, `contenedor` (= `container`, el elemento donde va la gráfica, vacío al empezar) y
+  los nombres del bloque base (`T`, `ESTILO`, `titulo`, `subtitulo`, `pie`, `formatear`…); una receta del catálogo
+  de gráficas se pega tal cual. **Formas aceptadas:** una expresión (`Plot.plot({ … })`; si es una función, se
+  llama con `(datos, ancho, alto)`), un cuerpo de función con `return`, y la forma de celda de Observable
+  (`chart = { … return svg.node(); }`, también `viewof` y `mutable`; los números de línea no se mueven). **Qué es
+  la gráfica:** lo que el código devuelve (un elemento, un fragmento o una selección de d3); si no, el último
+  `Plot.plot` de ese dibujo; si no, lo que el código dibujó por su cuenta en `contenedor` o agregó a `body` (lo que
+  no tiene `position` absoluta o fija pasa al contenedor; los globos absolutos se quedan en `body`); si no hay
+  nada, «El código no devolvió ni dibujó una gráfica». Un `svg` sin `viewBox` con `width` y `height` numéricos
+  recibe `viewBox="0 0 w h"` para escalarse en vez de recortarse. **Un error de sintaxis no cambia nada:** el
+  código se compila antes de tocar el documento, así que el dibujo anterior sigue vivo. El sandbox reduce la
+  gráfica (con `zoom`, sin deformarla) para que quepa completa en su marco, y nunca la agranda; no la reduce a
+  menos del 40 %, así que una gráfica mucho más grande que su marco se desplaza. Cada ejecución
+  explícita («Ejecutar», «Intentar de nuevo», «Dibujar la gráfica») empieza en un documento nuevo del sandbox, y un
+  documento cuyo dibujo no respondió nunca se reutiliza: el siguiente dibujo va a un iframe nuevo. **Cuarentena del
+  sandbox:** en Chrome
   todos los iframes aislados de la página comparten un proceso, así que una gráfica cuyo código nunca termina
   congela las demás gráficas con código (no la app). La app corta esa gráfica a los 8 s y pone el sandbox en
   cuarentena: todas las gráficas con código de la página desmontan su iframe durante 11 s («Reiniciando el entorno
   de gráficas…») para que el navegador pueda terminar el proceso atascado, y luego vuelven solas y dibujan otra
-  vez. La gráfica que se cortó espera «Intentar de nuevo» o «Ejecutar». También empieza la cuarentena cuando el
+  vez. La gráfica que se cortó espera «Intentar de nuevo» o «Ejecutar» (en el paso nuevo, también el siguiente
+  cambio del código). También empieza la cuarentena cuando el
   saludo no llega en 8 s, cuando se abandona un dibujo que llevaba 1.5 s o más sin respuesta, o cuando el iframe
   que reemplaza a uno abandonado no saluda en 2.5 s (`chart/sandbox/sandboxQuarantine.ts`; el plazo se guarda en
   `sessionStorage`, clave `vt-ui:chart-sandbox-quarantine`, porque el proceso atascado sobrevive a una recarga).
@@ -380,26 +401,40 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   le dieron, ya sea navegando por su cuenta a otra dirección o por canales que la CSP no cubre (WebRTC, la
   resolución de nombres), pero no puede llegar a la sesión ni a otros datos. Si navega, la app lo nota, desmonta
   el iframe y no le da a ese documento el saludo ni datos nuevos hasta que la persona pide dibujar la gráfica otra
-  vez («Ejecutar» o «Intentar de nuevo»). Un ciclo que nunca termina puede congelar la pestaña en un navegador
+  vez («Ejecutar», «Intentar de nuevo» o, en «Crear gráfica desde código», el siguiente cambio del código). En ese
+  paso la gráfica se dibuja mientras se escribe, así que un ciclo sin fin escrito a medias también se dibuja: se
+  corta a los 8 s y pone el sandbox en cuarentena como cualquier otro. Un ciclo que nunca termina puede congelar la pestaña en un navegador
   que corra el sandbox en el mismo proceso que la app; si pasa mientras
   la gráfica se dibuja, la marca `vt-ui:chart-run:<id>` evita que se repita al recargar; si pasa después de que
   el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
-  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-20: el
-  sandbox carga, una receta del catálogo dibuja tal como se pega y con sus globos vivos, los intentos de leer la
-  sesión o de llegar a la red quedan bloqueados, y funcionan el modo presentación y un enlace compartido abierto
-  sin sesión. En Chrome el sandbox corre en su
+  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-21.
+  «Crear gráfica» se comparó punto por punto con el commit `f5aa173` servido aparte: las vistas «Tipo»,
+  «Datos», «Opciones», «Código» y el panel oculto salen iguales (como mucho cuatro puntos con una diferencia
+  de uno o dos niveles de 255 en una marca del eje) y el modo presentación tiene el mismo marcado y los mismos
+  estilos calculados. La nitidez del texto en presentación cambia de una carga a otra en las dos versiones: el
+  lienzo lleva `will-change: transform` y el trazado depende del momento en que se ajusta el zoom. «Crear gráfica
+  desde código» se crea desde la barra y desde el «+» de un paso, dibuja el código inicial sin pulsar nada y se
+  actualiza al dejar de escribir; dibuja d3 que devuelve el elemento o la selección, que dibuja en `contenedor`,
+  que agrega a `body` (con un globo absoluto) y en forma de celda de Observable; una receta del catálogo se
+  dibuja tal como se pega, con su título, subtítulo y pie; un error de sintaxis deja la gráfica anterior y se
+  muestra junto al código; una gráfica más grande que su marco se reduce y `d3.pointer` sigue cayendo donde
+  debe; tras recargar sigue siendo un paso de código, y en presentación y en un enlace compartido abierto sin
+  sesión se ve solo la gráfica. Los intentos de leer la sesión o de llegar a la red quedan bloqueados. Un ciclo
+  sin fin escrito en el editor se cortó a los 9 s sin detener la página, y la gráfica volvió sola unos 11 s
+  después de corregirlo. En Chrome el sandbox corre en su
   propio proceso, así que un ciclo sin fin no congela la app; sí congela las demás gráficas con código de la página,
   que comparten ese proceso. La app lo corta a los 8 s y pone el sandbox en cuarentena 11 s para que el navegador
   termine el proceso atascado; después las demás gráficas vuelven solas (la marca `vt-ui:chart-run:<id>` es para
   los navegadores que lo dejan en el mismo proceso que la app). Lo del proceso compartido se midió en Chrome 156.
   En Firefox 144 se probó solo el sandbox, hablándole con el protocolo desde una página de la app (no la app
-  completa): carga, responde el saludo con origen opaco, dibuja una receta del catálogo, bloquea los mismos
-  intentos de fuga, informa la línea de un error y corre en un proceso aparte. Safari no se ha probado. Un
+  completa): carga, responde el saludo con origen opaco, dibuja una receta del catálogo, d3 que devuelve el
+  elemento y una celda de Observable que dibuja en `contenedor`, bloquea los mismos intentos de fuga, informa
+  la línea de un error y corre en un proceso aparte. Safari no se ha probado. Un
   navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco muestra «No se
   pudo cargar el entorno de gráficas».
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
-  más grandes conviene agrupar antes de graficar. La interfaz ahora lo avisa: el marco de la gráfica muestra una nota
-  con cuántas filas usa y cuántas tiene el paso anterior, en el editor y en presentación.
+  más grandes conviene agrupar antes de graficar. «Crear gráfica» no lo avisa (está como antes); «Crear gráfica
+  desde código» muestra junto al editor cuántas filas recibe el código y cuántas tiene el paso anterior.
 - **El paso JavaScript recibe como máximo 250 filas** del paso anterior (las de su vista previa; es un límite
   del motor y cambiarlo requiere autorización del dueño). La interfaz ahora lo avisa cuando hay más filas.
