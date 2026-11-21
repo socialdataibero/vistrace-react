@@ -85,7 +85,7 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
 
   return (
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
-      <NodeIntroHeader nodeType="join" title={t("nodes.join.title")} description={t("nodes.join.description")}>
+      <NodeIntroHeader title={t("nodes.join.title")} description={t("nodes.join.description")}>
         {joinSuggestions.length > 0 && (
           <div role="group" aria-label={t("nodes.join.suggestionsLabel")} className="mt-2 flex flex-wrap gap-1.5">
             {joinSuggestions.slice(0, 3).map((suggestion) => {

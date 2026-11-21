@@ -31,9 +31,11 @@ describe("node palette", () => {
     expect(TOOLBAR_NODE_TYPES).toHaveLength(9);
   });
 
-  it("«Explorar» lists table, chart and the code chart, in that order", () => {
+  it("«Explorar» lists table and chart; «Avanzado» lists SQL, JavaScript and the code chart, in that order", () => {
     const explore = TOOLBAR_NODE_GROUPS.find((group) => group.id === "explore");
-    expect(explore?.items.map((item) => item.key)).toEqual(["table", "chart", "chart-code"]);
+    expect(explore?.items.map((item) => item.key)).toEqual(["table", "chart"]);
+    const advanced = TOOLBAR_NODE_GROUPS.find((group) => group.id === "advanced");
+    expect(advanced?.items.map((item) => item.key)).toEqual(["sql", "javascript", "chart-code"]);
   });
 
   it("the code chart item creates a chart step with the code variant config", () => {

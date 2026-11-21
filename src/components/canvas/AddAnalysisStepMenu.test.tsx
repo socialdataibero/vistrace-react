@@ -52,13 +52,18 @@ describe("AddAnalysisStepMenu", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("offers «Crear gráfica desde código» after «Crear gráfica», with its description, and passes its config", async () => {
+  it("offers «Crear gráfica desde código» after «JavaScript (avanzado)», with its description, and passes its config", async () => {
     const user = userEvent.setup();
     const { menu, onAddNode, onClose } = setup();
     const explore = within(menu).getByRole("group", { name: t("nodeTypes.groups.explore") });
     expect(within(explore).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       t("nodeTypes.types.table.label") + t("nodeTypes.types.table.description"),
       t("nodeTypes.types.chart.label") + t("nodeTypes.types.chart.description"),
+    ]);
+    const advanced = within(menu).getByRole("group", { name: t("nodeTypes.groups.advanced") });
+    expect(within(advanced).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      t("nodeTypes.types.sql.label") + t("nodeTypes.types.sql.description"),
+      t("nodeTypes.types.javascript.label") + t("nodeTypes.types.javascript.description"),
       "Crear gráfica desde código" + "Dibuja una gráfica con tu propio código de Observable Plot o d3.",
     ]);
     const code = within(menu).getByRole("menuitem", { name: "Crear gráfica desde código" });

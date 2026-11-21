@@ -164,7 +164,6 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
   return (
     <div ref={rootRef} className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       <NodeIntroHeader
-        nodeType="group"
         step={1}
         title={t("nodes.group.groupByTitle")}
         description={t("nodes.group.groupByDescription")}
@@ -191,7 +190,6 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
       </NodeIntroHeader>
 
       <NodeIntroHeader
-        nodeType="group"
         step={2}
         title={t("nodes.group.summarizeTitle")}
         description={t("nodes.group.summarizeDescription")}

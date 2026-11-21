@@ -33,20 +33,21 @@ describe("help copy", () => {
 });
 
 describe("step type glossary", () => {
-  it("has unique keys and lists the code chart right after the chart, without a shortcut", () => {
+  it("has unique keys and lists the code chart last, right after JavaScript, without a shortcut", () => {
     const glossary = getStepTypeGlossary();
     const keys = glossary.map((entry) => entry.key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(glossary).toHaveLength(10);
-    const chartIndex = keys.indexOf("chart");
-    expect(glossary[chartIndex + 1]).toEqual({
+    const javascriptIndex = keys.indexOf("javascript");
+    expect(javascriptIndex).toBe(keys.length - 2);
+    expect(glossary[javascriptIndex + 1]).toEqual({
       key: "chart-code",
       type: "chart",
       label: "Crear gráfica desde código",
       description: "Dibuja una gráfica con tu propio código de Observable Plot o d3.",
       icon: CODE_CHART_ICON,
     });
-    expect(glossary[chartIndex].shortcut).toBe("C");
+    expect(glossary[keys.indexOf("chart")].shortcut).toBe("C");
   });
 });
 

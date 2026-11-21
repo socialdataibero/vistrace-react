@@ -73,15 +73,21 @@ describe("Toolbar", () => {
     expect(onAddNode).toHaveBeenCalledWith("chart", undefined, undefined);
   });
 
-  it("offers «Crear gráfica desde código» right after «Crear gráfica» in «Explorar»", async () => {
+  it("offers «Crear gráfica desde código» right after «JavaScript (avanzado)» in «Avanzado»", async () => {
     const user = userEvent.setup();
     const { onAddNode, toolbar } = renderToolbar();
-    const explore = within(toolbar)
-      .getAllByRole("group")
-      .find((group) => document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent === t("nodeTypes.groups.explore"))!;
-    expect(within(explore).getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+    const groupLabelled = (label: string) =>
+      within(toolbar)
+        .getAllByRole("group")
+        .find((group) => document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent === label)!;
+    const names = (group: HTMLElement) => within(group).getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    expect(names(groupLabelled(t("nodeTypes.groups.explore")))).toEqual([
       t("nodeTypes.types.table.label"),
       t("nodeTypes.types.chart.label"),
+    ]);
+    expect(names(groupLabelled(t("nodeTypes.groups.advanced")))).toEqual([
+      t("nodeTypes.types.sql.label"),
+      t("nodeTypes.types.javascript.label"),
       "Crear gráfica desde código",
     ]);
     const codeButton = screen.getByRole("button", { name: "Crear gráfica desde código" });
@@ -96,10 +102,10 @@ describe("Toolbar", () => {
     const user = userEvent.setup();
     const { toolbar } = renderToolbar();
     const buttons = within(toolbar).getAllByRole("button");
-    const chart = screen.getByRole("button", { name: t("nodeTypes.types.chart.label") });
+    const javascript = screen.getByRole("button", { name: t("nodeTypes.types.javascript.label") });
     const code = screen.getByRole("button", { name: "Crear gráfica desde código" });
-    expect(buttons.indexOf(code)).toBe(buttons.indexOf(chart) + 1);
-    act(() => chart.focus());
+    expect(buttons.indexOf(code)).toBe(buttons.indexOf(javascript) + 1);
+    act(() => javascript.focus());
     await user.keyboard("{ArrowRight}");
     expect(code).toHaveFocus();
     expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([code]);

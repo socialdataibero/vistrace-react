@@ -1,4 +1,4 @@
-/** Identity color of each step type (header badge, ports, accent bar of the intro header). */
+/** Identity color of each step type (header badge, ports). */
 export const NODE_HEADER_COLORS: Record<string, string> = {
   from: "#1e3a5f",
   sql: "#5b21b6",

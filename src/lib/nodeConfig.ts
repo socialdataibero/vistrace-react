@@ -99,12 +99,12 @@ export const TOOLBAR_NODE_GROUPS: NodePaletteGroup[] = [
   {
     id: "explore",
     label: t("nodeTypes.groups.explore"),
-    items: [NODE_PALETTE_ITEMS.table, NODE_PALETTE_ITEMS.chart, CODE_CHART_PALETTE_ITEM],
+    items: [NODE_PALETTE_ITEMS.table, NODE_PALETTE_ITEMS.chart],
   },
   {
     id: "advanced",
     label: t("nodeTypes.groups.advanced"),
-    items: [NODE_PALETTE_ITEMS.sql, NODE_PALETTE_ITEMS.javascript],
+    items: [NODE_PALETTE_ITEMS.sql, NODE_PALETTE_ITEMS.javascript, CODE_CHART_PALETTE_ITEM],
   },
 ];
 

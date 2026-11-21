@@ -176,7 +176,7 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
 
   return (
     <div ref={rootRef} className={`@container flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
-      <NodeIntroHeader nodeType="controls" title={t("nodes.controls.title")} description={t("nodes.controls.description")} />
+      <NodeIntroHeader title={t("nodes.controls.title")} description={t("nodes.controls.description")} />
 
       <div role="tablist" aria-label={t("nodes.controls.tabs.listLabel")} className="flex flex-shrink-0 items-center gap-1">
         {VIEWS.map((tab) => (

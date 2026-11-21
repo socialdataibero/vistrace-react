@@ -6,21 +6,28 @@ import NodeIntroHeader from "./NodeIntroHeader";
 
 describe("NodeIntroHeader", () => {
   it("renders the title as a heading and is not an alert", () => {
-    const { container } = render(<NodeIntroHeader nodeType="join" title="Unir tablas" description="Combina dos tablas." />);
+    const { container } = render(<NodeIntroHeader title="Unir tablas" description="Combina dos tablas." />);
     expect(screen.getByRole("heading", { name: "Unir tablas" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
     expect(container.innerHTML).not.toMatch(/amber|yellow|red-/);
   });
 
+  it("has no coloured left bar", () => {
+    const { container } = render(<NodeIntroHeader title="Agrupar" step={1} />);
+    const box = container.firstElementChild as HTMLElement;
+    expect(box.className).not.toMatch(/border-l-/);
+    expect(box.getAttribute("style") ?? "").not.toMatch(/border-left-color/);
+  });
+
   it("is not a landmark: no region per step intro", () => {
-    render(<NodeIntroHeader nodeType="join" title="Unir tablas" />);
+    render(<NodeIntroHeader title="Unir tablas" />);
     expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("reaches the info tooltip with the keyboard and closes it with Escape", async () => {
     const user = userEvent.setup();
-    render(<NodeIntroHeader nodeType="join" title="Unir tablas" description="Combina dos tablas." />);
+    render(<NodeIntroHeader title="Unir tablas" description="Combina dos tablas." />);
     await user.tab();
     const trigger = screen.getByRole("button", { name: t("nodes.info.label", { title: "Unir tablas" }) });
     expect(trigger).toHaveFocus();
@@ -30,7 +37,7 @@ describe("NodeIntroHeader", () => {
   });
 
   it("omits the info button when there is no description", () => {
-    render(<NodeIntroHeader nodeType="controls" title="Filtro interactivo" />);
+    render(<NodeIntroHeader title="Filtro interactivo" />);
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

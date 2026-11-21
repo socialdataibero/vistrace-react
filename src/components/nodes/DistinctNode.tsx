@@ -41,7 +41,7 @@ export default function DistinctNodeBody({ node, expandTablePreview = false }: P
 
   return (
     <div className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
-      <NodeIntroHeader nodeType="distinct" title={t("nodes.distinct.title")} description={t("nodes.distinct.description")}>
+      <NodeIntroHeader title={t("nodes.distinct.title")} description={t("nodes.distinct.description")}>
         <div role="group" aria-label={t("nodes.distinct.columnsGroup")} className="mt-2 flex flex-wrap gap-1">
           {availableColumns.map((col) => (
             <label key={col.name} className="flex items-center gap-1 rounded bg-white px-2 py-1 text-xs cursor-pointer border border-slate-200 hover:bg-slate-100">

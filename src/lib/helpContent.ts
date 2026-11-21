@@ -64,10 +64,10 @@ export function getStepTypeGlossary(): StepTypeEntry[] {
       icon: getNodeTypeIcon(type),
       shortcut: getNodePaletteItem(type).shortcut,
     };
-    if (type !== "chart") return [entry];
-    // «Crear gráfica desde código» is a chart step with its own name: listed right after «Crear gráfica».
+    if (type !== "javascript") return [entry];
+    // «Crear gráfica desde código» is a chart step with its own name: listed last, in «Avanzado», right after «JavaScript (avanzado)».
     const { key, label, description, icon } = CODE_CHART_PALETTE_ITEM;
-    return [entry, { key, type, label, description, icon }];
+    return [entry, { key, type: CODE_CHART_PALETTE_ITEM.type, label, description, icon }];
   });
 }
 
