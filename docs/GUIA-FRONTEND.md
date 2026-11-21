@@ -387,14 +387,17 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
   catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-20: el
   sandbox carga, una receta del catálogo dibuja tal como se pega y con sus globos vivos, los intentos de leer la
-  sesión o de llegar a la red quedan bloqueados, y el modo presentación funciona. En Chrome el sandbox corre en su
+  sesión o de llegar a la red quedan bloqueados, y funcionan el modo presentación y un enlace compartido abierto
+  sin sesión. En Chrome el sandbox corre en su
   propio proceso, así que un ciclo sin fin no congela la app; sí congela las demás gráficas con código de la página,
   que comparten ese proceso. La app lo corta a los 8 s y pone el sandbox en cuarentena 11 s para que el navegador
   termine el proceso atascado; después las demás gráficas vuelven solas (la marca `vt-ui:chart-run:<id>` es para
   los navegadores que lo dejan en el mismo proceso que la app). Lo del proceso compartido se midió en Chrome 156.
-  Firefox y Safari no se han
-  probado. Un navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco
-  muestra «No se pudo cargar el entorno de gráficas».
+  En Firefox 144 se probó solo el sandbox, hablándole con el protocolo desde una página de la app (no la app
+  completa): carga, responde el saludo con origen opaco, dibuja una receta del catálogo, bloquea los mismos
+  intentos de fuga, informa la línea de un error y corre en un proceso aparte. Safari no se ha probado. Un
+  navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco muestra «No se
+  pudo cargar el entorno de gráficas».
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar. La interfaz ahora lo avisa: el marco de la gráfica muestra una nota
   con cuántas filas usa y cuántas tiene el paso anterior, en el editor y en presentación.
