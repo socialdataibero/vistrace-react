@@ -21,10 +21,14 @@ export type CodeChartError = {
   name?: string;
 };
 
+/**
+ * `hasDrawing`: el elemento iframe montado ahora tiene una gráfica en pantalla (respondió «dibujada» y después no
+ * respondió un error que vacía el sandbox). Un error de sintaxis no toca el documento: el dibujo anterior sigue ahí.
+ */
 export type CodeChartState =
-  | { phase: "loading" }
-  | { phase: "drawn"; frame: { title?: string; subtitle?: string; caption?: string }; warnings: string[] }
-  | { phase: "error"; error: CodeChartError }
+  | { phase: "loading"; hasDrawing: boolean }
+  | { phase: "drawn"; warnings: string[] }
+  | { phase: "error"; error: CodeChartError; hasDrawing: boolean }
   | { phase: "paused" }
   /** El sandbox está en cuarentena (ver sandboxQuarantine.ts): sin iframe; vuelve a dibujar al terminar. */
   | { phase: "restarting" };
@@ -35,11 +39,8 @@ interface Props {
   rows: Record<string, unknown>[];
   columns: ColumnInfo[];
   totalRows: number;
-  legend: "auto" | "hidden";
   /** Nombre accesible del iframe. */
   title: string;
-  /** id del elemento que describe la gráfica. */
-  describedBy?: string;
   className?: string;
   /** Cuando cambia: sale de "paused", de "timeout" o de "environment" y vuelve a dibujar en un documento nuevo. */
   runToken: number;
@@ -104,9 +105,7 @@ export default function CodeChartSurface({
   rows,
   columns,
   totalRows,
-  legend,
   title,
-  describedBy,
   className,
   runToken,
   onState,
@@ -152,6 +151,14 @@ export default function CodeChartSurface({
   const helloTimerRef = useRef<number | null>(null);
   /** Plazo de la «lista» de un elemento que reemplaza a uno abandonado (REPLACEMENT_HANDSHAKE_MS). */
   const replacementTimerRef = useRef<number | null>(null);
+  /** El elemento montado ahora tiene una gráfica en pantalla. Vuelve a false al quitar o reemplazar el elemento. */
+  const hasDrawingRef = useRef(false);
+  /**
+   * Mientras el último dibujo es un error de sintaxis: ese error y el id del último dibujo que compiló. El sandbox
+   * sigue redibujando ese código al cambiar de tamaño y responde con su id (ver S4 en runtime.js).
+   */
+  const syntaxErrorRef = useRef<CodeChartError | null>(null);
+  const compiledIdRef = useRef<string | null>(null);
 
   const preparedRows = useMemo(() => prepareRows(rows, columns), [rows, columns]);
   const showFrame = !paused && !stopped && !quarantined;
@@ -212,7 +219,7 @@ export default function CodeChartSurface({
       return undefined;
     }
     const elementKey = frameKey;
-    onStateRef.current({ phase: "loading" });
+    onStateRef.current({ phase: "loading", hasDrawing: hasDrawingRef.current });
     helloTimerRef.current = window.setTimeout(() => {
       helloTimerRef.current = null;
       if (readyRef.current) return;
@@ -220,7 +227,11 @@ export default function CodeChartSurface({
       // la cuarentena deja que el navegador termine el proceso atascado y se intenta con uno nuevo cuando
       // cambie runToken.
       setStopped(true);
-      onStateRef.current({ phase: "error", error: { kind: "environment", message: "The chart sandbox did not answer" } });
+      onStateRef.current({
+        phase: "error",
+        error: { kind: "environment", message: "The chart sandbox did not answer" },
+        hasDrawing: false,
+      });
       quarantineSandbox();
     }, CODE_CHART_TIMEOUT_MS);
     if (abandonedSince !== null) {
@@ -244,19 +255,35 @@ export default function CodeChartSurface({
           return;
         case "dibujada":
         case "error": {
-          if (message.id === null || message.id !== lastIdRef.current) return;
+          if (message.id === null) return;
+          if (message.id !== lastIdRef.current) {
+            // Redibujo por cambio de tamaño del último código que compiló mientras sigue el error de sintaxis: el
+            // error no cambia, pero el dibujo pudo quedar vacío (o volver).
+            const syntaxError = syntaxErrorRef.current;
+            if (syntaxError === null || pendingIdRef.current !== null || message.id !== compiledIdRef.current) return;
+            hasDrawingRef.current = message.tipo === "dibujada";
+            onStateRef.current({ phase: "error", error: syntaxError, hasDrawing: hasDrawingRef.current });
+            return;
+          }
           settlePending();
           if (message.tipo === "dibujada") {
-            const frame: { title?: string; subtitle?: string; caption?: string } = {};
-            if (message.marco.titulo) frame.title = message.marco.titulo;
-            if (message.marco.subtitulo) frame.subtitle = message.marco.subtitulo;
-            if (message.marco.pie) frame.caption = message.marco.pie;
-            onStateRef.current({ phase: "drawn", frame, warnings: message.avisos });
+            hasDrawingRef.current = true;
+            syntaxErrorRef.current = null;
+            compiledIdRef.current = message.id;
+            onStateRef.current({ phase: "drawn", warnings: message.avisos });
           } else {
             const error: CodeChartError = { kind: ERROR_KINDS[message.clase], message: message.mensaje };
             if (message.linea !== undefined) error.line = message.linea;
             if (message.nombre !== undefined) error.name = message.nombre;
-            onStateRef.current({ phase: "error", error });
+            // Con un error de sintaxis el sandbox no tocó el documento; con cualquier otro lo dejó vacío.
+            if (error.kind === "syntax") {
+              syntaxErrorRef.current = error;
+            } else {
+              hasDrawingRef.current = false;
+              syntaxErrorRef.current = null;
+              compiledIdRef.current = message.id;
+            }
+            onStateRef.current({ phase: "error", error, hasDrawing: error.kind === "syntax" && hasDrawingRef.current });
           }
           return;
         }
@@ -307,6 +334,9 @@ export default function CodeChartSurface({
       if (pendingIdRef.current !== null) abandonedSinceRef.current = pendingSinceRef.current;
       settlePending();
       lastIdRef.current = null;
+      hasDrawingRef.current = false;
+      syntaxErrorRef.current = null;
+      compiledIdRef.current = null;
       setReadiness(null);
     };
     // Los ayudantes de arriba solo tocan refs y setters estables.
@@ -337,17 +367,22 @@ export default function CodeChartSurface({
     }
     const id = nextDrawId();
     lastIdRef.current = id;
+    syntaxErrorRef.current = null;
     clearDrawTimer();
     pendingIdRef.current = id;
     pendingSinceRef.current = Date.now();
     writeMarker(markerKey);
-    onStateRef.current({ phase: "loading" });
+    onStateRef.current({ phase: "loading", hasDrawing: hasDrawingRef.current });
     try {
-      target.postMessage(buildDrawMessage({ id, code, rows: preparedRows, columns, totalRows, legend }), "*");
+      target.postMessage(buildDrawMessage({ id, code, rows: preparedRows, columns, totalRows }), "*");
     } catch (err) {
       settlePending();
       lastIdRef.current = null;
-      onStateRef.current({ phase: "error", error: { kind: "data", message: String((err as Error)?.message ?? err) } });
+      onStateRef.current({
+        phase: "error",
+        error: { kind: "data", message: String((err as Error)?.message ?? err) },
+        hasDrawing: false,
+      });
       return;
     }
     drawTimerRef.current = window.setTimeout(() => {
@@ -358,11 +393,16 @@ export default function CodeChartSurface({
       // Esta gráfica queda detenida (solo vuelve con runToken), así que la cuarentena que empieza no la hace
       // dibujar otra vez el mismo código: las demás de la página reinician.
       setStopped(true);
-      onStateRef.current({ phase: "error", error: { kind: "timeout", message: `No answer after ${CODE_CHART_TIMEOUT_MS} ms` } });
+      hasDrawingRef.current = false;
+      onStateRef.current({
+        phase: "error",
+        error: { kind: "timeout", message: `No answer after ${CODE_CHART_TIMEOUT_MS} ms` },
+        hasDrawing: false,
+      });
       quarantineSandbox();
     }, CODE_CHART_TIMEOUT_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, showFrame, code, preparedRows, columns, totalRows, legend, markerKey]);
+  }, [ready, showFrame, code, preparedRows, columns, totalRows, markerKey]);
 
   // Cargas de cada elemento iframe. El src no cambia, así que solo la primera es el sandbox: una carga
   // posterior es un documento al que el código navegó (mismo origen opaco). Ese documento nunca recibe el
@@ -385,9 +425,11 @@ export default function CodeChartSurface({
       settlePending();
       lastIdRef.current = null;
       setStopped(true);
+      hasDrawingRef.current = false;
       onStateRef.current({
         phase: "error",
         error: { kind: "environment", message: "The chart sandbox navigated to another document" },
+        hasDrawing: false,
       });
       return;
     }
@@ -407,7 +449,6 @@ export default function CodeChartSurface({
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       title={title}
-      aria-describedby={describedBy}
       className={className}
       onLoad={onLoad}
     />

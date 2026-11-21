@@ -289,7 +289,7 @@ export function buildDotMap(ctx: ChartContext & { geometryColumn?: string; sizeC
 }
 
 export function buildSpikeMap(ctx: ChartContext & { geometryColumn?: string; lengthColumn?: string }): ChartResult {
-  const { Plot, data, marks, plotOptions, plotSize, xColumn, colorColumn, geometryColumn, lengthColumn, hideLegend } = ctx;
+  const { Plot, data, marks, plotOptions, plotSize, xColumn, colorColumn, geometryColumn, lengthColumn } = ctx;
   let showColorLegend = false;
   let legendOptions: Record<string, unknown> | null = null;
 
@@ -312,7 +312,7 @@ export function buildSpikeMap(ctx: ChartContext & { geometryColumn?: string; len
     plotOptions.projection = { type: "mercator", domain: { type: "FeatureCollection", features: spikeFeatures } };
     marks.push(Plot.geo(spikeFeatures, { fill: chartTheme.map.spikeLandFill, stroke: chartTheme.map.spikeLandStroke, strokeWidth: 1 } as Record<string, unknown>));
     marks.push(Plot.spike(spikeFeatures, Plot.geoCentroid({ length: (f: typeof spikeFeatures[number]) => f.properties.value ?? 0, stroke: colorColumn ? (f: typeof spikeFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : chartTheme.colors.spike, fill: colorColumn ? (f: typeof spikeFeatures[number]) => f.properties.group ?? BASE_CHART_COLOR : chartTheme.colors.spike, tip: true, title: (f: typeof spikeFeatures[number]) => f.properties.value === null ? f.properties.label : `${f.properties.label}: ${f.properties.value}` } as Record<string, unknown>)));
-    if (!colorColumn && !hideLegend) marks.push(...buildSpikeLegendMarks(Plot, spikeValues, spikeLegendMode, chartTheme.colors.spike, "bottom-right"));
+    if (!colorColumn) marks.push(...buildSpikeLegendMarks(Plot, spikeValues, spikeLegendMode, chartTheme.colors.spike, "bottom-right"));
   }
 
   return { showColorLegend, legendOptions, showGrid: false };

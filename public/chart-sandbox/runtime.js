@@ -6,6 +6,10 @@
  * ejecuta el código y deja la gráfica como DOM vivo en #grafica. Responde con códigos y mensajes crudos; los
  * textos en español los escribe la app.
  *
+ * El código puede ser de Observable Plot o de d3: la gráfica es lo que devuelve (un elemento, un fragmento o una
+ * selección de d3), si no el último Plot.plot(…) del dibujo, y si no lo que dibujó por su cuenta en `contenedor`
+ * (#grafica) o en document.body. La figura se muestra entera: con su título, subtítulo, leyenda y pie.
+ *
  * Usa como globales Plot, d3 y topojson (vendor/) y los nombres del bloque base (bloque-base.js).
  */
 /* global Plot, d3, topojson, aplicarTema, TEMAS, T, ESTILO, TIPO, HALO, GLOBO, FUENTE, punto, formatear,
@@ -16,7 +20,6 @@
   const CANAL = "vistrace-grafica";
   const VERSION = 1;
   const SUFIJO = "\n//# sourceURL=receta.js";
-  const MAX_TEXTO_MARCO = 300;
   const ESPERA_REDIMENSION = 150;
   /** Reducción mínima para que la gráfica quepa en su marco (nunca se agranda). */
   const REDUCCION_MINIMA = 0.4;
@@ -25,7 +28,7 @@
     "Plot", "d3", "topojson", "datos", "data", "width", "ancho", "height", "alto", "columnas", "totalFilas",
     "TEMAS", "T", "ESTILO", "TIPO", "HALO", "GLOBO", "FUENTE", "punto", "formatear", "diferencia", "poblacion",
     "bloque", "titulo", "subtitulo", "pie", "colorCambio", "MAX_COLOR", "gruposDeColor", "helpers",
-    "geometryFeatures", "waffleY", "sankey",
+    "geometryFeatures", "waffleY", "sankey", "contenedor", "container",
   ];
 
   const PlotReal = typeof Plot !== "undefined" ? Plot : null;
@@ -36,6 +39,30 @@
   if (document.body) {
     document.body.style.background = T.superficie;
     document.body.style.fontFamily = FUENTE;
+  }
+
+  /** Lo que el documento ya tenía al arrancar (#grafica y los seis scripts): la limpieza entre dibujos no lo toca. */
+  const nodosIniciales = new Set([
+    ...(document.head ? Array.from(document.head.childNodes) : []),
+    ...(document.body ? Array.from(document.body.childNodes) : []),
+  ]);
+
+  const leerAtributos = (elemento) => elemento.getAttributeNames().map((nombre) => [nombre, elemento.getAttribute(nombre)]);
+  /** Atributos de #grafica y de body al arrancar (estilo, clase…): la limpieza entre dibujos los deja así. */
+  const atributosIniciales = new Map(
+    [document.getElementById("grafica"), document.body].filter(Boolean).map((elemento) => [elemento, leerAtributos(elemento)]),
+  );
+
+  function restaurarAtributos(elemento) {
+    if (!elemento) return;
+    // Un #grafica creado después del arranque (ver contenedor()) solo tenía su id.
+    const iniciales = atributosIniciales.get(elemento) ?? [["id", elemento.id]];
+    for (const nombre of elemento.getAttributeNames()) {
+      if (!iniciales.some(([inicial]) => inicial === nombre)) elemento.removeAttribute(nombre);
+    }
+    for (const [nombre, valor] of iniciales) {
+      if (elemento.getAttribute(nombre) !== valor) elemento.setAttribute(nombre, valor);
+    }
   }
 
   // ------------------------------------------------------------------ ayudantes retirados
@@ -67,42 +94,15 @@
   /** Dibujo en curso: recibe lo que hace `mark.plot(...)`. Fuera de un dibujo es null. */
   let contextoActivo = null;
 
-  function textoDe(valor) {
-    let texto = "";
-    if (typeof valor === "string" || typeof valor === "number") texto = String(valor);
-    else if (valor && typeof valor === "object" && typeof valor.nodeType === "number") texto = valor.textContent || "";
-    return texto.trim().slice(0, MAX_TEXTO_MARCO);
-  }
-
-  const CAMPOS_MARCO = [
-    ["title", "titulo"],
-    ["subtitle", "subtitulo"],
-    ["caption", "pie"],
-  ];
-
+  /** `Plot.plot` tal cual (la figura entera, con su título, leyenda y pie), guardando sus avisos y su resultado. */
   function plotEnvuelto(contexto, opciones) {
-    let o = opciones;
-    if (o && typeof o === "object") {
-      o = { ...o };
-      for (const [clave, destino] of CAMPOS_MARCO) {
-        if (!(clave in o)) continue;
-        const texto = textoDe(o[clave]);
-        if (texto && !contexto.marco[destino]) contexto.marco[destino] = texto;
-        delete o[clave];
-      }
-      if (contexto.leyenda === "oculta") {
-        for (const escala of ["color", "opacity", "symbol"]) {
-          if (o[escala] && typeof o[escala] === "object") o[escala] = { ...o[escala], legend: false };
-        }
-      }
-    }
     const warnOriginal = console.warn;
     console.warn = function (...args) {
       contexto.avisos.push(args.map(String).join(" "));
       warnOriginal.apply(console, args);
     };
     try {
-      const resultado = PlotReal.plot(o);
+      const resultado = PlotReal.plot(opciones);
       contexto.ultimoPlot = resultado;
       return resultado;
     } finally {
@@ -147,7 +147,7 @@
       };
     }
   } catch {
-    // Sin el parche, `mark.plot()` dibuja igual; solo no se capturan su título ni sus avisos.
+    // Sin el parche, `mark.plot()` dibuja igual; solo no se capturan sus avisos ni su figura.
   }
 
   // ------------------------------------------------------------------ compilación
@@ -157,6 +157,34 @@
 
   const envolverExpresion = (codigo) => "return (\n" + codigo.replace(/;\s*$/, "") + "\n)" + SUFIJO;
   const envolverCuerpo = (codigo) => "return (async function () {\n" + codigo + "\n}).call(this)" + SUFIJO;
+
+  // Celda de Observable: `nombre = { … }` (o `viewof nombre = { … }`, `mutable nombre = { … }`).
+  const INICIO_CELDA = /^((?:(?:viewof|mutable)\s+)?[A-Za-z_$][\w$]*\s*=)\s*\{/;
+  // Lo que sigue a la llave parece un objeto literal (`{}`, `{ ...`, `{ clave:` o `{ clave,`): ahí el error de los
+  // otros intentos es el bueno y el del intento como celda (el objeto leído como bloque) apunta al lugar equivocado.
+  const INICIO_OBJETO = /^(?:\}|\.\.\.|(?:[A-Za-z_$][\w$]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\d+)\s*[:,])/;
+
+  /**
+   * El código de una celda de Observable con el `nombre =` cambiado por espacios (los saltos de línea quedan, así
+   * que las líneas no se mueven): el bloque que queda se compila como cuerpo y su `return` es el de la función.
+   * Basta con que el código empiece como celda (puede seguir con más instrucciones después del bloque).
+   * null si el código no empieza así.
+   */
+  function celdaComoCuerpo(codigo) {
+    const inicio = codigo.match(COMENTARIOS_INICIALES)[0].length;
+    const resto = codigo.slice(inicio);
+    const encontrado = INICIO_CELDA.exec(resto);
+    if (!encontrado) return null;
+    const nombre = encontrado[1];
+    return codigo.slice(0, inicio) + nombre.replace(/[^\n]/g, " ") + resto.slice(nombre.length);
+  }
+
+  /** true si el bloque de la celda empieza como un objeto literal (comentarios aparte). */
+  function celdaPareceObjeto(codigo) {
+    const resto = codigo.slice(codigo.match(COMENTARIOS_INICIALES)[0].length);
+    const despues = resto.slice(INICIO_CELDA.exec(resto)[0].length);
+    return INICIO_OBJETO.test(despues.slice(despues.match(COMENTARIOS_INICIALES)[0].length));
+  }
 
   function compilar(codigo) {
     let errorExpresion;
@@ -170,6 +198,18 @@
       return { forma: "cuerpo", fn: new Function(...NOMBRES, envolverCuerpo(codigo)) };
     } catch (errorCuerpo) {
       if (!(errorCuerpo instanceof SyntaxError)) throw errorCuerpo;
+      const celda = celdaComoCuerpo(codigo);
+      if (celda !== null) {
+        try {
+          return { forma: "cuerpo", fn: new Function(...NOMBRES, envolverCuerpo(celda)) };
+        } catch (errorCelda) {
+          if (!(errorCelda instanceof SyntaxError)) throw errorCelda;
+          // El código empieza como celda: este error describe el error real (el de los otros dos intentos
+          // apunta a la primera instrucción del bloque, leído como un objeto literal), salvo que el bloque sí
+          // parezca un objeto literal.
+          if (!celdaPareceObjeto(codigo)) return { error: errorCelda };
+        }
+      }
       const inicio = codigo.replace(COMENTARIOS_INICIALES, "");
       const elegido = FORMA_FUNCION.test(inicio) ? errorExpresion : errorCuerpo;
       return { error: elegido };
@@ -265,6 +305,85 @@
 
   const esElemento = (valor) => Boolean(valor) && typeof valor === "object" && valor.nodeType === 1;
 
+  /**
+   * Quita lo que dejaron los dibujos anteriores: vacía #grafica, le quita la reducción, devuelve los atributos de
+   * #grafica y de body a los del arranque y borra de body y head todo lo que no estaba al arrancar (#grafica y los
+   * scripts se quedan).
+   */
+  function limpiarDocumento(grafica) {
+    grafica.replaceChildren();
+    grafica.style.zoom = "";
+    restaurarAtributos(grafica);
+    restaurarAtributos(document.body);
+    for (const raiz of [document.head, document.body]) {
+      if (!raiz) continue;
+      for (const nodo of Array.from(raiz.childNodes)) {
+        if (nodo === grafica || nodosIniciales.has(nodo) || nodo.contains(grafica)) continue;
+        nodo.remove();
+      }
+    }
+  }
+
+  /** Lo que devolvió el código, si es una gráfica: un elemento, un fragmento con algo o una selección de d3. */
+  function graficaDevuelta(valor) {
+    if (!valor || (typeof valor !== "object" && typeof valor !== "function")) return null;
+    if (valor.nodeType === 1) return valor;
+    if (valor.nodeType === 11) return valor.childNodes.length > 0 ? valor : null;
+    if (typeof valor.node === "function") {
+      const nodo = valor.node();
+      return esElemento(nodo) ? nodo : null;
+    }
+    return null;
+  }
+
+  /**
+   * Deja en #grafica lo que dibujó el código: lo que devolvió, si no el último Plot.plot(…), y además lo que
+   * agregó a body sin posición absoluta ni fija (las ayudas emergentes se quedan en body). Verdadero si #grafica
+   * terminó con algún elemento.
+   */
+  function colocar(valor, contexto, grafica) {
+    const devuelto = graficaDevuelta(valor);
+    let elegido = null;
+    if (devuelto) {
+      // `document.body` o #grafica misma no son la gráfica: cuenta lo que el código dibujó por su cuenta.
+      if (!devuelto.contains(grafica)) elegido = devuelto;
+    } else if (esElemento(contexto.ultimoPlot)) {
+      elegido = contexto.ultimoPlot;
+    }
+    if (elegido && !grafica.contains(elegido)) grafica.appendChild(elegido);
+    if (document.body) {
+      for (const nodo of Array.from(document.body.childNodes)) {
+        if (nodo.nodeType !== 1 || nodo === grafica || nodosIniciales.has(nodo) || nodo.contains(grafica)) continue;
+        const posicion = window.getComputedStyle(nodo).position;
+        if (posicion === "absolute" || posicion === "fixed") continue;
+        grafica.appendChild(nodo);
+      }
+    }
+    return grafica.firstElementChild !== null;
+  }
+
+  const MEDIDA_SIMPLE = /^\s*(\d+(?:\.\d*)?|\.\d+)\s*(?:px)?\s*$/;
+
+  function medidaDeAtributo(texto) {
+    const encontrado = typeof texto === "string" ? MEDIDA_SIMPLE.exec(texto) : null;
+    const valor = encontrado ? Number(encontrado[1]) : NaN;
+    return Number.isFinite(valor) && valor > 0 ? valor : null;
+  }
+
+  /**
+   * Un svg sin viewBox (lo usual con d3) se recortaba con `max-width: 100%`: con width y height numéricos recibe
+   * `viewBox="0 0 w h"` y escala. Los svg anidados y los que ya tienen viewBox no cambian.
+   */
+  function ponerViewBox(grafica) {
+    grafica.querySelectorAll("svg").forEach((svg) => {
+      if (svg.hasAttribute("viewBox")) return;
+      if (svg.parentElement && svg.parentElement.closest("svg")) return;
+      const ancho = medidaDeAtributo(svg.getAttribute("width"));
+      const alto = medidaDeAtributo(svg.getAttribute("height"));
+      if (ancho !== null && alto !== null) svg.setAttribute("viewBox", "0 0 " + ancho + " " + alto);
+    });
+  }
+
   const respuestaError = (id, clase, mensaje, extra) => ({
     canal: CANAL,
     v: VERSION,
@@ -280,16 +399,10 @@
   let ultimoTamano = null;
 
   async function ejecutar(mensaje) {
-    const miTurno = ++turno;
-    ultimoMensaje = mensaje;
-    const grafica = contenedor();
-    grafica.replaceChildren();
-    // Cada dibujo empieza sin reducción (también el redibujo tras un cambio de tamaño y uno que termina en error).
-    grafica.style.zoom = "";
-    const tamano = gancho.medir();
-    ultimoTamano = tamano;
     const { id } = mensaje;
 
+    // Nada del documento se toca hasta saber que el código va a correr: con un error de sintaxis (o sin Plot ni
+    // d3) el dibujo anterior queda en pantalla y vivo, y un redimensionado sigue redibujando el último código bueno.
     if (!PlotReal || !d3Real || typeof PlotReal.plot !== "function") {
       return respuestaError(id, "entorno", "Plot or d3 is not available");
     }
@@ -299,7 +412,15 @@
       return respuestaError(id, "sintaxis", compilado.error.message);
     }
 
-    const contexto = { marco: {}, avisos: [], ultimoPlot: null, leyenda: mensaje.leyenda };
+    const miTurno = ++turno;
+    ultimoMensaje = mensaje;
+    const grafica = contenedor();
+    // Cada dibujo empieza limpio y sin reducción (también el redibujo tras un cambio de tamaño).
+    limpiarDocumento(grafica);
+    const tamano = gancho.medir();
+    ultimoTamano = tamano;
+
+    const contexto = { avisos: [], ultimoPlot: null };
     const datos = mensaje.datos.map((fila) => ({ ...fila }));
     const columnas = mensaje.columnas.map((columna) => ({ name: columna.name, type: columna.type }));
     const { ancho, alto } = tamano;
@@ -307,7 +428,7 @@
       crearPlot(contexto), d3Real, topojsonReal, datos, datos, ancho, ancho, alto, alto, columnas, mensaje.totalFilas,
       TEMAS, T, ESTILO, TIPO, HALO, GLOBO, FUENTE, punto, formatear, diferencia, poblacion,
       bloque, titulo, subtitulo, pie, colorCambio, MAX_COLOR, gruposDeColor, helpersRetirado,
-      ayudanteRetirado("geometryFeatures"), ayudanteRetirado("waffleY"), ayudanteRetirado("sankey"),
+      ayudanteRetirado("geometryFeatures"), ayudanteRetirado("waffleY"), ayudanteRetirado("sankey"), grafica, grafica,
     ];
 
     contextoActivo = contexto;
@@ -317,21 +438,17 @@
       valor = await valor;
       if (miTurno !== turno) return null;
 
-      const elemento = esElemento(valor) ? valor : esElemento(contexto.ultimoPlot) ? contexto.ultimoPlot : null;
-      if (!elemento) {
-        return respuestaError(id, "sin-elemento", "The code returned no element");
+      if (!colocar(valor, contexto, grafica)) {
+        limpiarDocumento(grafica);
+        return respuestaError(id, "sin-elemento", "The code returned no element and drew nothing");
       }
-      grafica.replaceChildren(elemento);
+      ponerViewBox(grafica);
       quitarGlifoDeAviso(grafica);
       ajustarAlMarco(grafica);
-      const marco = {};
-      if (contexto.marco.titulo) marco.titulo = contexto.marco.titulo;
-      if (contexto.marco.subtitulo) marco.subtitulo = contexto.marco.subtitulo;
-      if (contexto.marco.pie) marco.pie = contexto.marco.pie;
-      return { canal: CANAL, v: VERSION, tipo: "dibujada", id, marco, avisos: contexto.avisos.slice() };
+      return { canal: CANAL, v: VERSION, tipo: "dibujada", id, avisos: contexto.avisos.slice() };
     } catch (err) {
       if (miTurno !== turno) return null;
-      grafica.replaceChildren();
+      limpiarDocumento(grafica);
       if (err instanceof AyudanteRetirado) {
         return respuestaError(id, "ayudante-retirado", err.message, { nombre: err.nombre });
       }
@@ -351,14 +468,14 @@
     if (!esObjeto(datosMensaje) || datosMensaje.canal !== CANAL || datosMensaje.v !== VERSION) return null;
     if (datosMensaje.tipo === "hola") return datosMensaje;
     if (datosMensaje.tipo !== "dibujar") return null;
-    const { id, codigo, datos, columnas, totalFilas, leyenda } = datosMensaje;
+    // Un campo `leyenda` (de versiones anteriores de la app) se ignora.
+    const { id, codigo, datos, columnas, totalFilas } = datosMensaje;
     if (typeof id !== "string" || id.length < 1 || id.length > 100) return null;
     if (typeof codigo !== "string") return null;
     if (!Array.isArray(datos) || !datos.every(esObjeto)) return null;
     if (!Array.isArray(columnas)) return null;
     if (!columnas.every((c) => esObjeto(c) && typeof c.name === "string" && typeof c.type === "string")) return null;
     if (typeof totalFilas !== "number" || !Number.isFinite(totalFilas)) return null;
-    if (leyenda !== "auto" && leyenda !== "oculta") return null;
     return datosMensaje;
   }
 

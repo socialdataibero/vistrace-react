@@ -22,8 +22,6 @@ export type ChartContext = {
   yColumn?: string;
   colorColumn?: string;
   facetColumn?: string;
-  /** «Leyenda: Oculta»: builders that draw their own key (the spike map's size key) leave it out. */
-  hideLegend?: boolean;
 };
 
 export type ChartResult = {

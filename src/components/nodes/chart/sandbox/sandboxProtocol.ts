@@ -8,7 +8,6 @@ export const SANDBOX_VERSION = 1;
 export const SANDBOX_URL = "/chart-sandbox/index.html";
 
 export const SANDBOX_CAPS = {
-  frameText: 300,
   warnings: 20,
   warningText: 300,
   message: 2000,
@@ -18,7 +17,6 @@ export const SANDBOX_CAPS = {
   coordinate: 10000,
 } as const;
 
-export type SandboxLegend = "auto" | "oculta";
 export type SandboxErrorClass = "sintaxis" | "ejecucion" | "sin-elemento" | "ayudante-retirado" | "entorno";
 
 export interface HelloMessage {
@@ -36,12 +34,11 @@ export interface DrawMessage {
   datos: Record<string, unknown>[];
   columnas: { name: string; type: string }[];
   totalFilas: number;
-  leyenda: SandboxLegend;
 }
 
 export type SandboxMessage =
   | { tipo: "lista" }
-  | { tipo: "dibujada"; id: string | null; marco: { titulo?: string; subtitulo?: string; pie?: string }; avisos: string[] }
+  | { tipo: "dibujada"; id: string | null; avisos: string[] }
   | { tipo: "error"; id: string | null; clase: SandboxErrorClass; mensaje: string; linea?: number; nombre?: string }
   | {
       tipo: "rueda";
@@ -65,7 +62,6 @@ export function buildDrawMessage(input: {
   rows: Record<string, unknown>[];
   columns: ColumnInfo[];
   totalRows: number;
-  legend: "auto" | "hidden";
 }): DrawMessage {
   return {
     canal: SANDBOX_CHANNEL,
@@ -76,7 +72,6 @@ export function buildDrawMessage(input: {
     datos: input.rows,
     columnas: input.columns.map((column) => ({ name: String(column.name), type: String(column.type) })),
     totalFilas: Number.isFinite(input.totalRows) ? input.totalRows : input.rows.length,
-    leyenda: input.legend === "hidden" ? "oculta" : "auto",
   };
 }
 
@@ -105,19 +100,14 @@ export function parseSandboxMessage(data: unknown): SandboxMessage | null {
     case "clic":
       return { tipo: "clic" };
     case "dibujada": {
-      const marcoIn = isPlainObject(data.marco) ? data.marco : {};
-      const marco: { titulo?: string; subtitulo?: string; pie?: string } = {};
-      for (const key of ["titulo", "subtitulo", "pie"] as const) {
-        const text = capText(marcoIn[key], SANDBOX_CAPS.frameText);
-        if (text) marco[key] = text;
-      }
+      // Un campo `marco` (de versiones anteriores del sandbox) se ignora.
       const avisos = Array.isArray(data.avisos)
         ? data.avisos
             .filter((item): item is string => typeof item === "string")
             .slice(0, SANDBOX_CAPS.warnings)
             .map((item) => item.slice(0, SANDBOX_CAPS.warningText))
         : [];
-      return { tipo: "dibujada", id: capId(data.id), marco, avisos };
+      return { tipo: "dibujada", id: capId(data.id), avisos };
     }
     case "error": {
       const clase = ERROR_CLASSES.includes(data.clase as SandboxErrorClass) ? (data.clase as SandboxErrorClass) : "ejecucion";

@@ -17,7 +17,7 @@ describe("builders", () => {
     expect(SANDBOX_URL).toBe("/chart-sandbox/index.html");
     expect(buildHelloMessage()).toEqual({ canal: "vistrace-grafica", v: 1, tipo: "hola" });
     const columns = [{ name: "a", type: "INTEGER", extra: 1 }] as unknown as ColumnInfo[];
-    expect(buildDrawMessage({ id: "x", code: "c", rows: [{ a: 1 }], columns, totalRows: 9, legend: "hidden" })).toEqual({
+    expect(buildDrawMessage({ id: "x", code: "c", rows: [{ a: 1 }], columns, totalRows: 9 })).toEqual({
       canal: "vistrace-grafica",
       v: 1,
       tipo: "dibujar",
@@ -26,9 +26,8 @@ describe("builders", () => {
       datos: [{ a: 1 }],
       columnas: [{ name: "a", type: "INTEGER" }],
       totalFilas: 9,
-      leyenda: "oculta",
     });
-    expect(buildDrawMessage({ id: "x", code: "c", rows: [], columns: [], totalRows: 0, legend: "auto" }).leyenda).toBe("auto");
+    expect(buildDrawMessage({ id: "x", code: "c", rows: [], columns: [], totalRows: Number.NaN }).totalFilas).toBe(0);
   });
 });
 
@@ -36,10 +35,9 @@ describe("parseSandboxMessage", () => {
   it("accepts every tipo the sandbox sends", () => {
     expect(parseSandboxMessage(msg({ tipo: "lista" }))).toEqual({ tipo: "lista" });
     expect(parseSandboxMessage(msg({ tipo: "clic" }))).toEqual({ tipo: "clic" });
-    expect(parseSandboxMessage(msg({ tipo: "dibujada", id: "d1", marco: { titulo: "T", subtitulo: "S", pie: "P" }, avisos: ["w"] }))).toEqual({
+    expect(parseSandboxMessage(msg({ tipo: "dibujada", id: "d1", avisos: ["w"] }))).toEqual({
       tipo: "dibujada",
       id: "d1",
-      marco: { titulo: "T", subtitulo: "S", pie: "P" },
       avisos: ["w"],
     });
     expect(parseSandboxMessage(msg({ tipo: "error", id: "d1", clase: "sintaxis", mensaje: "bad", linea: 3, nombre: "waffleY" }))).toEqual({
@@ -77,21 +75,23 @@ describe("parseSandboxMessage", () => {
     expect(parseSandboxMessage(msg({}))).toBeNull();
   });
 
-  it("caps frame texts, warnings, message and name", () => {
+  it("parses dibujada without marco, and ignores a marco that arrives", () => {
+    expect(parseSandboxMessage(msg({ tipo: "dibujada", id: "d", avisos: [] }))).toEqual({ tipo: "dibujada", id: "d", avisos: [] });
+    const withFrame = parseSandboxMessage(msg({ tipo: "dibujada", id: "d", marco: { titulo: "T", pie: "P" }, avisos: ["w"] }));
+    expect(withFrame).toEqual({ tipo: "dibujada", id: "d", avisos: ["w"] });
+    expect(withFrame).not.toHaveProperty("marco");
+  });
+
+  it("caps warnings, message and name", () => {
     const long = "x".repeat(5000);
-    const drawn = parseSandboxMessage(
-      msg({ tipo: "dibujada", id: "d", marco: { titulo: long, subtitulo: 42, pie: { a: 1 } }, avisos: [...Array(30).fill(long), 7] }),
-    );
+    const drawn = parseSandboxMessage(msg({ tipo: "dibujada", id: "d", avisos: [...Array(30).fill(long), 7] }));
     expect(drawn).toMatchObject({ tipo: "dibujada" });
     if (drawn?.tipo !== "dibujada") throw new Error("expected dibujada");
-    expect(drawn.marco.titulo).toHaveLength(300);
-    expect(drawn.marco).not.toHaveProperty("subtitulo");
-    expect(drawn.marco).not.toHaveProperty("pie");
     expect(drawn.avisos).toHaveLength(20);
     expect(drawn.avisos.every((item) => item.length === 300)).toBe(true);
 
-    const noFrame = parseSandboxMessage(msg({ tipo: "dibujada", id: "d", marco: "no", avisos: "no" }));
-    expect(noFrame).toEqual({ tipo: "dibujada", id: "d", marco: {}, avisos: [] });
+    const noWarnings = parseSandboxMessage(msg({ tipo: "dibujada", id: "d", avisos: "no" }));
+    expect(noWarnings).toEqual({ tipo: "dibujada", id: "d", avisos: [] });
 
     const error = parseSandboxMessage(msg({ tipo: "error", id: "d", clase: "sintaxis", mensaje: long, nombre: long }));
     if (error?.tipo !== "error") throw new Error("expected error");
@@ -108,7 +108,7 @@ describe("parseSandboxMessage", () => {
     expect(parseSandboxMessage(msg({ tipo: "error", id: "d", clase: "rara", mensaje: 5 }))).toEqual({ tipo: "error", id: "d", clase: "ejecucion", mensaje: "" });
     for (const id of ["", "x".repeat(101), 3, undefined]) {
       expect(parseSandboxMessage(msg({ tipo: "error", id, clase: "ejecucion", mensaje: "m" }))).toHaveProperty("id", null);
-      expect(parseSandboxMessage(msg({ tipo: "dibujada", id, marco: {}, avisos: [] }))).toHaveProperty("id", null);
+      expect(parseSandboxMessage(msg({ tipo: "dibujada", id, avisos: [] }))).toHaveProperty("id", null);
     }
     expect(parseSandboxMessage(msg({ tipo: "error", id: "x".repeat(100), clase: "ejecucion", mensaje: "m" }))).toHaveProperty("id", "x".repeat(100));
   });
