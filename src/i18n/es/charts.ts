@@ -174,6 +174,7 @@ export const charts = {
     gridColumnsInvalid: "Elige columnas de números para la cuadrícula X, la cuadrícula Y y el valor.",
     sankeySameColumns: "Elige columnas distintas para el origen y el destino del diagrama de Sankey.",
     customBadReturn: "El código debe devolver la gráfica: Plot.plot({ … }) u otro elemento.",
+    codeRuntime: "El código falló al ejecutarse.",
     codeSyntax: "El código tiene un error de sintaxis.",
     codeLine: "Línea {line} del código.",
     codeRetiredHelper: "Este código usa «{name}», que ya no está disponible. Usa Plot.waffleY, d3.sankey o tus propias funciones.",

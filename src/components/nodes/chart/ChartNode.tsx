@@ -197,7 +197,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     const editor = customEditorRef.current;
     if (!editor) return;
     editor.style.height = "260px";
-    editor.style.height = `${Math.max(260, editor.scrollHeight)}px`;
+    // Lines do not wrap: the horizontal scrollbar (and the border) sit outside scrollHeight, so they are added.
+    editor.style.height = `${Math.max(260, editor.scrollHeight + editor.offsetHeight - editor.clientHeight)}px`;
   };
 
   // Resize observer
@@ -768,7 +769,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                           }
                         }}
                         spellCheck={false}
-                        className="mt-0.5 min-h-[260px] w-full resize-none overflow-hidden rounded-md border border-border-strong bg-white px-2 py-2 font-mono text-[11px] leading-5 text-ink-secondary"
+                        wrap="off"
+                        className="mt-0.5 min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre rounded-md border border-border-strong bg-white px-2 py-2 font-mono text-[11px] leading-5 text-ink-secondary"
                       />
                     </div>
                     <p id={`${editorId}-help`} className="text-[10px] leading-snug text-ink-muted">{t("charts.code.help")}</p>
@@ -832,16 +834,10 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                 codeChartView("block h-full min-h-40 w-full rounded-lg border-0 bg-white", (failure) => (
                   <div role="alert" className="flex min-h-40 flex-col items-start justify-center gap-1 rounded-lg border border-dashed border-red-200 bg-red-50 px-4 py-3 text-xs text-danger-ink">
                     <p className="font-semibold">{failure.title}</p>
-                    {failure.detail && <p>{failure.detail}</p>}
+                    {/* The engine's message, as React text: whoever writes the code needs it. */}
+                    {failure.message && <p className="max-w-full whitespace-pre-wrap break-words font-mono text-[11px]">{failure.message}</p>}
                     {failure.line !== undefined && <p>{t("charts.errors.codeLine", { line: failure.line })}</p>}
-                    {failure.hint && <p>{failure.hint}</p>}
                     {retryButton}
-                    {failure.raw && (
-                      <details>
-                        <summary className="cursor-pointer">{t("charts.errors.details")}</summary>
-                        <pre className="whitespace-pre-wrap break-words font-mono text-[10px]">{failure.raw}</pre>
-                      </details>
-                    )}
                   </div>
                 ))
               ) : chartFailure ? (
@@ -875,28 +871,30 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   );
 }
 
-type CodeChartFailure = { title: string; detail?: string; hint?: string; raw?: string; line?: number; retry?: boolean };
+/** `message` is the engine's own text (syntax and runtime errors only); the editor shows it, presentation does not. */
+type CodeChartFailure = { title: string; message?: string; line?: number; retry?: boolean };
 
-/** Spanish texts for an error reported by the sandbox. Its raw message only goes under "Detalles técnicos". */
+/**
+ * Spanish texts for an error reported by the sandbox. Syntax and runtime errors carry the engine's message (the
+ * person writing the code needs it); the other kinds show only their title, never the sandbox's internal text.
+ */
 function describeCodeChartError(error: CodeChartError): CodeChartFailure {
-  const raw = error.message || undefined;
+  const message = error.message || undefined;
   switch (error.kind) {
     case "syntax":
-      return { title: t("charts.errors.codeSyntax"), raw, line: error.line };
-    case "runtime": {
-      const human = humanizeError(new Error(error.message), { nodeType: "javascript" });
-      return { title: human.title, detail: human.detail, hint: human.hint, raw: human.raw || raw, line: error.line };
-    }
+      return { title: t("charts.errors.codeSyntax"), message, line: error.line };
+    case "runtime":
+      return { title: t("charts.errors.codeRuntime"), message, line: error.line };
     case "no-element":
-      return { title: t("charts.errors.customBadReturn"), raw };
+      return { title: t("charts.errors.customBadReturn") };
     case "retired-helper":
-      return { title: t("charts.errors.codeRetiredHelper", { name: error.name ?? "" }), raw };
+      return { title: t("charts.errors.codeRetiredHelper", { name: error.name ?? "" }) };
     case "environment":
-      return { title: t("charts.errors.codeEnvironment"), raw, retry: true };
+      return { title: t("charts.errors.codeEnvironment"), retry: true };
     case "timeout":
       return { title: t("charts.errors.codeTimeout"), retry: true };
     case "data":
-      return { title: t("charts.errors.codeData"), raw };
+      return { title: t("charts.errors.codeData") };
   }
 }
 
@@ -917,9 +915,11 @@ function buildCustomStarterCode(
     "    style: ESTILO,",
     "    width,",
     "    height,",
+    "    marginTop: 10, marginRight: 12, marginBottom: 46, marginLeft: 58,",
+    "    y: { grid: true },",
     "    marks: [",
-    `      Plot.barY(datos, Plot.groupX({ y: ${JSON.stringify(reducer)} }, { x: ${JSON.stringify(categoryColumn)}, y: ${JSON.stringify(numericColumn)}, fill: T.rojo })),`,
     "      Plot.ruleY([0], { stroke: T.gris.regla }),",
+    `      Plot.barY(datos, Plot.groupX({ y: ${JSON.stringify(reducer)} }, { x: ${JSON.stringify(categoryColumn)}, y: ${JSON.stringify(numericColumn)}, fill: T.rojo })),`,
     "    ],",
     "  })",
     "}",

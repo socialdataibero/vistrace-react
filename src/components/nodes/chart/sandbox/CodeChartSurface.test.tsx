@@ -134,7 +134,10 @@ describe("CodeChartSurface", () => {
     const iframe = iframeOf(container)!;
     const spy = spyPost(iframe);
     const firstId = handshake(iframe, spy);
+    // Answered first, so the new code reuses the same document.
+    fromSandbox(iframe, { tipo: "dibujada", id: firstId, marco: {}, avisos: [] });
     rerender({ code: "Plot.plot({ marks: [Plot.dot([1])] })" });
+    expect(iframeOf(container)).toBe(iframe);
     const secondId = sent(spy, "dibujar")[1].id as string;
     expect(secondId).not.toBe(firstId);
     onState.mockClear();
@@ -182,20 +185,30 @@ describe("CodeChartSurface", () => {
     expect(sent(freshSpy, "dibujar")[0].codigo).toBe("otro()");
   });
 
-  it("redraws when the rows, total, legend or run token change", () => {
+  it("redraws in the same document when the rows, total or legend change and nothing is pending", () => {
     const { container, rerender } = setup();
     const iframe = iframeOf(container)!;
     const spy = spyPost(iframe);
     handshake(iframe, spy);
+    const answerLast = () => {
+      const draws = sent(spy, "dibujar");
+      fromSandbox(iframe, { tipo: "dibujada", id: draws[draws.length - 1].id, marco: {}, avisos: [] });
+    };
     const other = [{ c: "z", v: 1 }];
+    answerLast();
     rerender({ rows: other });
+    answerLast();
     rerender({ rows: other, totalRows: 99 });
+    answerLast();
     rerender({ rows: other, totalRows: 99, legend: "hidden" });
-    rerender({ rows: other, totalRows: 99, legend: "hidden", runToken: 1 });
-    expect(sent(spy, "dibujar")).toHaveLength(5);
+    expect(iframeOf(container)).toBe(iframe);
+    expect(sent(spy, "dibujar")).toHaveLength(4);
+    expect(sent(spy, "hola")).toHaveLength(1);
+    expect(sent(spy, "dibujar")[3]).toMatchObject({ datos: [{ c: "z", v: 1 }], totalFilas: 99, leyenda: "oculta" });
     // A new onState identity does not redraw.
-    rerender({ rows: other, totalRows: 99, legend: "hidden", runToken: 1, onState: vi.fn() });
-    expect(sent(spy, "dibujar")).toHaveLength(5);
+    answerLast();
+    rerender({ rows: other, totalRows: 99, legend: "hidden", onState: vi.fn() });
+    expect(sent(spy, "dibujar")).toHaveLength(4);
   });
 
   it("reports environment when no lista arrives in time, unmounts the iframe and tries again on runToken", () => {
@@ -378,5 +391,201 @@ describe("CodeChartSurface", () => {
     const id = handshake(iframe, spyPost(iframe));
     fromSandbox(iframe, { tipo: "dibujada", id, marco: {}, avisos: [] });
     expect(lastState(onState)).toMatchObject({ phase: "drawn" });
+  });
+});
+
+describe.each([
+  ["", false],
+  [" (StrictMode)", true],
+])("CodeChartSurface: a clean document for every run%s", (_label, strict) => {
+  const draws = (spy: ReturnType<typeof spyPost>) => sent(spy, "dibujar");
+  const answer = (iframe: HTMLIFrameElement, id: string, source?: Window | null) =>
+    fromSandbox(iframe, { tipo: "dibujada", id, marco: {}, avisos: [] }, source === undefined ? {} : { source });
+
+  /** Mounts, handshakes and returns the frame, its window, its spy and the first draw's id. */
+  function mounted(overrides: SurfaceProps = {}) {
+    const utils = setup(overrides, { strict });
+    const iframe = iframeOf(utils.container)!;
+    const win = iframe.contentWindow as Window;
+    const spy = spyPost(iframe);
+    const id = handshake(iframe, spy);
+    expect(draws(spy)).toHaveLength(1);
+    return { ...utils, iframe, win, spy, id };
+  }
+
+  it("a runToken change replaces the iframe: new hola, one dibujar after lista, none to the old window", () => {
+    const { container, rerender, iframe, win, spy, id, onState } = mounted();
+    answer(iframe, id);
+    expect(lastState(onState)).toMatchObject({ phase: "drawn" });
+
+    rerender({ runToken: 1 });
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBe(iframe);
+    expect(fresh.getAttribute("sandbox")).toBe("allow-scripts");
+    expect(lastState(onState)).toEqual({ phase: "loading" });
+    const freshSpy = spyPost(fresh);
+    fireEvent.load(fresh);
+    expect(sent(freshSpy, "hola")).toHaveLength(1);
+    expect(draws(freshSpy)).toHaveLength(0);
+    fromSandbox(fresh, { tipo: "lista" });
+    expect(draws(freshSpy)).toHaveLength(1);
+    expect(draws(freshSpy)[0]).toMatchObject({ codigo: "Plot.plot({ marks: [] })" });
+    expect(draws(spy)).toHaveLength(1);
+    expect(sent(spy, "hola")).toHaveLength(1);
+    // The old window answering lista or an old id changes nothing.
+    onState.mockClear();
+    fromSandbox(fresh, { tipo: "lista" }, { source: win });
+    answer(fresh, id, win);
+    expect(onState).not.toHaveBeenCalled();
+    expect(draws(freshSpy)).toHaveLength(1);
+    answer(fresh, draws(freshSpy)[0].id as string);
+    expect(lastState(onState)).toMatchObject({ phase: "drawn" });
+  });
+
+  it("code and runToken changing in the same render (as «Ejecutar» does): nothing to the old window, one dibujar to the new one", () => {
+    const { container, rerender, iframe, spy, id } = mounted();
+    answer(iframe, id);
+    rerender({ code: "nuevo()", runToken: 1 });
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBe(iframe);
+    expect(draws(spy)).toHaveLength(1);
+    const freshSpy = spyPost(fresh);
+    handshake(fresh, freshSpy);
+    expect(sent(freshSpy, "hola")).toHaveLength(1);
+    expect(draws(freshSpy)).toHaveLength(1);
+    expect(draws(freshSpy)[0].codigo).toBe("nuevo()");
+    expect(draws(spy)).toHaveLength(1);
+  });
+
+  it("code and runToken changing in the same render while a draw is pending: the stuck window gets nothing", () => {
+    vi.useFakeTimers();
+    const { container, rerender, iframe, win, spy, id, onState } = mounted();
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+    rerender({ code: "nuevo()", runToken: 1 });
+    // The abandoned draw: no marker, no timer.
+    expect(window.localStorage.getItem(MARKER)).toBeNull();
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBe(iframe);
+    expect(draws(spy)).toHaveLength(1);
+    const freshSpy = spyPost(fresh);
+    const freshId = handshake(fresh, freshSpy);
+    expect(draws(freshSpy)).toHaveLength(1);
+    expect(draws(freshSpy)[0].codigo).toBe("nuevo()");
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+    // A late answer from the replaced window is ignored.
+    onState.mockClear();
+    answer(fresh, id, win);
+    expect(onState).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+    answer(fresh, freshId);
+    expect(lastState(onState)).toMatchObject({ phase: "drawn" });
+    expect(window.localStorage.getItem(MARKER)).toBeNull();
+    // The old draw's timer was cleared: no timeout later.
+    act(() => vi.advanceTimersByTime(CODE_CHART_TIMEOUT_MS * 2));
+    expect(lastState(onState)).toMatchObject({ phase: "drawn" });
+    expect(iframeOf(container)).toBe(fresh);
+  });
+
+  it("a code change while a draw is pending replaces the iframe and draws the new code once", () => {
+    vi.useFakeTimers();
+    const { container, rerender, iframe, win, spy, id, onState } = mounted();
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+    rerender({ code: "corregido()" });
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBe(iframe);
+    expect(draws(spy)).toHaveLength(1);
+    expect(window.localStorage.getItem(MARKER)).toBeNull();
+    expect(lastState(onState)).toEqual({ phase: "loading" });
+
+    // Nothing reaches the new document before its handshake.
+    const freshSpy = spyPost(fresh);
+    expect(freshSpy).not.toHaveBeenCalled();
+    fireEvent.load(fresh);
+    expect(draws(freshSpy)).toHaveLength(0);
+    fromSandbox(fresh, { tipo: "lista" });
+    expect(draws(freshSpy)).toHaveLength(1);
+    expect(draws(freshSpy)[0].codigo).toBe("corregido()");
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+    expect(draws(spy)).toHaveLength(1);
+
+    // The replaced window's answer (old id) is ignored; the new draw's timer is the only one running.
+    onState.mockClear();
+    answer(fresh, id, win);
+    fromSandbox(fresh, { tipo: "error", id, clase: "sintaxis", mensaje: "viejo" }, { source: win });
+    expect(onState).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(CODE_CHART_TIMEOUT_MS - 1));
+    expect(onState).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "timeout" } });
+    expect(iframeOf(container)).toBeNull();
+    expect(window.localStorage.getItem(MARKER)).toBeNull();
+  });
+
+  it("several changes while the new document is still loading give one dibujar with the latest inputs", () => {
+    const { container, rerender, iframe, spy } = mounted();
+    rerender({ code: "uno()" });
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBe(iframe);
+    const freshSpy = spyPost(fresh);
+    rerender({ code: "dos()" });
+    rerender({ code: "dos()", rows: [{ c: "z", v: 9 }] });
+    // Not ready yet: still the same new element, nothing posted.
+    expect(iframeOf(container)).toBe(fresh);
+    expect(freshSpy).not.toHaveBeenCalled();
+    handshake(fresh, freshSpy);
+    expect(draws(freshSpy)).toHaveLength(1);
+    expect(draws(freshSpy)[0]).toMatchObject({ codigo: "dos()", datos: [{ c: "z", v: 9 }] });
+    expect(draws(spy)).toHaveLength(1);
+  });
+
+  it("rows changing with nothing pending keep the same element and send one more dibujar", () => {
+    const { container, rerender, iframe, spy, id } = mounted();
+    answer(iframe, id);
+    rerender({ rows: [{ c: "z", v: 9 }] });
+    expect(iframeOf(container)).toBe(iframe);
+    expect(draws(spy)).toHaveLength(2);
+    expect(sent(spy, "hola")).toHaveLength(1);
+    expect(draws(spy)[1]).toMatchObject({ datos: [{ c: "z", v: 9 }] });
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+  });
+
+  it("the new element gets its own handshake deadline", () => {
+    vi.useFakeTimers();
+    const { container, rerender, iframe, id, onState } = mounted();
+    answer(iframe, id);
+    act(() => vi.advanceTimersByTime(CODE_CHART_TIMEOUT_MS - 1000));
+    rerender({ runToken: 1 });
+    const fresh = iframeOf(container)!;
+    spyPost(fresh);
+    fireEvent.load(fresh);
+    act(() => vi.advanceTimersByTime(CODE_CHART_TIMEOUT_MS - 1));
+    expect(lastState(onState)).toEqual({ phase: "loading" });
+    act(() => vi.advanceTimersByTime(1));
+    expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "environment" } });
+    expect(iframeOf(container)).toBeNull();
+  });
+
+  it("a second load of the new element still means it navigated away", () => {
+    const { container, rerender, iframe, id, onState } = mounted();
+    answer(iframe, id);
+    rerender({ runToken: 1 });
+    const fresh = iframeOf(container)!;
+    const freshSpy = spyPost(fresh);
+    handshake(fresh, freshSpy);
+    fireEvent.load(fresh);
+    expect(sent(freshSpy, "hola")).toHaveLength(1);
+    expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "environment" } });
+    expect(iframeOf(container)).toBeNull();
+    expect(window.localStorage.getItem(MARKER)).toBeNull();
+  });
+
+  it("unmounting after a replacement leaves no marker", () => {
+    const { rerender, unmount, container } = mounted();
+    rerender({ code: "otro()" });
+    const fresh = iframeOf(container)!;
+    handshake(fresh, spyPost(fresh));
+    expect(window.localStorage.getItem(MARKER)).toBe("1");
+    unmount();
+    expect(window.localStorage.getItem(MARKER)).toBeNull();
   });
 });

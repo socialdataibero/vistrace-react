@@ -38,7 +38,7 @@ interface Props {
   /** id del elemento que describe la gráfica. */
   describedBy?: string;
   className?: string;
-  /** Cuando cambia: sale de "paused", de "timeout" o de "environment" y vuelve a dibujar. */
+  /** Cuando cambia: sale de "paused", de "timeout" o de "environment" y vuelve a dibujar en un documento nuevo. */
   runToken: number;
   onState: (state: CodeChartState) => void;
 }
@@ -113,7 +113,20 @@ export default function CodeChartSurface({
 
   const [paused, setPaused] = useState(() => readMarker(markerKey));
   const [stopped, setStopped] = useState(false);
-  const [ready, setReady] = useState(false);
+
+  // Cada elemento iframe es un documento nuevo: `frame.key` es su clave de React. Un runToken distinto pide un
+  // documento limpio («Ejecutar», «Intentar de nuevo», «Dibujar la gráfica»). Se deriva aquí, durante el render,
+  // para que el mismo commit en el que cambian el código y el runToken ya quite el iframe viejo y el efecto de
+  // dibujo no le mande nada.
+  const [frame, setFrame] = useState(() => ({ key: 0, runToken }));
+  let frameKey = frame.key;
+  if (frame.runToken !== runToken) {
+    frameKey = frame.key + 1;
+    setFrame({ key: frameKey, runToken });
+  }
+  /** Clave del elemento que respondió «lista». Un elemento nuevo nunca hereda la disposición del anterior. */
+  const [readyKey, setReadyKey] = useState<number | null>(null);
+  const ready = readyKey === frameKey;
   const readyRef = useRef(false);
   /** id del dibujo que espera respuesta (con marca y temporizador). */
   const pendingIdRef = useRef<string | null>(null);
@@ -138,12 +151,12 @@ export default function CodeChartSurface({
     if (pendingIdRef.current !== null) removeMarker(markerKey);
     pendingIdRef.current = null;
   };
-  const setReadiness = (value: boolean) => {
-    readyRef.current = value;
-    setReady(value);
+  const setReadiness = (key: number | null) => {
+    readyRef.current = key !== null;
+    setReadyKey(key);
   };
 
-  // runToken: salir de "paused" o del corte por tiempo y volver a dibujar.
+  // runToken: salir de "paused" o del corte por tiempo y volver a dibujar (el elemento nuevo lo da `frame`).
   const lastRunTokenRef = useRef(runToken);
   useEffect(() => {
     if (lastRunTokenRef.current === runToken) return;
@@ -157,9 +170,11 @@ export default function CodeChartSurface({
     if (paused) onStateRef.current({ phase: "paused" });
   }, [paused]);
 
-  // Mientras el iframe está montado: saludo con plazo, escucha de mensajes y guarda del puntero.
+  // Mientras un elemento iframe está montado: saludo con plazo, escucha de mensajes y guarda del puntero. Al
+  // cambiar de elemento, la limpieza abandona el dibujo que esperaba respuesta (temporizador y marca).
   useEffect(() => {
     if (!showFrame) return undefined;
+    const elementKey = frameKey;
     onStateRef.current({ phase: "loading" });
     helloTimerRef.current = window.setTimeout(() => {
       helloTimerRef.current = null;
@@ -178,7 +193,7 @@ export default function CodeChartSurface({
       switch (message.tipo) {
         case "lista":
           clearHelloTimer();
-          setReadiness(true);
+          setReadiness(elementKey);
           return;
         case "dibujada":
         case "error": {
@@ -243,18 +258,26 @@ export default function CodeChartSurface({
       window.removeEventListener("blur", onPointerEnd);
       clearHelloTimer();
       settlePending();
-      readyRef.current = false;
-      setReady(false);
+      lastIdRef.current = null;
+      setReadiness(null);
     };
     // Los ayudantes de arriba solo tocan refs y setters estables.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showFrame, markerKey]);
+  }, [showFrame, markerKey, frameKey]);
 
   // Dibujar cuando el sandbox está listo y cambia algo de lo que recibe.
   useEffect(() => {
     if (!ready || !showFrame) return;
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
+    if (pendingIdRef.current !== null) {
+      // El dibujo anterior no respondió: su documento puede estar atascado. No se le manda nada; se abandona
+      // (sin temporizador ni marca) y se pide un elemento nuevo, que dibujará lo último tras su saludo.
+      settlePending();
+      lastIdRef.current = null;
+      setFrame((current) => ({ key: current.key + 1, runToken: current.runToken }));
+      return;
+    }
     const id = nextDrawId();
     lastIdRef.current = id;
     clearDrawTimer();
@@ -278,18 +301,21 @@ export default function CodeChartSurface({
       onStateRef.current({ phase: "error", error: { kind: "timeout", message: `No answer after ${CODE_CHART_TIMEOUT_MS} ms` } });
     }, CODE_CHART_TIMEOUT_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, showFrame, code, preparedRows, columns, totalRows, legend, runToken, markerKey]);
+  }, [ready, showFrame, code, preparedRows, columns, totalRows, legend, markerKey]);
 
-  // Cargas del elemento iframe montado. El src no cambia, así que solo la primera es el sandbox: una carga
+  // Cargas de cada elemento iframe. El src no cambia, así que solo la primera es el sandbox: una carga
   // posterior es un documento al que el código navegó (mismo origen opaco). Ese documento nunca recibe el
   // saludo ni datos; el iframe se desmonta hasta que cambie runToken, y al volver es un elemento nuevo.
   const loadsRef = useRef<{ element: HTMLIFrameElement | null; count: number }>({ element: null, count: 0 });
 
   const onLoad = (event: React.SyntheticEvent<HTMLIFrameElement>) => {
-    setReadiness(false);
+    const element = event.currentTarget;
+    // Solo el elemento montado ahora; uno reemplazado ya no cuenta.
+    if (element !== iframeRef.current) return;
+    setReadiness(null);
     const loads = loadsRef.current;
-    if (loads.element !== event.currentTarget) {
-      loads.element = event.currentTarget;
+    if (loads.element !== element) {
+      loads.element = element;
       loads.count = 0;
     }
     loads.count += 1;
@@ -305,7 +331,7 @@ export default function CodeChartSurface({
       return;
     }
     try {
-      iframeRef.current?.contentWindow?.postMessage(buildHelloMessage(), "*");
+      element.contentWindow?.postMessage(buildHelloMessage(), "*");
     } catch {
       // Si no se puede saludar, el plazo del saludo informa el error.
     }
@@ -314,6 +340,7 @@ export default function CodeChartSurface({
   if (!showFrame) return null;
   return (
     <iframe
+      key={frameKey}
       ref={iframeRef}
       src={SANDBOX_URL}
       sandbox="allow-scripts"

@@ -234,7 +234,10 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `totalFilas`, `Plot`, `d3` (con `d3.sankey`), `topojson` y los nombres del bloque base (`T`, `ESTILO`,
   `titulo`, `subtitulo`, `pie`, `formatear`…); una receta del catálogo de gráficas se pega tal cual. «Ejecutar»
   (o Ctrl/⌘ + Intro) guarda el código y activa el modo código; elegir un tipo en «Tipo» o el botón «Usar la
-  gráfica del catálogo» vuelve al catálogo sin borrar el código. **Copias de terceros:** los archivos de
+  gráfica del catálogo» vuelve al catálogo sin borrar el código. El sandbox reduce la gráfica (con `zoom`, sin
+  deformarla) para que quepa completa en su marco, y nunca la agranda. Cada ejecución explícita («Ejecutar»,
+  «Intentar de nuevo», «Dibujar la gráfica») empieza en un documento nuevo del sandbox, y un documento cuyo dibujo
+  no respondió nunca se reutiliza: el siguiente dibujo va a un iframe nuevo. **Copias de terceros:** los archivos de
   `public/chart-sandbox/vendor/` se actualizan solo con `cp` desde `node_modules/*/dist/` (nunca se editan) y
   `sandboxAssets.test.ts` falla si dejan de ser idénticos a la versión instalada. **Bloque base:** se reemplaza
   el archivo completo por la versión nueva del catálogo (conservando su primera línea de comentario); no se edita
@@ -366,12 +369,18 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   le dieron, ya sea navegando por su cuenta a otra dirección o por canales que la CSP no cubre (WebRTC, la
   resolución de nombres), pero no puede llegar a la sesión ni a otros datos. Si navega, la app lo nota, desmonta
   el iframe y no le da a ese documento el saludo ni datos nuevos hasta que la persona pide dibujar la gráfica otra
-  vez («Ejecutar» o «Intentar de nuevo»). Un ciclo que nunca termina puede congelar la pestaña; si pasa mientras
+  vez («Ejecutar» o «Intentar de nuevo»). Un ciclo que nunca termina puede congelar la pestaña en un navegador
+  que corra el sandbox en el mismo proceso que la app; si pasa mientras
   la gráfica se dibuja, la marca `vt-ui:chart-run:<id>` evita que se repita al recargar; si pasa después de que
   el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
-  catálogo (`entidades`, `paises`) todavía no corren. La revisión en navegador es solo en Chromium; Firefox y
-  Safari no se han probado.
+  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-20: el
+  sandbox carga, una receta del catálogo dibuja tal como se pega y con sus globos vivos, los intentos de leer la
+  sesión o de llegar a la red quedan bloqueados, y el modo presentación funciona. En Chrome el sandbox corre en su
+  propio proceso, así que un ciclo sin fin no congela la app y la app lo corta a los 8 s (la marca
+  `vt-ui:chart-run:<id>` es para los navegadores que lo dejan en el mismo proceso). Firefox y Safari no se han
+  probado. Un navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco
+  muestra «No se pudo cargar el entorno de gráficas».
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar. La interfaz ahora lo avisa: el marco de la gráfica muestra una nota
   con cuántas filas usa y cuántas tiene el paso anterior, en el editor y en presentación.

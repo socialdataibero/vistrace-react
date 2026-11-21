@@ -258,22 +258,58 @@ describe("ChartNode code tab", () => {
     expect(screen.getByText(t("charts.code.statusInactive"))).toBeTruthy();
   });
 
-  it("the starter code is a catalog-form recipe naming the step's columns, JSON-escaped", () => {
+  const starterFor = (x: string, y: string, reducer: string) => [
+    `// ${t("charts.code.starterLine1")}`,
+    `// ${t("charts.code.starterLine2")}`,
+    `// ${t("charts.code.starterLine3")}`,
+    "function (datos, width, height) {",
+    "  return Plot.plot({",
+    "    style: ESTILO,",
+    "    width,",
+    "    height,",
+    "    marginTop: 10, marginRight: 12, marginBottom: 46, marginLeft: 58,",
+    "    y: { grid: true },",
+    "    marks: [",
+    "      Plot.ruleY([0], { stroke: T.gris.regla }),",
+    `      Plot.barY(datos, Plot.groupX({ y: ${reducer} }, { x: ${x}, y: ${y}, fill: T.rojo })),`,
+    "    ],",
+    "  })",
+    "}",
+  ].join("\n");
+
+  it("the starter code is a catalog-form recipe with room for the axes, naming the step's columns, JSON-escaped", () => {
     const original = upstream.result.columns;
     upstream.result.columns = [{ name: 'a"b', type: "VARCHAR" }, { name: "v", type: "DOUBLE" }];
     try {
       render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar" })} />);
       const editor = openCodeTab();
-      const code = editor.value;
-      expect(code.startsWith(`// ${t("charts.code.starterLine1")}\n// ${t("charts.code.starterLine2")}\n// ${t("charts.code.starterLine3")}\nfunction (datos, width, height) {`)).toBe(true);
-      expect(code).toContain('x: "a\\"b"');
-      expect(code).toContain('y: "v"');
-      expect(code).toContain("style: ESTILO");
-      expect(code).toContain("fill: T.rojo");
-      expect(code).toContain("stroke: T.gris.regla");
+      expect(editor.value).toBe(starterFor('"a\\"b"', '"v"', '"sum"'));
     } finally {
       upstream.result.columns = original;
     }
+  });
+
+  it("the starter code uses the chosen columns and the mean for a rate", () => {
+    const original = upstream.result.columns;
+    upstream.result.columns = [{ name: "region", type: "VARCHAR" }, { name: "rate", type: "DOUBLE" }];
+    try {
+      render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "region", yColumn: "rate" })} />);
+      expect(openCodeTab().value).toBe(starterFor('"region"', '"rate"', '"mean"'));
+    } finally {
+      upstream.result.columns = original;
+    }
+  });
+
+  it("the code editor does not wrap long lines and keeps its label, help and status", () => {
+    render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" })} />);
+    const editor = openCodeTab();
+    expect(editor.getAttribute("wrap")).toBe("off");
+    expect(editor.className).toContain("whitespace-pre");
+    expect(editor.className).toContain("overflow-x-auto");
+    expect(editor.className).not.toMatch(/(^|\s)overflow-hidden(\s|$)/);
+    const describedBy = (editor.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(document.getElementById(describedBy[0])?.textContent).toBe(t("charts.code.help"));
+    expect(document.getElementById(describedBy[1])?.textContent).toBe(t("charts.code.statusInactive"));
   });
 
   it("the code never runs in the page, in the editor or in presentation mode", async () => {
@@ -335,27 +371,80 @@ describe("ChartNode code tab", () => {
     expect(screen.getByRole("status").textContent).toContain(t("charts.warnings.title"));
   });
 
+  /** The element whose own text is exactly `text`, checked to be visible without opening anything. */
+  const visibleText = (root: HTMLElement, text: string) => {
+    const match = Array.from(root.querySelectorAll("*")).find((element) => element.textContent === text && element.children.length === 0) as HTMLElement | undefined;
+    expect(match, `"${text}" is shown`).toBeTruthy();
+    expect(match!.closest("details")).toBeNull();
+    return match!;
+  };
+
+  it("a runtime error shows its title, the engine's message as visible text and the line", () => {
+    const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
+    const iframe = sandboxFrame(container);
+    fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase: "ejecucion", mensaje: "noExiste is not defined", linea: 4 });
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("p")?.textContent).toBe(t("charts.errors.codeRuntime"));
+    const message = visibleText(alert, "noExiste is not defined");
+    expect(message.className).toContain("font-mono");
+    expect(message.className).toContain("break-words");
+    expect(alert.textContent).toContain(t("charts.errors.codeLine", { line: 4 }));
+    expect(alert.textContent!.indexOf("noExiste")).toBeLessThan(alert.textContent!.indexOf(t("charts.errors.codeLine", { line: 4 })));
+    expect(alert.querySelector("details")).toBeNull();
+    expect(alert.textContent).not.toContain(t("charts.errors.details"));
+    expect(alert.textContent).not.toContain("soporte");
+    expect(screen.queryByRole("button", { name: t("charts.code.retry") })).toBeNull();
+  });
+
+  it("a runtime error without a line shows no line text", () => {
+    const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
+    const iframe = sandboxFrame(container);
+    fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase: "ejecucion", mensaje: "boom" });
+    const alert = screen.getByRole("alert");
+    visibleText(alert, "boom");
+    expect(alert.textContent).not.toContain(t("charts.errors.codeLine", { line: 1 }).split("1")[0]);
+  });
+
+  it("a syntax error shows its title and the engine's message as visible text, markup as text", () => {
+    const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
+    const iframe = sandboxFrame(container);
+    fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase: "sintaxis", mensaje: "Unexpected token '<b>'" });
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("p")?.textContent).toBe(t("charts.errors.codeSyntax"));
+    expect(visibleText(alert, "Unexpected token '<b>'").className).toContain("font-mono");
+    expect(alert.querySelector("b")).toBeNull();
+    expect(alert.querySelector("details")).toBeNull();
+  });
+
   it.each([
-    [{ clase: "sintaxis", mensaje: "Unexpected token" }, t("charts.errors.codeSyntax")],
-    [{ clase: "sin-elemento", mensaje: "The code returned no element" }, t("charts.errors.customBadReturn")],
-    [{ clase: "ayudante-retirado", mensaje: "retired helper: waffleY", nombre: "waffleY" }, t("charts.errors.codeRetiredHelper", { name: "waffleY" })],
-    [{ clase: "entorno", mensaje: "Plot or d3 is not available" }, t("charts.errors.codeEnvironment")],
-  ])("shows the Spanish text of a sandbox error (%o)", (error, text) => {
+    [{ clase: "sin-elemento", mensaje: "The code returned no element" }, t("charts.errors.customBadReturn"), false],
+    [{ clase: "ayudante-retirado", mensaje: "retired helper: waffleY", nombre: "waffleY" }, t("charts.errors.codeRetiredHelper", { name: "waffleY" }), false],
+    [{ clase: "entorno", mensaje: "Plot or d3 is not available" }, t("charts.errors.codeEnvironment"), true],
+  ])("other sandbox errors show only their Spanish title (%o)", (error, text, retry) => {
     const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
     const iframe = sandboxFrame(container);
     fromSandbox(iframe, { tipo: "error", id: handshake(iframe), ...error });
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain(text);
-    expect(alert.querySelector("pre")?.textContent).toBe(error.mensaje);
+    expect(alert.querySelector("p")?.textContent).toBe(text);
+    expect(alert.querySelectorAll("p")).toHaveLength(1);
+    expect(alert.textContent).not.toContain(error.mensaje);
+    expect(alert.querySelector("details")).toBeNull();
+    expect(alert.querySelector("pre")).toBeNull();
+    expect(Boolean(screen.queryByRole("button", { name: t("charts.code.retry") }))).toBe(retry);
   });
 
-  it("shows a runtime error with its line", () => {
-    const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
+  it.each([
+    ["ejecucion", "noExiste is not defined"],
+    ["sintaxis", "Unexpected token"],
+  ])("presentation mode shows no engine message for a %s error", (clase, mensaje) => {
+    const { container } = render(<ChartNodeBody presentationMode node={node({ customEnabled: true, customCode: "x()" })} />);
     const iframe = sandboxFrame(container);
-    fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase: "ejecucion", mensaje: "x is not defined", linea: 4 });
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain(t("charts.errors.codeLine", { line: 4 }));
-    expect(alert.querySelector("pre")?.textContent).toContain("x is not defined");
+    fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase, mensaje, linea: 2 });
+    expect(screen.getByText(t("charts.states.presentationUnavailable"))).toBeTruthy();
+    expect(screen.getByText(t(clase === "sintaxis" ? "charts.errors.codeSyntax" : "charts.errors.codeRuntime"))).toBeTruthy();
+    expect(container.textContent).not.toContain(mensaje);
+    expect(container.textContent).not.toContain(t("charts.errors.codeLine", { line: 2 }));
+    expect(container.querySelector("details")).toBeNull();
   });
 
   it("shows the data error when the rows cannot be sent", () => {
@@ -366,7 +455,10 @@ describe("ChartNode code tab", () => {
     });
     fireEvent.load(iframe);
     fromSandbox(iframe, { tipo: "lista" });
-    expect(screen.getByRole("alert").textContent).toContain(t("charts.errors.codeData"));
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("p")?.textContent).toBe(t("charts.errors.codeData"));
+    expect(alert.textContent).not.toContain("cloned");
+    expect(alert.querySelector("details")).toBeNull();
   });
 
   it("a draw that times out shows its text and «Intentar de nuevo» brings the sandbox back", () => {
@@ -375,7 +467,10 @@ describe("ChartNode code tab", () => {
       const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "while (true) {}" })} />);
       handshake(sandboxFrame(container));
       act(() => vi.advanceTimersByTime(8000));
-      expect(screen.getByRole("alert").textContent).toContain(t("charts.errors.codeTimeout"));
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toContain(t("charts.errors.codeTimeout"));
+      expect(alert.querySelector("details")).toBeNull();
+      expect(alert.textContent).not.toContain("No answer");
       expect(container.querySelector("iframe")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: t("charts.code.retry") }));
       expect(container.querySelector("iframe")).not.toBeNull();
@@ -408,14 +503,42 @@ describe("ChartNode code tab", () => {
     }
   });
 
-  it("an environment error reported by the sandbox also offers «Intentar de nuevo», which draws again", () => {
+  it("an environment error reported by the sandbox also offers «Intentar de nuevo», which draws again in a new document", () => {
     const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
     const iframe = sandboxFrame(container);
+    const oldWindow = iframe.contentWindow as Window;
     fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase: "entorno", mensaje: "Plot or d3 is not available" });
-    const draws = () => (posted.get(iframe.contentWindow as Window) ?? []).filter((message) => message.tipo === "dibujar");
-    expect(draws()).toHaveLength(1);
+    const draws = (target: Window) => (posted.get(target) ?? []).filter((message) => message.tipo === "dibujar");
+    expect(draws(oldWindow)).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: t("charts.code.retry") }));
-    expect(draws()).toHaveLength(2);
+    const fresh = sandboxFrame(container);
+    expect(fresh).not.toBe(iframe);
+    handshake(fresh);
+    expect(draws(fresh.contentWindow as Window)).toHaveLength(1);
+    expect(draws(fresh.contentWindow as Window)[0]).toMatchObject({ codigo: "x()" });
+    expect(draws(oldWindow)).toHaveLength(1);
+  });
+
+  it("«Ejecutar» while the previous code has not answered sends nothing to the stuck document and draws the new code once", () => {
+    const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v", customEnabled: true, customCode: "while (true) {}" };
+    const { container, rerender } = render(<ChartNodeBody node={node(config)} />);
+    const stuck = sandboxFrame(container);
+    const stuckWindow = stuck.contentWindow as Window;
+    handshake(stuck);
+    expect(window.localStorage.getItem(`${CHART_RUN_MARKER_PREFIX}c1`)).toBe("1");
+    const editor = openCodeTab();
+    fireEvent.change(editor, { target: { value: "y()" } });
+    fireEvent.click(screen.getByRole("button", { name: t("charts.code.run") }));
+    // The store applies the patch.
+    rerender(<ChartNodeBody node={node({ ...config, customCode: "y()" })} />);
+    const fresh = sandboxFrame(container);
+    expect(fresh).not.toBe(stuck);
+    const draws = (target: Window) => (posted.get(target) ?? []).filter((message) => message.tipo === "dibujar");
+    expect(draws(stuckWindow)).toHaveLength(1);
+    handshake(fresh);
+    expect(draws(fresh.contentWindow as Window)).toHaveLength(1);
+    expect(draws(fresh.contentWindow as Window)[0].codigo).toBe("y()");
+    expect(draws(stuckWindow)).toHaveLength(1);
   });
 
   it.each([false, true])("a chart that did not finish last time is paused (presentation: %s)", (presentationMode) => {

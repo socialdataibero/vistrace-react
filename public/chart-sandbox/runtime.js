@@ -18,6 +18,8 @@
   const SUFIJO = "\n//# sourceURL=receta.js";
   const MAX_TEXTO_MARCO = 300;
   const ESPERA_REDIMENSION = 150;
+  /** Reducción mínima para que la gráfica quepa en su marco (nunca se agranda). */
+  const REDUCCION_MINIMA = 0.4;
 
   const NOMBRES = [
     "Plot", "d3", "topojson", "datos", "data", "width", "ancho", "height", "alto", "columnas", "totalFilas",
@@ -221,6 +223,37 @@
     };
   }
 
+  /** Tamaño de lo que se dibujó en #grafica (sin reducción). */
+  function medirContenido() {
+    const grafica = contenedor();
+    return { ancho: grafica.scrollWidth, alto: grafica.scrollHeight };
+  }
+
+  /** Caja del documento, menos el relleno. */
+  function medirCaja() {
+    return { ancho: window.innerWidth - 16, alto: window.innerHeight - 16 };
+  }
+
+  const medidaValida = (valor) => typeof valor === "number" && Number.isFinite(valor) && valor > 0;
+
+  /**
+   * Reduce #grafica (con `zoom`, conservando proporciones) para que todo su contenido quepa en la caja del
+   * documento: las recetas tienen alto fijo y un marco ancho y bajo cortaba el eje. Nunca agranda. Sin medidas
+   * válidas no reduce.
+   */
+  function ajustarAlMarco(grafica) {
+    grafica.style.zoom = "";
+    try {
+      const contenido = gancho.medirContenido();
+      const caja = gancho.medirCaja();
+      if (![contenido.ancho, contenido.alto, caja.ancho, caja.alto].every(medidaValida)) return;
+      const factor = Math.min(1, caja.ancho / contenido.ancho, caja.alto / contenido.alto);
+      if (factor < 1) grafica.style.zoom = String(Math.round(Math.max(REDUCCION_MINIMA, factor) * 1000) / 1000);
+    } catch {
+      grafica.style.zoom = "";
+    }
+  }
+
   function quitarGlifoDeAviso(raiz) {
     raiz.querySelectorAll("svg > text").forEach((nodo) => {
       const tituloNodo = nodo.querySelector("title");
@@ -250,6 +283,8 @@
     ultimoMensaje = mensaje;
     const grafica = contenedor();
     grafica.replaceChildren();
+    // Cada dibujo empieza sin reducción (también el redibujo tras un cambio de tamaño y uno que termina en error).
+    grafica.style.zoom = "";
     const tamano = gancho.medir();
     ultimoTamano = tamano;
     const { id } = mensaje;
@@ -287,6 +322,7 @@
       }
       grafica.replaceChildren(elemento);
       quitarGlifoDeAviso(grafica);
+      ajustarAlMarco(grafica);
       const marco = {};
       if (contexto.marco.titulo) marco.titulo = contexto.marco.titulo;
       if (contexto.marco.subtitulo) marco.subtitulo = contexto.marco.subtitulo;
@@ -373,7 +409,12 @@
     clearTimeout(temporizador);
     temporizador = setTimeout(() => {
       if (!ultimoMensaje) return;
+      // Se mide sin la reducción del dibujo anterior y se devuelve en el acto (sin pintar entre medio).
+      const grafica = contenedor();
+      const reduccion = grafica.style.zoom;
+      grafica.style.zoom = "";
       const tamano = gancho.medir();
+      grafica.style.zoom = reduccion;
       if (ultimoTamano && tamano.ancho === ultimoTamano.ancho && tamano.alto === ultimoTamano.alto) return;
       ejecutar(ultimoMensaje).then(enviar);
     }, ESPERA_REDIMENSION);
@@ -409,6 +450,6 @@
     true,
   );
 
-  const gancho = { procesar, entorno, medir };
+  const gancho = { procesar, entorno, medir, medirContenido, medirCaja };
   globalThis.__vtChartSandbox = gancho;
 })();

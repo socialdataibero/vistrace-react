@@ -10,6 +10,7 @@ import * as d3Base from "d3";
 import * as d3Sankey from "d3-sankey";
 import * as topojson from "topojson-client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { t } from "@/i18n";
 import { agrupadas, barras, cifra, lineas, sankeyRecipe } from "./fixtures/houseRecipes";
 
 const SANDBOX_DIR = path.resolve(__dirname, "../../../../../public/chart-sandbox");
@@ -37,6 +38,8 @@ interface Gancho {
   procesar: (mensaje: unknown) => Promise<Respuesta | null>;
   entorno: { padre: () => unknown; origen: () => string };
   medir: () => Tamano;
+  medirContenido: () => Tamano;
+  medirCaja: () => Tamano;
 }
 
 type Global = typeof globalThis & {
@@ -59,6 +62,8 @@ let gancho: Gancho;
 let padreOriginal: () => unknown;
 let origenOriginal: () => string;
 let medirOriginal: () => Tamano;
+let medirContenidoOriginal: () => Tamano;
+let medirCajaOriginal: () => Tamano;
 let n = 0;
 
 function dibujar(codigo: string, datos: object[] = [], extra: Record<string, unknown> = {}) {
@@ -112,6 +117,8 @@ beforeAll(() => {
   padreOriginal = gancho.entorno.padre;
   origenOriginal = gancho.entorno.origen;
   medirOriginal = gancho.medir;
+  medirContenidoOriginal = gancho.medirContenido;
+  medirCajaOriginal = gancho.medirCaja;
 });
 
 afterAll(() => {
@@ -123,6 +130,8 @@ beforeEach(() => {
   gancho.entorno.padre = padreOriginal;
   gancho.entorno.origen = origenOriginal;
   gancho.medir = () => ({ ancho: 640, alto: 400 });
+  gancho.medirContenido = medirContenidoOriginal;
+  gancho.medirCaja = medirCajaOriginal;
   delete g.__vtRan;
 });
 
@@ -187,6 +196,40 @@ describe("recetas del catálogo de la casa", () => {
     const respuesta = await dibujada(lineas.code, lineas.rows());
     expect(grafica().querySelectorAll("path").length).toBeGreaterThan(0);
     expect(respuesta.marco?.titulo).toBe("Tasa de desocupación");
+  });
+
+  it("la receta inicial de la pestaña «Código» (la misma forma que escribe ChartNode) dibuja sus barras", async () => {
+    // Same text as buildCustomStarterCode in ChartNode.tsx (ChartNode.test.tsx checks it line by line).
+    const inicial = [
+      `// ${t("charts.code.starterLine1")}`,
+      `// ${t("charts.code.starterLine2")}`,
+      `// ${t("charts.code.starterLine3")}`,
+      "function (datos, width, height) {",
+      "  return Plot.plot({",
+      "    style: ESTILO,",
+      "    width,",
+      "    height,",
+      "    marginTop: 10, marginRight: 12, marginBottom: 46, marginLeft: 58,",
+      "    y: { grid: true },",
+      "    marks: [",
+      "      Plot.ruleY([0], { stroke: T.gris.regla }),",
+      '      Plot.barY(datos, Plot.groupX({ y: "sum" }, { x: "categoria", y: "valor", fill: T.rojo })),',
+      "    ],",
+      "  })",
+      "}",
+    ].join("\n");
+    const filas = [
+      { categoria: "a", valor: 3 },
+      { categoria: "a", valor: 2 },
+      { categoria: "b", valor: 4 },
+    ];
+    const respuesta = await dibujada(inicial, filas);
+    const svg = grafica().querySelector("svg");
+    expect(svg?.getAttribute("width")).toBe("640");
+    expect(svg?.getAttribute("height")).toBe("400");
+    expect(grafica().querySelectorAll("g[aria-label='bar'] rect").length).toBe(2);
+    expect(grafica().querySelector("g[aria-label='y-grid']")).not.toBeNull();
+    expect(respuesta.avisos).toEqual([]);
   });
 
   it("una receta con d3.sankey() dibuja sus nodos", async () => {
@@ -641,6 +684,127 @@ describe("cambio de tamaño", () => {
     window.dispatchEvent(new Event("resize"));
     await vi.advanceTimersByTimeAsync(300);
     expect(padre.postMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("la gráfica cabe en su marco", () => {
+  const contenido = (ancho: number, alto: number) => {
+    gancho.medirContenido = () => ({ ancho, alto });
+  };
+  const caja = (ancho: number, alto: number) => {
+    gancho.medirCaja = () => ({ ancho, alto });
+  };
+
+  it("mide el contenido con el desplazamiento de #grafica y la caja con la ventana menos el relleno", () => {
+    expect(medirContenidoOriginal()).toEqual({ ancho: grafica().scrollWidth, alto: grafica().scrollHeight });
+    expect(medirCajaOriginal()).toEqual({ ancho: window.innerWidth - 16, alto: window.innerHeight - 16 });
+  });
+
+  it("un contenido de 700×300 en una caja de 714×249 se reduce a 0.83", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("0.83");
+  });
+
+  it("un contenido que cabe no se escala (nunca se agranda)", async () => {
+    contenido(300, 200);
+    caja(714, 249);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("");
+  });
+
+  it("un dibujo que cabe después de uno que no cabía quita la reducción", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("0.83");
+    const medidas: string[] = [];
+    gancho.medirContenido = () => {
+      medidas.push(grafica().style.zoom);
+      return { ancho: 300, alto: 200 };
+    };
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(medidas).toEqual([""]);
+    expect(grafica().style.zoom).toBe("");
+  });
+
+  it("en una caja diminuta no baja de 0.4", async () => {
+    contenido(700, 300);
+    caja(40, 30);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("0.4");
+  });
+
+  it("redondea a tres decimales", async () => {
+    contenido(700, 300);
+    caja(700, 200);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("0.667");
+  });
+
+  it("un dibujo que falla después de uno reducido no deja reducción", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("0.83");
+    await fallida('throw new Error("boom")');
+    expect(grafica().style.zoom).toBe("");
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("0.83");
+    await fallida("42");
+    expect(grafica().style.zoom).toBe("");
+  });
+
+  it.each([
+    ["contenido en cero", [0, 300], [714, 249]],
+    ["caja en cero", [700, 300], [714, 0]],
+    ["caja negativa", [700, 300], [-16, -16]],
+    ["medida no finita", [Number.NaN, 300], [714, 249]],
+    ["medida infinita", [700, Number.POSITIVE_INFINITY], [714, 249]],
+  ])("sin medidas válidas (%s) no hay reducción", async (_caso, [ca, cl], [ka, kl]) => {
+    contenido(ca, cl);
+    caja(ka, kl);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.zoom).toBe("");
+  });
+
+  it("el redibujo tras un cambio de tamaño empieza sin reducción y la vuelve a calcular", async () => {
+    vi.useFakeTimers();
+    const padre = { postMessage: vi.fn() };
+    gancho.entorno.padre = () => padre;
+    gancho.entorno.origen = () => "null";
+    contenido(700, 300);
+    caja(714, 249);
+    await gancho.procesar(dibujar(`Plot.plot({ width, marks: [${DOT}] })`, puntos));
+    expect(grafica().style.zoom).toBe("0.83");
+
+    const zoomAlMedir: string[] = [];
+    gancho.medir = () => {
+      zoomAlMedir.push(grafica().style.zoom);
+      return { ancho: 500, alto: 400 };
+    };
+    caja(714, 600);
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(padre.postMessage).toHaveBeenCalledWith(expect.objectContaining({ tipo: "dibujada" }), "*");
+    // Both the size check and the redraw measure without the old reduction.
+    expect(zoomAlMedir).toEqual(["", ""]);
+    expect(grafica().style.zoom).toBe("");
+  });
+
+  it("al comparar el tamaño tras un cambio de ventana deja la reducción como estaba si no redibuja", async () => {
+    vi.useFakeTimers();
+    const padre = { postMessage: vi.fn() };
+    gancho.entorno.padre = () => padre;
+    gancho.entorno.origen = () => "null";
+    contenido(700, 300);
+    caja(714, 249);
+    await gancho.procesar(dibujar(`Plot.plot({ width, marks: [${DOT}] })`, puntos));
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+    expect(grafica().style.zoom).toBe("0.83");
   });
 });
 
