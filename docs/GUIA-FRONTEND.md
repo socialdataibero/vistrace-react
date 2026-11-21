@@ -182,6 +182,23 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
   área `nodeTypes` del catálogo.
+- **Cajas de introducción (`shared/NodeIntroHeader.tsx`).** Las usan «Agrupar y resumir», «Unir tablas», «Quitar
+  duplicados» y «Filtro interactivo». Son una superficie neutra con borde gris y sin barra de color a la izquierda
+  (no recibe `nodeType`); el color de cada paso (`nodeColors.ts`) ya no se usa ahí.
+- **Conexiones (`canvas/EdgeRenderer.tsx`).** Cada conexión visible lleva encima un trazo invisible y más ancho
+  (12 unidades) que recibe el puntero; el `<svg>` sigue sin recibir eventos en el resto, así que el lienzo, los pasos
+  y los marcos se comportan igual. Clic izquierdo la selecciona (solo estado de la interfaz, no se guarda; se ve
+  resaltada, con su flecha del mismo color) y limpia los pasos y el marco elegidos; Escape, un clic en el lienzo, un
+  paso o un marco, o que la conexión desaparezca, la deseleccionan. Con una conexión elegida y el foco en el lienzo,
+  Supr o Retroceso la quitan con `removeEdge` del almacén (nunca borran pasos) y el paso de destino se
+  vuelve a ejecutar sin esa entrada. Clic derecho sobre una conexión la selecciona y abre un menú con «Quitar
+  conexión». Por teclado (el `<svg>` es `aria-hidden` y las conexiones no reciben foco), el menú de un paso (clic
+  derecho o Mayús+F10) trae «Quitar conexión desde «origen»» por cada entrada. No son interactivas en modo
+  presentación, con la mano o Espacio, mientras se dibuja una conexión nueva ni mientras se arrastra o cambia de
+  tamaño un paso o un marco. Tras quitar una, una región `role="status"` del lienzo lo anuncia. Ctrl/⌘ + Z la
+  recupera por el historial del lienzo (`dag.edges` va en cada instantánea).
+  <!-- TODO orquestador: comprobar en un navegador real el clic sobre el trazo bajo zoom, el resaltado y que Ctrl/⌘ + Z devuelve la conexión -->
+  `removeEdge` no actualiza `inputIds` del paso (`addEdge` sí); es del almacén (protegido) y queda así.
 - **Paso de filtros («Filtro interactivo», tipo `controls`).** El cuerpo es `ControlsNode.tsx` con dos vistas:
   «Usar filtros» (`controls/FilterBar.tsx`, la barra) y «Configurar» (`controls/FilterEditor.tsx`). Cada
   control está en `controls/widgets/`. Lo que se guarda y el SQL que resulta se deciden en
@@ -198,7 +215,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
   `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
 - **«Crear gráfica» es el paso del catálogo y está como antes** (pestañas «Tipo», «Datos», «Opciones» con Título y
-  Pie de la gráfica, y «Código»). Su pestaña «Código» es la tarjeta de siempre, pero el código ya no corre en la
+  Pie de la gráfica, y «Código»). Su pestaña «Código» es la tarjeta de siempre (ahora la dibuja `chart/ChartCodeCard.tsx`,
+  que comparte con «Crear gráfica desde código»; el marcado no cambia), pero el código ya no corre en la
   página: una gráfica con `customEnabled` y código guardado la dibuja el sandbox (ver abajo) en el editor y en
   presentación. «Ejecutar» (o Ctrl/⌘ + Intro) guarda el código, activa el modo código y dibuja en un sandbox
   limpio; nunca convierte el código en una gráfica del catálogo. Elegir un tipo en «Tipo» apaga el modo código sin
@@ -208,12 +226,14 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   ícono de la variante). No es un `NodeType` nuevo porque eso exigiría tocar el motor, los almacenes, `src/types` y
   las tablas de tamaños, todos protegidos; así el motor, la persistencia, el tamaño (760 × 420), copiar, duplicar y
   los enlaces lo tratan como cualquier gráfica. La opción de la barra inferior, del menú «Agregar paso» y del «+» de
-  cada paso es `CODE_CHART_PALETTE_ITEM` en `src/lib/nodeConfig.ts` (grupo «Explorar», después de «Crear
-  gráfica»). Al crearlo, la configuración de la variante viaja como tercer argumento de `onAddNode` hasta
+  cada paso es `CODE_CHART_PALETTE_ITEM` en `src/lib/nodeConfig.ts` (grupo «Avanzado», después de
+  «JavaScript (avanzado)»; «Explorar» tiene solo «Ver tabla» y «Crear gráfica»). Al crearlo, la configuración de la variante viaja como tercer argumento de `onAddNode` hasta
   `handleAddNode` de `CanvasApp.tsx`, que crea el nodo con `{ ...getDefaultNodeConfig(type), ...config }` en una
   sola escritura. `ChartNode.tsx` solo elige el componente: `CodeChartStep` para la variante y el del catálogo para
-  lo demás (sin hooks, porque deshacer puede cambiar la variante). El paso tiene el código a la izquierda (se puede
-  ocultar) y la gráfica a la derecha. **Se actualiza al escribir:** 700 ms después de la última tecla
+  lo demás (sin hooks, porque deshacer puede cambiar la variante). El paso tiene a la izquierda una columna de
+  `w-64` con la misma tarjeta de la pestaña «Código» (`ChartCodeCard`: «Código de la gráfica», el enlace «Ejecutar» y
+  el editor, que crece con el contenido); debajo, solo cuando aplican, el aviso de filas recortadas y el de error de
+  sintaxis. No tiene botón para ocultarla, línea de ayuda ni lista de columnas. A la derecha va la gráfica. **Se actualiza al escribir:** 700 ms después de la última tecla
   (`CODE_STEP_LIVE_DELAY_MS`) guarda el borrador (`customCode`, una sola escritura, nunca `variant`) y el sandbox
   redibuja en el mismo documento; si la gráfica estaba detenida (en pausa, tiempo agotado o entorno), además pide
   un sandbox limpio. «Ejecutar» y Ctrl/⌘ + Intro guardan al momento y siempre piden un sandbox limpio; salir del
@@ -235,7 +255,15 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   de la app; sin `allow-forms`, `allow-popups`, `allow-modals` ni `allow-top-navigation*` tampoco abre ventanas ni
   mueve la página. La CSP de `next.config.ts` (más un `<meta>` de respaldo) le bloquea las peticiones de red
   ordinarias (`fetch`, imágenes, hojas de estilo y scripts de otros sitios), pero no es una barrera completa (ver
-  «Gráficas con código: lo que el sandbox no impide» en la sección 7). La app y el sandbox
+  «Gráficas con código: lo que el sandbox no impide» en la sección 7). **Los seis scripts viajan en línea dentro de
+  `index.html`** (`script-src 'unsafe-inline' 'unsafe-eval'`, sin direcciones): WebKit (Safari) no hace coincidir
+  `'self'` con nada bajo un origen opaco sobre http, así que con direcciones ningún script cargaba. Sin direcciones
+  tampoco puede cargarse un script de ningún sitio. `index.html` **se genera, no se edita**: ejecuta
+  `node scripts/build-chart-sandbox.mjs` después de copiar una versión nueva de una biblioteca a `vendor/`, de
+  reemplazar `bloque-base.js` y de cualquier cambio en `runtime.js`; `sandboxAssets.test.ts` falla si no coincide con
+  sus fuentes. El generador se niega a escribir si una fuente contiene `</script`, `<script` o `<!--`.
+  <!-- TODO orquestador: confirmar en Safari real que el entorno de gráficas carga -->
+  La app y el sandbox
   hablan solo por `postMessage` con el protocolo de `chart/sandbox/sandboxProtocol.ts` (canal
   `vistrace-grafica`, versión 1), que valida y recorta todo lo que llega; la app **nunca** inserta marcado que
   venga del sandbox: los avisos y los errores llegan como texto y se muestran como texto de React. La figura que
@@ -271,7 +299,7 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `public/chart-sandbox/vendor/` se actualizan solo con `cp` desde `node_modules/*/dist/` (nunca se editan) y
   `sandboxAssets.test.ts` falla si dejan de ser idénticos a la versión instalada. **Bloque base:** se reemplaza
   el archivo completo por la versión nueva del catálogo (conservando su primera línea de comentario); no se edita
-  a mano.
+  a mano. Tras cualquiera de los dos, regenera `index.html` (ver arriba).
 - **Asistente de IA.** `AIPanel.tsx` se queda montado mientras el análisis está abierto (también oculto, minimizado
   o en modo enfoque o presentación); `CanvasApp.tsx` solo decide qué se ve (`open`, `minimized`) y la barra inferior
   muestra un punto cuando hay una respuesta en camino o sin ver. La conversación vive solo en el estado de `AIPanel`:
@@ -408,7 +436,7 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   la gráfica se dibuja, la marca `vt-ui:chart-run:<id>` evita que se repita al recargar; si pasa después de que
   el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
-  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-21.
+  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`); con los scripts en línea no se ha repetido. <!-- TODO orquestador: repetir en Chrome y Firefox con los scripts en línea -->
   «Crear gráfica» se comparó punto por punto con el commit `f5aa173` servido aparte: las vistas «Tipo»,
   «Datos», «Opciones», «Código» y el panel oculto salen iguales (como mucho cuatro puntos con una diferencia
   de uno o dos niveles de 255 en una marca del eje) y el modo presentación tiene el mismo marcado y los mismos
@@ -427,10 +455,12 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   que comparten ese proceso. La app lo corta a los 8 s y pone el sandbox en cuarentena 11 s para que el navegador
   termine el proceso atascado; después las demás gráficas vuelven solas (la marca `vt-ui:chart-run:<id>` es para
   los navegadores que lo dejan en el mismo proceso que la app). Lo del proceso compartido se midió en Chrome 156.
-  En Firefox 144 se probó solo el sandbox, hablándole con el protocolo desde una página de la app (no la app
+  En Firefox 144 (también con el documento anterior) se probó solo el sandbox, hablándole con el protocolo desde una página de la app (no la app
   completa): carga, responde el saludo con origen opaco, dibuja una receta del catálogo, d3 que devuelve el
   elemento y una celda de Observable que dibuja en `contenedor`, bloquea los mismos intentos de fuga, informa
-  la línea de un error y corre en un proceso aparte. Safari no se ha probado. Un
+  la línea de un error y corre en un proceso aparte. En el WebKit del sistema (el motor de Safari) el documento
+  anterior, con `<script src>`, no cargaba ninguno de sus scripts; por eso ahora van en línea. Safari como
+  aplicación no se ha probado. <!-- TODO orquestador: probar el sandbox y «Crear gráfica desde código» en Safari --> Un
   navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco muestra «No se
   pudo cargar el entorno de gráficas».
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
