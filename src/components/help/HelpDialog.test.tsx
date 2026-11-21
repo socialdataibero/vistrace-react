@@ -75,6 +75,21 @@ describe("help dialog", () => {
     expect(within(panel).getAllByText("F").some((el) => el.tagName === "KBD")).toBe(true);
   });
 
+  it("lists «Crear gráfica desde código» right after «Crear gráfica», without a shortcut", () => {
+    const errors = vi.spyOn(console, "error");
+    renderCenter();
+    act(() => openHelp("tipos-de-paso"));
+    const panel = screen.getByRole("tabpanel", { name: tabName("tipos-de-paso") });
+    const headings = within(panel).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+    const chartIndex = headings.indexOf(t("nodeTypes.types.chart.label"));
+    expect(headings[chartIndex + 1]).toBe("Crear gráfica desde código");
+    const item = within(panel).getByRole("heading", { name: "Crear gráfica desde código" }).closest("li")!;
+    expect(item).toHaveTextContent("Dibuja una gráfica con tu propio código de Observable Plot o d3.");
+    expect(item.querySelector("kbd")).toBeNull();
+    // Unique React keys: two entries share the type "chart".
+    expect(errors.mock.calls.some((call) => String(call[0]).includes("same key"))).toBe(false);
+  });
+
   it("renders keyboard shortcuts and mouse gestures separately; gestures have no <kbd>", () => {
     renderCenter();
     act(() => openHelp("atajos"));

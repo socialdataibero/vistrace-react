@@ -4,7 +4,7 @@ import React from "react";
 import { DAGNode } from "@/engine/types";
 import DataNodeComponent from "@/components/nodes/DataNodeComponent";
 import { ResizeDirection } from "@/lib/canvasInteractionTypes";
-import { NodeType } from "@/types/nodes";
+import { NodeConfig, NodeType } from "@/types/nodes";
 
 interface CanvasNodesLayerProps {
   nodes: Array<[string, DAGNode]>;
@@ -23,7 +23,7 @@ interface CanvasNodesLayerProps {
   onDeleteNode: (nodeId: string) => void;
   onCopyNode: (nodeId: string) => Promise<void>;
   onDuplicateNode: (nodeId: string) => void;
-  onAddDownstreamNode?: (type: NodeType, preferredPosition?: { x: number; y: number }) => string;
+  onAddDownstreamNode?: (type: NodeType, preferredPosition?: { x: number; y: number }, config?: Partial<NodeConfig>) => string;
 }
 
 export default function CanvasNodesLayer({

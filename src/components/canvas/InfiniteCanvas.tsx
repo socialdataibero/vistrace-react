@@ -11,9 +11,9 @@ import CanvasSelectionMarquee from "@/components/canvas/CanvasSelectionMarquee";
 import CanvasSurface from "@/components/canvas/CanvasSurface";
 import ZoomControls from "@/components/canvas/ZoomControls";
 import EdgeRenderer from "./EdgeRenderer";
-import { NodeType } from "@/types/nodes";
+import { NodeConfig, NodeType } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
-import { CONTEXT_MENU_NODE_GROUPS, NODE_SHORTCUTS } from "@/lib/nodeConfig";
+import { CONTEXT_MENU_NODE_GROUPS, NODE_SHORTCUTS, type AddNodeHandler } from "@/lib/nodeConfig";
 import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
 import {
   addNodeWithCollisionAvoidance,
@@ -67,7 +67,7 @@ interface Props {
   onNodeMove: (nodeId: string, x: number, y: number) => void;
   onNodeResize: (nodeId: string, size: { width: number; height: number }, position?: { x: number; y: number }) => void;
   onDeleteNode: (nodeId: string) => void;
-  onAddNode: (type: NodeType, position?: { x: number; y: number }) => string;
+  onAddNode: AddNodeHandler;
   onCreateFrameFromSelection: (nodeIds: string[], name?: string) => string | null;
   onMoveFrame: (frameId: string, x: number, y: number) => void;
   onDeleteFrame: (frameId: string) => void;
@@ -525,12 +525,17 @@ export default function InfiniteCanvas({
   }, [closeMenus, selectedNodeIds, setNodeSelection]);
 
   // Add node from node's + button
-  const handleAddNodeForComponent = useCallback((type: NodeType, preferredPosition?: { x: number; y: number }) => {
+  const handleAddNodeForComponent = useCallback((
+    type: NodeType,
+    preferredPosition?: { x: number; y: number },
+    config?: Partial<NodeConfig>
+  ) => {
     if (!preferredPosition) {
-      return onAddNode(type);
+      return onAddNode(type, undefined, config);
     }
     return addNodeWithCollisionAvoidance({
       type,
+      config,
       preferredPosition,
       visibleNodes,
       nodePositions,

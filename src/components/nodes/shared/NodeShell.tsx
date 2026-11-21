@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import type { IconType } from "react-icons";
 import { LuChevronDown, LuChevronRight, LuEllipsisVertical, LuPlus } from "react-icons/lu";
 import ContextMenu from "@/components/ui/ContextMenu";
 import IconButton from "@/components/ui/IconButton";
@@ -16,7 +17,7 @@ import { getInputPortOffsetPercent } from "@/lib/inputPorts";
 import { getNodeHeaderColor } from "@/lib/nodeColors";
 import { getNodeTypeLabel } from "@/lib/utils";
 import { getNodeTypeIcon } from "@/lib/iconography";
-import { NodeType } from "@/types/nodes";
+import { NodeConfig, NodeType } from "@/types/nodes";
 import NodeErrorNotice from "./NodeErrorNotice";
 
 const RESIZE_DIRECTIONS: ResizeDirection[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
@@ -34,7 +35,11 @@ interface Props {
   onDelete: () => void;
   onCopy?: () => void;
   onDuplicate?: () => void;
-  onAddDownstream?: (type: NodeType) => void;
+  onAddDownstream?: (type: NodeType, config?: Partial<NodeConfig>) => void;
+  /** Name in the type badge when the step kind has its own (e.g. «Crear gráfica desde código»). */
+  typeLabel?: string;
+  /** Icon in the type badge when the step kind has its own. */
+  typeIcon?: IconType;
   children: React.ReactNode;
   showInputPort?: boolean;
   inputPortCount?: number;
@@ -64,6 +69,8 @@ export default function NodeShell({
   onCopy,
   onDuplicate,
   onAddDownstream,
+  typeLabel,
+  typeIcon,
   children,
   showInputPort = true,
   inputPortCount = 1,
@@ -236,7 +243,7 @@ export default function NodeShell({
     : status === "running"
       ? "nodes.shell.rootLabelRunning"
       : "nodes.shell.rootLabel";
-  const rootLabel = t(rootLabelKey, { type: label, name: displayName });
+  const rootLabel = t(rootLabelKey, { type: typeLabel ?? label, name: displayName });
   const actionsLabel = t("nodes.shell.actions", { name: displayName });
   const optionsMenuItems = buildNodeOptionsMenuItems({
     scope,
@@ -350,14 +357,14 @@ export default function NodeShell({
                 <div className="context-menu-label" aria-hidden="true">{group.label}</div>
                 {group.items.map((item) => (
                   <button
-                    key={item.type}
+                    key={item.key}
                     type="button"
                     role="menuitem"
                     tabIndex={-1}
                     className="context-menu-item"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onAddDownstream?.(item.type);
+                      onAddDownstream?.(item.type, item.config);
                       setAddMenuOpen(false);
                       restoreFocusTo("add");
                     }}
@@ -395,10 +402,10 @@ export default function NodeShell({
             className="node-header-type"
             style={{ background: headerColor }}
           >
-            {React.createElement(getNodeTypeIcon(nodeType), {
+            {React.createElement(typeIcon ?? getNodeTypeIcon(nodeType), {
               className: "h-3.5 w-3.5",
             })}
-            <span>{label}</span>
+            <span>{typeLabel ?? label}</span>
           </span>
 
           {/* Collapse toggle */}

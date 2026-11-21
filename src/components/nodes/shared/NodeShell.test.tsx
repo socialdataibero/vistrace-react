@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { t } from "@/i18n";
+import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
 import NodeShell from "./NodeShell";
 
 vi.mock("@/stores/dagStore", () => ({
@@ -113,6 +114,21 @@ describe("NodeShell keyboard access", () => {
     expect(el).toHaveAttribute("tabindex", "0");
     expect(el).toHaveAttribute("role", "group");
     expect(el).toHaveAttribute("aria-label", t("nodes.shell.rootLabel", { type: "Fuente de datos", name: "juegos" }));
+  });
+
+  it("names the step root with the same type name as the badge, in every status", () => {
+    const codeLabel = "Crear gráfica desde código";
+    const chartLabel = t("nodeTypes.types.chart.label");
+    for (const status of ["idle", "error", "running"] as const) {
+      const code = renderShell({ nodeType: "chart", typeLabel: codeLabel, status, error: status === "error" ? "Error: boom" : undefined });
+      expect(root(code.container).getAttribute("aria-label")).toMatch(new RegExp(`^${codeLabel}: juegos`));
+      code.unmount();
+      const plain = renderShell({ nodeType: "chart", status, error: status === "error" ? "Error: boom" : undefined });
+      const plainLabel = root(plain.container).getAttribute("aria-label")!;
+      expect(plainLabel).toMatch(new RegExp(`^${chartLabel}: juegos`));
+      expect(plainLabel).not.toContain(codeLabel);
+      plain.unmount();
+    }
   });
 
   it("says in words when the step has an error or is running", () => {
@@ -231,6 +247,45 @@ describe("NodeShell keyboard access", () => {
     expect(onAddDownstream).toHaveBeenCalled();
     expect(screen.queryByRole("menu")).toBeNull();
     expect(plus).toHaveFocus();
+  });
+
+  it("the type badge uses the type name and icon unless the step kind gives its own", () => {
+    const { container, rerender } = renderShell({ nodeType: "chart" });
+    const badge = () => container.querySelector(".node-header-type")!;
+    expect(badge()).toHaveTextContent(t("nodeTypes.types.chart.label"));
+    expect(badge().querySelector("svg")).not.toBeNull();
+    const KindIcon = () => <svg data-testid="kind-icon" />;
+    rerender(
+      <NodeShell
+        nodeType="chart"
+        nodeId="abcdef123"
+        nodeName="juegos"
+        status="idle"
+        isSelected={false}
+        onDragStart={vi.fn()}
+        onPortDragStart={vi.fn()}
+        onDelete={vi.fn()}
+        typeLabel="Crear gráfica desde código"
+        typeIcon={KindIcon}
+      >
+        <div>cuerpo</div>
+      </NodeShell>
+    );
+    expect(badge()).toHaveTextContent("Crear gráfica desde código");
+    expect(badge().querySelector('[data-testid="kind-icon"]')).not.toBeNull();
+    // The display name of the step does not change with the kind.
+    expect(screen.getByText("juegos")).toBeInTheDocument();
+  });
+
+  it("the «+» menu offers «Crear gráfica desde código» and passes its config", () => {
+    const onAddDownstream = vi.fn();
+    renderShell({ onAddDownstream });
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "juegos" }) }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Crear gráfica desde código" }));
+    expect(onAddDownstream).toHaveBeenCalledWith("chart", CODE_CHART_CONFIG);
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "juegos" }) }));
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.chart.label") }));
+    expect(onAddDownstream).toHaveBeenLastCalledWith("chart", undefined);
   });
 
   it("announces an error only when it appears or changes, not when the step mounts already in error", async () => {

@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";
+import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
 import Toolbar from "./Toolbar";
 
 function mockFocusVisible(value: boolean) {
@@ -69,7 +70,41 @@ describe("Toolbar", () => {
     const user = userEvent.setup();
     const { onAddNode } = renderToolbar();
     await user.click(screen.getByRole("button", { name: t("nodeTypes.types.chart.label") }));
-    expect(onAddNode).toHaveBeenCalledWith("chart");
+    expect(onAddNode).toHaveBeenCalledWith("chart", undefined, undefined);
+  });
+
+  it("offers «Crear gráfica desde código» right after «Crear gráfica» in «Explorar»", async () => {
+    const user = userEvent.setup();
+    const { onAddNode, toolbar } = renderToolbar();
+    const explore = within(toolbar)
+      .getAllByRole("group")
+      .find((group) => document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent === t("nodeTypes.groups.explore"))!;
+    expect(within(explore).getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual([
+      t("nodeTypes.types.table.label"),
+      t("nodeTypes.types.chart.label"),
+      "Crear gráfica desde código",
+    ]);
+    const codeButton = screen.getByRole("button", { name: "Crear gráfica desde código" });
+    expect(codeButton).toHaveAttribute("data-toolbar-key", "chart-code");
+    expect(codeButton).not.toHaveAttribute("aria-keyshortcuts");
+    await user.click(codeButton);
+    expect(onAddNode).toHaveBeenCalledTimes(1);
+    expect(onAddNode).toHaveBeenCalledWith("chart", undefined, CODE_CHART_CONFIG);
+  });
+
+  it("keeps a single tab stop that follows the arrows through the code chart button", async () => {
+    const user = userEvent.setup();
+    const { toolbar } = renderToolbar();
+    const buttons = within(toolbar).getAllByRole("button");
+    const chart = screen.getByRole("button", { name: t("nodeTypes.types.chart.label") });
+    const code = screen.getByRole("button", { name: "Crear gráfica desde código" });
+    expect(buttons.indexOf(code)).toBe(buttons.indexOf(chart) + 1);
+    act(() => chart.focus());
+    await user.keyboard("{ArrowRight}");
+    expect(code).toHaveFocus();
+    expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([code]);
+    await user.keyboard("{ArrowRight}");
+    expect(buttons[buttons.indexOf(code) + 1]).toHaveFocus();
   });
 
   it("reflects the style panel and AI assistant state with aria-pressed", async () => {

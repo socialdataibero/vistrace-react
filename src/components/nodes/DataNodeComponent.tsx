@@ -7,7 +7,8 @@ import { ResizeDirection } from "@/lib/canvasInteractionTypes";
 import { getCanvasNodeHeight } from "@/lib/canvasLayout";
 import { getInputPortCount } from "@/lib/inputPorts";
 import { buildPortAlignedDownstreamNodePosition } from "@/lib/canvasPlacement";
-import { ChartConfig, ControlsConfig, FromConfig, GroupConfig, NodeType } from "@/types/nodes";
+import { getNodeKindIcon, getNodeKindLabel } from "@/lib/nodeKinds";
+import { ChartConfig, ControlsConfig, FromConfig, GroupConfig, NodeConfig, NodeType } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import NodeShell from "./shared/NodeShell";
 import FromNodeBody from "./FromNode";
@@ -40,7 +41,7 @@ interface Props {
   onDelete: () => void;
   onCopyNode?: (nodeId: string) => void;
   onDuplicateNode?: (nodeId: string) => void;
-  onAddDownstreamNode?: (type: NodeType, preferredPosition?: { x: number; y: number }) => string;
+  onAddDownstreamNode?: (type: NodeType, preferredPosition?: { x: number; y: number }, config?: Partial<NodeConfig>) => string;
 }
 
 function getNodeBody(node: DAGNode, presentationMode = false, expandTablePreview = false) {
@@ -149,7 +150,7 @@ export default function DataNodeComponent({
   const showInputPort = node.type !== "from";
   const inputPortCount = showInputPort ? getInputPortCount(node.type) : 0;
 
-  const handleAddDownstream = useCallback((type: NodeType) => {
+  const handleAddDownstream = useCallback((type: NodeType, config?: Partial<NodeConfig>) => {
     if (!onAddDownstreamNode) return;
     const preferredPosition = buildPortAlignedDownstreamNodePosition({
       sourcePosition: position,
@@ -159,7 +160,7 @@ export default function DataNodeComponent({
       },
       targetHeight: getCanvasNodeHeight(type, "", {}),
     });
-    const newNodeId = onAddDownstreamNode(type, preferredPosition);
+    const newNodeId = onAddDownstreamNode(type, preferredPosition, config);
     if (newNodeId && type !== "from") {
       setTimeout(() => addEdge(node.id, newNodeId), 50);
     }
@@ -207,6 +208,8 @@ export default function DataNodeComponent({
         onCopy={onCopyNode ? () => onCopyNode(node.id) : undefined}
         onDuplicate={onDuplicateNode ? () => onDuplicateNode(node.id) : undefined}
         onAddDownstream={presentationMode ? undefined : onAddDownstreamNode ? handleAddDownstream : undefined}
+        typeLabel={getNodeKindLabel(node.type, node.config)}
+        typeIcon={getNodeKindIcon(node.type, node.config)}
         showInputPort={presentationMode ? false : showInputPort}
         inputPortCount={presentationMode ? 0 : inputPortCount}
         showOutputPort={!presentationMode}

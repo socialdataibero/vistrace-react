@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/i18n";
-import { getFaqItems, getGettingStartedSteps } from "./helpContent";
+import { getFaqItems, getGettingStartedSteps, getStepTypeGlossary } from "./helpContent";
+import { CODE_CHART_ICON } from "./iconography";
 import { WELCOME_DISMISSED_KEY } from "@/components/help/WelcomeDialog";
 
 describe("help copy", () => {
@@ -28,6 +29,24 @@ describe("help copy", () => {
   it("undo help uses the same condition as the dialogs", () => {
     expect(t("help.gettingStarted.tip", { undo: "Ctrl+Z" })).toMatch(/mientras no recargues la página/);
     expect(t("help.gettingStarted.tip", { undo: "Ctrl+Z" })).toMatch(/últimos 100 cambios/);
+  });
+});
+
+describe("step type glossary", () => {
+  it("has unique keys and lists the code chart right after the chart, without a shortcut", () => {
+    const glossary = getStepTypeGlossary();
+    const keys = glossary.map((entry) => entry.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(glossary).toHaveLength(10);
+    const chartIndex = keys.indexOf("chart");
+    expect(glossary[chartIndex + 1]).toEqual({
+      key: "chart-code",
+      type: "chart",
+      label: "Crear gráfica desde código",
+      description: "Dibuja una gráfica con tu propio código de Observable Plot o d3.",
+      icon: CODE_CHART_ICON,
+    });
+    expect(glossary[chartIndex].shortcut).toBe("C");
   });
 });
 

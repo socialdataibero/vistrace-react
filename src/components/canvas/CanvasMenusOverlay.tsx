@@ -6,7 +6,7 @@ import AddAnalysisStepMenu from "@/components/canvas/AddAnalysisStepMenu";
 import ContextMenu from "@/components/ui/ContextMenu";
 import { ContextMenuItem } from "@/lib/contextMenu";
 import { NodePaletteGroup } from "@/lib/nodeConfig";
-import { NodeType } from "@/types/nodes";
+import { NodeConfig, NodeType } from "@/types/nodes";
 
 interface CanvasMenusOverlayProps {
   canvasContextMenu: {
@@ -28,7 +28,7 @@ interface CanvasMenusOverlayProps {
   frameContextMenuTitle: string;
   frameContextMenuItems: ContextMenuItem[];
   nodeGroups: NodePaletteGroup[];
-  onAddNode: (type: NodeType, position?: { x: number; y: number }) => void;
+  onAddNode: (type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => void;
   onCloseMenus: () => void;
 }
 

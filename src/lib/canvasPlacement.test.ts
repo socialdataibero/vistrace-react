@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { DAGNode } from "@/engine/types";
+import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
 import {
+  addNodeWithCollisionAvoidance,
   buildCenteredDownstreamNodePosition,
   buildFirstNodeVerticalPosition,
   buildLaneDownstreamNodePosition,
@@ -196,5 +199,37 @@ describe("findPreferredAnchorNodeId", () => {
         getNodeWidth: () => 320,
       })
     ).toBe("table");
+  });
+});
+
+describe("addNodeWithCollisionAvoidance", () => {
+  const blocker = { id: "source", type: "table" } as unknown as DAGNode;
+  const base = {
+    type: "chart" as const,
+    config: CODE_CHART_CONFIG,
+    preferredPosition: { x: 0, y: 0 },
+    nodeSizes: {},
+    getNodeWidth: () => 320,
+    getNodeHeight: () => 300,
+  };
+
+  it("passes the config through when the preferred position is free", () => {
+    const onAddNode = vi.fn(() => "nuevo");
+    const id = addNodeWithCollisionAvoidance({ ...base, visibleNodes: {}, nodePositions: {}, onAddNode });
+    expect(id).toBe("nuevo");
+    expect(onAddNode).toHaveBeenCalledWith("chart", { x: 0, y: 0 }, CODE_CHART_CONFIG);
+  });
+
+  it("passes the config through when every attempt collides and it falls back to the last candidate", () => {
+    const onAddNode = vi.fn(() => "nuevo");
+    addNodeWithCollisionAvoidance({
+      ...base,
+      visibleNodes: { source: blocker },
+      nodePositions: { source: { x: 0, y: 0 } },
+      attempts: 1,
+      onAddNode,
+    });
+    expect(onAddNode).toHaveBeenCalledTimes(1);
+    expect(onAddNode).toHaveBeenCalledWith("chart", expect.objectContaining({ x: 0 }), CODE_CHART_CONFIG);
   });
 });

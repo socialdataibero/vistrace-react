@@ -1,5 +1,5 @@
 import { DAGNode } from "@/engine/types";
-import { NodeType } from "@/types/nodes";
+import { NodeConfig, NodeType } from "@/types/nodes";
 
 export type CanvasRect = {
   x: number;
@@ -33,7 +33,9 @@ interface FindAvailableNodePositionParams extends PlacementParams {
 
 interface AddNodeWithCollisionAvoidanceParams extends PlacementParams {
   type: NodeType;
-  onAddNode: (type: NodeType, position?: NodePosition) => string;
+  /** Passed through to `onAddNode` (merged over the default config of the type). */
+  config?: Partial<NodeConfig>;
+  onAddNode: (type: NodeType, position?: NodePosition, config?: Partial<NodeConfig>) => string;
   attempts?: number;
   stepY?: number;
   collisionPadding?: number;
@@ -275,6 +277,7 @@ export function findAvailableNodePosition({
 
 export function addNodeWithCollisionAvoidance({
   type,
+  config,
   preferredPosition,
   visibleNodes,
   nodePositions,
@@ -309,7 +312,7 @@ export function addNodeWithCollisionAvoidance({
     );
 
     if (!collision) {
-      return onAddNode(type, candidate);
+      return onAddNode(type, candidate, config);
     }
 
     const stepMultiplier = getSymmetricStepMultiplier(attempt + 1);
@@ -319,5 +322,5 @@ export function addNodeWithCollisionAvoidance({
     };
   }
 
-  return onAddNode(type, candidate);
+  return onAddNode(type, candidate, config);
 }

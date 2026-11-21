@@ -246,6 +246,68 @@ describe("adding steps from the bottom toolbar", () => {
     expect(button).toHaveFocus();
   });
 
+  it("adds «Crear gráfica desde código» as one chart step created with the code variant, and announces its name", async () => {
+    const user = userEvent.setup();
+    startWithHandoff();
+    const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const label = t("nodeTypes.variants.chartCode.label");
+    // Every state in which the new step exists must already carry the variant: it is created in one write.
+    const seenConfigs: unknown[] = [];
+    const unsubscribe = dagStoreApi.subscribe(() => {
+      for (const [nodeId, node] of Object.entries(dagStoreApi.getState().nodes)) {
+        if (!before.includes(nodeId)) seenConfigs.push(node.config);
+      }
+    });
+
+    await user.click(within(tools).getByRole("button", { name: label }));
+    unsubscribe();
+
+    const added = newNodeIds(before);
+    expect(added).toHaveLength(1);
+    const node = dagStoreApi.getState().nodes[added[0]];
+    expect(node.type).toBe("chart");
+    expect(node.config).toMatchObject({ variant: "code", customEnabled: true });
+    expect(seenConfigs.length).toBeGreaterThan(0);
+    for (const config of seenConfigs) expect(config).toMatchObject({ variant: "code", customEnabled: true });
+    expect(selectedNodeId()).toBe(added[0]);
+    expect(within(tools).getByRole("status")).toHaveTextContent(t("toolbar.stepAdded", { label }));
+    expect(within(tools).getByRole("status")).toHaveTextContent("Se agregó el paso «Crear gráfica desde código»");
+  });
+
+  it("the plain «Crear gráfica» button still creates a catalog chart step", async () => {
+    const user = userEvent.setup();
+    startWithHandoff();
+    const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    await user.click(within(tools).getByRole("button", { name: t("nodeTypes.types.chart.label") }));
+    const added = newNodeIds(before);
+    expect(added).toHaveLength(1);
+    const node = dagStoreApi.getState().nodes[added[0]];
+    expect(node.type).toBe("chart");
+    expect(node.config).not.toHaveProperty("variant");
+    expect(within(tools).getByRole("status")).toHaveTextContent(
+      t("toolbar.stepAdded", { label: t("nodeTypes.types.chart.label") }),
+    );
+  });
+
+  it("the canvas adds a step with the config it is given, merged over the defaults", async () => {
+    startWithHandoff();
+    await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const onAddNode = canvasProps.current?.onAddNode as (
+      type: string,
+      position?: { x: number; y: number },
+      config?: Record<string, unknown>,
+    ) => string;
+    let nodeId = "";
+    act(() => {
+      nodeId = onAddNode("chart", { x: 40, y: 50 }, { variant: "code", customEnabled: true });
+    });
+    expect(newNodeIds(before)).toEqual([nodeId]);
+    expect(dagStoreApi.getState().nodes[nodeId].config).toMatchObject({ variant: "code", customEnabled: true });
+  });
+
   it("reveals steps added in other ways without changing what they select", async () => {
     startWithHandoff();
     const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });

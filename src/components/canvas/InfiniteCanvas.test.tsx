@@ -5,7 +5,27 @@ import type { DAGNode } from "@/engine/types";
 import { dagStoreApi } from "@/stores/dagStore";
 import { canvasStoreApi } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
+import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
+import type { NodeConfig, NodeType } from "@/types/nodes";
 import InfiniteCanvas from "./InfiniteCanvas";
+
+// The real nodes layer, but it keeps the add callback InfiniteCanvas hands it, so a test can call it the
+// way any caller may (with or without a preferred position).
+const nodesLayer = vi.hoisted(() => ({
+  onAddDownstreamNode: undefined as
+    | ((type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => string)
+    | undefined,
+}));
+vi.mock("./CanvasNodesLayer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./CanvasNodesLayer")>();
+  const Layer = actual.default;
+  return {
+    default: (props: React.ComponentProps<typeof Layer>) => {
+      nodesLayer.onAddDownstreamNode = props.onAddDownstreamNode;
+      return <Layer {...props} />;
+    },
+  };
+});
 
 vi.mock("@/components/nodes/FromNode", () => ({ default: () => <div>cuerpo</div> }));
 vi.mock("@/components/nodes/SQLNode", () => ({ default: () => <div>cuerpo</div> }));
@@ -180,5 +200,36 @@ describe("InfiniteCanvas — reveal request from the bottom toolbar", () => {
     expect(isSelected("ccccc-3")).toBe(false);
     rerenderWith({ presentationMode: true, revealRequest: { nodeId: "ccccc-3", token: 2, select: true } });
     expect(isSelected("ccccc-3")).toBe(false);
+  });
+});
+
+describe("InfiniteCanvas — adding a step keeps the palette item's config", () => {
+  beforeEach(() => {
+    const { result, unmount } = renderHook(() => useUIStore((state) => state.setActiveTool));
+    act(() => result.current("select"));
+    unmount();
+  });
+
+  it("the «+» menu of a step reaches onAddNode with «Crear gráfica desde código»'s config", () => {
+    vi.useFakeTimers();
+    try {
+      const onAddNode = vi.fn(() => "nuevo");
+      renderCanvas({ onAddNode });
+      fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.addNext", { name: `${t("nodes.defaultNames.table")}_aaaaa` }) }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Crear gráfica desde código" }));
+      expect(onAddNode).toHaveBeenCalledWith("chart", expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }), CODE_CHART_CONFIG);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("passes the config through with a preferred position and without one", () => {
+    const onAddNode = vi.fn(() => "nuevo");
+    renderCanvas({ onAddNode });
+    const add = nodesLayer.onAddDownstreamNode!;
+    expect(add("chart", { x: 5000, y: 5000 }, CODE_CHART_CONFIG)).toBe("nuevo");
+    expect(onAddNode).toHaveBeenLastCalledWith("chart", { x: 5000, y: 5000 }, CODE_CHART_CONFIG);
+    expect(add("chart", undefined, CODE_CHART_CONFIG)).toBe("nuevo");
+    expect(onAddNode).toHaveBeenLastCalledWith("chart", undefined, CODE_CHART_CONFIG);
   });
 });

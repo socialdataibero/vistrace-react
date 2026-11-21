@@ -6,7 +6,7 @@ import type { IconType } from "react-icons";
 import { t, type MessageKey } from "@/i18n";
 import type { HelpTab } from "@/lib/helpState";
 import { getNodeTypeIcon } from "@/lib/iconography";
-import { getNodePaletteItem } from "@/lib/nodeConfig";
+import { CODE_CHART_PALETTE_ITEM, getNodePaletteItem } from "@/lib/nodeConfig";
 import type { NodeType } from "@/types/nodes";
 
 export const HELP_TABS: readonly HelpTab[] = ["primeros-pasos", "tipos-de-paso", "atajos", "preguntas"];
@@ -42,6 +42,8 @@ export function getFaqItems(): HelpItem[] {
 }
 
 export interface StepTypeEntry {
+  /** Unique among the entries (a step type can have more than one kind). */
+  key: string;
   type: NodeType;
   label: string;
   description: string;
@@ -53,13 +55,20 @@ export interface StepTypeEntry {
 const GLOSSARY_ORDER: readonly NodeType[] = ["from", "table", "group", "join", "distinct", "controls", "chart", "sql", "javascript"];
 
 export function getStepTypeGlossary(): StepTypeEntry[] {
-  return GLOSSARY_ORDER.map((type) => ({
-    type,
-    label: t(`nodeTypes.types.${type}.label`),
-    description: type === "controls" ? t("help.stepTypes.descriptions.controls") : t(`nodeTypes.types.${type}.description`),
-    icon: getNodeTypeIcon(type),
-    shortcut: getNodePaletteItem(type).shortcut,
-  }));
+  return GLOSSARY_ORDER.flatMap((type): StepTypeEntry[] => {
+    const entry: StepTypeEntry = {
+      key: type,
+      type,
+      label: t(`nodeTypes.types.${type}.label`),
+      description: type === "controls" ? t("help.stepTypes.descriptions.controls") : t(`nodeTypes.types.${type}.description`),
+      icon: getNodeTypeIcon(type),
+      shortcut: getNodePaletteItem(type).shortcut,
+    };
+    if (type !== "chart") return [entry];
+    // «Crear gráfica desde código» is a chart step with its own name: listed right after «Crear gráfica».
+    const { key, label, description, icon } = CODE_CHART_PALETTE_ITEM;
+    return [entry, { key, type, label, description, icon }];
+  });
 }
 
 export function getExtraConcepts(): HelpItem[] {

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import { CONTEXT_MENU_NODE_GROUPS } from "@/lib/nodeConfig";
+import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
 import AddAnalysisStepMenu from "./AddAnalysisStepMenu";
 
 function setup() {
@@ -47,7 +48,25 @@ describe("AddAnalysisStepMenu", () => {
     await user.keyboard("{End}");
     expect(items[items.length - 1]).toHaveFocus();
     await user.keyboard("{Home}{Enter}");
-    expect(onAddNode).toHaveBeenCalledWith(CONTEXT_MENU_NODE_GROUPS[0].items[0].type, { x: 100, y: 200 });
+    expect(onAddNode).toHaveBeenCalledWith(CONTEXT_MENU_NODE_GROUPS[0].items[0].type, { x: 100, y: 200 }, undefined);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("offers «Crear gráfica desde código» after «Crear gráfica», with its description, and passes its config", async () => {
+    const user = userEvent.setup();
+    const { menu, onAddNode, onClose } = setup();
+    const explore = within(menu).getByRole("group", { name: t("nodeTypes.groups.explore") });
+    expect(within(explore).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      t("nodeTypes.types.table.label") + t("nodeTypes.types.table.description"),
+      t("nodeTypes.types.chart.label") + t("nodeTypes.types.chart.description"),
+      "Crear gráfica desde código" + "Dibuja una gráfica con tu propio código de Observable Plot o d3.",
+    ]);
+    const code = within(menu).getByRole("menuitem", { name: "Crear gráfica desde código" });
+    expect(code).toHaveAccessibleDescription("Dibuja una gráfica con tu propio código de Observable Plot o d3.");
+    const ids = within(menu).getAllByRole("menuitem").flatMap((item) => [item.getAttribute("aria-labelledby"), item.getAttribute("aria-describedby")]);
+    expect(new Set(ids).size).toBe(ids.length);
+    await user.click(code);
+    expect(onAddNode).toHaveBeenCalledWith("chart", { x: 100, y: 200 }, CODE_CHART_CONFIG);
     expect(onClose).toHaveBeenCalled();
   });
 

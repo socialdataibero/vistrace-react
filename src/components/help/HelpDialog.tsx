@@ -63,8 +63,8 @@ function StepTypes() {
     <div className="space-y-5">
       <p className="text-sm text-ink-secondary">{t("help.stepTypes.intro")}</p>
       <ul className="m-0 list-none space-y-3 p-0">
-        {glossary.map(({ type, label, description, icon: Icon, shortcut }) => (
-          <li key={type} className="flex items-start gap-3">
+        {glossary.map(({ key, label, description, icon: Icon, shortcut }) => (
+          <li key={key} className="flex items-start gap-3">
             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong-hover">
               <Icon size={17} />
             </span>

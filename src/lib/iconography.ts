@@ -8,6 +8,7 @@ import {
   LuCopyPlus,
   LuDatabase,
   LuDatabaseZap,
+  LuFileChartColumn,
   LuFileCode2,
   LuFilter,
   LuFrame,
@@ -38,6 +39,9 @@ const NODE_TYPE_ICONS: Record<NodeType, IconType> = {
   javascript: LuBraces,
   controls: LuFilter,
 };
+
+/** Icon of the «Crear gráfica desde código» step (a chart step with `variant: "code"`). */
+export const CODE_CHART_ICON: IconType = LuFileChartColumn;
 
 export const APP_ICONS = {
   dataPanel: LuDatabaseZap,

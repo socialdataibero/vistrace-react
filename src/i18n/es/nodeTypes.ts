@@ -60,6 +60,14 @@ const types = {
 
 export const nodeTypes = {
   types,
+  /** Kinds of a step type that have their own name in the palette (same NodeType, different config). */
+  variants: {
+    chartCode: {
+      label: "Crear gráfica desde código",
+      short: "Gráfica desde código",
+      description: "Dibuja una gráfica con tu propio código de Observable Plot o d3.",
+    },
+  } satisfies Record<string, NodeTypeCopy>,
   groups: {
     data: "Datos",
     prepare: "Preparar",

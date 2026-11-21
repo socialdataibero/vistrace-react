@@ -4,7 +4,7 @@ import React, { useId, useLayoutEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
 import { NodePaletteGroup } from "@/lib/nodeConfig";
-import { NodeType } from "@/types/nodes";
+import { NodeConfig, NodeType } from "@/types/nodes";
 
 interface AddAnalysisStepMenuProps {
   x: number;
@@ -12,7 +12,7 @@ interface AddAnalysisStepMenuProps {
   canvasX: number;
   canvasY: number;
   groups: NodePaletteGroup[];
-  onAddNode: (type: NodeType, position?: { x: number; y: number }) => void;
+  onAddNode: (type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => void;
   onClose: () => void;
   /** Where focus goes back on Escape / Tab. */
   triggerRef?: React.RefObject<HTMLElement | null>;
@@ -68,11 +68,11 @@ export default function AddAnalysisStepMenu({
               {group.label}
             </div>
             {group.items.map((item) => {
-              const labelId = `${idPrefix}-${item.type}-label`;
-              const descriptionId = `${idPrefix}-${item.type}-description`;
+              const labelId = `${idPrefix}-${item.key}-label`;
+              const descriptionId = `${idPrefix}-${item.key}-description`;
               return (
                 <button
-                  key={item.type}
+                  key={item.key}
                   type="button"
                   role="menuitem"
                   tabIndex={-1}
@@ -80,7 +80,7 @@ export default function AddAnalysisStepMenu({
                   aria-describedby={descriptionId}
                   className="context-menu-item text-left"
                   onClick={() => {
-                    onAddNode(item.type, { x: canvasX, y: canvasY });
+                    onAddNode(item.type, { x: canvasX, y: canvasY }, item.config);
                     onClose();
                   }}
                 >
@@ -92,7 +92,7 @@ export default function AddAnalysisStepMenu({
                   <span className="flex min-w-0 flex-col">
                     <span id={labelId}>{item.label}</span>
                     <span id={descriptionId} className="whitespace-normal text-[11px] leading-snug text-ink-muted">
-                      {t(`nodeTypes.types.${item.type}.description`)}
+                      {item.description}
                     </span>
                   </span>
                 </button>

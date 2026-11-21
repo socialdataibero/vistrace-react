@@ -21,7 +21,7 @@ import UserMenu from "@/components/auth/UserMenu";
 import HelpCenter, { HelpButton } from "@/components/help/HelpCenter";
 import EmptyCanvasHint from "@/components/help/EmptyCanvasHint";
 import Dialog from "@/components/ui/Dialog";
-import { NodeType, FromConfig } from "@/types/nodes";
+import { NodeConfig, NodeType, FromConfig } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
 import { buildDeletedPagesState, buildDuplicatedPageState } from "@/lib/canvasPages";
 import {
@@ -41,7 +41,7 @@ import {
   normalizeFrameMembership,
 } from "@/lib/canvasLayout";
 import { getDefaultNodeConfig } from "@/lib/nodeConfig";
-import { getNodeTypeLabel } from "@/lib/utils";
+import { getNodeKindLabel } from "@/lib/nodeKinds";
 import {
   buildPersistedAppState,
   readPersistedSnapshots,
@@ -203,8 +203,8 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   }, []);
 
   /** Polite announcement of a step added from the bottom toolbar or the data panel. */
-  const announceStepAdded = useCallback((token: number, type: NodeType) => {
-    setToolbarAnnouncement({ token, text: t("toolbar.stepAdded", { label: getNodeTypeLabel(type) }) });
+  const announceStepAdded = useCallback((token: number, type: NodeType, config?: Partial<NodeConfig>) => {
+    setToolbarAnnouncement({ token, text: t("toolbar.stepAdded", { label: getNodeKindLabel(type, config) }) });
   }, []);
 
   useEffect(() => {
@@ -507,8 +507,8 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
   const presentationMode = derivedPresentationMode || isGuest;
 
-  const handleAddNode = useCallback((type: NodeType, position?: { x: number; y: number }) => {
-    const config = getDefaultNodeConfig(type);
+  const handleAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>) => {
+    const config = { ...getDefaultNodeConfig(type), ...initialConfig } as NodeConfig;
     const nodeId = addNode(type, config, currentPageId);
     const pageNodes = Object.entries(nodes).filter(([, node]) => node.pageId === currentPageId);
     const pageNodeCount = pageNodes.length;
@@ -557,7 +557,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     return nodeId;
   }, [addNode, currentPageId, nodePositions, nodeSizes, nodes, requestReveal, selectedNodeId]);
 
-  const handleAddToolbarNode = useCallback((type: NodeType) => {
+  const handleAddToolbarNode = useCallback((type: NodeType, config?: Partial<NodeConfig>) => {
     const pageNodes = Object.entries(nodes).filter(([, node]) => node.pageId === currentPageId);
     const pageVisibleNodes = Object.fromEntries(pageNodes);
     const anchorNodeId = findPreferredAnchorNodeId({
@@ -569,13 +569,13 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     }) ?? undefined;
 
     if (!anchorNodeId) {
-      return handleAddNode(type);
+      return handleAddNode(type, undefined, config);
     }
 
     const anchorNode = nodes[anchorNodeId];
     const anchorNodePosition = nodePositions[anchorNodeId];
     if (!anchorNode || anchorNode.pageId !== currentPageId || !anchorNodePosition) {
-      return handleAddNode(type);
+      return handleAddNode(type, undefined, config);
     }
 
     const preferredPosition = findAvailableNodePosition({
@@ -594,17 +594,17 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
       getNodeHeight: (nodeType) => getCanvasNodeHeight(nodeType as NodeType, "", {}),
     });
 
-    return handleAddNode(type, preferredPosition);
+    return handleAddNode(type, preferredPosition, config);
   }, [currentPageId, handleAddNode, nodePositions, nodeSizes, nodes, selectedNodeId]);
 
   // Bottom toolbar: same placement, then the new step becomes the single selected step and is announced.
   // Focus stays on the toolbar button so the person can keep adding.
-  const handleToolbarAddStep = useCallback((type: NodeType) => {
-    const nodeId = handleAddToolbarNode(type);
+  const handleToolbarAddStep = useCallback((type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => {
+    const nodeId = position ? handleAddNode(type, position, config) : handleAddToolbarNode(type, config);
     setSelectedNode(nodeId);
-    announceStepAdded(requestReveal(nodeId, { select: true }), type);
+    announceStepAdded(requestReveal(nodeId, { select: true }), type, config);
     return nodeId;
-  }, [announceStepAdded, handleAddToolbarNode, requestReveal, setSelectedNode]);
+  }, [announceStepAdded, handleAddNode, handleAddToolbarNode, requestReveal, setSelectedNode]);
 
   // Undo/redo and other whole-state changes leave the opened version behind.
   const handleUndoCanvas = useCallback(() => {

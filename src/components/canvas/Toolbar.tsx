@@ -7,13 +7,12 @@ import VisuallyHidden from "@/components/ui/VisuallyHidden";
 import type { AIAssistantStatus } from "@/components/panels/AIPanel";
 import { t } from "@/i18n";
 import { APP_ICONS } from "@/lib/iconography";
-import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";
+import { TOOLBAR_NODE_GROUPS, type AddNodeHandler } from "@/lib/nodeConfig";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
-import { NodeType } from "@/types/nodes";
 
 interface Props {
-  onAddNode: (type: NodeType, position?: { x: number; y: number }) => string;
+  onAddNode: AddNodeHandler;
   /** The assistant button driven by CanvasApp. Without it the button reads and toggles the store. */
   ai?: { pressed: boolean; status: AIAssistantStatus; onToggle: () => void };
 }
@@ -59,12 +58,12 @@ export default function Toolbar({ onAddNode, ai }: Props) {
     ...TOOLBAR_NODE_GROUPS.map((group) => ({
       id: group.id,
       label: group.label,
-      buttons: group.items.map(({ type, icon, label, shortcut }) => ({
-        key: type,
+      buttons: group.items.map(({ key, type, icon, label, shortcut, config }) => ({
+        key,
         label,
         icon,
         shortcut,
-        onClick: () => onAddNode(type),
+        onClick: () => onAddNode(type, undefined, config),
       })),
     })),
     {
