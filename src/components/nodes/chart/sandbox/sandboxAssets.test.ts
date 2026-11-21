@@ -1,7 +1,7 @@
 /**
- * Archivos del sandbox de gráficas: copias de las bibliotecas idénticas a las instaladas, el documento sin script
- * en línea y con su CSP, y las cabeceras de next.config.ts. Si se actualiza una biblioteca, vuelve a copiar su
- * archivo de `node_modules/<paquete>/dist/` con `cp`.
+ * Archivos del sandbox de gráficas: copias de las bibliotecas idénticas a las instaladas, el documento con sus
+ * scripts en línea y su CSP, y las cabeceras de next.config.ts. Si se actualiza una biblioteca, vuelve a copiar su
+ * archivo de `node_modules/<paquete>/dist/` con `cp` y ejecuta `node scripts/build-chart-sandbox.mjs`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -10,6 +10,16 @@ import nextConfig from "../../../../../next.config";
 
 const ROOT = path.resolve(__dirname, "../../../../..");
 const SANDBOX_DIR = path.join(ROOT, "public/chart-sandbox");
+
+/** Los seis scripts de index.html, en orden: cada uno va en línea con el contenido exacto de su archivo. */
+const SCRIPT_FILES = [
+  "vendor/d3.min.js",
+  "vendor/plot.umd.min.js",
+  "vendor/d3-sankey.min.js",
+  "vendor/topojson-client.min.js",
+  "bloque-base.js",
+  "runtime.js",
+];
 
 const VENDOR = [
   { file: "d3.min.js", pkg: "d3", source: "dist/d3.min.js" },
@@ -22,7 +32,7 @@ const VENDOR = [
 const CSP_HEADER = [
   "sandbox allow-scripts",
   "default-src 'none'",
-  "script-src 'self' 'unsafe-eval'",
+  "script-src 'unsafe-inline' 'unsafe-eval'",
   "style-src 'unsafe-inline'",
   "img-src data: blob:",
   "font-src data:",
@@ -86,43 +96,46 @@ describe("index.html", () => {
     expect(doc.querySelector("meta[charset]")?.getAttribute("charset")?.toLowerCase()).toBe("utf-8");
   });
 
-  it("carga los seis scripts en orden, sin script en línea", () => {
+  // El marcado fuera de los <script>: d3 y Plot llevan cadenas como http://www.w3.org/... que no cuentan.
+  const markup = html.replace(/<script>[\s\S]*?<\/script>/g, "<script></script>");
+
+  it("lleva los seis scripts en línea, en orden, idénticos a sus archivos", () => {
     const scripts = Array.from(doc.querySelectorAll("script"));
-    expect(scripts.map((script) => script.getAttribute("src"))).toEqual([
-      "vendor/d3.min.js",
-      "vendor/plot.umd.min.js",
-      "vendor/d3-sankey.min.js",
-      "vendor/topojson-client.min.js",
-      "bloque-base.js",
-      "runtime.js",
-    ]);
-    for (const script of scripts) {
-      expect(script.textContent).toBe("");
-      // Scripts clásicos, en orden: sin type="module", async ni defer.
-      expect(script.hasAttribute("type") || script.hasAttribute("async") || script.hasAttribute("defer")).toBe(false);
-    }
+    expect(scripts).toHaveLength(SCRIPT_FILES.length);
+    scripts.forEach((script, index) => {
+      const file = SCRIPT_FILES[index];
+      const source = fs.readFileSync(path.join(SANDBOX_DIR, file), "utf8");
+      if (script.textContent !== source) {
+        throw new Error(`public/chart-sandbox/index.html no coincide con ${file}: ejecuta node scripts/build-chart-sandbox.mjs`);
+      }
+      // Scripts clásicos, en orden: sin type="module", async, defer ni src.
+      expect(script.getAttributeNames()).toEqual([]);
+    });
+  });
+
+  it("ningún elemento tiene src o href ni atributos on*", () => {
+    expect(doc.querySelectorAll("[src], [href]")).toHaveLength(0);
     const handlers = Array.from(doc.querySelectorAll("*")).flatMap((element) =>
       element.getAttributeNames().filter((name) => name.toLowerCase().startsWith("on")),
     );
     expect(handlers).toEqual([]);
-    expect(html).not.toMatch(/javascript:/i);
   });
 
-  it("no tiene direcciones absolutas", () => {
-    const urls = Array.from(doc.querySelectorAll("[src], [href]")).map(
-      (element) => element.getAttribute("src") ?? element.getAttribute("href") ?? "",
-    );
-    for (const url of urls) {
-      expect(url).not.toMatch(/^(?:[a-z][a-z0-9+.-]*:|\/)/i);
-    }
-    expect(html).not.toMatch(/https?:\/\//);
+  it("el marcado fuera de los scripts no tiene javascript: ni direcciones absolutas", () => {
+    expect(markup).not.toMatch(/javascript:/i);
+    expect(markup).not.toMatch(/https?:\/\//);
   });
 
   it("tiene <main id=\"grafica\"> vacío y ningún texto propio", () => {
     const main = doc.querySelector("main#grafica");
     expect(main).not.toBeNull();
     expect(main?.childNodes.length).toBe(0);
-    expect(doc.body.textContent?.trim()).toBe("");
+    // Fuera de los scripts no hay texto.
+    const bodyText = Array.from(doc.body.childNodes)
+      .filter((node) => node.nodeName !== "SCRIPT")
+      .map((node) => node.textContent ?? "")
+      .join("");
+    expect(bodyText.trim()).toBe("");
   });
 
   it("su CSP <meta> repite la cabecera sin sandbox ni frame-ancestors", () => {

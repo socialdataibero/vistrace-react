@@ -108,15 +108,15 @@ function mensajeEntrante(data: unknown, source: unknown) {
 
 const esperarUnPoco = () => new Promise((resolve) => setTimeout(resolve, 30));
 
-/** Los seis scripts de index.html, en el documento cuando arranca el runtime (como en el sandbox). */
-const SCRIPTS = ["vendor/d3.min.js", "vendor/plot.umd.min.js", "vendor/d3-sankey.min.js", "vendor/topojson-client.min.js", "bloque-base.js", "runtime.js"];
+/** Los seis scripts en línea de index.html (aquí con un texto breve cada uno), en el documento cuando arranca el runtime. */
+const SCRIPTS = ["/* d3 */", "/* plot */", "/* d3-sankey */", "/* topojson */", "/* bloque-base */", "/* runtime */"];
 let cuerpoInicial: Node[];
 let cabeceraInicial: Node[];
 
 beforeAll(() => {
   Object.assign(g, { Plot, d3: { ...d3Base, ...d3Sankey }, topojson });
   // Scripts puestos con innerHTML: nunca se ejecutan.
-  document.body.innerHTML = `<main id="grafica"></main>${SCRIPTS.map((src) => `<script src="${src}"></script>`).join("")}`;
+  document.body.innerHTML = `<main id="grafica"></main>${SCRIPTS.map((texto) => `<script>${texto}</script>`).join("")}`;
   cuerpoInicial = Array.from(document.body.childNodes);
   cabeceraInicial = Array.from(document.head.childNodes);
   gancho = cargarRuntime();
@@ -943,7 +943,7 @@ describe("limpieza entre dibujos", () => {
     expect(Array.from(document.head.childNodes)).toEqual(cabeceraInicial);
     expect(Array.from(document.body.childNodes)).toEqual(cuerpoInicial);
     expect(grafica()).toBe(marcoGrafica);
-    expect(Array.from(document.body.querySelectorAll("script")).map((nodo) => nodo.getAttribute("src"))).toEqual(SCRIPTS);
+    expect(Array.from(document.body.querySelectorAll("script")).map((nodo) => nodo.textContent)).toEqual(SCRIPTS);
   });
 
   it("los estilos y atributos que un dibujo puso en #grafica y en body no pasan al siguiente", async () => {
