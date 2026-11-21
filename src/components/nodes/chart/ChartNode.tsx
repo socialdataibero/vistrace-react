@@ -605,6 +605,9 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
       {codeState.phase === "loading" && (
         <div aria-busy="true" className="absolute inset-0 flex items-center justify-center text-[11px] text-ink-muted">{t("charts.chart.drawing")}</div>
       )}
+      {codeState.phase === "restarting" && (
+        <div aria-busy="true" className="absolute inset-0 flex items-center justify-center px-4 text-center text-[11px] text-ink-muted">{t("charts.code.restarting")}</div>
+      )}
       {codeState.phase === "paused" && <div className="absolute inset-0">{pausedBlock}</div>}
       {codeFailure && <div className="absolute inset-0 overflow-auto">{renderFailure(codeFailure)}</div>}
     </div>

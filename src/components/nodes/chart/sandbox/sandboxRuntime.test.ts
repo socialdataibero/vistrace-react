@@ -736,11 +736,12 @@ describe("la gráfica cabe en su marco", () => {
     expect(grafica().style.zoom).toBe("0.4");
   });
 
-  it("redondea a tres decimales", async () => {
+  it("redondea hacia abajo a tres decimales: el contenido reducido nunca queda más alto que la caja", async () => {
     contenido(700, 300);
     caja(700, 200);
     await dibujada(`Plot.plot({ marks: [${DOT}] })`);
-    expect(grafica().style.zoom).toBe("0.667");
+    expect(grafica().style.zoom).toBe("0.666");
+    expect(300 * Number(grafica().style.zoom)).toBeLessThanOrEqual(200);
   });
 
   it("un dibujo que falla después de uno reducido no deja reducción", async () => {

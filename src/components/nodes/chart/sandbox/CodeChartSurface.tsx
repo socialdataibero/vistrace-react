@@ -2,7 +2,7 @@
 
 // Muestra una gráfica con código dentro del sandbox (public/chart-sandbox/) y habla con él por postMessage.
 // La app nunca inserta marcado que venga del sandbox: solo recibe códigos y textos que pasan como cadenas.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ColumnInfo } from "@/types/nodes";
 import {
   SANDBOX_URL,
@@ -12,6 +12,7 @@ import {
   prepareRows,
   type SandboxErrorClass,
 } from "./sandboxProtocol";
+import { isSandboxQuarantined, quarantineSandbox, subscribeSandboxQuarantine } from "./sandboxQuarantine";
 
 export type CodeChartError = {
   kind: "syntax" | "runtime" | "no-element" | "retired-helper" | "environment" | "timeout" | "data";
@@ -24,7 +25,9 @@ export type CodeChartState =
   | { phase: "loading" }
   | { phase: "drawn"; frame: { title?: string; subtitle?: string; caption?: string }; warnings: string[] }
   | { phase: "error"; error: CodeChartError }
-  | { phase: "paused" };
+  | { phase: "paused" }
+  /** El sandbox está en cuarentena (ver sandboxQuarantine.ts): sin iframe; vuelve a dibujar al terminar. */
+  | { phase: "restarting" };
 
 interface Props {
   nodeId: string;
@@ -45,6 +48,10 @@ interface Props {
 
 /** Tiempo máximo para el saludo y para cada dibujo. */
 export const CODE_CHART_TIMEOUT_MS = 8000;
+/** Un dibujo abandonado que llevaba esto o más sin respuesta deja el documento por atascado: cuarentena. */
+export const STUCK_DRAW_MS = 1500;
+/** Plazo para la «lista» del elemento que reemplaza a uno abandonado con un dibujo más reciente. */
+export const REPLACEMENT_HANDSHAKE_MS = 2500;
 /** Prefijo de la marca de dibujo en curso (clave de dispositivo, ver la guía). */
 export const CHART_RUN_MARKER_PREFIX = "vt-ui:chart-run:";
 
@@ -113,6 +120,8 @@ export default function CodeChartSurface({
 
   const [paused, setPaused] = useState(() => readMarker(markerKey));
   const [stopped, setStopped] = useState(false);
+  /** Cuarentena de toda la página: nadie monta un iframe aislado mientras dura. */
+  const quarantined = useSyncExternalStore(subscribeSandboxQuarantine, isSandboxQuarantined, () => false);
 
   // Cada elemento iframe es un documento nuevo: `frame.key` es su clave de React. Un runToken distinto pide un
   // documento limpio («Ejecutar», «Intentar de nuevo», «Dibujar la gráfica»). Se deriva aquí, durante el render,
@@ -128,23 +137,35 @@ export default function CodeChartSurface({
   const [readyKey, setReadyKey] = useState<number | null>(null);
   const ready = readyKey === frameKey;
   const readyRef = useRef(false);
-  /** id del dibujo que espera respuesta (con marca y temporizador). */
+  /** id del dibujo que espera respuesta (con marca y temporizador) y cuándo se mandó. */
   const pendingIdRef = useRef<string | null>(null);
+  const pendingSinceRef = useRef(0);
+  /**
+   * El elemento anterior se quitó con un dibujo sin respuesta que se mandó en este instante. Lo escriben la
+   * limpieza del efecto del elemento (runToken nuevo: en el mismo commit) o el efecto de dibujo (antes de pedir un
+   * elemento nuevo), y lo lee y borra siempre la siguiente pasada del efecto del elemento.
+   */
+  const abandonedSinceRef = useRef<number | null>(null);
   /** id del último dibujo enviado: el sandbox lo reutiliza al redibujar por cambio de tamaño. */
   const lastIdRef = useRef<string | null>(null);
   const drawTimerRef = useRef<number | null>(null);
   const helloTimerRef = useRef<number | null>(null);
+  /** Plazo de la «lista» de un elemento que reemplaza a uno abandonado (REPLACEMENT_HANDSHAKE_MS). */
+  const replacementTimerRef = useRef<number | null>(null);
 
   const preparedRows = useMemo(() => prepareRows(rows, columns), [rows, columns]);
-  const showFrame = !paused && !stopped;
+  const showFrame = !paused && !stopped && !quarantined;
+  const restarting = !paused && !stopped && quarantined;
 
   const clearDrawTimer = () => {
     if (drawTimerRef.current !== null) window.clearTimeout(drawTimerRef.current);
     drawTimerRef.current = null;
   };
-  const clearHelloTimer = () => {
+  const clearHandshakeTimers = () => {
     if (helloTimerRef.current !== null) window.clearTimeout(helloTimerRef.current);
     helloTimerRef.current = null;
+    if (replacementTimerRef.current !== null) window.clearTimeout(replacementTimerRef.current);
+    replacementTimerRef.current = null;
   };
   const settlePending = () => {
     clearDrawTimer();
@@ -170,20 +191,46 @@ export default function CodeChartSurface({
     if (paused) onStateRef.current({ phase: "paused" });
   }, [paused]);
 
+  useEffect(() => {
+    if (restarting) onStateRef.current({ phase: "restarting" });
+  }, [restarting]);
+
   // Mientras un elemento iframe está montado: saludo con plazo, escucha de mensajes y guarda del puntero. Al
   // cambiar de elemento, la limpieza abandona el dibujo que esperaba respuesta (temporizador y marca).
   useEffect(() => {
-    if (!showFrame) return undefined;
+    // Un dibujo abandonado al quitar el elemento anterior (runToken o datos nuevos con un dibujo sin respuesta).
+    // Si el elemento no vuelve (cuarentena, pausa, corte), no cuenta: la cuarentena ya es la respuesta.
+    const abandonedSince = abandonedSinceRef.current;
+    abandonedSinceRef.current = null;
+    // `showFrame` es del render: otra superficie pudo empezar la cuarentena antes en esta misma pasada de efectos.
+    // Al terminar, `showFrame` cambia y este efecto vuelve a correr.
+    if (!showFrame || isSandboxQuarantined()) return undefined;
+    if (abandonedSince !== null && Date.now() - abandonedSince >= STUCK_DRAW_MS) {
+      // El documento anterior quedó atascado y el proceso compartido con él: ningún elemento nuevo contestaría.
+      // La cuarentena quita este elemento antes de que cargue; al terminar se monta otro y dibuja.
+      quarantineSandbox();
+      return undefined;
+    }
     const elementKey = frameKey;
     onStateRef.current({ phase: "loading" });
     helloTimerRef.current = window.setTimeout(() => {
       helloTimerRef.current = null;
       if (readyRef.current) return;
-      // Sin saludo no hay sandbox utilizable: se desmonta el iframe (una «lista» tardía ya no llega a nadie)
-      // y se intenta con uno nuevo cuando cambie runToken.
+      // Sin saludo no hay sandbox utilizable: se desmonta el iframe (una «lista» tardía ya no llega a nadie),
+      // la cuarentena deja que el navegador termine el proceso atascado y se intenta con uno nuevo cuando
+      // cambie runToken.
       setStopped(true);
       onStateRef.current({ phase: "error", error: { kind: "environment", message: "The chart sandbox did not answer" } });
+      quarantineSandbox();
     }, CODE_CHART_TIMEOUT_MS);
+    if (abandonedSince !== null) {
+      // El dibujo abandonado era reciente: puede que el documento solo estuviera ocupado. Si el elemento nuevo
+      // tampoco saluda pronto, el proceso está atascado: cuarentena (esta gráfica no se detiene, reinicia).
+      replacementTimerRef.current = window.setTimeout(() => {
+        replacementTimerRef.current = null;
+        if (!readyRef.current) quarantineSandbox();
+      }, REPLACEMENT_HANDSHAKE_MS);
+    }
 
     const onMessage = (event: MessageEvent) => {
       const iframe = iframeRef.current;
@@ -192,7 +239,7 @@ export default function CodeChartSurface({
       if (!message) return;
       switch (message.tipo) {
         case "lista":
-          clearHelloTimer();
+          clearHandshakeTimers();
           setReadiness(elementKey);
           return;
         case "dibujada":
@@ -256,7 +303,8 @@ export default function CodeChartSurface({
       window.removeEventListener("pointerup", onPointerEnd, true);
       window.removeEventListener("pointercancel", onPointerEnd, true);
       window.removeEventListener("blur", onPointerEnd);
-      clearHelloTimer();
+      clearHandshakeTimers();
+      if (pendingIdRef.current !== null) abandonedSinceRef.current = pendingSinceRef.current;
       settlePending();
       lastIdRef.current = null;
       setReadiness(null);
@@ -267,14 +315,23 @@ export default function CodeChartSurface({
 
   // Dibujar cuando el sandbox está listo y cambia algo de lo que recibe.
   useEffect(() => {
-    if (!ready || !showFrame) return;
+    // Igual que arriba: nada al iframe de un proceso que otra superficie acaba de dar por atascado.
+    if (!ready || !showFrame || isSandboxQuarantined()) return;
     const target = iframeRef.current?.contentWindow;
     if (!target) return;
     if (pendingIdRef.current !== null) {
       // El dibujo anterior no respondió: su documento puede estar atascado. No se le manda nada; se abandona
-      // (sin temporizador ni marca) y se pide un elemento nuevo, que dibujará lo último tras su saludo.
+      // (sin temporizador ni marca). Si llevaba STUCK_DRAW_MS o más, el proceso se da por atascado y empieza la
+      // cuarentena (sin elemento nuevo hasta que termine). Si no, se pide un elemento nuevo, que dibujará lo
+      // último tras su saludo y tiene REPLACEMENT_HANDSHAKE_MS para darlo.
+      const since = pendingSinceRef.current;
       settlePending();
       lastIdRef.current = null;
+      if (Date.now() - since >= STUCK_DRAW_MS) {
+        quarantineSandbox();
+        return;
+      }
+      abandonedSinceRef.current = since;
       setFrame((current) => ({ key: current.key + 1, runToken: current.runToken }));
       return;
     }
@@ -282,6 +339,7 @@ export default function CodeChartSurface({
     lastIdRef.current = id;
     clearDrawTimer();
     pendingIdRef.current = id;
+    pendingSinceRef.current = Date.now();
     writeMarker(markerKey);
     onStateRef.current({ phase: "loading" });
     try {
@@ -297,8 +355,11 @@ export default function CodeChartSurface({
       if (pendingIdRef.current !== id) return;
       settlePending();
       lastIdRef.current = null;
+      // Esta gráfica queda detenida (solo vuelve con runToken), así que la cuarentena que empieza no la hace
+      // dibujar otra vez el mismo código: las demás de la página reinician.
       setStopped(true);
       onStateRef.current({ phase: "error", error: { kind: "timeout", message: `No answer after ${CODE_CHART_TIMEOUT_MS} ms` } });
+      quarantineSandbox();
     }, CODE_CHART_TIMEOUT_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, showFrame, code, preparedRows, columns, totalRows, legend, markerKey]);
@@ -320,7 +381,7 @@ export default function CodeChartSurface({
     }
     loads.count += 1;
     if (loads.count > 1) {
-      clearHelloTimer();
+      clearHandshakeTimers();
       settlePending();
       lastIdRef.current = null;
       setStopped(true);

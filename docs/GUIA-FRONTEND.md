@@ -237,7 +237,16 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   gráfica del catálogo» vuelve al catálogo sin borrar el código. El sandbox reduce la gráfica (con `zoom`, sin
   deformarla) para que quepa completa en su marco, y nunca la agranda. Cada ejecución explícita («Ejecutar»,
   «Intentar de nuevo», «Dibujar la gráfica») empieza en un documento nuevo del sandbox, y un documento cuyo dibujo
-  no respondió nunca se reutiliza: el siguiente dibujo va a un iframe nuevo. **Copias de terceros:** los archivos de
+  no respondió nunca se reutiliza: el siguiente dibujo va a un iframe nuevo. **Cuarentena del sandbox:** en Chrome
+  todos los iframes aislados de la página comparten un proceso, así que una gráfica cuyo código nunca termina
+  congela las demás gráficas con código (no la app). La app corta esa gráfica a los 8 s y pone el sandbox en
+  cuarentena: todas las gráficas con código de la página desmontan su iframe durante 11 s («Reiniciando el entorno
+  de gráficas…») para que el navegador pueda terminar el proceso atascado, y luego vuelven solas y dibujan otra
+  vez. La gráfica que se cortó espera «Intentar de nuevo» o «Ejecutar». También empieza la cuarentena cuando el
+  saludo no llega en 8 s, cuando se abandona un dibujo que llevaba 1.5 s o más sin respuesta, o cuando el iframe
+  que reemplaza a uno abandonado no saluda en 2.5 s (`chart/sandbox/sandboxQuarantine.ts`; el plazo se guarda en
+  `sessionStorage`, clave `vt-ui:chart-sandbox-quarantine`, porque el proceso atascado sobrevive a una recarga).
+  **Copias de terceros:** los archivos de
   `public/chart-sandbox/vendor/` se actualizan solo con `cp` desde `node_modules/*/dist/` (nunca se editan) y
   `sandboxAssets.test.ts` falla si dejan de ser idénticos a la versión instalada. **Bloque base:** se reemplaza
   el archivo completo por la versión nueva del catálogo (conservando su primera línea de comentario); no se edita
@@ -259,6 +268,8 @@ Algunas preferencias pertenecen al dispositivo y no a la cuenta, y deben sobrevi
 `vt-ui:chart-run:<id del paso>` (una gráfica con código empezó a dibujarse y no terminó; si sigue ahí al volver a
 abrir, la gráfica queda en pausa hasta que la persona pida dibujarla; `CHART_RUN_MARKER_PREFIX` en
 `chart/sandbox/CodeChartSurface.tsx`).
+`vt-ui:chart-sandbox-quarantine` vive en `sessionStorage` (por pestaña, no por dispositivo): el fin de la
+cuarentena del sandbox de gráficas (`SANDBOX_QUARANTINE_KEY` en `chart/sandbox/sandboxQuarantine.ts`).
 
 **La regla:** `clearUserStorage` (`src/lib/userStorage.ts`, protegido) borra de `localStorage` y de
 `sessionStorage` toda clave que empiece con `vistrace-` o `vizcanvas-` al cerrar sesión o vencer la sesión.
@@ -377,8 +388,11 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-20: el
   sandbox carga, una receta del catálogo dibuja tal como se pega y con sus globos vivos, los intentos de leer la
   sesión o de llegar a la red quedan bloqueados, y el modo presentación funciona. En Chrome el sandbox corre en su
-  propio proceso, así que un ciclo sin fin no congela la app y la app lo corta a los 8 s (la marca
-  `vt-ui:chart-run:<id>` es para los navegadores que lo dejan en el mismo proceso). Firefox y Safari no se han
+  propio proceso, así que un ciclo sin fin no congela la app; sí congela las demás gráficas con código de la página,
+  que comparten ese proceso. La app lo corta a los 8 s y pone el sandbox en cuarentena 11 s para que el navegador
+  termine el proceso atascado; después las demás gráficas vuelven solas (la marca `vt-ui:chart-run:<id>` es para
+  los navegadores que lo dejan en el mismo proceso que la app). Lo del proceso compartido se midió en Chrome 156.
+  Firefox y Safari no se han
   probado. Un navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco
   muestra «No se pudo cargar el entorno de gráficas».
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos

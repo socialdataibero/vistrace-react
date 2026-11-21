@@ -248,7 +248,8 @@
       const caja = gancho.medirCaja();
       if (![contenido.ancho, contenido.alto, caja.ancho, caja.alto].every(medidaValida)) return;
       const factor = Math.min(1, caja.ancho / contenido.ancho, caja.alto / contenido.alto);
-      if (factor < 1) grafica.style.zoom = String(Math.round(Math.max(REDUCCION_MINIMA, factor) * 1000) / 1000);
+      // Hacia abajo: redondear hacia arriba podría dejar el contenido una fracción de píxel más alto que la caja.
+      if (factor < 1) grafica.style.zoom = String(Math.floor(Math.max(REDUCCION_MINIMA, factor) * 1000) / 1000);
     } catch {
       grafica.style.zoom = "";
     }

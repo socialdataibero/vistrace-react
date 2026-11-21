@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor, fireEvent } from "@testing-libra
 import { t } from "@/i18n";
 import type { DAGNode } from "@/engine/types";
 import { CHART_RUN_MARKER_PREFIX } from "./sandbox/CodeChartSurface";
+import { SANDBOX_QUARANTINE_MS, resetSandboxQuarantine } from "./sandbox/sandboxQuarantine";
 
 const { upstream, updateNodeConfig } = vi.hoisted(() => ({
   upstream: {
@@ -29,6 +30,9 @@ const node = (config: Record<string, unknown>) => ({ id: "c1", type: "chart", co
 beforeEach(() => {
   updateNodeConfig.mockClear();
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  // Timeouts start the page-wide sandbox quarantine: module state shared by every test of this file.
+  resetSandboxQuarantine();
 });
 
 const posted = new WeakMap<Window, Record<string, unknown>[]>();
@@ -461,7 +465,7 @@ describe("ChartNode code tab", () => {
     expect(alert.querySelector("details")).toBeNull();
   });
 
-  it("a draw that times out shows its text and «Intentar de nuevo» brings the sandbox back", () => {
+  it("a draw that times out shows its text and «Intentar de nuevo» brings the sandbox back once the quarantine ends", () => {
     vi.useFakeTimers();
     try {
       const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "while (true) {}" })} />);
@@ -473,10 +477,43 @@ describe("ChartNode code tab", () => {
       expect(alert.textContent).not.toContain("No answer");
       expect(container.querySelector("iframe")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: t("charts.code.retry") }));
+      expect(container.querySelector("iframe")).toBeNull();
+      expect(screen.getByText(t("charts.code.restarting")).closest('[aria-busy="true"]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(SANDBOX_QUARANTINE_MS));
       expect(container.querySelector("iframe")).not.toBeNull();
+      expect(screen.queryByText(t("charts.code.restarting"))).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each([false, true])("a chart restarting during the quarantine shows a busy state with its text and no iframe (presentation: %s)", (presentationMode) => {
+    vi.useFakeTimers();
+    try {
+      const stuck = render(<ChartNodeBody node={{ ...node({ customEnabled: true, customCode: "while (true) {}" }), id: "c0" } as DAGNode} />);
+      handshake(sandboxFrame(stuck.container));
+      const { container } = render(<ChartNodeBody presentationMode={presentationMode} node={node({ customEnabled: true, customCode: "x()" })} />);
+      const iframe = sandboxFrame(container);
+      fromSandbox(iframe, { tipo: "dibujada", id: handshake(iframe), marco: {}, avisos: [] });
+      expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+      act(() => vi.advanceTimersByTime(8000));
+      const busy = screen.getByText(t("charts.code.restarting"));
+      expect(container.contains(busy)).toBe(true);
+      expect(busy.closest('[aria-busy="true"]')).not.toBeNull();
+      expect(container.querySelector("iframe")).toBeNull();
+      expect(t("charts.code.restarting")).toBe("Reiniciando el entorno de gráficas. Tarda unos segundos…");
+      act(() => vi.advanceTimersByTime(SANDBOX_QUARANTINE_MS));
+      expect(screen.queryByText(t("charts.code.restarting"))).toBeNull();
+      const fresh = sandboxFrame(container);
+      expect(fresh).not.toBe(iframe);
+      expect(handshake(fresh)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the environment error no longer asks to reload the page", () => {
+    expect(t("charts.errors.codeEnvironment")).toBe("No se pudo cargar el entorno de gráficas.");
   });
 
   it.each([false, true])("a sandbox that never answers shows the environment text and «Intentar de nuevo» tries again (presentation: %s)", (presentationMode) => {
@@ -489,6 +526,10 @@ describe("ChartNode code tab", () => {
       expect(screen.getByText(t("charts.errors.codeEnvironment"))).toBeTruthy();
       expect(container.querySelector("iframe")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: t("charts.code.retry") }));
+      // The retry waits for the end of the quarantine that the handshake timeout started.
+      expect(container.querySelector("iframe")).toBeNull();
+      expect(screen.getByText(t("charts.code.restarting"))).toBeTruthy();
+      act(() => vi.advanceTimersByTime(SANDBOX_QUARANTINE_MS));
       const fresh = sandboxFrame(container);
       expect(fresh).not.toBe(first);
       const id = handshake(fresh);

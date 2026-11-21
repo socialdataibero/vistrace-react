@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ColumnInfo } from "@/types/nodes";
 import CodeChartSurface, { CHART_RUN_MARKER_PREFIX, CODE_CHART_TIMEOUT_MS, type CodeChartState } from "./CodeChartSurface";
 import { SANDBOX_CHANNEL, SANDBOX_URL, SANDBOX_VERSION } from "./sandboxProtocol";
+import { SANDBOX_QUARANTINE_KEY, SANDBOX_QUARANTINE_MS, isSandboxQuarantined, resetSandboxQuarantine } from "./sandboxQuarantine";
 
 const MARKER = `${CHART_RUN_MARKER_PREFIX}n1`;
 const columns = [{ name: "c", type: "VARCHAR" }, { name: "v", type: "BIGINT" }] as ColumnInfo[];
@@ -63,9 +64,15 @@ function handshake(iframe: HTMLIFrameElement, spy: ReturnType<typeof spyPost>) {
 
 const lastState = (onState: ReturnType<typeof setup>["onState"]) => onState.mock.calls[onState.mock.calls.length - 1]?.[0];
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  // The quarantine is module state shared by every surface and every test of this file.
+  resetSandboxQuarantine();
+});
 afterEach(() => {
   cleanup();
+  resetSandboxQuarantine();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -211,7 +218,7 @@ describe("CodeChartSurface", () => {
     expect(sent(spy, "dibujar")).toHaveLength(4);
   });
 
-  it("reports environment when no lista arrives in time, unmounts the iframe and tries again on runToken", () => {
+  it("reports environment when no lista arrives in time, unmounts the iframe and tries again on runToken after the quarantine", () => {
     vi.useFakeTimers();
     const { container, onState, rerender } = setup();
     const iframe = iframeOf(container)!;
@@ -223,6 +230,7 @@ describe("CodeChartSurface", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "environment" } });
     expect(iframeOf(container)).toBeNull();
+    expect(isSandboxQuarantined()).toBe(true);
 
     // A late lista from the old frame is ignored: no draw, no state change.
     onState.mockClear();
@@ -231,7 +239,11 @@ describe("CodeChartSurface", () => {
     expect(onState).not.toHaveBeenCalled();
     expect(iframeOf(container)).toBeNull();
 
+    // «Intentar de nuevo» during the quarantine waits for its end.
     rerender({ runToken: 1 });
+    expect(iframeOf(container)).toBeNull();
+    expect(lastState(onState)).toEqual({ phase: "restarting" });
+    act(() => vi.advanceTimersByTime(SANDBOX_QUARANTINE_MS));
     const fresh = iframeOf(container)!;
     expect(fresh).not.toBeNull();
     expect(fresh).not.toBe(iframe);
@@ -248,7 +260,7 @@ describe("CodeChartSurface", () => {
     expect(sent(spy, "dibujar")).toHaveLength(0);
   });
 
-  it("times out a draw, unmounts the iframe, and brings it back when runToken changes", () => {
+  it("times out a draw, unmounts the iframe, starts the quarantine, and comes back on runToken once it ends", () => {
     vi.useFakeTimers();
     const { container, onState, rerender } = setup();
     const iframe = iframeOf(container)!;
@@ -258,6 +270,13 @@ describe("CodeChartSurface", () => {
     expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "timeout" } });
     expect(iframeOf(container)).toBeNull();
     expect(window.localStorage.getItem(MARKER)).toBeNull();
+    expect(isSandboxQuarantined()).toBe(true);
+
+    // Stopped stays stopped after the quarantine it started: no automatic redraw of the same code.
+    act(() => vi.advanceTimersByTime(SANDBOX_QUARANTINE_MS * 2));
+    expect(isSandboxQuarantined()).toBe(false);
+    expect(iframeOf(container)).toBeNull();
+    expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "timeout" } });
 
     rerender({ runToken: 1 });
     expect(iframeOf(container)).not.toBeNull();
@@ -587,5 +606,354 @@ describe.each([
     expect(window.localStorage.getItem(MARKER)).toBe("1");
     unmount();
     expect(window.localStorage.getItem(MARKER)).toBeNull();
+  });
+});
+
+describe.each([
+  ["", false],
+  [" (StrictMode)", true],
+])("CodeChartSurface: quarantine of the shared sandbox process%s", (_label, strict) => {
+  const draws = (spy: ReturnType<typeof spyPost>) => sent(spy, "dibujar");
+  const answer = (iframe: HTMLIFrameElement, id: string) => fromSandbox(iframe, { tipo: "dibujada", id, marco: {}, avisos: [] });
+  const marker = (nodeId: string) => window.localStorage.getItem(`${CHART_RUN_MARKER_PREFIX}${nodeId}`);
+  const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  /** Mounts a surface, handshakes it and returns its first draw's id. */
+  function mounted(nodeId: string, overrides: SurfaceProps = {}) {
+    const utils = setup({ nodeId, ...overrides }, { strict });
+    const iframe = iframeOf(utils.container)!;
+    const spy = spyPost(iframe);
+    const id = handshake(iframe, spy);
+    expect(draws(spy)).toHaveLength(1);
+    return { ...utils, iframe, spy, id };
+  }
+
+  /** Counts the iframe elements React creates from now on. */
+  function countCreatedIframes() {
+    const create = document.createElement.bind(document);
+    let count = 0;
+    vi.spyOn(document, "createElement").mockImplementation((tag: string, options?: ElementCreationOptions) => {
+      if (tag.toLowerCase() === "iframe") count += 1;
+      return create(tag, options);
+    });
+    return () => count;
+  }
+
+  /** After the quarantine ends: the new element handshakes and gets exactly one dibujar. */
+  function comesBack(container: HTMLElement, previous: HTMLIFrameElement) {
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBeNull();
+    expect(fresh).not.toBe(previous);
+    expect(fresh.getAttribute("sandbox")).toBe("allow-scripts");
+    const freshSpy = spyPost(fresh);
+    fireEvent.load(fresh);
+    expect(sent(freshSpy, "hola")).toHaveLength(1);
+    expect(draws(freshSpy)).toHaveLength(0);
+    fromSandbox(fresh, { tipo: "lista" });
+    expect(draws(freshSpy)).toHaveLength(1);
+    return { fresh, freshSpy };
+  }
+
+  beforeEach(() => vi.useFakeTimers());
+
+  it("a draw timeout stops that chart and restarts every other chart of the page once the quarantine ends", () => {
+    const a = mounted("a");
+    const b = mounted("b");
+    answer(b.iframe, b.id);
+    expect(lastState(b.onState)).toMatchObject({ phase: "drawn" });
+
+    advance(CODE_CHART_TIMEOUT_MS);
+    expect(lastState(a.onState)).toMatchObject({ phase: "error", error: { kind: "timeout" } });
+    expect(lastState(b.onState)).toEqual({ phase: "restarting" });
+    expect(iframeOf(a.container)).toBeNull();
+    expect(iframeOf(b.container)).toBeNull();
+    expect(isSandboxQuarantined()).toBe(true);
+    expect(marker("a")).toBeNull();
+    expect(marker("b")).toBeNull();
+
+    // Nothing is posted and nothing is mounted during the quarantine.
+    const posted = a.spy.mock.calls.length + b.spy.mock.calls.length;
+    advance(SANDBOX_QUARANTINE_MS - 1);
+    expect(iframeOf(a.container)).toBeNull();
+    expect(iframeOf(b.container)).toBeNull();
+    expect(a.spy.mock.calls.length + b.spy.mock.calls.length).toBe(posted);
+
+    advance(1);
+    expect(lastState(b.onState)).toEqual({ phase: "loading" });
+    const { fresh, freshSpy } = comesBack(b.container, b.iframe);
+    expect(draws(freshSpy)[0].codigo).toBe("Plot.plot({ marks: [] })");
+    expect(marker("b")).toBe("1");
+    answer(fresh, draws(freshSpy)[0].id as string);
+    expect(lastState(b.onState)).toMatchObject({ phase: "drawn" });
+    expect(marker("b")).toBeNull();
+
+    // The chart that was cut stays stopped until runToken; nothing redraws its code by itself.
+    advance(CODE_CHART_TIMEOUT_MS * 3);
+    expect(iframeOf(a.container)).toBeNull();
+    expect(lastState(a.onState)).toMatchObject({ phase: "error", error: { kind: "timeout" } });
+    expect(isSandboxQuarantined()).toBe(false);
+    expect(draws(a.spy)).toHaveLength(1);
+    expect(draws(b.spy)).toHaveLength(1);
+
+    a.rerender({ runToken: 1 });
+    comesBack(a.container, a.iframe);
+  });
+
+  it("runToken on the stopped chart during the quarantine waits for its end, then one handshake and one draw", () => {
+    const a = mounted("a");
+    advance(CODE_CHART_TIMEOUT_MS);
+    expect(lastState(a.onState)).toMatchObject({ phase: "error", error: { kind: "timeout" } });
+    advance(3000);
+
+    a.rerender({ runToken: 1, code: "corregido()" });
+    expect(iframeOf(a.container)).toBeNull();
+    expect(lastState(a.onState)).toEqual({ phase: "restarting" });
+    expect(marker("a")).toBeNull();
+    advance(SANDBOX_QUARANTINE_MS - 3000 - 1);
+    expect(iframeOf(a.container)).toBeNull();
+    advance(1);
+    const { freshSpy } = comesBack(a.container, a.iframe);
+    expect(draws(freshSpy)[0].codigo).toBe("corregido()");
+    expect(draws(a.spy)).toHaveLength(1);
+  });
+
+  it("a handshake timeout reports environment on that chart and restarts the others", () => {
+    const b = mounted("b");
+    answer(b.iframe, b.id);
+    const a = setup({ nodeId: "a" }, { strict });
+    const aFrame = iframeOf(a.container)!;
+    const aSpy = spyPost(aFrame);
+    fireEvent.load(aFrame);
+    advance(CODE_CHART_TIMEOUT_MS);
+    expect(lastState(a.onState)).toMatchObject({ phase: "error", error: { kind: "environment" } });
+    expect(lastState(b.onState)).toEqual({ phase: "restarting" });
+    expect(iframeOf(a.container)).toBeNull();
+    expect(iframeOf(b.container)).toBeNull();
+    expect(draws(aSpy)).toHaveLength(0);
+
+    advance(SANDBOX_QUARANTINE_MS);
+    comesBack(b.container, b.iframe);
+    expect(iframeOf(a.container)).toBeNull();
+    expect(lastState(a.onState)).toMatchObject({ phase: "error", error: { kind: "environment" } });
+  });
+
+  it("a draw pending 1 500 ms or more abandoned by a code change starts the quarantine at once, without a new element", () => {
+    const a = mounted("a");
+    advance(1500);
+    const created = countCreatedIframes();
+    a.rerender({ code: "nuevo()" });
+    expect(isSandboxQuarantined()).toBe(true);
+    expect(iframeOf(a.container)).toBeNull();
+    expect(lastState(a.onState)).toEqual({ phase: "restarting" });
+    expect(marker("a")).toBeNull();
+    expect(created()).toBe(0);
+
+    advance(SANDBOX_QUARANTINE_MS - 1);
+    expect(created()).toBe(0);
+    advance(1);
+    const { fresh, freshSpy } = comesBack(a.container, a.iframe);
+    expect(created()).toBe(1);
+    expect(draws(freshSpy)[0].codigo).toBe("nuevo()");
+    expect(draws(a.spy)).toHaveLength(1);
+    answer(fresh, draws(freshSpy)[0].id as string);
+    expect(lastState(a.onState)).toMatchObject({ phase: "drawn" });
+    expect(marker("a")).toBeNull();
+    // This chart was not stopped and reports no error: no timer of the abandoned draw is left.
+    advance(CODE_CHART_TIMEOUT_MS * 2);
+    expect(lastState(a.onState)).toMatchObject({ phase: "drawn" });
+  });
+
+  it("a draw pending 1 500 ms or more abandoned by runToken starts the quarantine and draws once after it", () => {
+    const a = mounted("a");
+    advance(2000);
+    a.rerender({ code: "nuevo()", runToken: 1 });
+    expect(isSandboxQuarantined()).toBe(true);
+    expect(iframeOf(a.container)).toBeNull();
+    expect(lastState(a.onState)).toEqual({ phase: "restarting" });
+    expect(marker("a")).toBeNull();
+    advance(SANDBOX_QUARANTINE_MS);
+    const { freshSpy } = comesBack(a.container, a.iframe);
+    expect(draws(freshSpy)[0].codigo).toBe("nuevo()");
+    expect(draws(a.spy)).toHaveLength(1);
+  });
+
+  it.each([
+    ["a code change", { code: "nuevo()" }],
+    ["runToken", { code: "nuevo()", runToken: 1 }],
+  ])("a draw pending less than 1 500 ms abandoned by %s: replaced at once, and lista in time draws without quarantine", (_cause, change) => {
+    const a = mounted("a");
+    advance(1499);
+    a.rerender(change);
+    expect(isSandboxQuarantined()).toBe(false);
+    const fresh = iframeOf(a.container)!;
+    expect(fresh).not.toBeNull();
+    expect(fresh).not.toBe(a.iframe);
+    expect(marker("a")).toBeNull();
+    const freshSpy = spyPost(fresh);
+    fireEvent.load(fresh);
+    advance(2499);
+    fromSandbox(fresh, { tipo: "lista" });
+    expect(draws(freshSpy)).toHaveLength(1);
+    expect(draws(freshSpy)[0].codigo).toBe("nuevo()");
+    advance(1);
+    expect(isSandboxQuarantined()).toBe(false);
+    expect(iframeOf(a.container)).toBe(fresh);
+    answer(fresh, draws(freshSpy)[0].id as string);
+    expect(lastState(a.onState)).toMatchObject({ phase: "drawn" });
+    advance(CODE_CHART_TIMEOUT_MS * 2);
+    expect(isSandboxQuarantined()).toBe(false);
+    expect(draws(a.spy)).toHaveLength(1);
+  });
+
+  it.each([
+    ["a code change", { code: "nuevo()" }],
+    ["runToken", { code: "nuevo()", runToken: 1 }],
+  ])("a draw pending less than 1 500 ms abandoned by %s: no lista within 2 500 ms starts the quarantine, then one draw", (_cause, change) => {
+    const b = mounted("b");
+    answer(b.iframe, b.id);
+    const a = mounted("a");
+    advance(1000);
+    a.rerender(change);
+    const replacement = iframeOf(a.container)!;
+    expect(replacement).not.toBe(a.iframe);
+    const replacementSpy = spyPost(replacement);
+    fireEvent.load(replacement);
+    advance(2499);
+    expect(isSandboxQuarantined()).toBe(false);
+    expect(iframeOf(a.container)).toBe(replacement);
+    advance(1);
+    expect(isSandboxQuarantined()).toBe(true);
+    expect(iframeOf(a.container)).toBeNull();
+    expect(iframeOf(b.container)).toBeNull();
+    // This chart just restarts: no error, no stop.
+    expect(lastState(a.onState)).toEqual({ phase: "restarting" });
+    expect(lastState(b.onState)).toEqual({ phase: "restarting" });
+    expect(marker("a")).toBeNull();
+    expect(draws(replacementSpy)).toHaveLength(0);
+
+    // A late lista from the replaced element reaches nobody.
+    fromSandbox(replacement, { tipo: "lista" });
+    expect(draws(replacementSpy)).toHaveLength(0);
+
+    advance(SANDBOX_QUARANTINE_MS);
+    const { freshSpy } = comesBack(a.container, replacement);
+    expect(draws(freshSpy)[0].codigo).toBe("nuevo()");
+    comesBack(b.container, b.iframe);
+    expect(draws(a.spy)).toHaveLength(1);
+    expect(draws(replacementSpy)).toHaveLength(0);
+  });
+
+  it("a surface mounted while a stored quarantine is active waits for its end and then draws", () => {
+    window.sessionStorage.setItem(SANDBOX_QUARANTINE_KEY, String(Date.now() + 5000));
+    const created = countCreatedIframes();
+    const s = setup({ nodeId: "s" }, { strict });
+    expect(iframeOf(s.container)).toBeNull();
+    expect(lastState(s.onState)).toEqual({ phase: "restarting" });
+    expect(created()).toBe(0);
+    advance(4999);
+    expect(iframeOf(s.container)).toBeNull();
+    advance(1);
+    const fresh = iframeOf(s.container)!;
+    expect(fresh).not.toBeNull();
+    const spy = spyPost(fresh);
+    handshake(fresh, spy);
+    expect(sent(spy, "hola")).toHaveLength(1);
+    expect(draws(spy)).toHaveLength(1);
+    expect(window.sessionStorage.getItem(SANDBOX_QUARANTINE_KEY)).toBeNull();
+  });
+
+  it("a paused surface stays paused through a quarantine", () => {
+    window.localStorage.setItem(`${CHART_RUN_MARKER_PREFIX}p`, "1");
+    const p = setup({ nodeId: "p" }, { strict });
+    const a = mounted("a");
+    advance(CODE_CHART_TIMEOUT_MS);
+    expect(lastState(p.onState)).toEqual({ phase: "paused" });
+    advance(SANDBOX_QUARANTINE_MS);
+    expect(iframeOf(p.container)).toBeNull();
+    expect(lastState(p.onState)).toEqual({ phase: "paused" });
+    expect(iframeOf(a.container)).toBeNull();
+    p.rerender({ runToken: 1 });
+    expect(iframeOf(p.container)).not.toBeNull();
+  });
+
+  it("unmounting during a quarantine leaves no timer and no marker", () => {
+    const a = mounted("a");
+    const b = mounted("b");
+    answer(b.iframe, b.id);
+    advance(CODE_CHART_TIMEOUT_MS);
+    expect(isSandboxQuarantined()).toBe(true);
+    b.unmount();
+    a.unmount();
+    expect(marker("a")).toBeNull();
+    expect(marker("b")).toBeNull();
+    advance(SANDBOX_QUARANTINE_MS);
+    advance(1);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(isSandboxQuarantined()).toBe(false);
+    expect(draws(a.spy)).toHaveLength(1);
+    expect(draws(b.spy)).toHaveLength(1);
+  });
+
+  /** Two surfaces in one tree, so that one change reaches both in the same commit (A's effects run first). */
+  function mountedPair() {
+    const onA = vi.fn<(state: CodeChartState) => void>();
+    const onB = vi.fn<(state: CodeChartState) => void>();
+    const base = { code: "Plot.plot({ marks: [] })", columns, totalRows: 40, legend: "auto" as const, title: "Gráfica de prueba" };
+    const pair = (next: { rows: Record<string, unknown>[]; runToken: number }) => {
+      const element = (
+        <>
+          <div data-surface="a"><CodeChartSurface nodeId="a" {...base} {...next} onState={onA} /></div>
+          <div data-surface="b"><CodeChartSurface nodeId="b" {...base} {...next} onState={onB} /></div>
+        </>
+      );
+      return strict ? <React.StrictMode>{element}</React.StrictMode> : element;
+    };
+    const utils = render(pair({ rows, runToken: 0 }));
+    const frameIn = (name: string) => utils.container.querySelector(`[data-surface="${name}"] iframe`) as HTMLIFrameElement | null;
+    const containerOf = (name: string) => utils.container.querySelector(`[data-surface="${name}"]`) as HTMLElement;
+    const aFrame = frameIn("a")!;
+    const bFrame = frameIn("b")!;
+    const aSpy = spyPost(aFrame);
+    const bSpy = spyPost(bFrame);
+    handshake(aFrame, aSpy);
+    const bId = handshake(bFrame, bSpy);
+    answer(bFrame, bId);
+    expect(lastState(onB)).toMatchObject({ phase: "drawn" });
+    return { onA, onB, aFrame, bFrame, aSpy, bSpy, containerOf, rerender: (next: { rows: Record<string, unknown>[]; runToken: number }) => utils.rerender(pair(next)) };
+  }
+
+  it("a shared rows change that starts the quarantine through one chart posts nothing to the other's doomed iframe", () => {
+    const p = mountedPair();
+    advance(3000);
+    const statesBefore = p.onB.mock.calls.length;
+    p.rerender({ rows: [{ c: "z", v: 9 }], runToken: 0 });
+    expect(isSandboxQuarantined()).toBe(true);
+    expect(draws(p.bSpy)).toHaveLength(1);
+    expect(marker("b")).toBeNull();
+    expect(p.onB.mock.calls.slice(statesBefore).map((call) => call[0])).toEqual([{ phase: "restarting" }]);
+    expect(iframeOf(p.containerOf("b"))).toBeNull();
+
+    advance(SANDBOX_QUARANTINE_MS);
+    const { freshSpy } = comesBack(p.containerOf("b"), p.bFrame);
+    expect(draws(freshSpy)[0].datos).toEqual([{ c: "z", v: 9 }]);
+    expect(draws(p.bSpy)).toHaveLength(1);
+  });
+
+  it("a shared runToken that starts the quarantine through one chart does not start the other's new element", () => {
+    const p = mountedPair();
+    advance(3000);
+    const statesBefore = p.onB.mock.calls.length;
+    p.rerender({ rows, runToken: 1 });
+    expect(isSandboxQuarantined()).toBe(true);
+    expect(p.onB.mock.calls.slice(statesBefore).map((call) => call[0])).toEqual([{ phase: "restarting" }]);
+    expect(iframeOf(p.containerOf("b"))).toBeNull();
+    // No handshake deadline of the element that never stayed mounted is left to fire.
+    advance(CODE_CHART_TIMEOUT_MS);
+    expect(lastState(p.onB)).toEqual({ phase: "restarting" });
+
+    advance(SANDBOX_QUARANTINE_MS - CODE_CHART_TIMEOUT_MS);
+    comesBack(p.containerOf("b"), p.bFrame);
+    comesBack(p.containerOf("a"), p.aFrame);
+    expect(draws(p.bSpy)).toHaveLength(1);
   });
 });
