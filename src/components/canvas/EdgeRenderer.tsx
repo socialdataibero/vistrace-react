@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DAGEdge } from "@/engine/types";
 import { getInputPortOffsetPercent } from "@/lib/inputPorts";
 
@@ -12,19 +13,51 @@ interface Props {
   connectingMouse: { x: number; y: number };
   pan: { x: number; y: number };
   zoom: number;
+  /**
+   * Connections can be picked: each one gets an invisible, wider hit path. False in presentation mode, with
+   * the hand tool, while a connection is drawn and while a step or frame is dragged or resized.
+   */
+  interactive?: boolean;
+  selectedEdgeId?: string | null;
+  onEdgeSelect?: (edgeId: string) => void;
+  onEdgeContextMenu?: (edgeId: string, event: React.MouseEvent) => void;
+  /**
+   * Element where the hit paths are drawn, in their own `<svg>`. The canvas puts it after the frames layer so a
+   * frame does not sit over a connection. Without it the hit paths follow the drawn ones.
+   */
+  hitHost?: HTMLElement | null;
 }
 
 const NODE_WIDTH = 300;
 const NODE_HEIGHT = 60;
 // Slate-500: 4.2:1 against the canvas background (#f0f2f5), above the 3:1 needed by graphics.
 const EDGE_COLOR = "#64748b";
+// Canvas units of invisible stroke around a connection that the pointer can hit.
+const EDGE_HIT_WIDTH = 12;
 
 interface NodeAnchorMetrics {
   inputs: Array<{ x: number; y: number }>;
   output: { x: number; y: number };
 }
 
-export default function EdgeRenderer({ edges, nodes, nodePositions, connectingFrom, connectingMouse, pan, zoom }: Props) {
+export default function EdgeRenderer({
+  edges,
+  nodes,
+  nodePositions,
+  connectingFrom,
+  connectingMouse,
+  pan,
+  zoom,
+  interactive = false,
+  selectedEdgeId = null,
+  onEdgeSelect,
+  onEdgeContextMenu,
+  hitHost = null,
+}: Props) {
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  // The hit paths unmount when connections stop being interactive or the connection goes away, so no mouseleave
+  // would clear the hover (and an undo would bring the same id back drawn as hovered).
+  if (hoveredEdgeId !== null && (!interactive || !edges.some((edge) => edge.id === hoveredEdgeId))) setHoveredEdgeId(null);
   const [nodeAnchors, setNodeAnchors] = useState<Record<string, NodeAnchorMetrics>>({});
 
   useLayoutEffect(() => {
@@ -158,64 +191,131 @@ export default function EdgeRenderer({ edges, nodes, nodePositions, connectingFr
     return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
   };
 
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      className="pointer-events-none absolute"
-      style={{
-        left: -5000,
-        top: -5000,
-        width: 10000,
-        height: 10000,
-        overflow: "visible",
-      }}
-    >
-      <defs>
-        <marker
-          id="arrowhead"
-          markerWidth="10"
-          markerHeight="7"
-          refX="10"
-          refY="3.5"
-          orient="auto"
-        >
-          <polygon points="0 0, 10 3.5, 0 7" fill={EDGE_COLOR} />
-        </marker>
-      </defs>
+  const svgStyle = {
+    left: -5000,
+    top: -5000,
+    width: 10000,
+    height: 10000,
+    overflow: "visible",
+  } as const;
 
-      {/* Existing edges */}
+  const hitLayer = interactive ? (
+    <svg aria-hidden="true" focusable="false" className="pointer-events-none absolute" style={svgStyle}>
       {edges.map((edge) => {
         const from = getNodeAnchor(edge.fromNodeId, "right");
         const to = getNodeAnchor(edge.toNodeId, "left", edge.toInputIndex);
+        const d = makePath(from.x + 5000, from.y + 5000, to.x + 5000, to.y + 5000);
         return (
-          <g key={edge.id}>
-            <path
-              d={makePath(from.x + 5000, from.y + 5000, to.x + 5000, to.y + 5000)}
-              stroke={EDGE_COLOR}
-              strokeWidth={2}
-              fill="none"
-              markerEnd="url(#arrowhead)"
-            />
-          </g>
+          <path
+            key={edge.id}
+            d={d}
+            data-edge-hit={edge.id}
+            stroke="transparent"
+            strokeWidth={EDGE_HIT_WIDTH}
+            fill="none"
+            className="cursor-pointer"
+            style={{ pointerEvents: "stroke" }}
+            onMouseEnter={() => setHoveredEdgeId(edge.id)}
+            onMouseLeave={() => setHoveredEdgeId((current) => (current === edge.id ? null : current))}
+            // A press on a connection never starts a marquee or a pan.
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdgeSelect?.(edge.id);
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onEdgeContextMenu?.(edge.id, event);
+            }}
+          />
         );
       })}
-
-      {/* Active connection being drawn */}
-      {connectingFrom && nodePositions[connectingFrom] && (
-        <path
-          d={makePath(
-            getNodeAnchor(connectingFrom, "right").x + 5000,
-            getNodeAnchor(connectingFrom, "right").y + 5000,
-            (connectingMouse.x - pan.x) / zoom + 5000,
-            (connectingMouse.y - pan.y) / zoom + 5000
-          )}
-          stroke="#6366f1"
-          strokeWidth={2}
-          strokeDasharray="6,3"
-          fill="none"
-        />
-      )}
     </svg>
+  ) : null;
+
+  return (
+    <>
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className="pointer-events-none absolute"
+        style={svgStyle}
+      >
+        <defs>
+          <marker
+            id="arrowhead"
+            markerWidth="10"
+            markerHeight="7"
+            refX="10"
+            refY="3.5"
+            orient="auto"
+          >
+            <polygon points="0 0, 10 3.5, 0 7" fill={EDGE_COLOR} />
+          </marker>
+          <marker
+            id="arrowhead-hover"
+            markerWidth="10"
+            markerHeight="7"
+            refX="10"
+            refY="3.5"
+            orient="auto"
+          >
+            <polygon points="0 0, 10 3.5, 0 7" className="fill-ink-secondary" />
+          </marker>
+          <marker
+            id="arrowhead-selected"
+            markerWidth="10"
+            markerHeight="7"
+            refX="10"
+            refY="3.5"
+            orient="auto"
+          >
+            <polygon points="0 0, 10 3.5, 0 7" className="fill-accent-strong" />
+          </marker>
+        </defs>
+
+        {/* Existing edges */}
+        {edges.map((edge) => {
+          const from = getNodeAnchor(edge.fromNodeId, "right");
+          const to = getNodeAnchor(edge.toNodeId, "left", edge.toInputIndex);
+          const d = makePath(from.x + 5000, from.y + 5000, to.x + 5000, to.y + 5000);
+          const selected = interactive && selectedEdgeId === edge.id;
+          const hovered = interactive && !selected && hoveredEdgeId === edge.id;
+          const state = selected ? "selected" : hovered ? "hover" : "idle";
+          return (
+            <g key={edge.id}>
+              <path
+                d={d}
+                data-edge-id={edge.id}
+                data-edge-state={state}
+                stroke={EDGE_COLOR}
+                strokeWidth={selected || hovered ? 3 : 2}
+                className={selected ? "stroke-accent-strong" : hovered ? "stroke-ink-secondary" : undefined}
+                fill="none"
+                markerEnd={`url(#${selected ? "arrowhead-selected" : hovered ? "arrowhead-hover" : "arrowhead"})`}
+              />
+            </g>
+          );
+        })}
+
+        {/* Active connection being drawn */}
+        {connectingFrom && nodePositions[connectingFrom] && (
+          <path
+            d={makePath(
+              getNodeAnchor(connectingFrom, "right").x + 5000,
+              getNodeAnchor(connectingFrom, "right").y + 5000,
+              (connectingMouse.x - pan.x) / zoom + 5000,
+              (connectingMouse.y - pan.y) / zoom + 5000
+            )}
+            stroke="#6366f1"
+            strokeWidth={2}
+            strokeDasharray="6,3"
+            fill="none"
+          />
+        )}
+      </svg>
+      {hitHost ? hitLayer && createPortal(hitLayer, hitHost) : hitLayer}
+    </>
   );
 }

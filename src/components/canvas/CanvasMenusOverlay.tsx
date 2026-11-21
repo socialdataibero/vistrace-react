@@ -23,10 +23,16 @@ interface CanvasMenusOverlayProps {
     x: number;
     y: number;
   } | null;
+  edgeContextMenu?: {
+    x: number;
+    y: number;
+  } | null;
   nodeContextMenuTitle: string;
   nodeContextMenuItems: ContextMenuItem[];
   frameContextMenuTitle: string;
   frameContextMenuItems: ContextMenuItem[];
+  edgeContextMenuTitle?: string;
+  edgeContextMenuItems?: ContextMenuItem[];
   nodeGroups: NodePaletteGroup[];
   onAddNode: (type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => void;
   onCloseMenus: () => void;
@@ -76,15 +82,18 @@ export default function CanvasMenusOverlay({
   canvasContextMenu,
   nodeContextMenu,
   frameContextMenu,
+  edgeContextMenu = null,
   nodeContextMenuTitle,
   nodeContextMenuItems,
   frameContextMenuTitle,
   frameContextMenuItems,
+  edgeContextMenuTitle = "",
+  edgeContextMenuItems = [],
   nodeGroups,
   onAddNode,
   onCloseMenus,
 }: CanvasMenusOverlayProps) {
-  const open = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu);
+  const open = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu || edgeContextMenu);
   const { returnFocusRef, focusHandlers } = useMenuFocusReturn(open);
 
   return (
@@ -126,6 +135,23 @@ export default function CanvasMenusOverlay({
                 items={frameContextMenuItems}
                 className="context-menu fixed z-[120]"
                 style={{ left: frameContextMenu.x, top: frameContextMenu.y }}
+                onClick={(event) => event.stopPropagation()}
+                onClose={onCloseMenus}
+                triggerRef={returnFocusRef}
+              />
+            </div>,
+            document.body
+          )
+        : null}
+
+      {edgeContextMenu && typeof document !== "undefined"
+        ? createPortal(
+            <div {...focusHandlers}>
+              <ContextMenu
+                title={edgeContextMenuTitle}
+                items={edgeContextMenuItems}
+                className="context-menu fixed z-[120]"
+                style={{ left: edgeContextMenu.x, top: edgeContextMenu.y }}
                 onClick={(event) => event.stopPropagation()}
                 onClose={onCloseMenus}
                 triggerRef={returnFocusRef}

@@ -18,8 +18,11 @@ interface UseCanvasShortcutsParams {
   setSelectedFrameId: (frameId: string | null) => void;
   onAddNode: (type: NodeType, position?: { x: number; y: number }) => string;
   closeMenus: () => void;
-  /** Clears the step and frame selection (Escape). */
+  /** Clears the step, frame and connection selection (Escape). */
   clearSelection: () => void;
+  /** The connection picked with the pointer, if any: Delete / Backspace remove it (never a step). */
+  selectedEdgeId?: string | null;
+  onDeleteEdge?: (edgeId: string) => void;
   setActiveTool: (tool: "select" | "hand") => void;
   isEditingTarget: (target: HTMLElement | null) => boolean;
   setSpacePressed: (value: boolean) => void;
@@ -150,6 +153,8 @@ export function useCanvasShortcuts({
   onAddNode,
   closeMenus,
   clearSelection,
+  selectedEdgeId = null,
+  onDeleteEdge,
   setActiveTool,
   isEditingTarget,
   setSpacePressed,
@@ -303,6 +308,12 @@ export function useCanvasShortcuts({
 
       if ((e.key === "Delete" || e.key === "Backspace") && onCanvas) {
         const scope = keyScope();
+        // A picked connection goes first: its key press never deletes steps.
+        if (selectedEdgeId && onDeleteEdge) {
+          e.preventDefault();
+          onDeleteEdge(selectedEdgeId);
+          return;
+        }
         if (scope.length > 0) {
           e.preventDefault();
           handleDeleteNodes(scope);
@@ -425,6 +436,7 @@ export function useCanvasShortcuts({
     moveSelection,
     nodeShortcuts,
     onAddNode,
+    onDeleteEdge,
     onDeleteFrame,
     openAddStepMenu,
     openNodeContextMenu,
@@ -432,6 +444,7 @@ export function useCanvasShortcuts({
     presentationMode,
     redoCanvas,
     screenToCanvas,
+    selectedEdgeId,
     selectedFrameId,
     setActiveTool,
     setSelectedFrameId,

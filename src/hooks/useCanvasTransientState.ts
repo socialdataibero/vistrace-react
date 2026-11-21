@@ -11,6 +11,13 @@ import {
   ResizeDirection,
 } from "@/lib/canvasInteractionTypes";
 
+/** Context menu of a connection, anchored at the pointer (screen pixels). */
+export type EdgeContextMenuState = {
+  x: number;
+  y: number;
+  edgeId: string;
+};
+
 export function useCanvasTransientState() {
   const [draggingNode, setDraggingNode] = useState<string | null>(null);
   const [draggingFrame, setDraggingFrame] = useState<string | null>(null);
@@ -24,11 +31,15 @@ export function useCanvasTransientState() {
   const [canvasContextMenu, setCanvasContextMenu] = useState<CanvasContextMenuState | null>(null);
   const [nodeContextMenu, setNodeContextMenu] = useState<NodeContextMenuState | null>(null);
   const [frameContextMenu, setFrameContextMenu] = useState<FrameContextMenuState | null>(null);
+  const [edgeContextMenu, setEdgeContextMenu] = useState<EdgeContextMenuState | null>(null);
+  // The connection picked with the pointer (UI state only, never saved).
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
 
   const closeMenus = useCallback(() => {
     setCanvasContextMenu(null);
     setNodeContextMenu(null);
     setFrameContextMenu(null);
+    setEdgeContextMenu(null);
   }, []);
 
   return {
@@ -56,6 +67,10 @@ export function useCanvasTransientState() {
     setNodeContextMenu,
     frameContextMenu,
     setFrameContextMenu,
+    edgeContextMenu,
+    setEdgeContextMenu,
+    selectedEdgeId,
+    setSelectedEdgeId,
     closeMenus,
   };
 }

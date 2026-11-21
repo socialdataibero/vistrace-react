@@ -1,15 +1,23 @@
 import { useMemo } from "react";
-import { DAGNode } from "@/engine/types";
+import { DAGEdge, DAGNode } from "@/engine/types";
 import { NodeType } from "@/types/nodes";
 import {
+  buildEdgeContextMenuItems,
   buildFrameContextMenuItems,
   buildNodeContextMenuItems,
 } from "@/lib/contextMenuActions";
+import { getStepDisplayName } from "@/lib/stepDisplayName";
+import { t } from "@/i18n";
 import { getFrameMenuTitle, getMenuScope, getMenuTitle } from "@/lib/contextMenuLabels";
 
 interface UseCanvasContextMenusParams {
   nodeContextMenuNodeId: string | null;
   frameContextMenuFrameId: string | null;
+  edgeContextMenuEdgeId: string | null;
+  /** Connections between the steps on view. */
+  edges: DAGEdge[];
+  /** Removes a connection (and says so); the step menus call it from their «Quitar conexión» items. */
+  onRemoveEdge: (edgeId: string) => void;
   visibleNodes: Record<string, DAGNode>;
   nodePositions: Record<string, { x: number; y: number }>;
   getNodeWidth: (type: string) => number;
@@ -32,6 +40,9 @@ interface UseCanvasContextMenusParams {
 export function useCanvasContextMenus({
   nodeContextMenuNodeId,
   frameContextMenuFrameId,
+  edgeContextMenuEdgeId,
+  edges,
+  onRemoveEdge,
   visibleNodes,
   nodePositions,
   getNodeWidth,
@@ -79,8 +90,20 @@ export function useCanvasContextMenus({
       setTimeout(() => addEdge(nodeContextMenuNodeId, nextNodeId), 50);
     };
 
+    const incomingConnections = edges
+      .filter((edge) => edge.toNodeId === nodeContextMenuNodeId && visibleNodes[edge.fromNodeId])
+      .sort((left, right) => left.toInputIndex - right.toInputIndex)
+      .map((edge) => ({
+        fromName: getStepDisplayName(visibleNodes[edge.fromNodeId]),
+        onRemove: () => {
+          onRemoveEdge(edge.id);
+          closeMenus();
+        },
+      }));
+
     return buildNodeContextMenuItems({
       scope: nodeMenuScope,
+      incomingConnections,
       onDuplicate: () => {
         handleDuplicateSelection(getSelectionScope(nodeContextMenuNodeId));
         closeMenus();
@@ -118,6 +141,7 @@ export function useCanvasContextMenus({
     addEdge,
     closeMenus,
     copyNodeLink,
+    edges,
     getNodeWidth,
     getSelectionScope,
     handleCopySelection,
@@ -128,6 +152,7 @@ export function useCanvasContextMenus({
     nodeMenuScope,
     nodePositions,
     onAddNode,
+    onRemoveEdge,
     visibleNodes,
   ]);
 
@@ -162,10 +187,31 @@ export function useCanvasContextMenus({
     setSelectedFrameId,
   ]);
 
+  const edgeContextMenuTitle = useMemo(() => {
+    const edge = edges.find((candidate) => candidate.id === edgeContextMenuEdgeId);
+    if (!edge) return "";
+    return t("canvas.contextMenu.edgeTitle", {
+      from: getStepDisplayName(visibleNodes[edge.fromNodeId]),
+      to: getStepDisplayName(visibleNodes[edge.toNodeId]),
+    });
+  }, [edgeContextMenuEdgeId, edges, visibleNodes]);
+
+  const edgeContextMenuItems = useMemo(() => {
+    if (!edgeContextMenuEdgeId) return [];
+    return buildEdgeContextMenuItems({
+      onRemove: () => {
+        onRemoveEdge(edgeContextMenuEdgeId);
+        closeMenus();
+      },
+    });
+  }, [closeMenus, edgeContextMenuEdgeId, onRemoveEdge]);
+
   return {
     nodeContextMenuTitle,
     nodeContextMenuItems,
     frameContextMenuTitle: getFrameMenuTitle(),
     frameContextMenuItems,
+    edgeContextMenuTitle,
+    edgeContextMenuItems,
   };
 }

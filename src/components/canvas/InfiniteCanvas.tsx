@@ -13,6 +13,8 @@ import ZoomControls from "@/components/canvas/ZoomControls";
 import EdgeRenderer from "./EdgeRenderer";
 import { NodeConfig, NodeType } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
+import { t } from "@/i18n";
+import { getStepDisplayName } from "@/lib/stepDisplayName";
 import { CONTEXT_MENU_NODE_GROUPS, NODE_SHORTCUTS, type AddNodeHandler } from "@/lib/nodeConfig";
 import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
 import {
@@ -124,12 +126,17 @@ export default function InfiniteCanvas({
     setNodeContextMenu,
     frameContextMenu,
     setFrameContextMenu,
+    edgeContextMenu,
+    setEdgeContextMenu,
+    selectedEdgeId,
+    setSelectedEdgeId,
     closeMenus,
   } = useCanvasTransientState();
 
   const nodes = useDagStore((s) => s.nodes);
   const edges = useDagStore((s) => s.edges);
   const addEdge = useDagStore((s) => s.addEdge);
+  const removeEdge = useDagStore((s) => s.removeEdge);
   const selectedNodeId = useUIStore((s) => s.selectedNodeId);
   const setSelectedNode = useUIStore((s) => s.setSelectedNode);
   const activeTool = useUIStore((s) => s.activeTool);
@@ -191,7 +198,7 @@ export default function InfiniteCanvas({
   );
 
   useEffect(() => {
-    if (!canvasContextMenu && !nodeContextMenu && !frameContextMenu) return;
+    if (!canvasContextMenu && !nodeContextMenu && !frameContextMenu && !edgeContextMenu) return;
 
     const handleOutsideMouseDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
@@ -210,7 +217,7 @@ export default function InfiniteCanvas({
       document.removeEventListener("mousedown", handleOutsideMouseDown);
       window.removeEventListener(CANVAS_VIEWPORT_CHANGE_EVENT, handleViewportChange);
     };
-  }, [canvasContextMenu, closeMenus, frameContextMenu, nodeContextMenu]);
+  }, [canvasContextMenu, closeMenus, edgeContextMenu, frameContextMenu, nodeContextMenu]);
 
   const {
     selectedNodeIds,
@@ -285,7 +292,7 @@ export default function InfiniteCanvas({
   });
 
   const isHandModeActive = activeTool === "hand" || spacePressed;
-  const menuOpen = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu);
+  const menuOpen = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu || edgeContextMenu);
   const [renamingFrameId, setRenamingFrameId] = useState<string | null>(null);
   const canFit = Object.keys(visibleNodes).length > 0 || visibleFrames.length > 0;
 
@@ -418,6 +425,76 @@ export default function InfiniteCanvas({
       if (nextStepId) setNodeSelection([nextStepId]);
     }
   }, [canvasRef, clearNodeSelection, onDeleteNode, setNodeSelection, visibleNodes]);
+
+  // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
+  // how a screen reader hears that the key press or menu item did something).
+  // The token makes a repeated message (same connection removed, restored by undo and removed again) a new node.
+  const [announcement, setAnnouncement] = useState({ token: 0, text: "" });
+  // Where EdgeRenderer draws the connections' hit paths: above the frames, under the steps.
+  const [edgeHitHost, setEdgeHitHost] = useState<HTMLDivElement | null>(null);
+
+  const removeConnection = useCallback((edgeId: string) => {
+    const edge = edges.find((candidate) => candidate.id === edgeId);
+    if (!edge) return;
+    const message = t("canvas.edge.removed", {
+      from: getStepDisplayName(nodes[edge.fromNodeId]),
+      to: getStepDisplayName(nodes[edge.toNodeId]),
+    });
+    removeEdge(edgeId);
+    setSelectedEdgeId(null);
+    setAnnouncement((current) => ({ token: current.token + 1, text: message }));
+  }, [edges, nodes, removeEdge, setSelectedEdgeId]);
+
+  // A connection stays picked only while it is on view.
+  useEffect(() => {
+    if (selectedEdgeId && !visibleEdges.some((edge) => edge.id === selectedEdgeId)) setSelectedEdgeId(null);
+  }, [selectedEdgeId, setSelectedEdgeId, visibleEdges]);
+
+  // Picking a step or a frame (by pointer, keyboard focus or marquee) drops the picked connection.
+  useEffect(() => {
+    if (selectedNodeIds.length > 0 || selectedFrameId) setSelectedEdgeId(null);
+  }, [selectedFrameId, selectedNodeIds, setSelectedEdgeId]);
+
+  const clearAllSelection = useCallback(() => {
+    clearNodeSelection();
+    setSelectedEdgeId(null);
+  }, [clearNodeSelection, setSelectedEdgeId]);
+
+  const edgesInteractive =
+    !presentationMode &&
+    !isHandModeActive &&
+    !connectingFrom &&
+    !draggingNode &&
+    !draggingFrame &&
+    !resizingNode;
+
+  // A connection that cannot be picked any more (hand tool, presentation, drawing a new one, dragging) is
+  // not left picked and invisible, where Delete would still remove it.
+  useEffect(() => {
+    if (!edgesInteractive && selectedEdgeId) setSelectedEdgeId(null);
+  }, [edgesInteractive, selectedEdgeId, setSelectedEdgeId]);
+
+  const handleEdgeSelect = useCallback((edgeId: string) => {
+    closeMenus();
+    clearNodeSelection();
+    setSelectedFrameId(null);
+    setSelectedEdgeId(edgeId);
+  }, [clearNodeSelection, closeMenus, setSelectedEdgeId, setSelectedFrameId]);
+
+  const handleEdgeContextMenu = useCallback((edgeId: string, event: React.MouseEvent) => {
+    closeMenus();
+    clearNodeSelection();
+    setSelectedFrameId(null);
+    setSelectedEdgeId(edgeId);
+    setEdgeContextMenu({ x: event.clientX, y: event.clientY, edgeId });
+  }, [clearNodeSelection, closeMenus, setEdgeContextMenu, setSelectedEdgeId, setSelectedFrameId]);
+
+  // Any press on the canvas that is not on a connection drops the picked connection (capture phase: steps
+  // and frames stop the bubbling of their own presses).
+  const handleMouseDownCapture = useCallback((event: React.MouseEvent) => {
+    if ((event.target as Element | null)?.closest?.("[data-edge-hit]")) return;
+    setSelectedEdgeId(null);
+  }, [setSelectedEdgeId]);
 
   const handleCreateFrameSelection = useCallback((nodeIds: string[]) => {
     const scope = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId] && nodePositions[nodeId]));
@@ -568,7 +645,9 @@ export default function InfiniteCanvas({
     setSelectedFrameId,
     onAddNode,
     closeMenus,
-    clearSelection: clearNodeSelection,
+    clearSelection: clearAllSelection,
+    selectedEdgeId,
+    onDeleteEdge: removeConnection,
     setActiveTool,
     isEditingTarget,
     setSpacePressed,
@@ -593,9 +672,14 @@ export default function InfiniteCanvas({
     nodeContextMenuItems,
     frameContextMenuTitle,
     frameContextMenuItems,
+    edgeContextMenuTitle,
+    edgeContextMenuItems,
   } = useCanvasContextMenus({
     nodeContextMenuNodeId: nodeContextMenu?.nodeId ?? null,
     frameContextMenuFrameId: frameContextMenu?.frameId ?? null,
+    edgeContextMenuEdgeId: edgeContextMenu?.edgeId ?? null,
+    edges: visibleEdges,
+    onRemoveEdge: removeConnection,
     visibleNodes,
     nodePositions,
     getNodeWidth,
@@ -630,6 +714,7 @@ export default function InfiniteCanvas({
         backgroundPosition: `${pan.x}px ${pan.y}px`,
         backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
       }}
+      onMouseDownCapture={handleMouseDownCapture}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
@@ -653,6 +738,11 @@ export default function InfiniteCanvas({
           connectingMouse={connectingMouse}
           pan={pan}
           zoom={zoom}
+          interactive={edgesInteractive}
+          selectedEdgeId={selectedEdgeId}
+          onEdgeSelect={handleEdgeSelect}
+          onEdgeContextMenu={handleEdgeContextMenu}
+          hitHost={edgeHitHost}
         />
 
         {!presentationMode ? (
@@ -667,6 +757,9 @@ export default function InfiniteCanvas({
             onRenameEnd={() => setRenamingFrameId(null)}
           />
         ) : null}
+
+        {/* The hit paths of the connections go here: after the frames, so a frame does not cover them. */}
+        <div ref={setEdgeHitHost} />
 
         <CanvasNodesLayer
           nodes={nodesArray}
@@ -707,14 +800,19 @@ export default function InfiniteCanvas({
         canvasContextMenu={canvasContextMenu}
         nodeContextMenu={nodeContextMenu}
         frameContextMenu={frameContextMenu}
+        edgeContextMenu={edgeContextMenu}
         nodeContextMenuTitle={nodeContextMenuTitle}
         nodeContextMenuItems={nodeContextMenuItems}
         frameContextMenuTitle={frameContextMenuTitle}
         frameContextMenuItems={frameContextMenuItems}
+        edgeContextMenuTitle={edgeContextMenuTitle}
+        edgeContextMenuItems={edgeContextMenuItems}
         nodeGroups={CONTEXT_MENU_NODE_GROUPS}
         onAddNode={onAddNode}
         onCloseMenus={closeMenus}
       />
+
+      <p role="status" aria-live="polite" className="sr-only"><span key={announcement.token}>{announcement.text}</span></p>
     </div>
   );
 }

@@ -65,4 +65,35 @@ describe("CanvasMenusOverlay", () => {
     await act(async () => {});
     expect(opener).toHaveFocus();
   });
+
+  it("shows the connection menu at the pointer and closes it on Escape, returning focus", async () => {
+    const user = userEvent.setup();
+    const onCloseMenus = vi.fn();
+    const onRemove = vi.fn();
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const { rerender } = render(
+      overlay(
+        {
+          edgeContextMenu: { x: 30, y: 40 },
+          edgeContextMenuTitle: "Conexión de «a» a «b»",
+          edgeContextMenuItems: [{ type: "item", label: t("canvas.contextMenu.removeEdge"), onSelect: onRemove }],
+        },
+        onCloseMenus
+      )
+    );
+    const menu = screen.getByRole("menu", { name: "Conexión de «a» a «b»" });
+    expect(menu.style.left).toBe("30px");
+    expect(menu.style.top).toBe("40px");
+    expect(screen.getByRole("menuitem", { name: t("canvas.contextMenu.removeEdge") })).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(onCloseMenus).toHaveBeenCalled();
+    rerender(overlay({}, onCloseMenus));
+    await act(async () => {});
+    expect(opener).toHaveFocus();
+    expect(onRemove).not.toHaveBeenCalled();
+  });
 });

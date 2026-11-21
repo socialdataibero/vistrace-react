@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
-import { buildFrameContextMenuItems, buildNodeContextMenuItems, buildNodeOptionsMenuItems } from "./contextMenuActions";
+import {
+  buildEdgeContextMenuItems,
+  buildFrameContextMenuItems,
+  buildNodeContextMenuItems,
+  buildNodeOptionsMenuItems,
+} from "./contextMenuActions";
 import { getFrameMenuTitle, getMenuTitle } from "./contextMenuLabels";
 
 const labels = (items: ReturnType<typeof buildNodeContextMenuItems>) =>
@@ -58,5 +63,66 @@ describe("context menu items", () => {
       t("canvas.contextMenu.copyFramePresentationLink"),
       t("canvas.contextMenu.deleteFrame"),
     ]);
+  });
+
+  describe("connections", () => {
+    const base = {
+      onDuplicate: noop,
+      onCopy: noop,
+      onMakeChart: noop,
+      onViewTable: noop,
+      onCopyLink: noop,
+      onCopyPresentationLink: noop,
+      onCreateFrame: noop,
+      onDelete: noop,
+    };
+
+    it("the step menu gets one «Quitar conexión desde…» item per incoming connection, before «Eliminar»", () => {
+      const first = vi.fn();
+      const second = vi.fn();
+      const items = labels(
+        buildNodeContextMenuItems({
+          ...base,
+          scope: "node",
+          incomingConnections: [
+            { fromName: "tabla_a", onRemove: first },
+            { fromName: "tabla_b", onRemove: second },
+          ],
+        })
+      );
+      const names = items.map((item) => item.label);
+      expect(names.slice(-3)).toEqual([
+        t("canvas.contextMenu.removeIncomingEdge", { from: "tabla_a" }),
+        t("canvas.contextMenu.removeIncomingEdge", { from: "tabla_b" }),
+        t("canvas.contextMenu.deleteNode"),
+      ]);
+      items[names.length - 2].onSelect();
+      expect(second).toHaveBeenCalledTimes(1);
+      expect(first).not.toHaveBeenCalled();
+    });
+
+    it("has none without incoming connections or for a multi-step selection", () => {
+      const none = labels(buildNodeContextMenuItems({ ...base, scope: "node" }));
+      const selection = labels(
+        buildNodeContextMenuItems({
+          ...base,
+          scope: "selection",
+          incomingConnections: [{ fromName: "tabla_a", onRemove: noop }],
+        })
+      );
+      for (const items of [none, selection]) {
+        expect(items.some((item) => item.label.startsWith("Quitar conexión"))).toBe(false);
+      }
+    });
+
+    it("the connection menu has the single item «Quitar conexión» with the Supr hint", () => {
+      const onRemove = vi.fn();
+      const items = labels(buildEdgeContextMenuItems({ onRemove }));
+      expect(items).toHaveLength(1);
+      expect(items[0].label).toBe(t("canvas.contextMenu.removeEdge"));
+      expect(items[0].shortcut).toBe(t("canvas.keys.delete"));
+      items[0].onSelect();
+      expect(onRemove).toHaveBeenCalledTimes(1);
+    });
   });
 });

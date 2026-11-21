@@ -183,6 +183,45 @@ describe("useCanvasShortcuts — new keys", () => {
     expect(params.moveSelection).not.toHaveBeenCalled();
   });
 
+  describe("picked connection", () => {
+    it("Delete and Backspace remove it and never delete steps or a frame", () => {
+      const onDeleteEdge = vi.fn();
+      const { params } = setup({
+        selectedEdgeId: "e1",
+        onDeleteEdge,
+        selectedFrameId: "f1",
+        getSelectionScope: vi.fn(() => ["n1"]),
+      });
+      press({ key: "Delete" });
+      press({ key: "Backspace" });
+      expect(onDeleteEdge).toHaveBeenCalledTimes(2);
+      expect(onDeleteEdge).toHaveBeenCalledWith("e1");
+      expect(params.handleDeleteNodes).not.toHaveBeenCalled();
+      expect(params.onDeleteFrame).not.toHaveBeenCalled();
+    });
+
+    it("does nothing in a text field, on a control, with a menu open or in presentation mode", () => {
+      const onDeleteEdge = vi.fn();
+      const field = document.createElement("input");
+      const button = document.createElement("button");
+      canvas.append(field, button);
+      const { rerender, params } = setup({ selectedEdgeId: "e1", onDeleteEdge });
+      press({ key: "Delete" }, field);
+      press({ key: "Delete" }, button);
+      rerender({ ...params, menuOpen: true });
+      press({ key: "Delete" });
+      rerender({ ...params, presentationMode: true });
+      press({ key: "Delete" });
+      expect(onDeleteEdge).not.toHaveBeenCalled();
+    });
+
+    it("with no connection picked, Delete still deletes the selected steps", () => {
+      const { params } = setup({ onDeleteEdge: vi.fn(), getSelectionScope: vi.fn(() => ["n1"]) });
+      press({ key: "Delete" });
+      expect(params.handleDeleteNodes).toHaveBeenCalledWith(["n1"]);
+    });
+  });
+
   it("ignores every canvas shortcut while a modal dialog is open", () => {
     const { params } = setup({ getSelectionScope: vi.fn(() => ["n1"]) });
     const dialog = document.createElement("div");

@@ -1,3 +1,4 @@
+import { LuUnlink } from "react-icons/lu";
 import { createContextMenuSeparator, ContextMenuItem } from "@/lib/contextMenu";
 import {
   getCopyLabel,
@@ -63,6 +64,13 @@ export function buildNodeOptionsMenuItems({
   ];
 }
 
+/** One incoming connection of a step, offered as a menu item that removes it. */
+export interface IncomingConnectionItem {
+  /** Display name of the step the connection comes from. */
+  fromName: string;
+  onRemove: () => void;
+}
+
 interface BuildNodeContextMenuItemsParams {
   scope: MenuScope;
   onDuplicate: () => void;
@@ -73,6 +81,8 @@ interface BuildNodeContextMenuItemsParams {
   onCopyPresentationLink: () => void;
   onCreateFrame: () => void;
   onDelete: () => void;
+  /** Incoming connections of the step (single step only): one «Quitar conexión desde…» item each. */
+  incomingConnections?: IncomingConnectionItem[];
 }
 
 export function buildNodeContextMenuItems({
@@ -85,8 +95,21 @@ export function buildNodeContextMenuItems({
   onCopyPresentationLink,
   onCreateFrame,
   onDelete,
+  incomingConnections = [],
 }: BuildNodeContextMenuItemsParams): ContextMenuItem[] {
   const hints = shortcutHints();
+  const connectionItems: ContextMenuItem[] =
+    scope === "node" && incomingConnections.length > 0
+      ? [
+          ...incomingConnections.map((connection): ContextMenuItem => ({
+            type: "item",
+            icon: LuUnlink,
+            label: t("canvas.contextMenu.removeIncomingEdge", { from: connection.fromName }),
+            onSelect: connection.onRemove,
+          })),
+          createContextMenuSeparator(),
+        ]
+      : [];
   return [
     {
       type: "item",
@@ -135,6 +158,7 @@ export function buildNodeContextMenuItems({
       onSelect: onCreateFrame,
     },
     createContextMenuSeparator(),
+    ...connectionItems,
     {
       type: "item",
       icon: APP_ICONS.delete,
@@ -185,6 +209,23 @@ export function buildFrameContextMenuItems({
       label: t("canvas.contextMenu.deleteFrame"),
       danger: true,
       onSelect: onDelete,
+    },
+  ];
+}
+
+interface BuildEdgeContextMenuItemsParams {
+  onRemove: () => void;
+}
+
+export function buildEdgeContextMenuItems({ onRemove }: BuildEdgeContextMenuItemsParams): ContextMenuItem[] {
+  return [
+    {
+      type: "item",
+      icon: LuUnlink,
+      label: t("canvas.contextMenu.removeEdge"),
+      shortcut: shortcutHints().delete,
+      danger: true,
+      onSelect: onRemove,
     },
   ];
 }
