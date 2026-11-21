@@ -38,7 +38,7 @@ interface Props {
   /** id del elemento que describe la gráfica. */
   describedBy?: string;
   className?: string;
-  /** Cuando cambia: sale de "paused" o de "timeout" y vuelve a dibujar. */
+  /** Cuando cambia: sale de "paused", de "timeout" o de "environment" y vuelve a dibujar. */
   runToken: number;
   onState: (state: CodeChartState) => void;
 }
@@ -164,6 +164,9 @@ export default function CodeChartSurface({
     helloTimerRef.current = window.setTimeout(() => {
       helloTimerRef.current = null;
       if (readyRef.current) return;
+      // Sin saludo no hay sandbox utilizable: se desmonta el iframe (una «lista» tardía ya no llega a nadie)
+      // y se intenta con uno nuevo cuando cambie runToken.
+      setStopped(true);
       onStateRef.current({ phase: "error", error: { kind: "environment", message: "The chart sandbox did not answer" } });
     }, CODE_CHART_TIMEOUT_MS);
 

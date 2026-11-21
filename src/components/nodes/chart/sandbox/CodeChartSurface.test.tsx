@@ -198,13 +198,41 @@ describe("CodeChartSurface", () => {
     expect(sent(spy, "dibujar")).toHaveLength(5);
   });
 
-  it("reports environment when no lista arrives in time", () => {
+  it("reports environment when no lista arrives in time, unmounts the iframe and tries again on runToken", () => {
     vi.useFakeTimers();
-    const { onState } = setup();
+    const { container, onState, rerender } = setup();
+    const iframe = iframeOf(container)!;
+    const oldWindow = iframe.contentWindow;
+    const spy = spyPost(iframe);
+    fireEvent.load(iframe);
     act(() => vi.advanceTimersByTime(CODE_CHART_TIMEOUT_MS - 1));
     expect(lastState(onState)).toEqual({ phase: "loading" });
     act(() => vi.advanceTimersByTime(1));
     expect(lastState(onState)).toMatchObject({ phase: "error", error: { kind: "environment" } });
+    expect(iframeOf(container)).toBeNull();
+
+    // A late lista from the old frame is ignored: no draw, no state change.
+    onState.mockClear();
+    fromSandbox(iframe, { tipo: "lista" }, { source: oldWindow });
+    expect(sent(spy, "dibujar")).toHaveLength(0);
+    expect(onState).not.toHaveBeenCalled();
+    expect(iframeOf(container)).toBeNull();
+
+    rerender({ runToken: 1 });
+    const fresh = iframeOf(container)!;
+    expect(fresh).not.toBeNull();
+    expect(fresh).not.toBe(iframe);
+    expect(lastState(onState)).toEqual({ phase: "loading" });
+    const freshSpy = spyPost(fresh);
+    const id = handshake(fresh, freshSpy);
+    expect(sent(freshSpy, "hola")).toHaveLength(1);
+    expect(sent(freshSpy, "dibujar")).toHaveLength(1);
+    fromSandbox(fresh, { tipo: "dibujada", id, marco: {}, avisos: [] });
+    expect(lastState(onState)).toMatchObject({ phase: "drawn" });
+    // The old frame's lista after the fresh one is ready still sends nothing new.
+    fromSandbox(iframe, { tipo: "lista" }, { source: oldWindow });
+    expect(sent(freshSpy, "dibujar")).toHaveLength(1);
+    expect(sent(spy, "dibujar")).toHaveLength(0);
   });
 
   it("times out a draw, unmounts the iframe, and brings it back when runToken changes", () => {

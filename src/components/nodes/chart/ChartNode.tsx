@@ -858,7 +858,7 @@ function describeCodeChartError(error: CodeChartError): CodeChartFailure {
     case "retired-helper":
       return { title: t("charts.errors.codeRetiredHelper", { name: error.name ?? "" }), raw };
     case "environment":
-      return { title: t("charts.errors.codeEnvironment"), raw };
+      return { title: t("charts.errors.codeEnvironment"), raw, retry: true };
     case "timeout":
       return { title: t("charts.errors.codeTimeout"), retry: true };
     case "data":

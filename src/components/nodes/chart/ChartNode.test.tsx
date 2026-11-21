@@ -383,6 +383,40 @@ describe("ChartNode code tab", () => {
     }
   });
 
+  it.each([false, true])("a sandbox that never answers shows the environment text and «Intentar de nuevo» tries again (presentation: %s)", (presentationMode) => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<ChartNodeBody presentationMode={presentationMode} node={node({ customEnabled: true, customCode: "x()" })} />);
+      const first = sandboxFrame(container);
+      fireEvent.load(first);
+      act(() => vi.advanceTimersByTime(8000));
+      expect(screen.getByText(t("charts.errors.codeEnvironment"))).toBeTruthy();
+      expect(container.querySelector("iframe")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: t("charts.code.retry") }));
+      const fresh = sandboxFrame(container);
+      expect(fresh).not.toBe(first);
+      const id = handshake(fresh);
+      const draws = (posted.get(fresh.contentWindow as Window) ?? []).filter((message) => message.tipo === "dibujar");
+      expect(draws).toHaveLength(1);
+      expect(draws[0]).toMatchObject({ codigo: "x()" });
+      fromSandbox(fresh, { tipo: "dibujada", id, marco: {}, avisos: [] });
+      expect(screen.queryByText(t("charts.errors.codeEnvironment"))).toBeNull();
+      expect(screen.queryByRole("button", { name: t("charts.code.retry") })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("an environment error reported by the sandbox also offers «Intentar de nuevo», which draws again", () => {
+    const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
+    const iframe = sandboxFrame(container);
+    fromSandbox(iframe, { tipo: "error", id: handshake(iframe), clase: "entorno", mensaje: "Plot or d3 is not available" });
+    const draws = () => (posted.get(iframe.contentWindow as Window) ?? []).filter((message) => message.tipo === "dibujar");
+    expect(draws()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: t("charts.code.retry") }));
+    expect(draws()).toHaveLength(2);
+  });
+
   it.each([false, true])("a chart that did not finish last time is paused (presentation: %s)", (presentationMode) => {
     window.localStorage.setItem(`${CHART_RUN_MARKER_PREFIX}c1`, "1");
     const { container } = render(<ChartNodeBody presentationMode={presentationMode} node={node({ customEnabled: true, customCode: "x()" })} />);

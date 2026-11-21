@@ -203,7 +203,9 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   (`chart/sandbox/CodeChartSurface.tsx`). El iframe lleva **solo** `allow-scripts`: sin `allow-same-origin` el
   documento tiene un origen opaco y no puede leer el almacenamiento (donde vive la sesión), las cookies ni el DOM
   de la app; sin `allow-forms`, `allow-popups`, `allow-modals` ni `allow-top-navigation*` tampoco abre ventanas ni
-  mueve la página. La CSP de `next.config.ts` (más un `<meta>` de respaldo) le corta la red. La app y el sandbox
+  mueve la página. La CSP de `next.config.ts` (más un `<meta>` de respaldo) le bloquea las peticiones de red
+  ordinarias (`fetch`, imágenes, hojas de estilo y scripts de otros sitios), pero no es una barrera completa (ver
+  «Gráficas con código: lo que el sandbox no impide» en la sección 7). La app y el sandbox
   hablan solo por `postMessage` con el protocolo de `chart/sandbox/sandboxProtocol.ts` (canal
   `vistrace-grafica`, versión 1), que valida y recorta todo lo que llega; la app **nunca** inserta marcado que
   venga del sandbox: el título, el subtítulo, el pie, los avisos y los errores llegan como texto y se muestran como
@@ -340,11 +342,13 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
 - **Ejecuciones que se pisan.** El almacén no descarta el resultado de una ejecución vieja cuando ya empezó
   otra. El paso de filtros se protege por su cuenta, pero un paso posterior puede quedarse un instante con
   filas de la ejecución anterior si coinciden dos. La corrección de fondo está en `src/stores/dagStore.ts`.
-- **Gráficas con código: lo que el sandbox no impide.** El documento aislado todavía puede navegar a otra
-  dirección por su cuenta y llevarse las filas que se le dieron (no puede llegar a la sesión ni a otros datos; el
-  documento al que navega no recibe el saludo ni datos nuevos: la app desmonta el iframe hasta «Ejecutar»). Un
-  código con un ciclo que nunca termina puede congelar la pestaña una vez; la marca `vt-ui:chart-run:<id>` evita
-  que vuelva a pasar al recargar. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
+- **Gráficas con código: lo que el sandbox no impide.** El documento aislado todavía puede sacar las filas que se
+  le dieron, ya sea navegando por su cuenta a otra dirección o por canales que la CSP no cubre (WebRTC, la
+  resolución de nombres), pero no puede llegar a la sesión ni a otros datos. Si navega, la app lo nota, desmonta
+  el iframe y no le da a ese documento el saludo ni datos nuevos hasta que la persona pide dibujar la gráfica otra
+  vez («Ejecutar» o «Intentar de nuevo»). Un ciclo que nunca termina puede congelar la pestaña; si pasa mientras
+  la gráfica se dibuja, la marca `vt-ui:chart-run:<id>` evita que se repita al recargar; si pasa después de que
+  el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
   catálogo (`entidades`, `paises`) todavía no corren. La revisión en navegador es solo en Chromium; Firefox y
   Safari no se han probado.
