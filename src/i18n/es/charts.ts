@@ -118,11 +118,6 @@ export const charts = {
     restarting: "Reiniciando el entorno de gráficas. Tarda unos segundos…",
   },
   codeStep: {
-    editorLabel: "Código de la gráfica",
-    help: "Observable Plot o d3. Usa «datos», «width» y «height»; devuelve la gráfica o dibújala en «contenedor». La gráfica se actualiza al dejar de escribir.",
-    hideCode: "Ocultar el código",
-    showCode: "Mostrar el código",
-    columns: "Columnas disponibles ({count})",
     truncatedInput: "El código recibe solo las primeras {shown} de {total} filas del paso anterior.",
     connectOrWrite: "Conecta este paso a uno con datos, o escribe código que traiga sus propios datos.",
     empty: "Escribe el código de la gráfica.",

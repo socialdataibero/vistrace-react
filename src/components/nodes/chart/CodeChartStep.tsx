@@ -1,20 +1,19 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FiAlertTriangle, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
-import { LuChartColumnBig, LuPlay } from "react-icons/lu";
+import { FiAlertTriangle } from "react-icons/fi";
+import { LuChartColumnBig } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { ChartConfig, ColumnInfo } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { t } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
-import Tooltip from "@/components/ui/Tooltip";
 import { describePlotWarnings } from "@/lib/chartWarnings";
 import { isNumericType } from "./chartUtils";
 import { chartTheme } from "./chartTheme";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
-import { useRunShortcutLabel } from "../shared/useRunShortcutLabel";
+import ChartCodeCard from "./ChartCodeCard";
 
 // «Crear gráfica desde código»: a chart node with `variant: "code"` (src/lib/nodeKinds.ts). The code is on the left,
 // the chart on the right; the chart follows the code while the person writes. The code runs only in the sandbox.
@@ -77,8 +76,6 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const [runToken, setRunToken] = useState(0);
   const [codeState, setCodeState] = useState<CodeChartState>({ phase: "loading", hasDrawing: false });
   const [drawnWarnings, setDrawnWarnings] = useState<string[]>(NO_WARNINGS);
-  const [isEditorCollapsed, setIsEditorCollapsed] = useState(false);
-  const runShortcut = useRunShortcutLabel();
 
   // Latest values for the timer, the blur and the unmount (they run outside of a render).
   const draftRef = useRef(draft);
@@ -197,7 +194,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
       runToken={runToken}
       onRerun={restart}
       onState={handleState}
-      keepDrawingOnSyntaxError={variant === "editor" && !isEditorCollapsed}
+      keepDrawingOnSyntaxError={variant === "editor"}
     />
   );
 
@@ -213,10 +210,6 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     );
   }
 
-  const editorId = `vt-chart-code-step-${node.id}`;
-  const helpId = `${editorId}-help`;
-  const panelId = `${editorId}-panel`;
-  const labelClass = "text-[10px] font-medium uppercase text-ink-muted";
   const inputTruncated = typeof upstreamTotalRows === "number" && upstreamTotalRows > data.length;
   // Without a chart mounted (blank saved code) the last state is stale.
   const syntaxNote = emptyMessage === null && codeState.phase === "error" && codeState.error.kind === "syntax" && codeState.hasDrawing ? codeState.error : null;
@@ -225,70 +218,25 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   return (
     <div className="flex h-full min-h-0 flex-col gap-0 overflow-hidden no-drag" style={{ minWidth: 0 }}>
       <div className="flex flex-1 min-h-0 gap-2 overflow-hidden">
-        {/* Code */}
-        <div className={`flex min-h-0 flex-shrink-0 flex-col overflow-hidden transition-[width,opacity,margin] duration-200 ease-out ${isEditorCollapsed ? "w-9 border-r border-gray-100 pr-0" : "w-[44%] min-w-64 max-w-[30rem] border-r border-gray-100 pr-2"}`}>
-          <div className="border-b border-gray-100 px-2 pb-2 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              {!isEditorCollapsed && <label htmlFor={editorId} className={labelClass}>{t("charts.codeStep.editorLabel")}</label>}
-              <Tooltip label={isEditorCollapsed ? t("charts.codeStep.showCode") : t("charts.codeStep.hideCode")}>
-                <button type="button" aria-expanded={!isEditorCollapsed} aria-controls={isEditorCollapsed ? undefined : panelId} onClick={() => setIsEditorCollapsed((c) => !c)} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border-strong text-ink-muted transition-colors hover:bg-gray-50 hover:text-ink">
-                  {isEditorCollapsed ? <FiChevronsRight className="h-3.5 w-3.5" aria-hidden="true" /> : <FiChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />}
-                </button>
-              </Tooltip>
-            </div>
-          </div>
-
-          {!isEditorCollapsed && (
-            <div id={panelId} className="subtle-scrollbar flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1 pt-2">
-              <textarea
-                id={editorId}
-                value={draft}
-                onChange={(e) => handleChange(e.target.value)}
-                onBlur={handleBlur}
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                    e.preventDefault();
-                    run();
-                  }
-                }}
-                aria-describedby={helpId}
-                spellCheck={false}
-                wrap="off"
-                className="min-h-32 w-full flex-1 resize-none overflow-auto whitespace-pre rounded-md border border-border-strong bg-white px-2 py-1.5 font-mono text-[11px] leading-5 text-ink-secondary"
-              />
-              <p id={helpId} className="flex-shrink-0 text-[10px] leading-snug text-ink-muted">{t("charts.codeStep.help")}</p>
+        {/* Code: the card of the «Código» tab, in the column the catalog sidebar uses */}
+        <div className="flex min-h-0 w-64 flex-shrink-0 flex-col overflow-hidden border-r border-gray-100 pr-2">
+          <div className="subtle-scrollbar min-h-0 flex-1 overflow-y-auto pr-1 pt-2">
+            <div className="space-y-2 px-1 pb-1">
+              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} />
               {inputTruncated && (
-                <p className="flex-shrink-0 text-[10px] text-warning-ink">
+                <p className="text-[10px] text-warning-ink">
                   {t("charts.codeStep.truncatedInput", { shown: formatInteger(data.length), total: formatInteger(upstreamTotalRows) })}
                 </p>
               )}
-              {columns.length > 0 && (
-                <details className="flex-shrink-0 text-[10px] text-ink-muted">
-                  <summary className="cursor-pointer">{t("charts.codeStep.columns", { count: columns.length })}</summary>
-                  <ul className="mt-0.5 max-h-28 space-y-0.5 overflow-y-auto font-mono">
-                    {columns.map((column, index) => <li key={`${index}-${column.name}`}>{column.name} · {column.type}</li>)}
-                  </ul>
-                </details>
-              )}
-              <div className="flex flex-shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={run}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent-strong px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-strong-hover disabled:opacity-50"
-                >
-                  <LuPlay className="h-3 w-3" aria-hidden="true" />{t("charts.code.run")}
-                </button>
-                <span className="text-[10px] text-ink-muted">{runShortcut}</span>
-              </div>
               {syntaxNote && (
-                <div role="alert" className="flex-shrink-0 space-y-0.5 text-[11px] text-danger-ink">
+                <div role="alert" className="space-y-0.5 text-[11px] text-danger-ink">
                   <p className="font-semibold">{t("charts.errors.codeSyntax")}</p>
                   {syntaxNote.message && <p className="max-w-full whitespace-pre-wrap break-words font-mono">{syntaxNote.message}</p>}
                   {syntaxNote.line !== undefined && <p>{t("charts.errors.codeLine", { line: syntaxNote.line })}</p>}
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
 
         {/* Chart */}

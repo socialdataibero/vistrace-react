@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type * as PlotModule from "@observablehq/plot";
-import { FiAlertTriangle, FiChevronsLeft, FiChevronsRight, FiPlay } from "react-icons/fi";
+import { FiAlertTriangle, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import { LuChartColumnBig } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { ChartConfig, ChartType, ColumnInfo } from "@/types/nodes";
@@ -63,6 +63,7 @@ import { chartTheme } from "./chartTheme";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
 import CodeChartView from "./CodeChartView";
 import CodeChartStep from "./CodeChartStep";
+import ChartCodeCard from "./ChartCodeCard";
 import { isCodeChartNode } from "@/lib/nodeKinds";
 
 // ── Chart builders ────────────────────────────────────────────────────────────
@@ -174,7 +175,6 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     [data, columns, xColumn, catalogVariantId]
   );
   const previewRef = useRef<HTMLDivElement>(null);
-  const customEditorRef = useRef<HTMLTextAreaElement>(null);
   const [activeTab, setActiveTab] = useState<TabId>("type");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -198,13 +198,6 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
   const [chartFailure, setChartFailure] = useState<ChartFailure | null>(null);
   const [chartEmpty, setChartEmpty] = useState(false);
   const [chartWarnings, setChartWarnings] = useState<ChartWarning[]>([]);
-
-  const syncCustomEditorHeight = () => {
-    const editor = customEditorRef.current;
-    if (!editor) return;
-    editor.style.height = "260px";
-    editor.style.height = `${Math.max(260, editor.scrollHeight)}px`;
-  };
 
   // Resize observer
   useEffect(() => {
@@ -234,7 +227,6 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     }
     setCustomDraft((draft) => (savedChanged || draft === previousStarter || !draft.trim() ? starterCustomCode : draft));
   }, [savedCode, starterCustomCode]);
-  useEffect(() => { syncCustomEditorHeight(); }, [activeTab, customDraft]);
   useEffect(() => {
     if (copyFeedback !== "copied") return undefined;
     const timeout = window.setTimeout(() => setCopyFeedback("idle"), 1200);
@@ -682,13 +674,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
 
                 {activeTab === "customs" && (
                   <div role="tabpanel" id={panelId("customs")} aria-labelledby={tabId("customs")} className="space-y-2 px-1">
-                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-                      <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
-                        <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
-                        <button type="button" onClick={applyCustomDraft} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">{t("charts.code.run")} <FiPlay className="h-3 w-3" aria-hidden="true" /></button>
-                      </div>
-                      <textarea ref={customEditorRef} aria-label={t("charts.code.editorLabel")} value={customDraft} onChange={(e) => { setCustomDraft(e.target.value); syncCustomEditorHeight(); }} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); applyCustomDraft(); } }} spellCheck={false} className="min-h-[260px] w-full resize-none overflow-hidden bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary" />
-                    </div>
+                    <ChartCodeCard value={customDraft} onChange={setCustomDraft} onRun={applyCustomDraft} />
                   </div>
                 )}
               </div>

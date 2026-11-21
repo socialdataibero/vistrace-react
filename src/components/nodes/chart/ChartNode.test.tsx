@@ -641,13 +641,13 @@ describe("ChartNode «Opciones» and texts as before", () => {
 describe("ChartNode kinds", () => {
   it("renders the code step for a variant: \"code\" node and the catalog step otherwise", () => {
     const { rerender } = render(<ChartNodeBody node={node({ variant: "code", customEnabled: true, customCode: "x()" })} />);
-    expect(screen.getByLabelText(t("charts.codeStep.editorLabel"))).toBeTruthy();
+    expect(screen.getByLabelText(t("charts.code.editorLabel"))).toBeTruthy();
     expect(screen.queryByRole("tablist")).toBeNull();
     rerender(<ChartNodeBody node={node({ chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" })} />);
     expect(screen.getByRole("tablist")).toBeTruthy();
-    expect(screen.queryByLabelText(t("charts.codeStep.editorLabel"))).toBeNull();
+    expect(screen.queryByLabelText(t("charts.code.editorLabel"))).toBeNull();
     rerender(<ChartNodeBody node={node({ variant: "code", customEnabled: true, customCode: "x()" })} />);
-    expect(screen.getByLabelText(t("charts.codeStep.editorLabel"))).toBeTruthy();
+    expect(screen.getByLabelText(t("charts.code.editorLabel"))).toBeTruthy();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 

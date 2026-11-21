@@ -45,12 +45,12 @@ import ChartNodeBody from "./ChartNode";
 const DEFAULT_RESULT = { ...upstream.result };
 const node = (config: Record<string, unknown>) => ({ id: "c1", type: "chart", config: { variant: "code", customEnabled: true, ...config } } as unknown as DAGNode);
 const patches = () => updateNodeConfig.mock.calls.map((call) => call[1] as Record<string, unknown>);
-const editor = () => screen.getByLabelText(t("charts.codeStep.editorLabel")) as HTMLTextAreaElement;
+const editor = () => screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement;
 const emit = (state: CodeChartState) => act(() => surface.props!.onState(state));
 const type = (value: string) => fireEvent.change(editor(), { target: { value } });
 const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 const chartArea = (container: HTMLElement) => container.querySelector(".flex-1.min-w-0.min-h-0") as HTMLElement;
-const editorPanel = () => document.getElementById("vt-chart-code-step-c1-panel") as HTMLElement;
+const leftSide = (container: HTMLElement) => container.querySelector(".w-64.flex-shrink-0") as HTMLElement;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -238,13 +238,6 @@ describe("CodeChartStep live update", () => {
     expect(surface.props?.runToken).toBe(1);
   });
 
-  it("the shortcut hint sits beside «Ejecutar»", () => {
-    render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    const run = screen.getByRole("button", { name: t("charts.code.run") });
-    expect(run.className).toContain("bg-accent-strong");
-    expect(run.nextElementSibling?.textContent).toMatch(/Enter|Intro|↵|⏎/);
-  });
-
   it("leaving the editor saves the draft at once, without a clean sandbox", () => {
     render(<CodeChartStep node={node({ customCode: "x()" })} />);
     type("y()");
@@ -338,7 +331,8 @@ describe("CodeChartStep errors", () => {
     emit({ phase: "drawn", warnings: [] });
     emit({ phase: "error", error: { kind: "syntax", message: "Unexpected token '<b>'", line: 2 }, hasDrawing: true });
     const note = screen.getByRole("alert");
-    expect(editorPanel().contains(note)).toBe(true);
+    expect(leftSide(container).contains(note)).toBe(true);
+    expect(note.previousElementSibling?.contains(editor())).toBe(true);
     expect(note.textContent).toContain(t("charts.errors.codeSyntax"));
     expect(note.textContent).toContain("Unexpected token '<b>'");
     expect(note.querySelector("b")).toBeNull();
@@ -358,22 +352,12 @@ describe("CodeChartStep errors", () => {
     expect(screen.queryByText("Unexpected end of input")).toBeNull();
   });
 
-  it("with the editor collapsed, a syntax error shows in the chart area", () => {
-    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    fireEvent.click(screen.getByRole("button", { name: t("charts.codeStep.hideCode") }));
-    emit({ phase: "drawn", warnings: [] });
-    emit({ phase: "error", error: { kind: "syntax", message: "Unexpected end of input" }, hasDrawing: true });
-    const alert = screen.getByRole("alert");
-    expect(chartArea(container).contains(alert)).toBe(true);
-    expect(alert.textContent).toContain("Unexpected end of input");
-  });
-
   it("a syntax error with nothing on screen shows the block in the chart area", () => {
     const { container } = render(<CodeChartStep node={node({ customCode: "x(" })} />);
     emit({ phase: "error", error: { kind: "syntax", message: "Unexpected end of input" }, hasDrawing: false });
     const alert = screen.getByRole("alert");
     expect(chartArea(container).contains(alert)).toBe(true);
-    expect(editorPanel().querySelector('[role="alert"]')).toBeNull();
+    expect(leftSide(container).querySelector('[role="alert"]')).toBeNull();
   });
 
   it("a runtime error shows the block in the chart area", () => {
@@ -386,69 +370,59 @@ describe("CodeChartStep errors", () => {
 });
 
 describe("CodeChartStep layout", () => {
-  it("collapsing hides the editor and keeps the chart", () => {
-    render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    const toggle = screen.getByRole("button", { name: t("charts.codeStep.hideCode") });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(toggle);
-    expect(screen.queryByLabelText(t("charts.codeStep.editorLabel"))).toBeNull();
-    expect(screen.getByTestId("surface")).toBeTruthy();
-    const show = screen.getByRole("button", { name: t("charts.codeStep.showCode") });
-    expect(show.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(show);
-    expect(editor().value).toBe("x()");
+  it("the left side is a w-64 column whose only content is the card", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    const column = leftSide(container);
+    expect(column.className).toContain("w-64");
+    expect(column.className).toContain("border-r");
+    const items = column.querySelector(".space-y-2") as HTMLElement;
+    expect(items.children).toHaveLength(1);
+    expect(items.firstElementChild?.className).toContain("rounded-lg border border-gray-200");
+    expect(items.firstElementChild?.contains(editor())).toBe(true);
+    expect(column.querySelector("details")).toBeNull();
+    expect(column.querySelector("p")).toBeNull();
   });
 
-  it("the editor does not wrap, is described by the help and fills the panel", () => {
-    render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    const textarea = editor();
-    expect(textarea.getAttribute("wrap")).toBe("off");
-    expect(textarea.getAttribute("spellcheck")).toBe("false");
-    expect(textarea.className).toContain("font-mono");
-    expect(textarea.className).toContain("flex-1");
-    expect(document.getElementById(textarea.getAttribute("aria-describedby") as string)?.textContent).toBe(t("charts.codeStep.help"));
+  it("«Ejecutar» is a link inside the card header, with no accent button and no shortcut hint", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    const run = screen.getByRole("button", { name: t("charts.code.run") });
+    expect(run.className).toContain("text-sky-700");
+    expect(run.className).not.toContain("bg-accent-strong");
+    expect(run.parentElement?.textContent).toContain(t("charts.code.heading"));
+    expect(leftSide(container).querySelectorAll("button")).toHaveLength(1);
   });
 
-  it("notes when the code receives only part of the rows", () => {
+  it("no uppercase label and no collapse button", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    expect(container.querySelector(".uppercase")).toBeNull();
+    expect(container.querySelector("label")).toBeNull();
+    expect(container.querySelector("[aria-expanded]")).toBeNull();
+  });
+
+  it("notes when the code receives only part of the rows, under the card", () => {
     upstream.result.totalRows = 1200;
-    render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    expect(screen.getByText(t("charts.codeStep.truncatedInput", { shown: formatInteger(2), total: formatInteger(1200) }))).toBeTruthy();
+    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    const note = screen.getByText(t("charts.codeStep.truncatedInput", { shown: formatInteger(2), total: formatInteger(1200) }));
+    expect(leftSide(container).contains(note)).toBe(true);
+    expect(note.previousElementSibling?.contains(editor())).toBe(true);
     expect(surface.props?.totalRows).toBe(1200);
+  });
+
+  it("with both notes, the truncated one and then the syntax one come after the card", () => {
+    upstream.result.totalRows = 1200;
+    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "error", error: { kind: "syntax", message: "Unexpected token" }, hasDrawing: true });
+    const truncated = screen.getByText(t("charts.codeStep.truncatedInput", { shown: formatInteger(2), total: formatInteger(1200) }));
+    const syntax = screen.getByRole("alert");
+    expect(truncated.previousElementSibling?.contains(editor())).toBe(true);
+    expect(syntax.previousElementSibling).toBe(truncated);
+    expect(leftSide(container).contains(syntax)).toBe(true);
   });
 
   it("no note when the code receives every row", () => {
     upstream.result.totalRows = 2;
     const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
     expect(container.textContent).not.toContain("El código recibe solo");
-  });
-
-  it("lists the columns with their types", () => {
-    render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    const summary = screen.getByText(t("charts.codeStep.columns", { count: 2 }));
-    expect(summary.tagName).toBe("SUMMARY");
-    const items = Array.from(summary.closest("details")!.querySelectorAll("li")).map((li) => li.textContent);
-    expect(items).toEqual(["region · VARCHAR", "ventas · DOUBLE"]);
-  });
-
-  it("lists two columns with the same name without a React key warning", () => {
-    upstream.result.columns = [{ name: "valor", type: "VARCHAR" }, { name: "valor", type: "DOUBLE" }];
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      render(<CodeChartStep node={node({ customCode: "x()" })} />);
-      const summary = screen.getByText(t("charts.codeStep.columns", { count: 2 }));
-      const items = Array.from(summary.closest("details")!.querySelectorAll("li")).map((li) => li.textContent);
-      expect(items).toEqual(["valor · VARCHAR", "valor · DOUBLE"]);
-      const keyWarnings = consoleError.mock.calls.filter((call) => call.some((arg) => typeof arg === "string" && /same key|unique "key"/.test(arg)));
-      expect(keyWarnings).toEqual([]);
-    } finally {
-      consoleError.mockRestore();
-    }
-  });
-
-  it("no column list without columns", () => {
-    upstream.result.columns = [];
-    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
-    expect(container.querySelector("details")).toBeNull();
   });
 });
 
@@ -484,10 +458,10 @@ describe("ChartNode wrapper", () => {
   it("switching kind between renders does not throw", () => {
     const catalog = { id: "c1", type: "chart", config: { chartType: "line", chartCatalogId: "line-chart" } } as unknown as DAGNode;
     const { rerender } = render(<ChartNodeBody node={node({ customCode: "x()" })} />);
-    expect(screen.getByLabelText(t("charts.codeStep.editorLabel"))).toBeTruthy();
+    expect(screen.getByLabelText(t("charts.code.editorLabel"))).toBeTruthy();
     expect(() => rerender(<ChartNodeBody node={catalog} />)).not.toThrow();
     expect(screen.getByRole("tablist")).toBeTruthy();
     expect(() => rerender(<ChartNodeBody node={node({ customCode: "x()" })} />)).not.toThrow();
-    expect(screen.getByLabelText(t("charts.codeStep.editorLabel"))).toBeTruthy();
+    expect(screen.getByLabelText(t("charts.code.editorLabel"))).toBeTruthy();
   });
 });
