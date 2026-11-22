@@ -12,6 +12,9 @@ import { useUIStore } from "@/stores/uiStore";
 import { useDataStore } from "@/stores/dataStore";
 import { dagStoreApi, useDagStore } from "@/stores/dagStore";
 import { getToken } from "@/stores/authStore";
+import { assistantProviderName, chatErrorMessage } from "@/lib/aiSettings";
+import { useAssistantSettings } from "@/hooks/useAssistantSettings";
+import AISettingsDialog from "@/components/panels/AISettingsDialog";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import Tooltip from "@/components/ui/Tooltip";
@@ -24,7 +27,7 @@ interface ChatMessage {
 
 /** The AI endpoint answered with an HTTP error; `status` lets the panel tell "not available" from other failures. */
 class AIRequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
   }
 }
@@ -51,6 +54,8 @@ function wait(ms: number): Promise<void> {
 const RestoreIcon = APP_ICONS.restore;
 const NewConversationIcon = APP_ICONS.newConversation;
 const SendIcon = APP_ICONS.send;
+const ModelIcon = APP_ICONS.assistantModel;
+const ChevronDownIcon = APP_ICONS.chevronDown;
 
 /**
  * The conversation lives here and only here: it survives minimizing, closing and focus / presentation mode
@@ -79,6 +84,11 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
   const mountedRef = useRef(true);
   const requestRef = useRef<AbortController | null>(null);
   const statusChangeRef = useRef(onStatusChange);
+  const settings = useAssistantSettings(open);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const modelButtonRef = useRef<HTMLButtonElement>(null);
+  // The current settings, read when a chat request ends (they may have loaded or changed while it ran).
+  const settingsViewRef = useRef(settings.view);
 
   const expanded = open && !minimized;
   // Seeing the conversation clears the unseen answer.
@@ -88,6 +98,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
   useLayoutEffect(() => {
     expandedRef.current = expanded;
     statusChangeRef.current = onStatusChange;
+    settingsViewRef.current = settings.view;
   });
 
   useEffect(() => {
@@ -207,7 +218,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         if (stale()) return;
-        throw new AIRequestError(err.error || `HTTP ${res.status}`, res.status);
+        throw new AIRequestError(err.error || `HTTP ${res.status}`, res.status, typeof err.code === "string" ? err.code : undefined);
       }
 
       const data = await res.json();
@@ -239,8 +250,13 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
     } catch (err) {
       if (stale()) return;
       const networkError = err instanceof TypeError && /fetch/i.test(err.message);
+      // A known error code from the server says what to fix; the settings may have changed meanwhile.
+      const coded = err instanceof AIRequestError ? chatErrorMessage(err.code, Boolean(settingsViewRef.current?.canEdit)) : null;
+      if (coded !== null) settings.reload();
       let message: string;
-      if (networkError) {
+      if (coded !== null) {
+        message = coded;
+      } else if (networkError) {
         message = t("ai.panel.connection");
       } else if (err instanceof AIRequestError && (err.status >= 500 || err.status === 404)) {
         // The service is down or not configured (for example no API key on the server).
@@ -296,6 +312,10 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
   const hintId = useId();
   const greeting = tables.length > 0 ? tp("ai.panel.greetingTables", tables.length) : t("ai.panel.greeting");
   const barStatus = loading ? t("ai.panel.thinking") : unread ? t("ai.panel.unread") : null;
+  const settingsView = settings.view;
+  const modelText = settingsView?.active
+    ? t("ai.panel.modelRow", { model: settingsView.active.model, provider: assistantProviderName(settingsView.active.provider) })
+    : t("ai.panel.modelNone");
 
   return (
     <>
@@ -352,10 +372,58 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                 </div>
               </div>
 
+              {/* Model in use: opens «Configurar asistente» for administrators */}
+              {(settingsView !== null || settings.status !== "error") && (
+                <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-1">
+                  {settingsView === null ? (
+                    <p className="m-0 text-[11px] text-ink-muted">{t("ai.panel.modelLoading")}</p>
+                  ) : settingsView.canEdit ? (
+                    <Tooltip label={t("ai.panel.modelOpen")} mode="description">
+                      <button
+                        ref={modelButtonRef}
+                        type="button"
+                        onClick={() => setSettingsOpen(true)}
+                        className="flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-ink-secondary hover:bg-slate-100 hover:text-ink"
+                      >
+                        <ModelIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" />
+                        <span className="truncate">{modelText}</span>
+                        <ChevronDownIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" />
+                      </button>
+                    </Tooltip>
+                  ) : (
+                    <p className="m-0 flex min-w-0 items-center gap-1 text-[11px] text-ink-muted">
+                      <ModelIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false" />
+                      <span className="truncate">{modelText}</span>
+                      <VisuallyHidden> {t("ai.panel.modelReadOnly")}</VisuallyHidden>
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Chat area */}
               <div ref={scrollRef} className="vt-ai-log flex-1 overflow-y-auto p-3 space-y-3">
                 {/* Greeting */}
                 <p className="m-0 text-xs font-medium text-ink-muted">{greeting}</p>
+
+                {/* No model connected: the composer stays enabled */}
+                {settingsView?.source === "none" && (
+                  <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-warning-ink">
+                    {settingsView.canEdit ? (
+                      <>
+                        <p className="m-0">{t("ai.panel.notConnected")}</p>
+                        <button
+                          type="button"
+                          onClick={() => setSettingsOpen(true)}
+                          className="mt-1.5 flex h-6 items-center rounded-md px-1.5 text-[11px] font-semibold text-accent-ink hover:bg-accent-soft"
+                        >
+                          {t("ai.panel.configure")}
+                        </button>
+                      </>
+                    ) : (
+                      <p className="m-0">{t("ai.panel.notConnectedReadOnly")}</p>
+                    )}
+                  </div>
+                )}
 
                 {/* Context section */}
                 {tables.length > 0 && (
@@ -477,6 +545,19 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                 onConfirm={startNewConversation}
                 onClose={() => setConfirmingReset(false)}
                 returnFocusRef={inputRef}
+              />
+
+              <AISettingsDialog
+                open={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                view={settingsView}
+                loadFailed={settings.status === "error"}
+                onRetry={settings.reload}
+                onSaved={(view, message) => {
+                  settings.setView(view);
+                  announce(message);
+                }}
+                returnFocusRef={modelButtonRef}
               />
             </section>
           )}
