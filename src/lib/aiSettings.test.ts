@@ -130,6 +130,21 @@ describe("errors and shape validation", () => {
     await expect(fetchAISettings()).rejects.toMatchObject({ status: 502, code: undefined });
   });
 
+  it("keeps status 403 and the visitor code from the test, the save and the removal", async () => {
+    const visitor = () =>
+      json({ statusCode: 403, error: "Forbidden", message: "This account cannot store assistant settings", code: "visitor_account" }, 403);
+    const expected = { status: 403, code: "visitor_account" };
+    vi.mocked(apiFetch).mockResolvedValueOnce(visitor());
+    await expect(testAIConnection({ provider: "openai", apiKey: "k" })).rejects.toMatchObject(expected);
+    vi.mocked(apiFetch).mockResolvedValueOnce(visitor());
+    await expect(saveAISettings({ provider: "openai", model: "m", apiKey: "k" })).rejects.toMatchObject(expected);
+    vi.mocked(apiFetch).mockResolvedValueOnce(visitor());
+    const err = await removeAISettings().catch((e) => e);
+    expect(err).toBeInstanceOf(AISettingsRequestError);
+    expect(err).toMatchObject(expected);
+    expect(err.message).not.toContain("cannot store");
+  });
+
   it("treats a 200 that is not JSON as an error", async () => {
     vi.mocked(apiFetch).mockResolvedValue(new Response("nope", { status: 200 }));
     await expect(fetchAISettings()).rejects.toBeInstanceOf(AISettingsRequestError);
@@ -177,6 +192,7 @@ describe("message helpers", () => {
     expect(chatErrorMessage("ai_quota", false)).toBe(
       t("ai.panel.errorWithHint", { message: t("ai.panel.errors.ai_quota"), hint: t("ai.panel.errorUserHint") }),
     );
+    expect(chatErrorMessage("ai_quota", undefined)).toBe(t("ai.panel.errors.ai_quota"));
     expect(chatErrorMessage("nope", true)).toBeNull();
     expect(chatErrorMessage(undefined, true)).toBeNull();
   });

@@ -258,8 +258,10 @@ const CHAT_ERROR_CODES = new Set([
 ]);
 
 /** Message for a `code` of POST /ai/chat, or null when the code is unknown or missing. */
-export function chatErrorMessage(code: string | undefined, canEdit: boolean): string | null {
+export function chatErrorMessage(code: string | undefined, canEdit: boolean | undefined): string | null {
   if (!code || !CHAT_ERROR_CODES.has(code)) return null;
+  // Unknown role (settings not loaded or failed): the message alone, without a hint.
+  if (canEdit === undefined) return t(`ai.panel.errors.${code}` as MessageKey);
   return t("ai.panel.errorWithHint", {
     message: t(`ai.panel.errors.${code}` as MessageKey),
     hint: t(canEdit ? "ai.panel.errorAdminHint" : "ai.panel.errorUserHint"),

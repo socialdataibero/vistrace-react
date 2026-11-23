@@ -251,7 +251,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
       if (stale()) return;
       const networkError = err instanceof TypeError && /fetch/i.test(err.message);
       // A known error code from the server says what to fix; the settings may have changed meanwhile.
-      const coded = err instanceof AIRequestError ? chatErrorMessage(err.code, Boolean(settingsViewRef.current?.canEdit)) : null;
+      const coded = err instanceof AIRequestError ? chatErrorMessage(err.code, settingsViewRef.current?.canEdit) : null;
       if (coded !== null) settings.reload();
       let message: string;
       if (coded !== null) {
@@ -313,8 +313,12 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
   const greeting = tables.length > 0 ? tp("ai.panel.greetingTables", tables.length) : t("ai.panel.greeting");
   const barStatus = loading ? t("ai.panel.thinking") : unread ? t("ai.panel.unread") : null;
   const settingsView = settings.view;
+  // `env`: the account has no model of its own and uses the server's one.
   const modelText = settingsView?.active
-    ? t("ai.panel.modelRow", { model: settingsView.active.model, provider: assistantProviderName(settingsView.active.provider) })
+    ? t(settingsView.source === "env" ? "ai.panel.modelRowServer" : "ai.panel.modelRow", {
+        model: settingsView.active.model,
+        provider: assistantProviderName(settingsView.active.provider),
+      })
     : t("ai.panel.modelNone");
 
   return (
@@ -372,7 +376,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                 </div>
               </div>
 
-              {/* Model in use: opens «Configurar asistente» for administrators */}
+              {/* Model in use: opens «Configurar asistente» for every account except visitors */}
               {(settingsView !== null || settings.status !== "error") && (
                 <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-1">
                   {settingsView === null ? (

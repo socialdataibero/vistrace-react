@@ -5,7 +5,7 @@ import { Profiler, useState, type ComponentProps } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AIPanel, { type AIAssistantStatus } from "./AIPanel";
 import { apiFetch } from "@/lib/session";
-import { fetchAISettings, saveAISettings, assistantProviderName, type AISettingsView } from "@/lib/aiSettings";
+import { fetchAISettings, saveAISettings, testAIConnection, assistantProviderName, type AISettingsView } from "@/lib/aiSettings";
 import { t } from "@/i18n";
 import { buildAIGraphContextNodes } from "@/lib/aiGraph";
 import { dagStoreApi } from "@/stores/dagStore";
@@ -603,14 +603,17 @@ function savedSettings(over: Partial<SavedSettings> = {}): SavedSettings {
   };
 }
 
-const savedAdminView = (model = "claude-b") =>
+const savedOwnView = (model = "claude-b") =>
   settingsView({ source: "saved", active: { provider: "anthropic", model }, saved: savedSettings({ model }) });
 
 const rowText = (model: string, provider: string) => t("ai.panel.modelRow", { model, provider: assistantProviderName(provider) });
+/** The row for an account without its own model that uses the server's one (`source: "env"`). */
+const serverRowText = (model: string, provider: string) =>
+  t("ai.panel.modelRowServer", { model, provider: assistantProviderName(provider) });
 
 describe("AIPanel model row", () => {
-  it("shows the model and the provider as a button for administrators, described by the tooltip text", async () => {
-    vi.mocked(fetchAISettings).mockResolvedValue(savedAdminView());
+  it("shows the model and the provider as a button for an account that can connect its own model, described by the tooltip text", async () => {
+    vi.mocked(fetchAISettings).mockResolvedValue(savedOwnView());
     render(<AIPanel onApplyPlan={vi.fn()} />);
     const button = await screen.findByRole("button", { name: rowText("claude-b", "anthropic") });
     expect(button).toHaveAttribute("type", "button");
@@ -627,8 +630,34 @@ describe("AIPanel model row", () => {
     );
     render(<AIPanel onApplyPlan={vi.fn()} />);
     expect(
-      await screen.findByRole("button", { name: t("ai.panel.modelRow", { model: "llama-x", provider: t("ai.panel.providerCompatible") }) }),
+      await screen.findByRole("button", {
+        name: t("ai.panel.modelRowServer", { model: "llama-x", provider: t("ai.panel.providerCompatible") }),
+      }),
     ).toBeInTheDocument();
+  });
+
+  it("says «del servidor» while the account uses the server's model, and not for its own model", async () => {
+    vi.mocked(fetchAISettings).mockResolvedValue(
+      settingsView({ source: "env", active: { provider: "anthropic", model: "claude-env" } }),
+    );
+    vi.mocked(testAIConnection).mockResolvedValueOnce({ ok: true, models: [{ id: "claude-own", label: "claude-own" }] });
+    vi.mocked(saveAISettings).mockResolvedValueOnce(savedOwnView("claude-own"));
+    render(<AIPanel onApplyPlan={vi.fn()} />);
+    const serverRow = await screen.findByRole("button", { name: serverRowText("claude-env", "anthropic") });
+    expect(serverRow).toHaveAccessibleDescription(t("ai.panel.modelOpen"));
+    expect(screen.queryByRole("button", { name: rowText("claude-env", "anthropic") })).toBeNull();
+    expect(screen.queryByText(t("ai.panel.notConnected"))).toBeNull();
+
+    // Connecting its own model and key replaces the server's model in the row.
+    fireEvent.click(serverRow);
+    fireEvent.change(screen.getByLabelText(t("ai.settings.apiKey")), { target: { value: "sk-own" } });
+    fireEvent.click(screen.getByRole("button", { name: t("ai.settings.test") }));
+    await waitFor(() => expect(screen.getByLabelText(t("ai.settings.model"))).toHaveValue("claude-own"));
+    fireEvent.click(screen.getByRole("button", { name: t("ai.settings.save") }));
+    expect(await screen.findByRole("button", { name: rowText("claude-own", "anthropic") })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: serverRowText("claude-own", "anthropic") })).toBeNull();
+    expect(vi.mocked(saveAISettings).mock.calls[0][0]).toEqual({ provider: "anthropic", model: "claude-own", apiKey: "sk-own" });
+    expect(statusRegion()).toHaveTextContent(t("ai.settings.saved", { model: "claude-own" }));
   });
 
   it("names a saved compatible provider «Servidor compatible» in the row", async () => {
@@ -648,15 +677,15 @@ describe("AIPanel model row", () => {
     expect(screen.getByRole("button", { name: "modelo-dos · Servidor compatible" })).toBeInTheDocument();
   });
 
-  it("is plain text with the read-only hint for other accounts", async () => {
+  it("is plain text with the read-only hint for visitor accounts", async () => {
     vi.mocked(fetchAISettings).mockResolvedValue(
       settingsView({ canEdit: false, source: "env", active: { provider: "openai", model: "gpt-x" } }),
     );
     render(<AIPanel onApplyPlan={vi.fn()} />);
-    const text = await screen.findByText(rowText("gpt-x", "openai"));
+    const text = await screen.findByText(serverRowText("gpt-x", "openai"));
     expect(text.closest("button")).toBeNull();
     expect(text.closest("p")).toHaveTextContent(t("ai.panel.modelReadOnly"));
-    expect(screen.queryByRole("button", { name: rowText("gpt-x", "openai") })).toBeNull();
+    expect(screen.queryByRole("button", { name: serverRowText("gpt-x", "openai") })).toBeNull();
   });
 
   it("says it is loading until the settings arrive", () => {
@@ -680,7 +709,7 @@ describe("AIPanel model row", () => {
     expect(await screen.findByText("Listo")).toBeInTheDocument();
   });
 
-  it("shows «no model» and the notice with a configure button for administrators when nothing is connected", async () => {
+  it("shows «no model» and the notice with a configure button to an account that can connect its own model", async () => {
     vi.mocked(fetchAISettings).mockResolvedValue(settingsView());
     render(<AIPanel onApplyPlan={vi.fn()} />);
     expect(await screen.findByRole("button", { name: t("ai.panel.modelNone") })).toBeInTheDocument();
@@ -691,7 +720,7 @@ describe("AIPanel model row", () => {
     expect(screen.getByRole("dialog", { name: t("ai.settings.title") })).toBeInTheDocument();
   });
 
-  it("shows the read-only notice to other accounts when nothing is connected", async () => {
+  it("shows the read-only notice to visitor accounts when nothing is connected", async () => {
     vi.mocked(fetchAISettings).mockResolvedValue(settingsView({ canEdit: false }));
     render(<AIPanel onApplyPlan={vi.fn()} />);
     expect(await screen.findByText(t("ai.panel.notConnectedReadOnly"))).toBeInTheDocument();
@@ -701,8 +730,8 @@ describe("AIPanel model row", () => {
   });
 
   it("opens «Configurar asistente», and saving updates the row and announces it", async () => {
-    vi.mocked(fetchAISettings).mockResolvedValue(savedAdminView());
-    vi.mocked(saveAISettings).mockResolvedValueOnce(savedAdminView("claude-c"));
+    vi.mocked(fetchAISettings).mockResolvedValue(savedOwnView());
+    vi.mocked(saveAISettings).mockResolvedValueOnce(savedOwnView("claude-c"));
     render(<AIPanel onApplyPlan={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: rowText("claude-b", "anthropic") }));
     expect(screen.getByRole("dialog", { name: t("ai.settings.title") })).toBeInTheDocument();
@@ -718,7 +747,7 @@ describe("AIPanel model row", () => {
   });
 
   it("closes the dialog without saving", async () => {
-    vi.mocked(fetchAISettings).mockResolvedValue(savedAdminView());
+    vi.mocked(fetchAISettings).mockResolvedValue(savedOwnView());
     render(<AIPanel onApplyPlan={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: rowText("claude-b", "anthropic") }));
     fireEvent.click(screen.getByRole("button", { name: t("ai.settings.cancel") }));
@@ -732,11 +761,11 @@ describe("AIPanel coded chat errors", () => {
     json({ statusCode: 500, error: "Internal Server Error", message: "raw provider text", ...(code ? { code } : {}) }, 500);
 
   it.each([
-    ["administrators", true, "ai.panel.errorAdminHint"],
-    ["other accounts", false, "ai.panel.errorUserHint"],
+    ["accounts that can connect their own model", true, "ai.panel.errorAdminHint"],
+    ["visitor accounts", false, "ai.panel.errorUserHint"],
   ] as const)("explains a known code with the hint for %s and reloads the settings", async (_who, canEdit, hintKey) => {
-    vi.mocked(fetchAISettings).mockResolvedValue(savedAdminView());
-    vi.mocked(fetchAISettings).mockResolvedValueOnce({ ...savedAdminView(), canEdit });
+    vi.mocked(fetchAISettings).mockResolvedValue(savedOwnView());
+    vi.mocked(fetchAISettings).mockResolvedValueOnce({ ...savedOwnView(), canEdit });
     vi.mocked(apiFetch).mockResolvedValue(chatError("ai_invalid_key"));
     render(<AIPanel onApplyPlan={vi.fn()} />);
     await waitFor(() => expect(screen.queryByText(t("ai.panel.modelLoading"))).toBeNull());
@@ -748,15 +777,25 @@ describe("AIPanel coded chat errors", () => {
     await waitFor(() => expect(fetchAISettings).toHaveBeenCalledTimes(2));
   });
 
+  it("gives the coded message without any hint when the settings never loaded", async () => {
+    vi.mocked(fetchAISettings).mockRejectedValue(new Error("boom"));
+    vi.mocked(apiFetch).mockResolvedValue(chatError("ai_invalid_key"));
+    render(<AIPanel onApplyPlan={vi.fn()} />);
+    send("Hola");
+    expect(await screen.findByText(t("ai.panel.errors.ai_invalid_key"))).toBeInTheDocument();
+    expect(screen.queryByText(t("ai.panel.errorAdminHint"), { exact: false })).toBeNull();
+    expect(screen.queryByText(t("ai.panel.errorUserHint"), { exact: false })).toBeNull();
+  });
+
   it("uses the settings that loaded while the request ran for the hint", async () => {
     const view = deferred<AISettingsView>();
     vi.mocked(fetchAISettings).mockReturnValueOnce(view.promise);
-    vi.mocked(fetchAISettings).mockResolvedValue(savedAdminView());
+    vi.mocked(fetchAISettings).mockResolvedValue(savedOwnView());
     const chat = deferred<Response>();
     vi.mocked(apiFetch).mockReturnValueOnce(chat.promise);
     render(<AIPanel onApplyPlan={vi.fn()} />);
     send("Hola");
-    await act(async () => view.resolve(savedAdminView()));
+    await act(async () => view.resolve(savedOwnView()));
     await act(async () => chat.resolve(chatError("ai_invalid_key")));
     const expected = t("ai.panel.errorWithHint", {
       message: t("ai.panel.errors.ai_invalid_key"),
@@ -769,7 +808,7 @@ describe("AIPanel coded chat errors", () => {
     ["without a code", undefined],
     ["with an unknown code", "something_new"],
   ])("keeps the existing message for a 500 %s", async (_case, code) => {
-    vi.mocked(fetchAISettings).mockResolvedValue(savedAdminView());
+    vi.mocked(fetchAISettings).mockResolvedValue(savedOwnView());
     vi.mocked(apiFetch).mockResolvedValue(chatError(code));
     render(<AIPanel onApplyPlan={vi.fn()} />);
     await waitFor(() => expect(screen.queryByText(t("ai.panel.modelLoading"))).toBeNull());

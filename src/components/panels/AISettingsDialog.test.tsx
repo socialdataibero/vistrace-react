@@ -597,6 +597,41 @@ describe("remove", () => {
   });
 });
 
+describe("visitor accounts", () => {
+  // What the request functions throw when the server answers 403 with `code: "visitor_account"`.
+  const visitor = () => new AISettingsRequestError(403, "visitor_account");
+
+  it("explains a visitor 403 from the test", async () => {
+    vi.mocked(testAIConnection).mockRejectedValueOnce(visitor());
+    renderDialog(makeView());
+    fireEvent.change(keyInput(), { target: { value: "sk-abc" } });
+    fireEvent.click(testButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("ai.settings.errors.forbidden_account"));
+    expect(statusRegion()).toHaveTextContent(t("ai.settings.statusFailed"));
+  });
+
+  it("explains a visitor 403 from the save and keeps the window open", async () => {
+    vi.mocked(saveAISettings).mockRejectedValueOnce(visitor());
+    const { onSaved, onClose } = renderDialog(savedView());
+    fireEvent.click(saveButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("ai.settings.errors.forbidden_account"));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("explains a visitor 403 from the removal and keeps the window open", async () => {
+    vi.mocked(removeAISettings).mockRejectedValueOnce(visitor());
+    const { onSaved, onClose } = renderDialog(savedView());
+    fireEvent.click(screen.getByRole("button", { name: t("ai.settings.advanced") }));
+    fireEvent.click(screen.getByRole("button", { name: t("ai.settings.remove") }));
+    const confirm = screen.getByRole("dialog", { name: t("ai.settings.removeTitle") });
+    fireEvent.click(within(confirm).getByRole("button", { name: t("ai.settings.removeConfirm") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("ai.settings.errors.forbidden_account"));
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe("closing", () => {
   it("closes with Escape, Cancel and the close button without saving", () => {
     const { onClose } = renderDialog(savedView());
