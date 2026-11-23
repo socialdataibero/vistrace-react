@@ -72,6 +72,7 @@ la rama base: es lo esperado.
 | 2026-11-19 | `src/stores/dagStore.ts`, `src/engine/executors/controls.ts` (y sus pruebas nuevas) | El almacén ya no apaga un paso de filtros cuando ningún filtro tiene valor: el paso deja pasar todas las filas. La regla de qué control es utilizable pasó al ejecutor, que además acepta varios valores (`IN`) y búsqueda sin distinguir mayúsculas (`ILIKE`, solo si el control lo pide). Sin esto, «Todas» dejaba vacíos los pasos siguientes | `36f5343` |
 | 2026-11-19 | Repositorio `vistrace-server`: solo `src/modules/ai/**` (código, pruebas y `README.md` del módulo) | El asistente de IA ya no depende de un solo proveedor: el backend elige por configuración (`AI_MODEL` en su `.env`) entre Anthropic, OpenAI o cualquier servidor compatible con OpenAI, sin paquetes nuevos. Sin variables nuevas, la petición a Anthropic es idéntica a la anterior (lo fijan pruebas escritas contra el código previo). No se tocaron el controlador, la guarda JWT, el límite de peticiones, DuckDB ni la validación de SQL, y el frontend no cambia. Probado con respuestas simuladas, todavía no con una llave real. Variables y límites: `src/modules/ai/README.md` del backend | `e72e19f` (en `vistrace-server`) |
 | 2026-11-22 | Repositorio `vistrace-server`: solo `src/modules/ai/**` | Las cuentas de administración pueden configurar desde la app el proveedor, la clave y el modelo del asistente. La configuración se guarda en la base de datos con la clave cifrada y hay rutas para leerla, guardarla, borrarla y probarla; sin configuración guardada, las variables de entorno funcionan exactamente como antes. Las direcciones escritas a mano se validan, nunca se redirigen y las locales se rechazan salvo que el servidor las permita (`AI_SETTINGS_ALLOW_PRIVATE_HOSTS`). Autorizado por el dueño con «Sí, constrúyela». Detalle: sección «Configuración desde la aplicación» de `src/modules/ai/README.md` del backend | `e6ce5fd` (en `vistrace-server`) |
+| 2026-11-22 | Repositorio `vistrace-server`: solo `src/modules/ai/**` | Una configuración del asistente por cuenta en lugar de una para toda la instalación: cada cuenta guarda su propio proveedor, modelo y clave cifrada, solo las peticiones de esa cuenta la usan y el consumo se cobra en su cuenta del proveedor. Ya no interviene ningún rol de administración: las rutas sirven a cualquier cuenta con sesión, y las cuentas de visitante no pueden guardar, probar ni quitar una configuración (403 con `code: "visitor_account"`). Una cuenta sin configuración propia usa el modelo del `.env` del servidor solo si el servidor tiene `AI_USE_SERVER_KEY=true`. Autorizado por el dueño con «la idea es que cada usuario ponga su clave y a él se le cobran». Detalle: sección «Configuración desde la aplicación» de `src/modules/ai/README.md` del backend | `c068b21` (en `vistrace-server`) |
 
 > **Cuidado al editar `src/stores/**` o `src/engine/**` con la app abierta.** Mientras corre `npm run dev`,
 > cualquier cambio que haga reevaluar `dagStore.ts` (el propio archivo, el motor o algo que importen) recrea
@@ -307,30 +308,39 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   **nunca** se guarda en el navegador ni en el servidor, y se pierde al recargar, cerrar sesión o cambiar de
   espacio de trabajo. Guardarla es decisión del dueño del producto (hay computadoras compartidas). «Cerrar» y
   «Minimizar» la conservan; solo «Nueva conversación» la borra.
-- **Modelo del asistente y «Configurar asistente».** Bajo la cabecera del panel hay una fila con el modelo en uso
-  («modelo · proveedor»; sin modelo, «Sin modelo conectado»). Para una cuenta de administración (`canEdit`) es un botón que
-  abre la ventana; para las demás es solo texto, con una nota para lector de pantalla. Si la consulta de la configuración
+- **Modelo del asistente y «Configurar asistente».** Cada cuenta conecta su propio modelo: el proveedor, el modelo y la
+  clave que guarda solo los usa esa cuenta, y el consumo se cobra en su cuenta del proveedor. Las cuentas de visitante
+  no pueden conectar uno. Bajo la cabecera del panel hay una fila con el modelo en uso («modelo · proveedor»; con el
+  modelo del servidor, «modelo · proveedor · del servidor»; sin modelo, «Sin modelo conectado»). Para las cuentas que
+  pueden conectar su modelo (`canEdit`: todas las que tienen sesión, menos las de visitante) es un botón que abre la
+  ventana; para las de visitante es solo texto, con una nota para lector de pantalla. Si la consulta de la configuración
   falla, la fila no se muestra. Los datos vienen de `useAssistantSettings` (`src/hooks/useAssistantSettings.ts`), que
   carga `GET /ai/settings` mediante `fetchAISettings` (`src/lib/aiSettings.ts`) la primera vez que el panel se abre.
-  Cuando no hay ningún modelo (`source: "none"`), la conversación muestra un aviso: a administración le ofrece el botón
-  «Configurar asistente» y a las demás cuentas les pide avisar a administración; el cuadro de mensaje sigue activo.
+  `source` dice de dónde sale el modelo: `"saved"`, el que guardó la propia cuenta; `"env"`, el del `.env` del servidor,
+  que una cuenta sin configuración propia solo recibe si el servidor tiene `AI_USE_SERVER_KEY=true`; `"none"`, ninguno.
+  Cuando no hay ningún modelo (`source: "none"`), la conversación muestra un aviso: a las cuentas que pueden conectar su
+  modelo les ofrece el botón «Configurar asistente» y a las de visitante les explica que no pueden conectar uno propio;
+  el cuadro de mensaje sigue activo.
   La ventana es `AISettingsDialog.tsx` (sobre `ModalShell`) y tiene tres secciones numeradas: «1 · Proveedor»
   (Anthropic, OpenAI, Google Gemini, Ollama, LM Studio u «Otro compatible»; el catálogo está en `AI_PROVIDER_OPTIONS`),
   «2 · Conexión» (la dirección del servidor, editable solo en Ollama, LM Studio y «Otro compatible»; la clave de API; y
   «Probar conexión», que pide la lista de modelos al proveedor) y «3 · Modelo» (se elige de la lista o se escribe el
   nombre a mano; en «Opciones avanzadas», el límite de respuesta de 256 a 21333 y el esfuerzo de razonamiento, que solo
   aplica a OpenAI). Cualquier cambio de proveedor, dirección o clave obliga a probar de nuevo antes de guardar, salvo que
-  la conexión guardada no haya cambiado. «Quitar la configuración guardada» pide confirmación y devuelve el asistente a la
-  configuración del servidor. **La clave se escribe una sola vez y nunca vuelve del servidor:** de una clave guardada solo
+  la conexión guardada no haya cambiado. «Quitar la configuración guardada» pide confirmación y borra el proveedor, el
+  modelo y la clave de la cuenta; después la cuenta usa el modelo del servidor si este tiene `AI_USE_SERVER_KEY=true`, o
+  se queda sin modelo. **La clave se escribe una sola vez y nunca vuelve del servidor:** de una clave guardada solo
   se muestra que existe y sus últimos caracteres (`keyHint`), con «Reemplazar» o «Usar la guardada». Nada de esto se
   guarda en el navegador ni en un almacén: la ventana mantiene su estado local y la configuración se consulta al servidor
   (`fetchAISettings`, `testAIConnection`, `saveAISettings`, `removeAISettings`). Los errores de esas rutas llegan con un
-  código que `settingsErrorMessage` convierte en texto. **Errores del chat:** el servidor ahora responde con un `code`
-  (`ai_invalid_key`, `ai_quota`, `ai_model_not_found`…); `AIPanel.tsx` lo guarda en `AIRequestError` y lo traduce con
-  `chatErrorMessage` (`src/lib/aiSettings.ts`), que agrega la pista «Revísalo en «Configurar asistente»» para
-  administración o «Avisa a una cuenta de administración» para las demás; con un código desconocido o ausente se
-  conservan los mensajes de antes. `assistantProviderName` da el nombre visible del proveedor. Los textos están en
-  `ai.panel` y `ai.settings` de `src/i18n/es/ai.ts`.
+  código que `settingsErrorMessage` convierte en texto; ante cualquier 403 (por ejemplo `visitor_account`, la respuesta a
+  una cuenta de visitante que intenta probar, guardar o quitar) la ventana muestra
+  `ai.settings.errors.forbidden_account`. **Errores del chat:** el servidor ahora responde con un `code` (`ai_invalid_key`,
+  `ai_quota`, `ai_model_not_found`…); `AIPanel.tsx` lo guarda en `AIRequestError` y lo traduce con `chatErrorMessage`
+  (`src/lib/aiSettings.ts`), que agrega la pista «Revísalo en «Configurar asistente»» si la cuenta puede conectar su
+  modelo o, si es de visitante, aclara que esas cuentas no pueden conectar uno propio; con un código desconocido o
+  ausente se conservan los mensajes de antes. `assistantProviderName` da el nombre visible del proveedor. Los textos
+  están en `ai.panel` y `ai.settings` de `src/i18n/es/ai.ts`.
 - **Ayuda.** El contenido se arma en `src/lib/helpContent.ts` con textos del área `help`; el estado
   (`openHelp`, `closeHelp`) en `src/lib/helpState.ts`; los componentes en `src/components/help/`.
 
@@ -411,16 +421,19 @@ Notas:
   `node scripts/check-zones.mjs <rama>` (también sirve la variable `ZONAS_BASE`).
 - La integración continua (`.github/workflows/ci.yml`) corre `npm run check` en cada PR y en los push a
   `main`. Los push a `development` no la disparan, así que corre `npm run check` tú antes de subir.
-- **«Configurar asistente» solo la abre una cuenta de administración.** Las cuentas que se crean desde la app son
-  siempre de rol `USER`. Para dar el rol a una cuenta local, con el backend local **detenido** (guarda sus datos al
-  apagarse y pisaría el cambio), corre desde la carpeta que contiene `vistrace-react`, `vistrace-server` y `dev-local`:
-  `npm --prefix dev-local run cuenta:admin -- <usuario>` (con `--quitar` la devuelve a `USER`).
+- **Cada cuenta conecta su propio modelo en «Configurar asistente».** La abre cualquier cuenta con sesión, salvo las de
+  visitante; no hace falta ningún rol de administración (para probarla ya no se necesita `cuenta:admin`). El proveedor,
+  el modelo y la clave que guarda una cuenta solo los usa esa cuenta, y el consumo se cobra en su cuenta del proveedor.
+  Una cuenta sin configuración propia usa el modelo del `.env` del backend solo si este tiene `AI_USE_SERVER_KEY=true`;
+  si no, tiene que conectar el suyo.
 - **Verificar la ventana de punta a punta, sin llamar a ningún proveedor real:** `dev-local/verificacion-chrome/configurar.mjs`
-  la recorre en un Chrome real (fases `admin`, `chat`, `errores`, `sin-permiso`, `quitar` y `captura`) contra
+  la recorre en un Chrome real (fases `propia`, `chat`, `errores`, `otra-cuenta`, `quitar` y `captura`; `admin` y
+  `sin-permiso` siguen sirviendo como alias de `propia` y `otra-cuenta`) contra
   `dev-local/verificacion-chrome/proveedor-simulado.mjs`, un servidor falso compatible con OpenAI que se enciende
-  aparte con `node proveedor-simulado.mjs`. Necesita el frontend, el backend (con una cuenta `ADMIN` y otra `USER`) y
-  el proveedor simulado en marcha; el backend debe permitir direcciones locales (`AI_SETTINGS_ALLOW_PRIVATE_HOSTS`, o
-  `NODE_ENV=development`). Imprime un informe JSON y termina con código 1 si algo falla.
+  aparte con `node proveedor-simulado.mjs`. Necesita el frontend, el backend (con dos cuentas ordinarias: la segunda
+  comprueba que no ve ni usa el modelo ni la clave de la primera) y el proveedor simulado en marcha; el backend debe
+  permitir direcciones locales a cualquier cuenta (`AI_SETTINGS_ALLOW_PRIVATE_HOSTS=all`; el backend local de `dev-local` ya lo trae así). Imprime un informe JSON y
+  termina con código 1 si algo falla.
 
 ## 7. Límites conocidos y decisiones pendientes para el dueño
 
