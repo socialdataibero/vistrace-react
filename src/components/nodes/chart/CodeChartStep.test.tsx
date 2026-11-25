@@ -5,7 +5,6 @@ import { t } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
 import type { DAGNode } from "@/engine/types";
 import type { ColumnInfo } from "@/types/nodes";
-import { chartTheme } from "./chartTheme";
 import { CHART_RUN_MARKER_PREFIX, type CodeChartState } from "./sandbox/CodeChartSurface";
 
 type SurfaceProps = { className?: string; title: string; runToken: number; code: string; rows: unknown[]; totalRows: number; onState: (state: CodeChartState) => void };
@@ -64,45 +63,39 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const starterLines = (x: string, y: string, reducer: string) => [
-  `// ${t("charts.codeStep.starterLine1")}`,
-  `// ${t("charts.codeStep.starterLine2")}`,
-  "Plot.plot({",
-  "  width,",
-  "  height,",
-  "  marks: [",
-  "    Plot.barY(",
-  "      datos,",
-  `      Plot.groupX({ y: "${reducer}" }, {`,
-  `        x: ${x},`,
-  `        y: ${y},`,
-  `        fill: "${chartTheme.colors.base}"`,
-  "      })",
-  "    ),",
-  `    Plot.ruleY([0], { stroke: "${chartTheme.colors.zeroLine}" })`,
-  "  ]",
-  "})",
-].join("\n");
+const header = () => [`// ${t("charts.codeStep.starterLine1")}`, `// ${t("charts.codeStep.starterLine2")}`].join("\n");
 
 describe("CodeChartStep starter", () => {
-  it("names the upstream columns, JSON-escaped, and draws it without writing", () => {
+  it("is the generated vertical bar code over the upstream columns, JSON-escaped, and draws without writing", () => {
     upstream.result.columns = [{ name: 'a"b', type: "VARCHAR" }, { name: "x", type: "VARCHAR" }, { name: "avg_price", type: "DOUBLE" }];
     render(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(starterLines('"a\\"b"', '"avg_price"', "mean"));
-    expect(surface.props?.code).toBe(editor().value);
+    const value = editor().value;
+    expect(value.startsWith(header())).toBe(true);
+    expect(value).toContain('const categoria = "a\\"b";');
+    expect(value).toContain('const valor = "avg_price";');
+    expect(value).toContain('{ y: "mean" }');
+    expect(value).toContain("Plot.barY(");
+    expect(surface.props?.code).toBe(value);
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
   it("uses the second column when none is numeric, and placeholders without columns", () => {
-    expect(buildCodeStepStarter([{ name: "a", type: "VARCHAR", nullable: true }, { name: "b", type: "VARCHAR", nullable: true }])).toBe(starterLines('"a"', '"b"', "sum"));
-    expect(buildCodeStepStarter([])).toBe(starterLines('"categoria"', '"valor"', "sum"));
+    const text = buildCodeStepStarter([{ name: "a", type: "VARCHAR", nullable: true }, { name: "b", type: "VARCHAR", nullable: true }]);
+    expect(text).toContain('const categoria = "a";');
+    expect(text).toContain('const valor = "b";');
+    expect(text).toContain('{ y: "sum" }');
+    const empty = buildCodeStepStarter([]);
+    expect(empty).toContain('const categoria = "categoria";');
+    expect(empty).toContain('const valor = "valor";');
   });
 
   it("the starter follows the columns until the person edits it", () => {
     const { rerender } = render(<CodeChartStep node={node({})} />);
     upstream.result.columns = [{ name: "pais", type: "VARCHAR" }, { name: "total", type: "DOUBLE" }];
     rerender(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(starterLines('"pais"', '"total"', "sum"));
+    expect(editor().value).toContain('const categoria = "pais";');
+    expect(editor().value).toContain('const valor = "total";');
+    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[]));
     type("mío");
     upstream.result.columns = [{ name: "otra", type: "VARCHAR" }];
     rerender(<CodeChartStep node={node({})} />);

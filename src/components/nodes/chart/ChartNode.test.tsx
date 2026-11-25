@@ -2,7 +2,10 @@ import React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { t } from "@/i18n";
-import { chartTheme } from "./chartTheme";
+import { generateChartCode } from "./program/generate";
+import { getChartSetupMessage } from "./chartUtils";
+import { getChartCatalogEntry } from "@/lib/chartCatalog";
+import type { ChartConfig, ColumnInfo } from "@/types/nodes";
 import type { DAGNode } from "@/engine/types";
 import { CHART_RUN_MARKER_PREFIX } from "./sandbox/CodeChartSurface";
 import { SANDBOX_QUARANTINE_MS, resetSandboxQuarantine } from "./sandbox/sandboxQuarantine";
@@ -237,17 +240,22 @@ describe("ChartNode code tab", () => {
     expect(patches()[0]).not.toHaveProperty("customCode");
   });
 
-  /** The starter of f5aa173, with the names and the reducer written by JSON.stringify. */
-  const starterFor = (x: string, y: string, reducer: string) =>
-    `Plot.plot({\n  width,\n  height,\n  marks: [\n    Plot.barY(\n      data,\n      Plot.groupX({ y: ${reducer} }, {\n        x: ${x},\n        y: ${y},\n        fill: "${chartTheme.colors.base}"\n      })\n    ),\n    Plot.ruleY([0], { stroke: "${chartTheme.colors.zeroLine}" })\n  ]\n})`;
+  /** The generated code for a catalog config, as the tab must show it. */
+  const generatedFor = (config: Record<string, unknown>, columns: ColumnInfo[] = upstream.result.columns as ColumnInfo[]) => {
+    const result = generateChartCode({ config: config as ChartConfig, columns, settings: {} });
+    expect(result.kind).toBe("code");
+    return result.kind === "code" ? result.code : "";
+  };
 
-  it("the starter code is the old Plot.plot expression naming the step's columns, JSON-escaped", () => {
+  it("the starter code is the generated code naming the step's columns, JSON-escaped", () => {
     const original = upstream.result.columns;
     upstream.result.columns = [{ name: 'a"b', type: "VARCHAR" }, { name: "v", type: "DOUBLE" }];
     try {
-      render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar" })} />);
+      const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: 'a"b', yColumn: "v" };
+      render(<ChartNodeBody node={node(config)} />);
       const editor = openCodeTab();
-      expect(editor.value).toBe(starterFor('"a\\"b"', '"v"', '"sum"'));
+      expect(editor.value).toBe(generatedFor(config, upstream.result.columns as ColumnInfo[]));
+      expect(editor.value).toContain('const categoria = "a\\"b";');
     } finally {
       upstream.result.columns = original;
     }
@@ -257,17 +265,39 @@ describe("ChartNode code tab", () => {
     const original = upstream.result.columns;
     upstream.result.columns = [{ name: "region", type: "VARCHAR" }, { name: "rate", type: "DOUBLE" }];
     try {
-      render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "region", yColumn: "rate" })} />);
-      expect(openCodeTab().value).toBe(starterFor('"region"', '"rate"', '"mean"'));
+      const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "region", yColumn: "rate" };
+      render(<ChartNodeBody node={node(config)} />);
+      const editor = openCodeTab();
+      expect(editor.value).toBe(generatedFor(config, upstream.result.columns as ColumnInfo[]));
+      expect(editor.value).toContain('const categoria = "region";');
+      expect(editor.value).toContain('{ y: "mean" }');
     } finally {
       upstream.result.columns = original;
     }
   });
 
-  it("saved code is shown as it is, and choosing columns never replaces it", () => {
+  it("with code mode off the generated code is shown; «Recuperar el código guardado» brings the saved code back without writing", () => {
     const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v", customCode: "mi código" };
+    const generated = generatedFor(config);
+    const { rerender } = render(<ChartNodeBody node={node(config)} />);
+    expect(openCodeTab().value).toBe(generated);
+    updateNodeConfig.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: t("charts.code.restoreSaved") }));
+    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe("mi código");
+    expect(screen.queryByRole("button", { name: t("charts.code.restoreSaved") })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText(t("charts.code.editorLabel")));
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+    // Choosing columns never replaces the draft, nor writes the code.
+    rerender(<ChartNodeBody node={node({ ...config, xColumn: "v" })} />);
+    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe("mi código");
+    for (const patch of patches()) expect(patch).not.toHaveProperty("customCode");
+  });
+
+  it("with code mode on the saved code is shown as it is, and choosing columns never replaces it", () => {
+    const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v", customCode: "mi código", customEnabled: true };
     const { rerender } = render(<ChartNodeBody node={node(config)} />);
     expect(openCodeTab().value).toBe("mi código");
+    expect(screen.queryByRole("button", { name: t("charts.code.restoreSaved") })).toBeNull();
     rerender(<ChartNodeBody node={node({ ...config, xColumn: "v" })} />);
     expect(openCodeTab().value).toBe("mi código");
   });
@@ -560,8 +590,11 @@ describe("ChartNode code tab", () => {
 describe("ChartNode «Opciones» and texts as before", () => {
   const lineConfig = { chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" };
 
-  it("«Opciones» has exactly «Título» and «Pie de la gráfica» under «Textos de la gráfica»", () => {
-    render(<ChartNodeBody node={node(lineConfig)} />);
+  it.each([
+    ["a code-mode config", { ...lineConfig, customEnabled: true, customCode: "x()" }],
+    ["a waffle-chart config", { chartType: "waffle", chartCatalogId: "waffle-chart", xColumn: "fecha", yColumn: "v" }],
+  ])("«Opciones» has exactly «Título» and «Pie de la gráfica» under «Textos de la gráfica» for %s", (_name, config) => {
+    render(<ChartNodeBody node={node(config)} />);
     fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.options") }));
     const panel = screen.getByRole("tabpanel");
     expect(panel.textContent).toContain("Textos de la gráfica");
@@ -571,6 +604,14 @@ describe("ChartNode «Opciones» and texts as before", () => {
     expect((screen.getByLabelText("Título") as HTMLInputElement).placeholder).toBe("Escribe un título");
     expect((screen.getByLabelText("Pie de la gráfica") as HTMLInputElement).placeholder).toBe("Escribe un pie de gráfica");
     for (const field of Array.from(fields)) expect((field as HTMLInputElement).type).toBe("text");
+    expect(screen.getByRole("button", { name: "← Datos" })).toBeTruthy();
+  });
+
+  it("«Opciones» of a line chart adds «Cuadrícula» after «Pie de la gráfica»", () => {
+    render(<ChartNodeBody node={node(lineConfig)} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.options") }));
+    const panel = screen.getByRole("tabpanel");
+    expect(Array.from(panel.querySelectorAll("label")).map((label) => label.textContent)).toEqual(["Título", "Pie de la gráfica", "Cuadrícula"]);
     expect(screen.getByRole("button", { name: "← Datos" })).toBeTruthy();
   });
 
@@ -654,5 +695,122 @@ describe("ChartNode kinds", () => {
   it("a config whose variant is something else is a catalog chart", () => {
     render(<ChartNodeBody node={node({ variant: "otro", chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" })} />);
     expect(screen.getByRole("tablist")).toBeTruthy();
+  });
+});
+
+// ── Settings and the generated «Código» tab ──────────────────────────────────
+
+describe("ChartNode settings", () => {
+  const base = { xColumn: "fecha", yColumn: "v" };
+  const optionLabels = (config: Record<string, unknown>) => {
+    render(<ChartNodeBody node={node(config)} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.options") }));
+    const labels = Array.from(screen.getByRole("tabpanel").querySelectorAll("label")).map((label) => label.textContent);
+    return labels.slice(2);
+  };
+  const L = (key: string) => t(`charts.settings.${key}` as "charts.settings.grid");
+
+  it.each([
+    ["vertical-bar without colour", { chartType: "bar", chartCatalogId: "vertical-bar", ...base }, ["xLabels", "order", "aggregateBar", "grid", "showValues"]],
+    ["vertical-bar with colour: no show values", { chartType: "bar", chartCatalogId: "vertical-bar", ...base, colorColumn: "fecha" }, ["xLabels", "order", "aggregateBar", "grid"]],
+    ["horizontal-bar", { chartType: "barX", chartCatalogId: "horizontal-bar", ...base }, ["order", "aggregateBar", "grid", "showValues"]],
+    ["stacked-bar", { chartType: "stackedBar", chartCatalogId: "stacked-bar", ...base, colorColumn: "fecha" }, ["xLabels", "order", "aggregateBar", "grid"]],
+    ["histogram", { chartType: "histogram", chartCatalogId: "histogram", xColumn: "v" }, ["grid"]],
+    ["dot-comparison", { chartType: "dot", chartCatalogId: "dot-comparison", ...base }, ["xLabels", "order", "aggregateDot", "grid", "showValues"]],
+    ["heatmap without colour: no aggregation", { chartType: "heatmap", chartCatalogId: "heatmap", xColumn: "fecha", yColumn: "fecha" }, ["xLabels", "grid"]],
+    ["heatmap with colour: aggregation", { chartType: "heatmap", chartCatalogId: "heatmap", xColumn: "fecha", yColumn: "fecha", colorColumn: "v" }, ["xLabels", "aggregateCell", "grid"]],
+  ])("the controls of %s match the table", (_name, config, keys) => {
+    const labels = optionLabels(config);
+    expect([...labels].sort()).toEqual([...(keys as string[]).map(L)].sort());
+  });
+
+  it.each([
+    ["code mode", { chartType: "bar", chartCatalogId: "vertical-bar", ...base, customEnabled: true, customCode: "x()" }],
+    ["waffle", { chartType: "waffle", chartCatalogId: "waffle-chart", ...base }],
+    ["a chart that is not ready", { chartType: "bar", chartCatalogId: "vertical-bar" }],
+  ])("settings are hidden in %s", (_name, config) => {
+    expect(optionLabels(config)).toEqual([]);
+  });
+
+  it("one patch per gesture, exactly { chartSettings }, and back to automatic gives undefined", () => {
+    const config = { chartType: "bar", chartCatalogId: "vertical-bar", ...base };
+    const { rerender } = render(<ChartNodeBody node={node(config)} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.options") }));
+    updateNodeConfig.mockClear();
+    fireEvent.change(screen.getByLabelText(L("order")), { target: { value: "desc" } });
+    expect(patches()).toEqual([{ chartSettings: { order: "desc" } }]);
+    rerender(<ChartNodeBody node={node({ ...config, chartSettings: { order: "desc" } })} />);
+    updateNodeConfig.mockClear();
+    fireEvent.change(screen.getByLabelText(L("order")), { target: { value: "" } });
+    expect(patches()).toEqual([{ chartSettings: undefined }]);
+  });
+
+  it("the show-values checkbox writes one patch", () => {
+    render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", ...base })} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.options") }));
+    updateNodeConfig.mockClear();
+    fireEvent.click(screen.getByLabelText(L("showValues")));
+    expect(patches()).toEqual([{ chartSettings: { showValues: true } }]);
+  });
+
+  it("nothing is written on mount or when «Opciones» opens, even with stored settings", () => {
+    render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", ...base, chartSettings: { order: "desc", grid: "off" } })} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.options") }));
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+    expect((screen.getByLabelText(L("order")) as HTMLSelectElement).value).toBe("desc");
+  });
+});
+
+describe("ChartNode generated code tab", () => {
+  const columns = upstream.result.columns as ColumnInfo[];
+  const bar = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" };
+  const generated = (config: Record<string, unknown>, settings = {}) => {
+    const result = generateChartCode({ config: config as ChartConfig, columns, settings });
+    return result.kind === "code" ? result.code : "";
+  };
+
+  it("shows the setup message, without an editor, when the chart is not ready", () => {
+    const config = { chartType: "bar", chartCatalogId: "vertical-bar" };
+    render(<ChartNodeBody node={node(config)} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.customs") }));
+    expect(screen.getByRole("tabpanel").textContent).toContain(getChartSetupMessage(config as ChartConfig, getChartCatalogEntry("vertical-bar", "bar")));
+    expect(screen.queryByLabelText(t("charts.code.editorLabel"))).toBeNull();
+  });
+
+  it("a waffle chart shows the two notice texts and no editor", () => {
+    render(<ChartNodeBody node={node({ chartType: "waffle", chartCatalogId: "waffle-chart", xColumn: "fecha", yColumn: "v" })} />);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.customs") }));
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.textContent).toContain(t("charts.code.notConvertible"));
+    expect(panel.textContent).toContain(t("charts.code.notConvertibleHint"));
+    expect(screen.queryByLabelText(t("charts.code.editorLabel"))).toBeNull();
+  });
+
+  it("an untouched draft follows a settings change and an edited draft is kept", () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    expect(openCodeTab().value).toBe(generated(bar));
+    rerender(<ChartNodeBody node={node({ ...bar, chartSettings: { order: "desc" } })} />);
+    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe(generated(bar, { order: "desc" }));
+
+    fireEvent.change(screen.getByLabelText(t("charts.code.editorLabel")), { target: { value: "mi edición" } });
+    rerender(<ChartNodeBody node={node({ ...bar, chartSettings: { order: "asc" } })} />);
+    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe("mi edición");
+  });
+
+  it("«Ejecutar» on untouched code sends customCode equal to the generated code", () => {
+    render(<ChartNodeBody node={node(bar)} />);
+    openCodeTab();
+    updateNodeConfig.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: t("charts.code.run") }));
+    expect(updateNodeConfig).toHaveBeenCalledTimes(1);
+    expect(updateNodeConfig).toHaveBeenCalledWith("c1", { customCode: generated(bar), customEnabled: true, customBaseChartId: "vertical-bar" });
+  });
+
+  it("choosing a type in code mode shows the new type's generated code", () => {
+    const { rerender } = render(<ChartNodeBody node={node({ ...bar, customEnabled: true, customCode: "x()" })} />);
+    expect(openCodeTab().value).toBe("x()");
+    const line = { chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" };
+    rerender(<ChartNodeBody node={node({ ...line, customEnabled: false, customCode: "x()" })} />);
+    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe(generated(line));
   });
 });

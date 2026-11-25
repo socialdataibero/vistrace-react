@@ -5,7 +5,7 @@ import type * as PlotModule from "@observablehq/plot";
 import { FiAlertTriangle, FiChevronsLeft, FiChevronsRight } from "react-icons/fi";
 import { LuChartColumnBig } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
-import { ChartConfig, ChartType, ColumnInfo } from "@/types/nodes";
+import { ChartConfig, ChartType } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { t } from "@/i18n";
 import Tooltip from "@/components/ui/Tooltip";
@@ -24,19 +24,14 @@ import { chartIconRegistry } from "@/components/charts/picker/chart-icons-lucide
 import { findGeometryColumn } from "@/lib/geospatial";
 import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import {
-  buildStackedSortOptions,
-  buildTipMarkOptions,
   computeCategoricalYMargin,
   computeMaxGroupSum,
   computePlotSize,
   computeYMargin,
-  detectsHighVariance,
   getCompactAxisMargin,
   getMarginBottomForLabels,
   getOrdinalTickSpacing,
-  getXTickRotation,
   sampleOrdinalTicks,
-  resolveStripChartMode,
   shouldShowInlineCategoricalLegend,
 } from "@/lib/chartBarUtils";
 
@@ -63,38 +58,21 @@ import { chartTheme } from "./chartTheme";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
 import CodeChartView from "./CodeChartView";
 import CodeChartStep from "./CodeChartStep";
-import ChartCodeCard from "./ChartCodeCard";
+import ChartCodePanel, { type ChartCodePanelView } from "./ChartCodePanel";
+import ChartSettingsFields from "./ChartSettingsFields";
+import { readChartSettings, type ChartConfigWithSettings, type ChartSettings } from "./chartSettings";
+import { generateChartCode, generateChartProgram } from "./program/generate";
+import { renderDirectChart } from "./program/renderDirectChart";
+import { prepareRows, temporalTextForSavedCode } from "./sandbox/sandboxProtocol";
 import { isCodeChartNode } from "@/lib/nodeKinds";
 
-// ── Chart builders ────────────────────────────────────────────────────────────
+// ── Chart builders (the 7 computed types, pie and arc; the 19 direct types go through the generator) ─────────
 import {
-  buildStackedBar,
-  buildGroupedBar,
-  buildVerticalBar,
-  buildHorizontalBar,
   buildWaffleChart,
   buildWaterfallChart,
 } from "./chartTypes/BarCharts";
 import {
-  buildLineChart,
-  buildMultiSeriesLine,
-  buildAreaChart,
-  buildHistogram,
-} from "./chartTypes/LineAreaCharts";
-import {
-  buildScatterChart,
-  buildBubbleChart,
-  buildBeeswarm,
-  buildFacetedDodge,
-  buildDotComparison,
-  buildBoxPlot,
-  buildBarcodeStripPlot,
-} from "./chartTypes/ScatterCharts";
-import { buildHeatmap } from "./chartTypes/DistribCharts";
-import {
   buildTreemap,
-  buildGridCartogram,
-  buildLinkChart,
   buildSankeyDiagram,
   buildPieChart,
   buildChoropleth,
@@ -185,11 +163,31 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
   }, [columns]);
 
   const savedCode = customCode && customCode.trim() ? customCode : undefined;
-  const starterCustomCode = useMemo(
-    () => buildCustomStarterCode({ xColumn, yColumn, sizeColumn, lengthColumn }, columns),
-    [columns, xColumn, yColumn, sizeColumn, lengthColumn]
+  const storedSettings = (config as ChartConfigWithSettings).chartSettings;
+  const settings = useMemo<ChartSettings>(() => readChartSettings({ chartSettings: storedSettings }), [storedSettings]);
+  const settingsKey = JSON.stringify(settings);
+  // The generator reads only the type, the fields, the anchor, the settings and the column names and types, never the rows.
+  const programResult = useMemo(
+    () => generateChartProgram({
+      config: { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor } as ChartConfig,
+      columns,
+      settings: JSON.parse(settingsKey) as ChartSettings,
+    }),
+    [chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, settingsKey, columns]
   );
-  const [customDraft, setCustomDraft] = useState(savedCode ?? starterCustomCode);
+  const codeResult = useMemo(
+    () => generateChartCode({
+      config: { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor } as ChartConfig,
+      columns,
+      settings: JSON.parse(settingsKey) as ChartSettings,
+    }),
+    [chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, settingsKey, columns]
+  );
+  const preparedRows = useMemo(() => prepareRows(data as Record<string, unknown>[], columns, { temporalText: "canonical" }), [data, columns]);
+  const codeMode = customEnabled ? "code" : "catalog";
+  const generatedCode = codeResult.kind === "code" ? codeResult.code : "";
+  const baseCode = codeMode === "code" ? (savedCode ?? generatedCode) : generatedCode;
+  const [customDraft, setCustomDraft] = useState(baseCode);
   const [runToken, setRunToken] = useState(0);
   const [codeState, setCodeState] = useState<CodeChartState>({ phase: "loading", hasDrawing: false });
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied">("idle");
@@ -213,20 +211,23 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  // Saved code is shown as it is; without it, the starter follows the step's columns while it is untouched.
-  const lastStarterRef = useRef(starterCustomCode);
+  // The draft follows the base text: the saved code in code mode, the generated code otherwise. An edited draft is kept.
+  const lastBaseRef = useRef(baseCode);
+  const lastModeRef = useRef(codeMode);
   const lastSavedRef = useRef(savedCode);
   useEffect(() => {
-    const previousStarter = lastStarterRef.current;
-    lastStarterRef.current = starterCustomCode;
+    const previousBase = lastBaseRef.current;
+    const modeChanged = lastModeRef.current !== codeMode;
     const savedChanged = lastSavedRef.current !== savedCode;
+    lastBaseRef.current = baseCode;
+    lastModeRef.current = codeMode;
     lastSavedRef.current = savedCode;
-    if (savedCode !== undefined) {
-      if (savedChanged) setCustomDraft(savedCode);
+    if (modeChanged || (codeMode === "code" && savedChanged)) {
+      setCustomDraft(baseCode);
       return;
     }
-    setCustomDraft((draft) => (savedChanged || draft === previousStarter || !draft.trim() ? starterCustomCode : draft));
-  }, [savedCode, starterCustomCode]);
+    setCustomDraft((draft) => (draft === previousBase || !draft.trim() ? baseCode : draft));
+  }, [baseCode, codeMode, savedCode]);
   useEffect(() => {
     if (copyFeedback !== "copied") return undefined;
     const timeout = window.setTimeout(() => setCopyFeedback("idle"), 1200);
@@ -260,12 +261,32 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
       return;
     }
 
+    if (programResult.kind === "empty") {
+      setChartMarkup("");
+      setChartFailure(null);
+      setChartEmpty(true);
+      setChartWarnings([]);
+      return;
+    }
+
     let cancelled = false;
 
     async function renderChart() {
       try {
         const Plot = await import("@observablehq/plot");
         if (cancelled) return;
+
+        // ── Direct chart path: the program the «Código» tab prints is the one that is run ──
+        if (programResult.kind === "program") {
+          const drawn = renderDirectChart({ Plot, program: programResult.program, datos: preparedRows, columns, plotSize, scaleColumns: programResult.scaleColumns });
+          if (!cancelled) {
+            setChartMarkup(drawn.markup);
+            setChartFailure(null);
+            setChartEmpty(false);
+            setChartWarnings(drawn.warnings);
+          }
+          return;
+        }
 
         // ── Standard chart path ──
         const marks: PlotModule.Markish[] = [];
@@ -284,34 +305,8 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
         let result: { showColorLegend: boolean; legendOptions: Record<string, unknown> | null; showGrid: boolean };
 
         switch (variantId) {
-          case "stacked-bar":          result = buildStackedBar(ctx); break;
-          case "grouped-bar":          result = buildGroupedBar(ctx); break;
-          case "vertical-bar":
-          case "bar":
-          case "barY":                 result = buildVerticalBar(ctx); break;
-          case "horizontal-bar":
-          case "barX":                 result = buildHorizontalBar(ctx); break;
           case "waffle-chart":         result = buildWaffleChart(ctx); break;
           case "waterfall-chart":      result = buildWaterfallChart(ctx); break;
-          case "line-chart":
-          case "line":                 result = buildLineChart(ctx); break;
-          case "multi-series-line":    result = buildMultiSeriesLine(ctx); break;
-          case "area-chart":
-          case "area":                 result = buildAreaChart(ctx); break;
-          case "temporal-histogram":
-          case "histogram":            result = buildHistogram(ctx); break;
-          case "faceted-dodge":        result = buildFacetedDodge(ctx); break;
-          case "scatterplot":
-          case "color-scatterplot":
-          case "scatter":              result = buildScatterChart(ctx); break;
-          case "bubble-chart":         result = buildBubbleChart(ctx); break;
-          case "beeswarm":             result = buildBeeswarm(ctx); break;
-          case "barcode-strip-plot":   result = buildBarcodeStripPlot(ctx); break;
-          case "dot-comparison":
-          case "dot":                  result = buildDotComparison(ctx); break;
-          case "box-plot":
-          case "box":                  result = buildBoxPlot(ctx); break;
-          case "heatmap":              result = buildHeatmap(ctx); break;
           case "world-choropleth":     result = buildChoropleth(ctx); break;
           case "dot-map":              result = buildDotMap(ctx); break;
           case "spike-map":
@@ -319,9 +314,6 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
           case "arc-map":
           case "arc":                  result = await buildArcMap(ctx); break;
           case "treemap":              result = await buildTreemap(ctx); break;
-          case "grid-cartogram":       result = buildGridCartogram(ctx); break;
-          case "link-chart":
-          case "link":                 result = buildLinkChart(ctx); break;
           case "sankey-diagram":       result = await buildSankeyDiagram(ctx); break;
           case "pie":                  result = buildPieChart(ctx); break;
           default:
@@ -445,7 +437,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
 
     void renderChart();
     return () => { cancelled = true; };
-  }, [plotData, chartType, colorColumn, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, selectedCatalogEntry]);
+  }, [plotData, chartType, colorColumn, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize, selectedCatalogEntry, programResult, preparedRows]);
 
   const numericCols = columns.filter((c) => isNumericType(c.type));
   const allCols = columns;
@@ -483,6 +475,23 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     updateNodeConfig(node.id, { customCode: customDraft, customEnabled: true, customBaseChartId: selectedCatalogEntry?.id ?? customBaseChartId ?? chartCatalogId } as Partial<ChartConfig>);
     rerunCodeChart();
   };
+
+  // What the «Código» tab shows: the editor (saved code in code mode, generated code otherwise) or the reason there is none.
+  const codePanelView: ChartCodePanelView = codeMode === "code" || codeResult.kind === "code"
+    ? {
+        kind: "editor",
+        value: customDraft,
+        onChange: setCustomDraft,
+        onRun: applyCustomDraft,
+        ...(codeMode === "catalog" && savedCode !== undefined && customDraft !== savedCode ? { onRestore: () => {
+          setCustomDraft(savedCode);
+          // The button disappears with this render: keep focus in the editor that was just filled.
+          document.getElementById(`vt-chart-panel-${node.id}-customs`)?.querySelector("textarea")?.focus();
+        } } : {}),
+      }
+    : codeResult.kind === "not-ready" ? { kind: "message", text: getChartSetupMessage(config, selectedCatalogEntry) }
+    : codeResult.kind === "empty" ? { kind: "message", text: t("charts.states.noMarks") }
+    : { kind: "not-convertible" };
 
   const updateChartField = (field: keyof Pick<ChartConfig, "xColumn" | "yColumn" | "x2Column" | "y2Column" | "colorColumn" | "sizeColumn" | "lengthColumn" | "labelColumn" | "facetColumn">, value: string) => {
     updateChartConfig({ [field]: value || undefined } as Partial<ChartConfig>);
@@ -554,6 +563,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
       code={savedCode ?? ""}
       rows={data}
       columns={columns}
+      temporalText={temporalTextForSavedCode(savedCode ?? "")}
       totalRows={upstreamNode?.result?.totalRows ?? data.length}
       title={chartDescription}
       surfaceClassName={surfaceClassName}
@@ -668,13 +678,25 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
                       <label htmlFor={`vt-chart-caption-${node.id}`} className={labelClass}>{t("charts.options.caption")}</label>
                       <input id={`vt-chart-caption-${node.id}`} type="text" placeholder={t("charts.options.captionPlaceholder")} value={config.caption || ""} onChange={(e) => updateChartConfig({ caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>)} className={`${fieldClass} placeholder:text-ink-subtle`} />
                     </div>
+                    {!customEnabled && programResult.kind === "program" && (
+                      <ChartSettingsFields
+                        nodeId={node.id}
+                        chart={programResult.chart}
+                        config={config}
+                        settings={settings}
+                        onChange={(next) => updateChartConfig({ chartSettings: next } as Partial<ChartConfig>)}
+                        fieldClass={fieldClass}
+                        labelClass={labelClass}
+                        sectionHeadingClass={sectionHeadingClass}
+                      />
+                    )}
                     <button type="button" onClick={() => setActiveTab("data")} className={`mt-1 w-full ${navButtonClass}`}>{t("charts.options.backData")}</button>
                   </div>
                 )}
 
                 {activeTab === "customs" && (
                   <div role="tabpanel" id={panelId("customs")} aria-labelledby={tabId("customs")} className="space-y-2 px-1">
-                    <ChartCodeCard value={customDraft} onChange={setCustomDraft} onRun={applyCustomDraft} />
+                    <ChartCodePanel view={codePanelView} />
                   </div>
                 )}
               </div>
@@ -746,15 +768,4 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
       </div>
     </div>
   );
-}
-
-/** Starter code: a Plot.plot expression; column names and the reducer are written with JSON.stringify, never raw. */
-function buildCustomStarterCode(
-  fields: Pick<ChartConfig, "xColumn" | "yColumn" | "sizeColumn" | "lengthColumn">,
-  columns: ColumnInfo[]
-): string {
-  const categoryColumn = fields.xColumn ?? columns[0]?.name ?? "category";
-  const numericColumn = fields.yColumn ?? fields.sizeColumn ?? fields.lengthColumn ?? columns.find((c) => isNumericType(c.type))?.name ?? columns[1]?.name ?? "value";
-  const reducer = numericColumn.match(/price|cost|rate|ratio|score|avg|mean/i) ? "mean" : "sum";
-  return `Plot.plot({\n  width,\n  height,\n  marks: [\n    Plot.barY(\n      data,\n      Plot.groupX({ y: ${JSON.stringify(reducer)} }, {\n        x: ${JSON.stringify(categoryColumn)},\n        y: ${JSON.stringify(numericColumn)},\n        fill: "${chartTheme.colors.base}"\n      })\n    ),\n    Plot.ruleY([0], { stroke: "${chartTheme.colors.zeroLine}" })\n  ]\n})`;
 }

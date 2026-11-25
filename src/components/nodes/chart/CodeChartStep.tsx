@@ -10,7 +10,8 @@ import { t } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
 import { describePlotWarnings } from "@/lib/chartWarnings";
 import { isNumericType } from "./chartUtils";
-import { chartTheme } from "./chartTheme";
+import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
+import { generateChartCode } from "./program/generate";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
@@ -26,30 +27,20 @@ interface Props {
 /** Pause after the last keystroke before the draft is saved and drawn. */
 export const CODE_STEP_LIVE_DELAY_MS = 700;
 
-/** Starter code: a Plot.plot expression naming the step's columns (written with JSON.stringify, never raw). */
+/** Starter code: the exact code of a vertical bar chart over the step's columns (the generator writes it). */
 export function buildCodeStepStarter(columns: ColumnInfo[]): string {
-  const categoryColumn = columns[0]?.name ?? "categoria";
-  const valueColumn = columns.find((c) => isNumericType(c.type))?.name ?? columns[1]?.name ?? "valor";
-  const reducer = /price|cost|rate|ratio|score|avg|mean/i.test(valueColumn) ? "mean" : "sum";
-  return [
-    `// ${t("charts.codeStep.starterLine1")}`,
-    `// ${t("charts.codeStep.starterLine2")}`,
-    "Plot.plot({",
-    "  width,",
-    "  height,",
-    "  marks: [",
-    "    Plot.barY(",
-    "      datos,",
-    `      Plot.groupX({ y: ${JSON.stringify(reducer)} }, {`,
-    `        x: ${JSON.stringify(categoryColumn)},`,
-    `        y: ${JSON.stringify(valueColumn)},`,
-    `        fill: ${JSON.stringify(chartTheme.colors.base)}`,
-    "      })",
-    "    ),",
-    `    Plot.ruleY([0], { stroke: ${JSON.stringify(chartTheme.colors.zeroLine)} })`,
-    "  ]",
-    "})",
-  ].join("\n");
+  const inferred = inferChartConfigDefaults({ chartType: "bar", chartCatalogId: "vertical-bar" } as ChartConfig, columns);
+  const xColumn = inferred.xColumn ?? columns[0]?.name ?? "categoria";
+  const yColumn = inferred.yColumn
+    ?? columns.find((c) => isNumericType(c.type) && c.name !== xColumn)?.name
+    ?? columns.find((c) => c.name !== xColumn)?.name ?? "valor";
+  const result = generateChartCode({
+    config: { chartType: "bar", chartCatalogId: "vertical-bar", xColumn, yColumn } as ChartConfig,
+    columns,
+    settings: {},
+    header: [t("charts.codeStep.starterLine1"), t("charts.codeStep.starterLine2")],
+  });
+  return result.kind === "code" ? result.code : "";
 }
 
 const NO_WARNINGS: string[] = [];

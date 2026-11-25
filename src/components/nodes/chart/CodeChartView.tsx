@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { ColumnInfo } from "@/types/nodes";
 import { t } from "@/i18n";
+import type { PrepareRowsOptions } from "./sandbox/sandboxProtocol";
 import CodeChartSurface, { type CodeChartError, type CodeChartState } from "./sandbox/CodeChartSurface";
 
 // One view of a chart drawn by the sandbox, shared by the «Código» tab of «Crear gráfica» and by the step
@@ -13,6 +14,8 @@ interface Props {
   code: string;
   rows: Record<string, unknown>[];
   columns: ColumnInfo[];
+  /** Ver PrepareRowsOptions: el paso del catálogo pide "canonical" solo para el código que generó el catálogo (temporalTextForSavedCode); el paso de código usa el valor por defecto. */
+  temporalText?: PrepareRowsOptions["temporalText"];
   totalRows: number;
   /** Accessible name of the chart. */
   title: string;
@@ -81,6 +84,7 @@ export default function CodeChartView({
   code,
   rows,
   columns,
+  temporalText,
   totalRows,
   title,
   surfaceClassName,
@@ -114,6 +118,7 @@ export default function CodeChartView({
         code={code}
         rows={rows}
         columns={columns}
+        temporalText={temporalText}
         totalRows={totalRows}
         title={title}
         className={`${surfaceClassName} ${visible ? "" : "invisible"}`}

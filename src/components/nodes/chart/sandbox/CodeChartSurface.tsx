@@ -10,6 +10,7 @@ import {
   buildHelloMessage,
   parseSandboxMessage,
   prepareRows,
+  type PrepareRowsOptions,
   type SandboxErrorClass,
 } from "./sandboxProtocol";
 import { isSandboxQuarantined, quarantineSandbox, subscribeSandboxQuarantine } from "./sandboxQuarantine";
@@ -38,6 +39,8 @@ interface Props {
   code: string;
   rows: Record<string, unknown>[];
   columns: ColumnInfo[];
+  /** Ver PrepareRowsOptions. Sin valor: la conversión de fechas de siempre. */
+  temporalText?: PrepareRowsOptions["temporalText"];
   totalRows: number;
   /** Nombre accesible del iframe. */
   title: string;
@@ -104,6 +107,7 @@ export default function CodeChartSurface({
   code,
   rows,
   columns,
+  temporalText,
   totalRows,
   title,
   className,
@@ -160,7 +164,7 @@ export default function CodeChartSurface({
   const syntaxErrorRef = useRef<CodeChartError | null>(null);
   const compiledIdRef = useRef<string | null>(null);
 
-  const preparedRows = useMemo(() => prepareRows(rows, columns), [rows, columns]);
+  const preparedRows = useMemo(() => prepareRows(rows, columns, { temporalText }), [rows, columns, temporalText]);
   const showFrame = !paused && !stopped && !quarantined;
   const restarting = !paused && !stopped && quarantined;
 
