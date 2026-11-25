@@ -8,6 +8,7 @@ import {
   buildHelloMessage,
   parseSandboxMessage,
   prepareRows,
+  temporalTextForSavedCode,
 } from "./sandboxProtocol";
 
 const msg = (fields: Record<string, unknown>) => ({ canal: SANDBOX_CHANNEL, v: SANDBOX_VERSION, ...fields });
@@ -160,5 +161,44 @@ describe("prepareRows", () => {
     expect(rows[0]).toBe(row);
     expect(prepared[0]).toEqual({ n: 5, s: "a" });
     expect(prepared[1]).toBe(other);
+  });
+
+  describe("temporalText: canonical", () => {
+    const canonical = { temporalText: "canonical" } as const;
+    const dateColumns = [{ name: "f", type: "DATE" }, { name: "ts", type: "TIMESTAMP" }] as ColumnInfo[];
+
+    it("converts only Date.toJSON() text", () => {
+      const rows = [{ f: "2024-01-15T00:00:00.000Z", ts: "2024-03-01T10:30:00.000Z" }];
+      const prepared = prepareRows(rows, dateColumns, canonical);
+      expect(prepared[0].f).toBeInstanceOf(Date);
+      expect((prepared[0].ts as Date).toISOString()).toBe("2024-03-01T10:30:00.000Z");
+    });
+
+    it("leaves any other text as it arrived, and the same array", () => {
+      const rows = [{ f: "2024-01-15", ts: "2024-03-01 10:30:00" }];
+      expect(prepareRows(rows, dateColumns, canonical)).toBe(rows);
+      expect(prepareRows(rows, dateColumns)[0].f).toBeInstanceOf(Date);
+    });
+
+    it("decides per column: one non-canonical text keeps the whole column as text", () => {
+      const rows = [{ f: "2024-01-15T00:00:00.000Z" }, { f: "2024-02-15" }, { f: null }];
+      expect(prepareRows(rows, dateColumns, canonical)).toBe(rows);
+    });
+
+    it("leaves numeric columns as they arrived (the catalog drew them so), and ignores Date objects", () => {
+      const when = new Date(Date.UTC(2024, 0, 15));
+      const rows = [{ f: when, n: "3", b: BigInt(7) }];
+      const columns = [{ name: "f", type: "DATE" }, { name: "n", type: "DOUBLE" }, { name: "b", type: "BIGINT" }] as ColumnInfo[];
+      expect(prepareRows(rows, columns, canonical)).toBe(rows);
+      expect(prepareRows(rows, columns, { temporalText: "lenient" })[0]).toEqual({ f: when, n: 3, b: 7 });
+    });
+  });
+});
+
+describe("temporalTextForSavedCode", () => {
+  it("gives the page's data to the code the catalog generated and the usual conversion to any other saved code", () => {
+    expect(temporalTextForSavedCode("const g = Plot.plot({});\nreturn comoEnCrearGrafica(g);")).toBe("canonical");
+    expect(temporalTextForSavedCode("return Plot.lineY(datos, { x: \"s\", y: \"val\" }).plot();")).toBe("lenient");
+    expect(temporalTextForSavedCode("")).toBe("lenient");
   });
 });

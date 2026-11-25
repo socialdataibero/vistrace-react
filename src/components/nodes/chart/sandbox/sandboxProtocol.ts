@@ -141,16 +141,47 @@ export function parseSandboxMessage(data: unknown): SandboxMessage | null {
 }
 
 const PLAIN_DECIMAL = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
-const isTemporalType = (type: string) => /^(date|timestamp)/i.test(type.trim());
+export const isTemporalType = (type: string) => /^(date|timestamp)/i.test(type.trim());
+
+const CANONICAL_DATE_JSON = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+export interface PrepareRowsOptions {
+  /**
+   * Qué texto de columnas DATE o TIMESTAMP pasa a Date. "lenient" (por defecto): todo texto ISO que entienda
+   * parseIsoDateValue. "canonical": solo el texto exacto de Date.toJSON() (lo que manda el servidor); cualquier otro
+   * texto se queda como llegó. En "canonical" la decisión es por columna: si algún texto no es canónico, la columna
+   * entera se queda como llegó (igual que la regla de todo o nada de coerceTemporalColumns), y tampoco se tocan las
+   * columnas numéricas (bigint y texto decimal llegan como llegaron, que es lo que dibujaba el catálogo). El catálogo
+   * usa "canonical"; «Crear gráfica desde código» usa "lenient".
+   */
+  temporalText?: "lenient" | "canonical";
+}
+
+/**
+ * Qué texto de fechas recibe el código guardado de un paso del catálogo. El código que genera el catálogo (termina
+ * con `comoEnCrearGrafica`) espera los datos como los dibuja la página ("canonical"); cualquier otro código
+ * guardado se escribió contra la conversión de siempre ("lenient").
+ */
+export function temporalTextForSavedCode(code: string): NonNullable<PrepareRowsOptions["temporalText"]> {
+  return /\bcomoEnCrearGrafica\s*\(/.test(code) ? "canonical" : "lenient";
+}
 
 /**
  * Filas listas para el código: en columnas numéricas, bigint y texto decimal pasan a Number; en columnas DATE o
- * TIMESTAMP, el texto ISO pasa a Date. Devuelve el mismo arreglo si nada cambia y nunca modifica la entrada.
+ * TIMESTAMP, el texto ISO pasa a Date (ver `temporalText`). Devuelve el mismo arreglo si nada cambia y nunca modifica
+ * la entrada.
  */
-export function prepareRows(rows: Record<string, unknown>[], columns: ColumnInfo[]): Record<string, unknown>[] {
-  const numeric = columns.filter((column) => isNumericType(String(column.type))).map((column) => column.name);
+export function prepareRows(rows: Record<string, unknown>[], columns: ColumnInfo[], options: PrepareRowsOptions = {}): Record<string, unknown>[] {
+  const canonicalOnly = options.temporalText === "canonical";
+  const numeric = canonicalOnly ? [] : columns.filter((column) => isNumericType(String(column.type))).map((column) => column.name);
   const temporal = columns.filter((column) => !isNumericType(String(column.type)) && isTemporalType(String(column.type))).map((column) => column.name);
   if (numeric.length === 0 && temporal.length === 0) return rows;
+
+  const wholeTemporal = canonicalOnly ? temporal.filter((key) => rows.every((row) => {
+    const value = row[key];
+    return typeof value !== "string" || (CANONICAL_DATE_JSON.test(value) && parseIsoDateValue(value) !== null);
+  })) : temporal;
+  if (numeric.length === 0 && wholeTemporal.length === 0) return rows;
 
   let changed = false;
   const next = rows.map((row) => {
@@ -160,7 +191,7 @@ export function prepareRows(rows: Record<string, unknown>[], columns: ColumnInfo
       if (typeof value === "bigint") updates.push([key, Number(value)]);
       else if (typeof value === "string" && PLAIN_DECIMAL.test(value)) updates.push([key, Number(value)]);
     }
-    for (const key of temporal) {
+    for (const key of wholeTemporal) {
       const value = row[key];
       if (typeof value !== "string") continue;
       const parsed = parseIsoDateValue(value);

@@ -38,6 +38,10 @@ export const chartTheme = {
     spike: "red",
     /** Relleno de las marcas del diagrama de Sankey (con opacidad baja). */
     flowBand: "#0f172a",
+    /** Texto de la gráfica en el entorno aislado (el color de texto de «Crear gráfica»). */
+    text: "#1a1a2e",
+    /** Fondo blanco de la gráfica en el entorno aislado. */
+    paper: "#ffffff",
   },
   map: {
     /** Relleno y contorno de la base geográfica del mapa de burbujas. */
