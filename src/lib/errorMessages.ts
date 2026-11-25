@@ -167,7 +167,32 @@ function resolveJoinColumns(
   return {};
 }
 
+/**
+ * Spanish texts the server writes for a SQL step (HTTP 400). They may carry a name typed by the person
+ * («X»: any characters, even English words such as "overflow" or "timeout"), so they are matched whole,
+ * before every English rule, and shown exactly as written.
+ */
+const SERVER_TABLE_TEXTS = [
+  /^No se encontró la tabla «[\s\S]+» entre las de tu cuenta\. Revisa el nombre o súbela desde «Datos»\.$/,
+  /^El nombre de tabla «[\s\S]+» no está permitido\. Usa otro nombre\.$/,
+];
+// Today the generic fallback already shows these as written; matching them here only pins that
+// behaviour so a future English rule cannot swallow them.
+const SERVER_LIMIT_TEXTS = [
+  /^La consulta devuelve más de \d+ filas\. Agrega un LIMIT o agrupa los datos\.$/,
+  /^El límite no puede ser mayor que \d+\.$/,
+];
+const SERVER_NO_RESULT_TEXT = /^El paso anterior no tiene resultado: ejecútalo o corrígelo primero\.$/;
+
 const RULES: Rule[] = [
+  // Whole server texts shown as written. Only internal step ids are replaced, as in clean().
+  (_text, _ctx, raw) => {
+    const written = raw.replace(/"?_node_[0-9a-zA-Z-]+"?/g, t("errors.previousStep")).trim();
+    if (SERVER_TABLE_TEXTS.some((re) => re.test(written))) return { kind: "table", title: written };
+    if (SERVER_NO_RESULT_TEXT.test(written)) return { kind: "input", title: written };
+    if (SERVER_LIMIT_TEXTS.some((re) => re.test(written))) return { kind: "unknown", title: written };
+    return null;
+  },
   // DuckDB conversion / cast errors.
   (text, ctx) => {
     const match = /Could not convert string '(.*?)' to (\w+)/i.exec(text);

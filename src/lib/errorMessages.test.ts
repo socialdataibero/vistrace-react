@@ -165,3 +165,80 @@ describe("type helpers", () => {
     expect(describeType("INTEGER")).toBe("números enteros");
   });
 });
+
+describe("humanizeError: server texts shown as written", () => {
+  const NAMES = [
+    "ventas",
+    "overflow",
+    "timeout",
+    "too large",
+    "Forbidden",
+    "Unauthorized",
+    "does not exist",
+    "Division by zero",
+    "syntax error",
+    "Catalog Error",
+    "año «2024» \"x\" 'y'",
+    "población_ñ",
+    "a LINE 1: b",
+    "a\n^\nb",
+  ];
+  const notFound = (name: string) => `No se encontró la tabla «${name}» entre las de tu cuenta. Revisa el nombre o súbela desde «Datos».`;
+  const notAllowed = (name: string) => `El nombre de tabla «${name}» no está permitido. Usa otro nombre.`;
+  const noResult = "El paso anterior no tiene resultado: ejecútalo o corrígelo primero.";
+  const tooMany = "La consulta devuelve más de 10000 filas. Agrega un LIMIT o agrupa los datos.";
+  const limit = "El límite no puede ser mayor que 10000.";
+  const withPrefix = (text: string) => [text, `Error: ${text}`];
+
+  it.each(NAMES)("table not found, name %s", (name) => {
+    for (const input of withPrefix(notFound(name))) {
+      const human = humanizeError(input, { nodeType: "sql" });
+      expect(human.kind).toBe("table");
+      expect(human.title).toBe(notFound(name));
+      expect(human.hint).toBeUndefined();
+      expect(human.detail).toBeUndefined();
+      expect(human.raw).toBe(notFound(name));
+    }
+  });
+
+  it.each(NAMES)("table name not allowed, name %s", (name) => {
+    for (const input of withPrefix(notAllowed(name))) {
+      const human = humanizeError(input);
+      expect(human.kind).toBe("table");
+      expect(human.title).toBe(notAllowed(name));
+      expect(human.hint).toBeUndefined();
+    }
+  });
+
+  it("previous step without result", () => {
+    for (const input of withPrefix(noResult)) {
+      const human = humanizeError(input);
+      expect(human.kind).toBe("input");
+      expect(human.title).toBe(noResult);
+      expect(human.hint).toBeUndefined();
+    }
+  });
+
+  it("limit texts", () => {
+    for (const text of [tooMany, limit]) {
+      for (const input of withPrefix(text)) {
+        const human = humanizeError(input);
+        expect(human.kind).toBe("unknown");
+        expect(human.title).toBe(text);
+        expect(human.hint).toBeUndefined();
+      }
+    }
+  });
+
+  it("replaces internal step names with the usual wording", () => {
+    const human = humanizeError(notFound("_node_015c13b4-492c-4614-b55f-84b6107e9100"));
+    expect(human.kind).toBe("table");
+    expect(human.title).toBe(notFound(t("errors.previousStep")));
+    expect(human.title).not.toMatch(/_node_/);
+  });
+
+  it("does not capture English errors that merely mention a table", () => {
+    expect(humanizeError("Catalog Error: Table with name ventas does not exist!").title).toBe(t("errors.table.title", { table: "ventas" }));
+    expect(humanizeError("Error 504: /query").kind).toBe("timeout");
+  });
+});
