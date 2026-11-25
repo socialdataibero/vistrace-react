@@ -210,19 +210,81 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   gesto y de uno en uno (`controls/useFilterExecution.ts`). Los campos extra de cada control (`label`,
   `widget`, `allLabel`, `suffix`, `onValue`, `caseInsensitive`) viajan dentro del objeto guardado; el tipo
   está en `src/lib/filterControls/types.ts`, no en `src/types`.
-- **Gráficas.** `ChartNode.tsx` dibuja con Observable Plot. Cada familia está en `chartTypes/*.ts`
+- **Gráficas.** `ChartNode.tsx` dibuja con Observable Plot. Los 19 tipos directos (`DIRECT_CHART_IDS` en
+  `chartSettings.ts`) se dibujan con `chart/program/`: `generateChartProgram` arma un programa y `renderDirectChart`
+  lo interpreta en la página. El aspecto de esos tipos se cambia en `program/emit/*`, no en `chartTypes/*`. Los
+  demás tipos siguen en `chartTypes/*.ts`
   (`BarCharts`, `LineAreaCharts`, `ScatterCharts`, `DistribCharts`, `SpecialCharts`) y las utilidades
   comunes en `chartUtils.ts`. `chartTheme.ts` (en la misma carpeta) reúne el color de las marcas sin serie, las tintas, los tamaños de letra y
   los rellenos de mapa. Los esquemas de color que Plot elige solo (`blues`, `greens`, `PiYG` y la paleta
   categórica de las demás gráficas) **no** están ahí: siguen como literales o en `chartTypes/*`. Su
   `categoricalDefault` se usa para el mapa de árbol y para elegir la letra legible sobre cada rectángulo. El catálogo de tipos está en `src/lib/chartCatalog.ts`.
-- **«Crear gráfica» es el paso del catálogo y está como antes** (pestañas «Tipo», «Datos», «Opciones» con Título y
-  Pie de la gráfica, y «Código»). Su pestaña «Código» es la tarjeta de siempre (ahora la dibuja `chart/ChartCodeCard.tsx`,
+- **«Crear gráfica» es el paso del catálogo** (pestañas «Tipo», «Datos», «Opciones» con Título, Pie y «Ajustes de la
+  gráfica», y «Código»). Su pestaña «Código» usa la tarjeta (ahora la dibuja `chart/ChartCodeCard.tsx`,
   que comparte con «Crear gráfica desde código»; el marcado no cambia), pero el código ya no corre en la
   página: una gráfica con `customEnabled` y código guardado la dibuja el sandbox (ver abajo) en el editor y en
   presentación. «Ejecutar» (o Ctrl/⌘ + Intro) guarda el código, activa el modo código y dibuja en un sandbox
   limpio; nunca convierte el código en una gráfica del catálogo. Elegir un tipo en «Tipo» apaga el modo código sin
   borrar el código; cambiar tipo, columnas o textos nunca reescribe `customCode`.
+- **«Ajustes de la gráfica» (`chart/ChartSettingsFields.tsx`, en «Opciones», entre «Pie de la gráfica» y «← Datos»).**
+  Solo aparecen con el modo código apagado, con un tipo directo listo para dibujar y si al tipo le aplica al menos
+  uno; los demás tipos y el modo código siguen con «Título» y «Pie» solamente. Los ajustes son cinco, cada uno un
+  `<select>` nativo (el último, una casilla) cuya primera opción es «Automático»: «Etiquetas del eje X»
+  (horizontales, en diagonal, verticales), «Orden» (de mayor a menor, de menor a mayor), el valor de cada barra,
+  punto o celda (suma, promedio, mediana, mínimo, máximo), «Cuadrícula» (mostrar, ocultar) y «Mostrar los valores».
+  Qué tipo recibe cada uno lo decide `applicableSettings` en `chartSettings.ts` (la tabla está en la prueba
+  `chartSettings.test.ts`): etiquetas en barras verticales, agrupadas y apiladas, comparación de puntos, caja,
+  panel y mapa de calor; orden en barras verticales, horizontales y apiladas y en comparación de puntos; valor
+  en las barras, la comparación de puntos y el mapa de calor (este solo con columna de valor); cuadrícula en todos
+  menos la cuadrícula cartográfica; mostrar valores en barras sin color, agrupadas, comparación de puntos y
+  cuadrícula cartográfica (esta lo trae encendido). **«Automático» deja el aspecto de siempre**, incluidas sus
+  rarezas (cifras abreviadas en ejes de categorías, orden de las barras apiladas…), y **no se escribe nada
+  hasta que la persona cambia un ajuste**: nunca al montar ni al abrir el paso. Cada cambio es un solo parche
+  `updateChartConfig({ chartSettings })`; al volver todo a automático (o al valor de siempre) la clave se borra.
+  `chartSettings` es una lista blanca (`readChartSettings` descarta lo desconocido), sobrevive a guardar, copiar
+  y compartir, y sobrevive a cambiar de tipo: un ajuste que el nuevo tipo no usa se ignora y se oculta, pero no se borra.
+- **Pestaña «Código»: el código exacto de la gráfica (`chart/ChartCodePanel.tsx`).** Con el modo código apagado
+  muestra, para los 19 tipos directos, el código de la gráfica con las columnas y los ajustes del momento. **Es el
+  mismo programa dos veces:** `generateChartProgram` lo construye una vez, `printChartProgram` lo escribe como
+  texto (lo que se ve y se edita) y `runChartProgram` lo interpreta en la página (lo que dibuja el catálogo), de modo
+  que el código mostrado es, por construcción, el que dibuja. El texto no depende de las filas ni del tamaño, así
+  que no cambia al redimensionar ni al refrescar los datos. Va en este orden: encabezado, columnas
+  (`const categoria = "estado";`), preparación de fechas si hace falta, tamaño, ajustes automáticos, `Plot.plot({…})`,
+  `return comoEnCrearGrafica(grafica);` y, **al final, las funciones auxiliares** con una línea de explicación cada
+  una (`columna`, `giroAutomatico`, `formatoDeNumeros`…, en el orden de `HELPER_ORDER`). **El borrador sigue a los
+  ajustes mientras nadie lo edite:** si el texto es el que se generó (o está en blanco), un cambio de ajuste,
+  columna o tipo lo reemplaza por el código nuevo; un borrador editado nunca se reemplaza en silencio. Al cambiar
+  de modo, o cuando `customCode` cambia desde fuera (deshacer, rehacer), el borrador se vuelve la base. «Ejecutar»
+  (o Ctrl/⌘ + Intro) hace lo de siempre, también con el código sin tocar: guarda `customCode`, activa el modo
+  código y dibuja en el sandbox. Si hay código guardado distinto del borrador, aparece «Recuperar el código
+  guardado»: pone el código guardado en el editor, **no escribe nada** (hay que pulsar «Ejecutar») y pasa el foco
+  al editor. Mientras el modo código está encendido los ajustes están ocultos y la pestaña muestra el código guardado.
+  Si el paso no está listo muestra el mensaje de «faltan columnas»; sin marcas, «no hay marcas».
+- **Fechas y rarezas aceptadas.** El catálogo usa los datos tal como los manda el servidor: solo el texto exacto de
+  `Date.toJSON()` en una columna DATE o TIMESTAMP pasa a `Date`, y no se toca ninguna columna numérica
+  (`prepareRows(filas, columnas, { temporalText: "canonical" })`); cualquier otro texto, número o `bigint` se queda
+  como llegó, que es lo que dibujaba el catálogo antes. Los tipos temporales (y el mapa de calor) siguen pidiendo etiquetas del eje X
+  espaciadas sea cual sea el tipo de la columna: DATE o TIMESTAMP con texto que no es de `Date.toJSON()`, o un tipo que
+  parece numérico (UNION, ENUM, escrito a mano) con texto; con números o fechas reales no hacen nada. Y
+  cuando su X también es el color o el eje Y, la leyenda, el margen y las etiquetas de Y se deciden con el texto que
+  llegó, no con las fechas. El código guardado de un paso del catálogo con el modo código encendido recibe los datos
+  según de dónde viene: si termina con `comoEnCrearGrafica` (lo generó el catálogo) los recibe como la página
+  ("canonical"); cualquier otro código recibe la conversión de siempre ("lenient", fechas ISO como `Date` y números
+  como número; `temporalTextForSavedCode`). «Crear gráfica desde código» recibe siempre la conversión de siempre (su
+  contrato de datos). Rarezas aceptadas, cada una fijada por una prueba en `goldens/jsStepShapes.test.tsx`: una
+  comparación de puntos sin puntos titula su leyenda «grupo»; un objeto `Date` (o un número) en una columna tipada DATE o
+  TIMESTAMP, en cualquier papel (categoría, color, etiqueta, grupo…), se dibuja como texto `Date.toJSON()` en lugar de
+  como fecha, y esa columna activa el aviso «date-column-categories» (no se puede distinguir de una fecha hecha a partir
+  del texto del servidor, y el servidor tipa los `Date` de un paso de JavaScript como VARCHAR, no como DATE ni TIMESTAMP,
+  así que solo una columna tipada a mano lo produce; con mezclas de `Date`, texto o fechas inválidas el dibujo puede
+  cambiar o dejar de fallar como fallaba); y una leyenda de muestras de color en un enjambre cuya columna
+  de color tiene un tipo que parece numérico pero guarda texto o booleanos recibe también las reglas compactas de la
+  leyenda (solo cambia ese `<style>`), porque la última línea del código siempre las agrega.
+- **Los 7 tipos que calculan antes de dibujar** (cascada, waffle, mapa de árbol, sankey, coropleta mundial, mapa
+  de puntos y mapa de picos), más `pie`, `arc-map` y la rama por defecto, **no se convierten en código**: su
+  pestaña «Código» muestra el aviso «Este tipo de gráfica todavía no se puede convertir en código.» y la pista de
+  agregar un paso «Crear gráfica desde código»; no hay editor. Siguen dibujándose con `chartTypes/*` y no tienen
+  «Ajustes de la gráfica».
 - **«Crear gráfica desde código» (`chart/CodeChartStep.tsx`).** Es un nodo `chart` cuya configuración lleva
   `variant: "code"` y `customEnabled: true` (`src/lib/nodeKinds.ts`: `CODE_CHART_CONFIG`, `isCodeChartNode`, nombre e
   ícono de la variante). No es un `NodeType` nuevo porque eso exigiría tocar el motor, los almacenes, `src/types` y
@@ -239,8 +301,9 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   (`CODE_STEP_LIVE_DELAY_MS`) guarda el borrador (`customCode`, una sola escritura, nunca `variant`) y el sandbox
   redibuja en el mismo documento; si la gráfica estaba detenida (en pausa, tiempo agotado o entorno), además pide
   un sandbox limpio. «Ejecutar» y Ctrl/⌘ + Intro guardan al momento y siempre piden un sandbox limpio; salir del
-  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra un código inicial con las columnas del
-  paso anterior (sin escribirlo); el borrador sigue al almacén cuando el código cambia desde fuera (deshacer,
+  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra como inicio el código completo de una barra vertical, el mismo que genera el catálogo
+  (`buildCodeStepStarter` llama a `generateChartCode`; elige columnas como una barra nueva del catálogo y solo cambia
+  el encabezado), con las columnas del paso anterior (sin escribirlo); el borrador sigue al almacén cuando el código cambia desde fuera (deshacer,
   rehacer, el asistente). Con código guardado también dibuja sin filas, con `datos = []`, por si el código trae sus
   propios datos; sin código guardado y sin filas muestra «Conecta este paso…» en lugar de la gráfica.
   No hay claves de almacenamiento nuevas: usa las mismas `vt-ui:chart-run:<id>` y `vt-ui:chart-sandbox-quarantine`.
@@ -302,6 +365,27 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `sandboxAssets.test.ts` falla si dejan de ser idénticos a la versión instalada. **Bloque base:** se reemplaza
   el archivo completo por la versión nueva del catálogo (conservando su primera línea de comentario); no se edita
   a mano. Tras cualquiera de los dos, regenera `index.html` (ver arriba).
+- **Gráficas: módulos y red de seguridad.** `chart/chartSettings.ts` (ajustes: tipos, lista blanca,
+  `applicableSettings`, `withSetting`, `resolveSettings`). `chart/program/`: `ast.ts` y `build.ts` (el árbol del
+  programa), `fieldNames.ts` (los nombres de las columnas), `generate.ts` (`generateChartProgram` y
+  `generateChartCode`), `emit/{common,bars,series,points,grids}.ts` (las marcas de cada tipo; aquí se cambia el
+  aspecto), `print.ts` (lo escribe como texto), `interpret.ts` (lo corre en la página con una lista cerrada de
+  funciones de Plot, `Math.max` y las auxiliares; nunca analiza texto), `renderDirectChart.ts` (la ruta de la
+  página) y `helpers/` (`catalog.ts`, `sources.ts` con el JavaScript impreso de cada auxiliar e `intrinsics.ts` con
+  su gemela en TypeScript). **Cada auxiliar existe dos veces** y se copia operación por operación; la prueba
+  `helpers/parity.test.ts` las compara. Un nombre de columna solo aparece como la cadena de su constante, y
+  ninguna prueba ni archivo de `chart/` puede contener `eval`, `new Function` ni `AsyncFunction` (lo revisa
+  `noInPageCode.test.ts`; también aplica a los comentarios y a los textos de las auxiliares).
+  **Red de seguridad, para que ningún tipo cambie de aspecto sin querer:** (1) los *goldens*, el marcado de cada
+  tipo grabado con el dibujo anterior (`chart/goldens/`, `__goldens__/<tipo>.json`; la prueba `catalogGoldens.test.tsx`
+  compara y nunca escribe). Volver a grabarlos solo se hace con `VT_RECORD_GOLDENS=1` y **con la aprobación del
+  dueño o de quien coordina el cambio**, revisando el diff (por ejemplo, tras actualizar Plot); nunca para que una
+  prueba pase. (2) La suite de equivalencia (`program/equivalence/*.equivalence.test.ts`): corre el código impreso
+  por el `runtime.js` real y exige el mismo marcado y los mismos avisos que la ruta de la página, también con cada
+  ajuste. (3) `dev-local/verificacion-chrome/graficas.mjs`: lo mismo en un Chrome real (píxeles de los 19 tipos a
+  dos tamaños y «Ejecutar» sobre el código sin tocar). Usa un Chrome sin interfaz porque el navegador integrado no carga los
+  iframes aislados del sandbox; necesita el frontend y el backend locales en marcha.
+  Las gráficas son zona segura: no hay entrada en la tabla de zonas protegidas.
 - **Asistente de IA.** `AIPanel.tsx` se queda montado mientras el análisis está abierto (también oculto, minimizado
   o en modo enfoque o presentación); `CanvasApp.tsx` solo decide qué se ve (`open`, `minimized`) y la barra inferior
   muestra un punto cuando hay una respuesta en camino o sin ver. La conversación vive solo en el estado de `AIPanel`:
@@ -367,7 +451,7 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 |---|---|---|
 | Un **color** de la interfaz | `src/styles/tokens.css` (y úsalo con su utilidad: `text-ink-muted`, `bg-accent-strong`…). Nunca escribas un hex en un componente | `npx vitest run src/styles/tokens.test.ts` comprueba el contraste |
 | Un **texto** o un término del glosario | El archivo del área en `src/i18n/es/` (busca el texto actual). Para un término del glosario, cámbialo en todas las claves donde aparezca y en el glosario de `src/i18n/README.md` | `npx vitest run src/i18n` |
-| El **aspecto de un tipo de gráfica** | `src/components/nodes/chart/chartTypes/<Familia>.ts` (marcas, trazos, rótulos de ese tipo) | Revisa la gráfica en el navegador, con datos reales |
+| El **aspecto de un tipo de gráfica** | `src/components/nodes/chart/program/emit/*` para los 19 tipos directos; `chartTypes/<Familia>.ts` para el resto | Revisa la gráfica en el navegador, con datos reales |
 | El **color de una serie, las tintas, el tamaño de letra o los colores de mapa** de las gráficas | `src/components/nodes/chart/chartTheme.ts` (el color de una sola serie sale de `chartTheme.colors.base`, que `chartUtils.ts` exporta como `BASE_CHART_COLOR`). La paleta categórica y los esquemas secuenciales (`blues`, `greens`…) no están en el tema: los elige Plot o se fijan en `chartTypes/*` | Los colores de marcas deben llegar a 3:1 contra el fondo |
 | Un **ícono** de la interfaz o de un tipo de paso | `src/lib/iconography.ts` (`NODE_TYPE_ICONS`, `APP_ICONS`) | Un ícono suelto es decorativo; el botón que lo contiene lleva el nombre |
 | Un **ícono de tipo de gráfica** | `src/components/charts/picker/chart-icons-lucide-outline.tsx` | |
