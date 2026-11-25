@@ -1,4 +1,3 @@
-import type * as PlotModule from "@observablehq/plot";
 import {
   BASE_CHART_COLOR,
   getCompactSwatchLegendOptions,
@@ -6,13 +5,9 @@ import {
   getReducerForColumnName,
   aggregateCategoryValues,
   toFiniteNumber,
-  buildGridCartogramData,
-  isGridRatioDomain,
-  formatGridCartogramValue,
   buildSpikeLegendMarks,
   getSpikeLegendMode,
   getSpikeLengthRange,
-  type GridCartogramDatum,
   pickLabelColor,
   ChartSetupError,
 } from "../chartUtils";
@@ -105,46 +100,7 @@ export async function buildTreemap(ctx: ChartContext): Promise<ChartResult> {
 
 // ── Grid cartogram ────────────────────────────────────────────────────────────
 
-export function buildGridCartogram(ctx: ChartContext & { labelColumn?: string }): ChartResult {
-  const { Plot, data, marks, plotOptions, xColumn, yColumn, colorColumn, labelColumn } = ctx;
-
-  if (xColumn && yColumn && colorColumn) {
-    plotOptions.x = { axis: null };
-    plotOptions.y = { axis: null };
-    plotOptions.marginTop = 12; plotOptions.marginRight = 12; plotOptions.marginBottom = 12; plotOptions.marginLeft = 12;
-    const cartogramCells = buildGridCartogramData(data, xColumn, yColumn, colorColumn, labelColumn);
-    if (cartogramCells.length === 0) throw new ChartSetupError("grid-columns-invalid");
-    const cartogramValues = cartogramCells.map((c) => c.value);
-    const ratioDomain = isGridRatioDomain(cartogramValues);
-    plotOptions.color = ratioDomain
-      ? { type: "diverging-log", pivot: 1, scheme: "PiYG", ...getQuantitativeLegendOptions(colorColumn, cartogramValues) }
-      : { scheme: "blues", ...getQuantitativeLegendOptions(colorColumn, cartogramValues) };
-    marks.push(Plot.cell(cartogramCells, { x: "gridX", y: "gridY", fill: "value", inset: 1, stroke: chartTheme.colors.markOutline, strokeWidth: 1, tip: true, title: (c: GridCartogramDatum) => c.label ? `${c.label}: ${formatGridCartogramValue(c.value, ratioDomain)}` : `(${c.gridX}, ${c.gridY}): ${formatGridCartogramValue(c.value, ratioDomain)}` } as Record<string, unknown>));
-    if (labelColumn) marks.push(Plot.text(cartogramCells, { x: "gridX", y: "gridY", text: (c: GridCartogramDatum) => c.label, dy: -5, fontSize: chartTheme.fontSize.markSmall, fontWeight: 700, lineWidth: 8, textAnchor: "middle", lineAnchor: "middle", fill: chartTheme.colors.ink } as Record<string, unknown>));
-    marks.push(Plot.text(cartogramCells, { x: "gridX", y: "gridY", text: (c: GridCartogramDatum) => formatGridCartogramValue(c.value, ratioDomain), dy: labelColumn ? 8 : 0, fontSize: labelColumn ? chartTheme.fontSize.markTiny : chartTheme.fontSize.mark, fontWeight: labelColumn ? 500 : 700, lineWidth: 8, textAnchor: "middle", lineAnchor: "middle", fill: labelColumn ? chartTheme.colors.inkSecondary : chartTheme.colors.ink } as Record<string, unknown>));
-    return { showColorLegend: true, legendOptions: null, showGrid: false };
-  }
-
-  return { showColorLegend: false, legendOptions: null, showGrid: false };
-}
-
 // ── Link chart ────────────────────────────────────────────────────────────────
-
-export function buildLinkChart(ctx: ChartContext & { x2Column?: string; y2Column?: string; labelColumn?: string }): ChartResult {
-  const { Plot, data, marks, plotSize, xColumn, yColumn, x2Column, y2Column, colorColumn, labelColumn } = ctx;
-  let showColorLegend = false;
-  let legendOptions: Record<string, unknown> | null = null;
-
-  if (xColumn && yColumn && x2Column && y2Column) {
-    showColorLegend = Boolean(colorColumn);
-    if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
-    marks.push(Plot.link(data, { x1: xColumn, y1: yColumn, x2: x2Column, y2: y2Column, stroke: colorColumn || chartTheme.colors.linkStroke, strokeOpacity: 0.7 } as Record<string, unknown>));
-    marks.push(Plot.dot(data, { x: x2Column, y: y2Column, fill: BASE_CHART_COLOR, r: 4 } as Record<string, unknown>));
-    if (labelColumn) marks.push(Plot.text(data, { x: x2Column, y: y2Column, text: labelColumn, dx: 8, textAnchor: "start" } as Record<string, unknown>));
-  }
-
-  return { showColorLegend, legendOptions, showGrid: false };
-}
 
 // ── Sankey ────────────────────────────────────────────────────────────────────
 

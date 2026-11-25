@@ -3,14 +3,12 @@ import {
   BASE_CHART_COLOR,
   getCompactSwatchLegendOptions,
   getReducerForColumnName,
-  getBarYMarkOptions,
-  getBarXMarkOptions,
   aggregateCategoryValues,
   getWaffleUnit,
   buildWaterfallData,
 } from "../chartUtils";
 import { chartTheme } from "../chartTheme";
-import { buildStackedSortOptions, buildTipMarkOptions, getXTickRotation, detectsHighVariance } from "@/lib/chartBarUtils";
+import { getXTickRotation } from "@/lib/chartBarUtils";
 
 export type ChartContext = {
   Plot: typeof PlotModule;
@@ -29,88 +27,6 @@ export type ChartResult = {
   legendOptions: Record<string, unknown> | null;
   showGrid: boolean;
 };
-
-export function buildStackedBar(ctx: ChartContext): ChartResult {
-  const { Plot, data, marks, plotOptions, plotSize, xColumn, yColumn, colorColumn } = ctx;
-  let showColorLegend = false;
-  let legendOptions: Record<string, unknown> | null = null;
-
-  if (xColumn && yColumn && colorColumn) {
-    showColorLegend = true;
-    legendOptions = getCompactSwatchLegendOptions(plotSize.width);
-    const reducer = getReducerForColumnName(yColumn);
-    const uniqueXCount = new Set(data.map((row) => row[xColumn])).size;
-    plotOptions.x = { tickRotate: getXTickRotation(uniqueXCount) };
-    const sortOpts = buildStackedSortOptions();
-    marks.push(Plot.barY(data, Plot.groupX({ y: reducer }, { x: xColumn, y: yColumn, fill: colorColumn, sort: sortOpts } as Record<string, unknown>)));
-    marks.push(Plot.tip(data, Plot.pointerX(Plot.groupX({ y: reducer }, buildTipMarkOptions(xColumn, yColumn, colorColumn) as Record<string, unknown>))));
-    marks.push(Plot.ruleY([0]));
-    const groupSumValues = Array.from(
-      new Map(data.reduce((acc, row) => {
-        const key = String(row[xColumn]);
-        const val = typeof row[yColumn] === "number" ? (row[yColumn] as number) : Number(row[yColumn]);
-        acc.set(key, (acc.get(key) ?? 0) + (Number.isFinite(val) ? val : 0));
-        return acc;
-      }, new Map<string, number>())).values()
-    );
-    if (detectsHighVariance(groupSumValues)) plotOptions.y = { type: "log" };
-  }
-
-  return { showColorLegend, legendOptions, showGrid: true };
-}
-
-export function buildGroupedBar(ctx: ChartContext): ChartResult {
-  const { Plot, data, marks, plotOptions, plotSize, yColumn, colorColumn, facetColumn } = ctx;
-  let showColorLegend = false;
-  let legendOptions: Record<string, unknown> | null = null;
-
-  if (yColumn && colorColumn && facetColumn) {
-    showColorLegend = true;
-    legendOptions = getCompactSwatchLegendOptions(plotSize.width);
-    const reducer = getReducerForColumnName(yColumn);
-    plotOptions.fx = { label: null, tickRotate: -45 };
-    plotOptions.x = { axis: null };
-    marks.push(Plot.barY(data, Plot.groupX({ y: reducer }, { x: colorColumn, y: yColumn, fill: colorColumn, fx: facetColumn } as Record<string, unknown>)));
-    marks.push(Plot.ruleY([0]));
-  }
-
-  return { showColorLegend, legendOptions, showGrid: true };
-}
-
-export function buildVerticalBar(ctx: ChartContext): ChartResult {
-  const { Plot, data, marks, plotOptions, plotSize, xColumn, yColumn, colorColumn } = ctx;
-  let showColorLegend = false;
-  let legendOptions: Record<string, unknown> | null = null;
-
-  if (xColumn && yColumn) {
-    if (colorColumn) {
-      showColorLegend = true;
-      legendOptions = getCompactSwatchLegendOptions(plotSize.width);
-    }
-    const reducer = getReducerForColumnName(yColumn);
-    const uniqueXCount = new Set(data.map((row) => row[xColumn])).size;
-    plotOptions.x = { tickRotate: getXTickRotation(uniqueXCount) };
-    marks.push(Plot.barY(data, Plot.groupX({ y: reducer }, getBarYMarkOptions(xColumn, yColumn, colorColumn || BASE_CHART_COLOR) as Record<string, unknown>)));
-    marks.push(Plot.tip(data, Plot.pointerX(Plot.groupX({ y: reducer }, buildTipMarkOptions(xColumn, yColumn, colorColumn) as Record<string, unknown>))));
-    marks.push(Plot.ruleY([0], { stroke: chartTheme.colors.zeroLine }));
-  }
-
-  return { showColorLegend, legendOptions, showGrid: true };
-}
-
-export function buildHorizontalBar(ctx: ChartContext): ChartResult {
-  const { Plot, data, marks, plotOptions, xColumn, yColumn, colorColumn } = ctx;
-  let showColorLegend = false;
-
-  if (xColumn && yColumn) {
-    if (colorColumn) showColorLegend = true;
-    const reducer = getReducerForColumnName(xColumn);
-    marks.push(Plot.barX(data, Plot.groupY({ x: reducer }, getBarXMarkOptions(yColumn, xColumn, colorColumn || BASE_CHART_COLOR) as Record<string, unknown>)));
-    marks.push(Plot.ruleX([0], { stroke: chartTheme.colors.zeroLine }));
-  }
-
-  return { showColorLegend, legendOptions: null, showGrid: true };
-}
 
 export function buildWaffleChart(ctx: ChartContext): ChartResult {
   const { Plot, data, marks, plotOptions, plotSize, xColumn, yColumn, colorColumn } = ctx;
