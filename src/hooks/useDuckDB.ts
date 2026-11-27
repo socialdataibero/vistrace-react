@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useDataStore } from "@/stores/dataStore";
 
 export function useDuckDB(options?: { skip?: boolean }) {
@@ -9,7 +9,6 @@ export function useDuckDB(options?: { skip?: boolean }) {
   const loading = useDataStore((s) => s.loading);
   const error = useDataStore((s) => s.error);
   const initialize = useDataStore((s) => s.initialize);
-  const [ready, setReady] = useState(false);
   const initRef = useRef(false);
 
   useEffect(() => {
@@ -18,13 +17,11 @@ export function useDuckDB(options?: { skip?: boolean }) {
     }
     if (initRef.current) return;
     initRef.current = true;
-    initialize()
-      .then(() => setReady(true))
-      .catch((err) => {
-        console.error("[useDuckDB] Initialization failed:", err);
-        initRef.current = false;
-      });
+    void initialize().catch((err) => {
+      console.error("[useDuckDB] Initialization failed:", err);
+      initRef.current = false;
+    });
   }, [initialize, skip]);
 
-  return { ready: skip ? true : ready && initialized, loading, error };
+  return { ready: skip || initialized, loading, error };
 }

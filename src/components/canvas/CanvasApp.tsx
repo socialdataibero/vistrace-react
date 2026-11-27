@@ -16,7 +16,7 @@ import PageTabs from "@/components/panels/PageTabs";
 import ShortcutsModal from "@/components/ui/ShortcutsModal";
 import UserMenu from "@/components/auth/UserMenu";
 import Dialog from "@/components/ui/Dialog";
-import { NodeType, FromConfig } from "@/types/nodes";
+import { NodeType, FromConfig, SQLConfig } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
 import { buildDeletedPageState, buildDuplicatedPageState } from "@/lib/canvasPages";
 import {
@@ -52,6 +52,8 @@ import { useMapFlowCreation } from "@/hooks/useMapFlowCreation";
 import { useAIPlanOrchestration } from "@/hooks/useAIPlanOrchestration";
 import { v4 as uuidv4 } from "uuid";
 import IberoPublishDialog from "@/components/panels/IberoPublishDialog";
+import { remapSqlTables } from "@/lib/sqlTables";
+import { markImportedCodeUntrusted } from "@/lib/importedCode";
 import { replaceIberoPages } from "@/lib/iberoCanvas";
 import { iberoWorkspace, useIberoStore } from "@/stores/iberoStore";
 import { FiUploadCloud } from "react-icons/fi";
@@ -792,7 +794,9 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         dag: { nodes: {}, edges: [] },
       });
 
-      const handoffState = handoffRaw ? parsePersistedAppState(handoffRaw) : null;
+      // A canvas from Ibero Data may have been built by another editor of the organization.
+      const parsedHandoff = handoffRaw ? parsePersistedAppState(handoffRaw) : null;
+      const handoffState = parsedHandoff ? markImportedCodeUntrusted(parsedHandoff) : null;
       canvasStoreApi.setState({ snapshots: readPersistedSnapshots() });
       if (handoffState && remote) {
         applyPersistedState(replaceIberoPages(remote, handoffState));
@@ -826,7 +830,20 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         }
 
         const blob = await response.blob();
-        await uploadFile(new File([blob], "sample_data.csv", { type: "text/csv" }));
+        const table = await uploadFile(new File([blob], "sample_data.csv", { type: "text/csv" }));
+        const { nodes: liveNodes, updateNodeConfig } = dagStoreApi.getState();
+        if (table.name !== "sample_data") {
+          for (const node of Object.values(liveNodes)) {
+            if (node.type === "from" && (node.config as FromConfig).tableName.trim().toLowerCase() === "sample_data") {
+              updateNodeConfig(node.id, { tableName: table.name }, { autoExecute: false });
+            } else if (node.type === "sql") {
+              const { query } = node.config as SQLConfig;
+              const remapped = remapSqlTables(query, { sample_data: table.name });
+              if (remapped !== query) updateNodeConfig(node.id, { query: remapped }, { autoExecute: false });
+            }
+          }
+        }
+        await dagStoreApi.getState().executeAll();
       } catch (restoreError) {
         console.error("Failed to restore sample_data after hydration:", restoreError);
         sampleDataRestoreAttemptedRef.current = false;
@@ -874,12 +891,12 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
       <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
         <div className="flex flex-col items-center gap-4 text-center">
           <div className="text-4xl">⚠️</div>
-          <p className="text-sm text-red-600">Error initializing: {error}</p>
+          <p role="alert" className="text-sm text-red-600">No se pudo cargar el catálogo: {error}</p>
           <button
             onClick={() => window.location.reload()}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"
           >
-            Retry
+            Reintentar
           </button>
         </div>
       </div>

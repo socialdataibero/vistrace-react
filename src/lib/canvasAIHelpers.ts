@@ -1,6 +1,7 @@
 import { DAGNode } from "@/engine/types";
+import { sqlTableReferences } from "@/lib/sqlTables";
 import { DataTable } from "@/types/data";
-import { ColumnInfo, FromConfig, NodeType } from "@/types/nodes";
+import { ColumnInfo, FromConfig, NodeType, SQLConfig } from "@/types/nodes";
 
 export const AI_SOURCE_NODE_TYPES: NodeType[] = [
   "from",
@@ -90,8 +91,10 @@ export function clearHydratedNodeExecution(nodes: Record<string, DAGNode>): Reco
 export function hasReferencedSampleData(nodes: Record<string, DAGNode>): boolean {
   return Object.values(nodes).some(
     (node) =>
-      node.type === "from" &&
-      (node.config as FromConfig).tableName?.trim().toLowerCase() === "sample_data",
+      (node.type === "from" &&
+        (node.config as FromConfig).tableName?.trim().toLowerCase() === "sample_data") ||
+      (node.type === "sql" &&
+        sqlTableReferences((node.config as SQLConfig).query).some((ref) => ref.name.toLowerCase() === "sample_data")),
   );
 }
 

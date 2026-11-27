@@ -46,7 +46,8 @@ const dataStore = createStore<DataState>((set, get) => ({
       // Fetch map flows in background — non-blocking
       void get().refreshMapFlows();
     } catch (err) {
-      set({ error: String(err), loading: false });
+      set({ initialized: false, error: String(err), loading: false });
+      throw err;
     }
   },
 
@@ -79,14 +80,10 @@ const dataStore = createStore<DataState>((set, get) => ({
   },
 
   refreshTables: async () => {
-    try {
-      const res = await apiFetch(`${API_BASE}/tables`, { headers: authHeaders() });
-      if (!res.ok) throw new Error(`Error ${res.status}`);
-      const tables: DataTable[] = await res.json();
-      set({ tables });
-    } catch (err) {
-      console.error("Error al refrescar tablas:", err);
-    }
+    const res = await apiFetch(`${API_BASE}/tables`, { headers: authHeaders() });
+    if (!res.ok) throw new Error(`Error ${res.status}`);
+    const tables: DataTable[] = await res.json();
+    set({ tables });
   },
 
   refreshMapFlows: async () => {
