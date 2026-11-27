@@ -31,7 +31,8 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
   }, [maxPreviewChars, node.error, node.result]);
 
   const handleRun = () => {
-    updateNodeConfig(node.id, { code } as Partial<JavaScriptConfig>);
+    // Pressing Run is the user accepting the code, including code that came from someone else.
+    updateNodeConfig(node.id, { code, untrusted: false } as Partial<JavaScriptConfig>);
   };
 
   return (

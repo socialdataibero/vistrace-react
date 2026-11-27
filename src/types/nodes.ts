@@ -129,6 +129,8 @@ export interface DistinctConfig {
 
 export interface JavaScriptConfig {
   code: string;
+  /** Set on code that came from someone else (imported file, Ibero Data canvas); it only runs after the user reviews it and presses Run. */
+  untrusted?: boolean;
 }
 
 export interface ControlsConfig {
