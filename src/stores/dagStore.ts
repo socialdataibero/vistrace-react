@@ -7,6 +7,7 @@ import { getExecutor } from "@/engine/executor";
 import { executeQueryLimited, importTableData } from "@/db/duckdb";
 import { applyColumnSemanticsToColumns } from "@/lib/columnSemantics";
 import { dataStoreApi } from "@/stores/dataStore";
+import { UNTRUSTED_CODE_MESSAGE } from "@/lib/importedCode";
 
 interface DAGState {
   nodes: Record<string, DAGNode>;
@@ -21,7 +22,7 @@ interface DAGState {
   ) => void;
   addEdge: (fromNodeId: string, toNodeId: string, toInputIndex?: number) => string | null;
   removeEdge: (edgeId: string) => void;
-  executeNode: (nodeId: string) => Promise<void>;
+  executeNode: (nodeId: string) => Promise<boolean>;
   executeAll: () => Promise<void>;
   executeDirty: (nodeId: string) => Promise<void>;
   getNodeResult: (nodeId: string) => QueryResult | null;
@@ -99,6 +100,30 @@ function inferJavaScriptColumns(rows: Record<string, unknown>[]): ColumnInfo[] {
   );
 }
 
+const executionGenerations = new Map<string, number>();
+let nextGeneration = 0;
+
+function invalidateExecution(nodeId: string) {
+  const generation = ++nextGeneration;
+  executionGenerations.set(nodeId, generation);
+  return generation;
+}
+
+function invalidateSubgraph(nodeId: string, edges: DAGEdge[]) {
+  invalidateExecution(nodeId);
+  getDownstreamNodes(nodeId, edges).forEach(invalidateExecution);
+}
+
+async function executeNodes(nodeIds: string[], state: DAGState) {
+  // Reserve downstream generations before awaiting any upstream queries.
+  const generations = new Map(nodeIds.map((id) => [id, invalidateExecution(id)]));
+  for (const id of nodeIds) {
+    // A superseded node is skipped, not the whole run: its downstream was invalidated with it, unrelated nodes still run.
+    if (executionGenerations.get(id) !== generations.get(id)) continue;
+    await state.executeNode(id);
+  }
+}
+
 const dagStore = createStore<DAGState>((set, get) => ({
   nodes: {},
   edges: [],
@@ -121,6 +146,8 @@ const dagStore = createStore<DAGState>((set, get) => ({
   },
 
   removeNode: (nodeId) => {
+    invalidateSubgraph(nodeId, get().edges);
+    executionGenerations.delete(nodeId);
     set((state) => {
       const rest = { ...state.nodes };
       delete rest[nodeId];
@@ -137,6 +164,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
     const node = get().nodes[nodeId];
     if (!node) return;
     const autoExecute = options?.autoExecute ?? true;
+    invalidateSubgraph(nodeId, get().edges);
 
     set((state) => ({
       nodes: autoExecute
@@ -205,7 +233,13 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
   executeNode: async (nodeId: string) => {
     const node = get().nodes[nodeId];
-    if (!node) return;
+    if (!node) return false;
+    const generation = invalidateExecution(nodeId);
+    const isCurrent = () => Boolean(
+      get().nodes[nodeId] &&
+      get().nodes[nodeId].config === node.config &&
+      executionGenerations.get(nodeId) === generation
+    );
     const state = get();
     const upstreamIds = getUpstreamNodes(nodeId, state.edges);
     const requiredInputs =
@@ -219,7 +253,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
       const tableName = (node.config as FromConfig).tableName?.trim();
       if (!tableName) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
-        return;
+        return true;
       }
 
       const loadedTableNames = new Set(
@@ -228,13 +262,13 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
       if (!loadedTableNames.has(tableName)) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
-        return;
+        return true;
       }
     }
 
     if (node.type === "sql" && !((node.config as SQLConfig).query || "").trim()) {
       set((currentState) => resetNodeExecutionState(nodeId, currentState));
-      return;
+      return true;
     }
 
     if (node.type === "group") {
@@ -249,7 +283,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
       if (!hasOperation || lastRunVersion < configVersion) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
-        return;
+        return true;
       }
     }
 
@@ -261,7 +295,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
       if (!hasJoinColumns || lastRunVersion < configVersion) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
-        return;
+        return true;
       }
     }
 
@@ -289,13 +323,13 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
       if (validControlCount === 0) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
-        return;
+        return true;
       }
     }
 
     if (upstreamIds.length < requiredInputs) {
       set((currentState) => resetNodeExecutionState(nodeId, currentState));
-      return;
+      return true;
     }
 
     if (
@@ -306,7 +340,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
       })
     ) {
       set((currentState) => resetNodeExecutionState(nodeId, currentState));
-      return;
+      return true;
     }
 
     set((state) => ({
@@ -331,6 +365,9 @@ const dagStore = createStore<DAGState>((set, get) => ({
         if (!code) {
           throw new Error("No JavaScript code provided.");
         }
+        if ((node.config as JavaScriptConfig).untrusted) {
+          throw new Error(UNTRUSTED_CODE_MESSAGE);
+        }
 
         const fn = new Function("input", code);
         const rawOutput = fn(upstreamResult.rows);
@@ -338,6 +375,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
         const columns = inferJavaScriptColumns(rows);
         const tableName = `_node_${nodeId}_js`;
         const imported = await importTableData(tableName, rows, columns);
+        if (!isCurrent()) return false;
         const sql = `SELECT * FROM "${tableName}"`;
 
         set((state) => ({
@@ -356,7 +394,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
             },
           },
         }));
-        return;
+        return true;
       }
 
       const executor = getExecutor(node.type);
@@ -369,6 +407,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
       };
 
       const sql = await executor(node, context);
+      if (!isCurrent()) return false;
 
       if (!sql) {
         set((state) => ({
@@ -377,7 +416,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
             [nodeId]: { ...state.nodes[nodeId], result: null, status: "success" as const, error: undefined },
           },
         }));
-        return;
+        return true;
       }
 
       const { nodes, edges } = get();
@@ -395,6 +434,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
         ctes.length > 0 ? `WITH ${ctes.join(", ")} ${sql}` : sql;
 
       const result = await executeQueryLimited(fullSql);
+      if (!isCurrent()) return false;
 
       set((state) => ({
         nodes: {
@@ -410,6 +450,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
         },
       }));
     } catch (err) {
+      if (!isCurrent()) return false;
       set((state) => ({
         nodes: {
           ...state.nodes,
@@ -422,6 +463,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
         },
       }));
     }
+    return isCurrent();
   },
 
   executeDirty: async (nodeId: string) => {
@@ -434,17 +476,13 @@ const dagStore = createStore<DAGState>((set, get) => ({
       dirty.has(id)
     );
 
-    for (const id of sorted) {
-      await get().executeNode(id);
-    }
+    await executeNodes(sorted, get());
   },
 
   executeAll: async () => {
     const { nodes, edges } = get();
     const sorted = topologicalSortRecord(nodes, edges);
-    for (const id of sorted) {
-      await get().executeNode(id);
-    }
+    await executeNodes(sorted, get());
   },
 
   getNodeResult: (nodeId) => {
