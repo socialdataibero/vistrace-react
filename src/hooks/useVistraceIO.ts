@@ -9,6 +9,9 @@ import {
   VISTRACE_FILE_EXTENSION,
 } from "@/lib/persistence";
 import { exportTableData, importTableData } from "@/db/duckdb";
+import { sqlTableReferences } from "@/lib/sqlTables";
+import { markImportedCodeUntrusted } from "@/lib/importedCode";
+import { FromConfig, SQLConfig } from "@/types/nodes";
 
 interface UseVistraceIOParams {
   title: string;
@@ -22,7 +25,21 @@ export function useVistraceIO({
   applyPersistedState,
 }: UseVistraceIOParams) {
   const exportVistrace = useCallback(async () => {
-    const currentTables = dataStoreApi.getState().tables;
+    const appState = buildCurrentPersistedState();
+    const referencedTables = new Set<string>();
+    // Join inputs are represented by their upstream source and SQL nodes.
+    for (const node of Object.values(appState.dag.nodes)) {
+      if (node.type === "from") {
+        referencedTables.add((node.config as FromConfig).tableName.trim().toLowerCase());
+      } else if (node.type === "sql") {
+        sqlTableReferences((node.config as SQLConfig).query).forEach((ref) => {
+          referencedTables.add(ref.name.toLowerCase());
+        });
+      }
+    }
+    const currentTables = dataStoreApi.getState().tables.filter((table) =>
+      referencedTables.has(table.name.toLowerCase())
+    );
     const exportedTables = await Promise.all(
       currentTables.map(async (table) => {
         const exported = await exportTableData(table.name);
@@ -38,7 +55,7 @@ export function useVistraceIO({
       })
     );
 
-    const file = buildVistraceFile(buildCurrentPersistedState(), exportedTables);
+    const file = buildVistraceFile(appState, exportedTables);
     const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -76,7 +93,7 @@ export function useVistraceIO({
       columnStats: {},
     }));
 
-    applyPersistedState(parsed.appState);
+    applyPersistedState(markImportedCodeUntrusted(parsed.appState));
     await dagStoreApi.getState().executeAll();
   }, [applyPersistedState]);
 
