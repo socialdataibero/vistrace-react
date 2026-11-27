@@ -6,6 +6,7 @@ import { useDataStore } from "@/stores/dataStore";
 import { isSupported } from "@/db/fileLoader";
 import { formatBytes } from "@/lib/utils";
 import Dialog from "@/components/ui/Dialog";
+import { getTableUsage } from "@/db/duckdb";
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
 import {
@@ -253,13 +254,18 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                     +
                   </button>
                   <button
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
                       setPendingDelete(table.name);
+                      // Tables are shared by all of the user's canvases, so deleting one can break other saved analyses.
+                      const usedBy = await getTableUsage(table.name).catch(() => []);
+                      const warning = usedBy.length > 0
+                        ? ` La usan ${usedBy.length} lienzo${usedBy.length === 1 ? "" : "s"} guardado${usedBy.length === 1 ? "" : "s"}; esos análisis dejarán de funcionar.`
+                        : "";
                       setDialog({
                         type: "confirm",
                         title: "Eliminar tabla",
-                        message: `¿Eliminar "${table.name}"? Esta acción no se puede deshacer.`,
+                        message: `¿Eliminar "${table.name}"? Esta acción no se puede deshacer.${warning}`,
                         onConfirm: async () => {
                           setDeleting(table.name);
                           try { await deleteFile(table.name); } finally { setDeleting(null); setPendingDelete(null); }

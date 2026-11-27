@@ -90,6 +90,12 @@ export async function getTableSchema(tableName: string): Promise<ColumnInfo[]> {
   return cols;
 }
 
+/** Workspaces whose saved canvas still uses the table. */
+export async function getTableUsage(tableName: string): Promise<Array<string | null>> {
+  const usage = await apiGet<{ workspaces: Array<string | null> }>(`/tables/${encodeURIComponent(tableName)}/usage`);
+  return usage.workspaces;
+}
+
 export async function dropTable(tableName: string): Promise<void> {
   await apiDelete(`/tables/${encodeURIComponent(tableName)}`);
 }
