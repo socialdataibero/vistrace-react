@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { createPortal } from "react-dom";
 import AddAnalysisStepMenu from "@/components/canvas/AddAnalysisStepMenu";
 import ContextMenu from "@/components/ui/ContextMenu";

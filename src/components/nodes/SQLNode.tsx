@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { DAGNode } from "@/engine/types";
 import { SQLConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";

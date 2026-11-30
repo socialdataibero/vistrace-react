@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { LuPalette } from "react-icons/lu";
 import { useUIStore } from "@/stores/uiStore";
 

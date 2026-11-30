@@ -1,9 +1,6 @@
 import { apiFetch } from "@/lib/session";
 /**
  * DuckDB client — all operations are delegated to the NestJS server.
- * The function signatures are intentionally kept identical to the old
- * DuckDB-WASM version so the rest of the codebase (DAG engine, stores,
- * hooks) needs zero changes.
  */
 import { ColumnInfo, QueryResult } from "@/types/nodes";
 
@@ -47,21 +44,6 @@ async function apiGet<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-async function apiDelete(path: string): Promise<void> {
-  const res = await apiFetch(`${API_BASE}${path}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  if (!res.ok && res.status !== 204) {
-    throw new Error(`Error ${res.status}: DELETE ${path}`);
-  }
-}
-
-// ─── Public API (same signatures as DuckDB-WASM version) ─────────────────────
-
-/** No-op: the server manages the DuckDB lifecycle. */
-export async function initDuckDB(): Promise<void> {}
-
 export async function executeQuery(sql: string): Promise<QueryResult> {
   const result = await apiPost<QueryResult>("/query/execute", { sql });
   return { ...result, columns: result.columns };
@@ -78,30 +60,10 @@ export async function executeQueryLimited(
   return { ...result, columns: result.columns };
 }
 
-export async function getTables(): Promise<string[]> {
-  const tables = await apiGet<Array<{ name: string }>>("/tables");
-  return tables.map((t) => t.name);
-}
-
-export async function getTableSchema(tableName: string): Promise<ColumnInfo[]> {
-  const cols = await apiGet<ColumnInfo[]>(
-    `/tables/${encodeURIComponent(tableName)}/schema`,
-  );
-  return cols;
-}
-
 /** Workspaces whose saved canvas still uses the table. */
 export async function getTableUsage(tableName: string): Promise<Array<string | null>> {
   const usage = await apiGet<{ workspaces: Array<string | null> }>(`/tables/${encodeURIComponent(tableName)}/usage`);
   return usage.workspaces;
-}
-
-export async function dropTable(tableName: string): Promise<void> {
-  await apiDelete(`/tables/${encodeURIComponent(tableName)}`);
-}
-
-export async function clearAllTables(): Promise<void> {
-  await apiDelete("/tables");
 }
 
 export async function exportTableData(tableName: string): Promise<{
@@ -119,18 +81,4 @@ export async function importTableData(
   columns: ColumnInfo[],
 ): Promise<{ columns: ColumnInfo[]; rowCount: number }> {
   return apiPost("/tables/import", { tableName, rows, columns });
-}
-
-/**
- * loadFile is no longer used directly — file uploads go through
- * dataStore.uploadFile → fileLoader.loadDataFile → POST /api/files/upload.
- * Kept for type compatibility; throws if called directly.
- */
-export async function loadFile(
-  _file: File,
-  _tableName: string,
-): Promise<{ columns: ColumnInfo[]; rowCount: number }> {
-  throw new Error(
-    "loadFile() está deprecated. Usa dataStore.uploadFile() en su lugar.",
-  );
 }

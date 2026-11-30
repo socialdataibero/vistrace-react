@@ -5,7 +5,7 @@ import type * as PlotModule from "@observablehq/plot";
 import { FiChevronsLeft, FiChevronsRight, FiPlay } from "react-icons/fi";
 import { LuChartColumnBig } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
-import { ChartConfig, ChartType, ColumnInfo } from "@/types/nodes";
+import { ChartConfig, ColumnInfo } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import {
   CHART_CATALOG,
@@ -19,17 +19,12 @@ import { chartIconRegistry } from "@/components/charts/picker/chart-icons-lucide
 import { findGeometryColumn } from "@/lib/geospatial";
 import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import {
-  buildStackedSortOptions,
-  buildTipMarkOptions,
   computeCategoricalYMargin,
   computeMaxGroupSum,
   computePlotSize,
   computeYMargin,
-  detectsHighVariance,
   getCompactAxisMargin,
   getMarginBottomForLabels,
-  getXTickRotation,
-  resolveStripChartMode,
   shouldShowInlineCategoricalLegend,
 } from "@/lib/chartBarUtils";
 
@@ -221,7 +216,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     return getIncompatibleChartConfigPatch(targetConfig, nextEntry, columns);
   }, [columns]);
 
-  const starterCustomCode = useMemo(() => buildCustomStarterCode(config, selectedCatalogEntry, columns, geometryColumn), [columns, config, geometryColumn, selectedCatalogEntry]);
+  const starterCustomCode = useMemo(() => buildCustomStarterCode(config, columns), [columns, config]);
   const [customDraft, setCustomDraft] = useState(customCode ?? starterCustomCode);
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied">("idle");
   const [plotSize, setPlotSize] = useState({ width: 400, height: 220 });
@@ -485,8 +480,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const cartogramGuidance = "";
 
   const syncCustomFromBuilder = (nextConfig: ChartConfig) => {
-    const nextEntry = getChartCatalogEntry(nextConfig.chartCatalogId, nextConfig.chartType);
-    return buildCustomStarterCode(nextConfig, nextEntry, columns, geometryColumn);
+    return buildCustomStarterCode(nextConfig, columns);
   };
 
   const updateChartConfig = (patch: Partial<ChartConfig>, options?: { syncCustom?: boolean }) => {
@@ -687,7 +681,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   );
 }
 
-function buildCustomStarterCode(config: ChartConfig, entry: ChartCatalogEntry | null, columns: ColumnInfo[], geometryColumn: string | null): string {
+function buildCustomStarterCode(config: ChartConfig, columns: ColumnInfo[]): string {
   const categoryColumn = config.xColumn ?? columns[0]?.name ?? "category";
   const numericColumn = config.yColumn ?? config.sizeColumn ?? config.lengthColumn ?? columns.find((c) => isNumericType(c.type))?.name ?? columns[1]?.name ?? "value";
   const reducer = numericColumn.match(/price|cost|rate|ratio|score|avg|mean/i) ? "mean" : "sum";

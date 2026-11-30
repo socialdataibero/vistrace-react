@@ -72,17 +72,7 @@ export const TOOLBAR_NODE_GROUPS: NodePaletteGroup[] = [
   },
 ];
 
-export const TOOLBAR_NODE_TYPES: NodePaletteItem[] = Object.values(NODE_PALETTE_ITEMS);
-
 export const CONTEXT_MENU_NODE_GROUPS: NodePaletteGroup[] = TOOLBAR_NODE_GROUPS;
-
-export const CONTEXT_MENU_NODE_TYPES: NodeType[] = CONTEXT_MENU_NODE_GROUPS.flatMap((group) =>
-  group.items.map((item) => item.type)
-);
-
-export function getNodePaletteItem(type: NodeType): NodePaletteItem {
-  return NODE_PALETTE_ITEMS[type];
-}
 
 export function getDefaultNodeConfig(type: NodeType): NodeConfig {
   switch (type) {

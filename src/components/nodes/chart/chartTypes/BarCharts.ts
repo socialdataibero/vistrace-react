@@ -98,7 +98,7 @@ export function buildVerticalBar(ctx: ChartContext): ChartResult {
 }
 
 export function buildHorizontalBar(ctx: ChartContext): ChartResult {
-  const { Plot, data, marks, plotOptions, xColumn, yColumn, colorColumn } = ctx;
+  const { Plot, data, marks, xColumn, yColumn, colorColumn } = ctx;
   let showColorLegend = false;
 
   if (xColumn && yColumn) {

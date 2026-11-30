@@ -1,4 +1,3 @@
-import type * as PlotModule from "@observablehq/plot";
 import { getQuantitativeLegendOptions } from "../chartUtils";
 import { getXTickRotation } from "@/lib/chartBarUtils";
 import type { ChartContext, ChartResult } from "./BarCharts";

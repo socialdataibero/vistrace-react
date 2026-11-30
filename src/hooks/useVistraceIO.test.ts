@@ -7,7 +7,7 @@ import { useVistraceIO } from "./useVistraceIO";
 
 vi.mock("@/db/duckdb", () => ({
   exportTableData: vi.fn(), importTableData: vi.fn(),
-  executeQueryLimited: vi.fn(), dropTable: vi.fn(), clearAllTables: vi.fn(),
+  executeQueryLimited: vi.fn(),
 }));
 
 afterEach(() => vi.unstubAllGlobals());

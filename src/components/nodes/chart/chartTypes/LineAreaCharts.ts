@@ -1,4 +1,3 @@
-import type * as PlotModule from "@observablehq/plot";
 import { BASE_CHART_COLOR, getCompactSwatchLegendOptions } from "../chartUtils";
 import type { ChartContext, ChartResult } from "./BarCharts";
 

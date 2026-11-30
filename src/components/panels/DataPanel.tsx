@@ -82,7 +82,6 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<{ title: string; message: string; type?: "info" | "error" | "warning" | "confirm"; onConfirm?: () => void } | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const processFiles = async (files: FileList | File[]) => {
@@ -256,7 +255,6 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      setPendingDelete(table.name);
                       // Tables are shared by all of the user's canvases, so deleting one can break other saved analyses.
                       const usedBy = await getTableUsage(table.name).catch(() => []);
                       const warning = usedBy.length > 0
@@ -268,7 +266,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                         message: `¿Eliminar "${table.name}"? Esta acción no se puede deshacer.${warning}`,
                         onConfirm: async () => {
                           setDeleting(table.name);
-                          try { await deleteFile(table.name); } finally { setDeleting(null); setPendingDelete(null); }
+                          try { await deleteFile(table.name); } finally { setDeleting(null); }
                         },
                       });
                     }}
@@ -398,7 +396,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
           type={dialog.type}
           confirmLabel={dialog.type === "confirm" ? "Eliminar" : "Aceptar"}
           onConfirm={dialog.onConfirm}
-          onClose={() => { setDialog(null); setPendingDelete(null); }}
+          onClose={() => { setDialog(null); }}
         />
       )}
     </div>

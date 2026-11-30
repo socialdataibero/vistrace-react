@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useCallback, useRef, useState } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { useDuckDB } from "@/hooks/useDuckDB";
 import { canvasStoreApi, useCanvasStore } from "@/stores/canvasStore";
 import { useDataStore } from "@/stores/dataStore";

@@ -1,4 +1,3 @@
-import type * as PlotModule from "@observablehq/plot";
 import {
   BASE_CHART_COLOR,
   MAX_INLINE_CATEGORICAL_LEGEND_ITEMS,

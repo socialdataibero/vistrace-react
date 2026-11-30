@@ -172,7 +172,6 @@ function buildAnalysisPipeline(
     dag: { nodes, edges },
   });
   sessionStorage.setItem("vistrace-handoff", JSON.stringify(state));
-  console.log("[handoff] pipeline written to sessionStorage:", Object.keys(nodes).length, "nodes");
 }
 
 const CanvasApp = dynamic(() => import("@/components/canvas/CanvasApp"), {

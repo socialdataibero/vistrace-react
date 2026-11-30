@@ -2,7 +2,7 @@ import { apiFetch } from "@/lib/session";
 import { createStore, useStore } from "@/lib/createStore";
 import { DataTable, ColumnStats } from "@/types/data";
 import { SuggestedMapFlow } from "@/lib/columnSemantics";
-import { dropTable, clearAllTables, exportTableData, importTableData } from "@/db/duckdb";
+import { exportTableData, importTableData } from "@/db/duckdb";
 import { loadDataFile } from "@/db/fileLoader";
 import { getColumnStats } from "@/db/queries";
 import { getToken } from "@/stores/authStore";
@@ -136,4 +136,4 @@ export function useDataStore<S>(selector: (state: DataState) => S): S {
 export const dataStoreApi = dataStore;
 
 // Re-export DuckDB table operations so callers don't need to import duckdb.ts directly
-export { dropTable, clearAllTables, exportTableData, importTableData };
+export { exportTableData, importTableData };

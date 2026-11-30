@@ -51,20 +51,6 @@ export async function loadDataFile(file: File): Promise<DataTable> {
   };
 }
 
-export async function loadMultipleFiles(
-  files: FileList | File[],
-): Promise<DataTable[]> {
-  const settled = await Promise.allSettled(
-    Array.from(files).map((f) => loadDataFile(f)),
-  );
-
-  return settled.flatMap((result) => {
-    if (result.status === "fulfilled") return [result.value];
-    console.error("Error al cargar archivo:", result.reason);
-    return [];
-  });
-}
-
 export function getFileExtension(filename: string): string {
   return filename.split(".").pop()?.toLowerCase() ?? "";
 }

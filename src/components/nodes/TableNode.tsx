@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { LuTableProperties } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { TableDisplayConfig } from "@/types/nodes";

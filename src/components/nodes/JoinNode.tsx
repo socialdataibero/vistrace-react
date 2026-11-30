@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { LuMerge } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { JoinConfig } from "@/types/nodes";

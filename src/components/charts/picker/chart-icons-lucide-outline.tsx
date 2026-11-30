@@ -59,8 +59,6 @@ const createChartIcon = (name: string, iconNode: LooseIconNode) => {
   return Component;
 };
 
-export const chartIconNeutral = "#667085" as const;
-
 const ChartColumnsNode: LooseIconNode = [
   ["line", { x1: 4.5, y1: 19.5, x2: 19.5, y2: 19.5, opacity: "0.24" }],
   ["rect", { x: 6, y: 11, width: 2.5, height: 8.5, rx: "0.8", fill: "none" }],
@@ -364,37 +362,6 @@ const ChartSankeyNode: LooseIconNode = [
 export const ChartSankey = createChartIcon("ChartSankey", ChartSankeyNode);
 
 
-export const chartIconColorByName = {
-  ChartColumns: "#667085",
-  ChartBars: "#667085",
-  ChartGrouped: "#667085",
-  ChartDotPlot: "#667085",
-  ChartHistogram: "#667085",
-  ChartBeeswarm: "#667085",
-  ChartBoxPlot: "#667085",
-  ChartFaceted: "#667085",
-  ChartStrip: "#667085",
-  ChartTemporal: "#667085",
-  ChartLine: "#667085",
-  ChartMultiLine: "#667085",
-  ChartArea: "#667085",
-  ChartScatter: "#667085",
-  ChartColorScatter: "#667085",
-  ChartBubble: "#667085",
-  ChartHeatmap: "#667085",
-  ChartStacked: "#667085",
-  ChartTreemap: "#667085",
-  ChartWaffle: "#667085",
-  ChartWaterfall: "#667085",
-  ChartChoropleth: "#667085",
-  ChartBubbleMap: "#667085",
-  ChartCartogram: "#667085",
-  ChartArcMap: "#667085",
-  ChartLink: "#667085",
-  ChartSankey: "#667085",
-} as const;
-
-
 export const chartIconRegistry = {
   ChartColumns,
   ChartBars,
@@ -423,51 +390,6 @@ export const chartIconRegistry = {
   ChartArcMap,
   ChartLink,
   ChartSankey,
-} as const;
-
-
-export const chartIconGroups = {
-  "comparison": [
-    { label: "Columns", icon: ChartColumns, name: "ChartColumns", color: "#667085" },
-    { label: "Bars", icon: ChartBars, name: "ChartBars", color: "#667085" },
-    { label: "Grouped", icon: ChartGrouped, name: "ChartGrouped", color: "#667085" },
-    { label: "Dot plot", icon: ChartDotPlot, name: "ChartDotPlot", color: "#667085" },
-  ],
-  "distribution": [
-    { label: "Histogram", icon: ChartHistogram, name: "ChartHistogram", color: "#667085" },
-    { label: "Beeswarm", icon: ChartBeeswarm, name: "ChartBeeswarm", color: "#667085" },
-    { label: "Box plot", icon: ChartBoxPlot, name: "ChartBoxPlot", color: "#667085" },
-    { label: "Faceted", icon: ChartFaceted, name: "ChartFaceted", color: "#667085" },
-    { label: "Strip", icon: ChartStrip, name: "ChartStrip", color: "#667085" },
-  ],
-  "time": [
-    { label: "Temporal", icon: ChartTemporal, name: "ChartTemporal", color: "#667085" },
-    { label: "Line", icon: ChartLine, name: "ChartLine", color: "#667085" },
-    { label: "Multi-line", icon: ChartMultiLine, name: "ChartMultiLine", color: "#667085" },
-    { label: "Area", icon: ChartArea, name: "ChartArea", color: "#667085" },
-  ],
-  "relationship": [
-    { label: "Scatter", icon: ChartScatter, name: "ChartScatter", color: "#667085" },
-    { label: "Color scatter", icon: ChartColorScatter, name: "ChartColorScatter", color: "#667085" },
-    { label: "Bubble", icon: ChartBubble, name: "ChartBubble", color: "#667085" },
-    { label: "Heatmap", icon: ChartHeatmap, name: "ChartHeatmap", color: "#667085" },
-  ],
-  "part-to-whole": [
-    { label: "Stacked", icon: ChartStacked, name: "ChartStacked", color: "#667085" },
-    { label: "Treemap", icon: ChartTreemap, name: "ChartTreemap", color: "#667085" },
-    { label: "Waffle", icon: ChartWaffle, name: "ChartWaffle", color: "#667085" },
-    { label: "Waterfall", icon: ChartWaterfall, name: "ChartWaterfall", color: "#667085" },
-  ],
-  "maps": [
-    { label: "Choropleth", icon: ChartChoropleth, name: "ChartChoropleth", color: "#667085" },
-    { label: "Bubble map", icon: ChartBubbleMap, name: "ChartBubbleMap", color: "#667085" },
-    { label: "Cartogram", icon: ChartCartogram, name: "ChartCartogram", color: "#667085" },
-  ],
-  "flow": [
-    { label: "Arc map", icon: ChartArcMap, name: "ChartArcMap", color: "#667085" },
-    { label: "Link", icon: ChartLink, name: "ChartLink", color: "#667085" },
-    { label: "Sankey", icon: ChartSankey, name: "ChartSankey", color: "#667085" },
-  ],
 } as const;
 
 

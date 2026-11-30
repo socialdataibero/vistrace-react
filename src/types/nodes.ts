@@ -16,12 +16,6 @@ export interface ColumnInfo {
   role?: "geometry" | "latitude" | "longitude" | "join_key";
 }
 
-export interface TableSchema {
-  name: string;
-  columns: ColumnInfo[];
-  rowCount: number;
-}
-
 export interface QueryResult {
   columns: ColumnInfo[];
   rows: Record<string, unknown>[];

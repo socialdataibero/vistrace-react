@@ -1,11 +1,4 @@
-import { DataTable } from "@/types/data";
 import { ColumnInfo } from "@/types/nodes";
-
-// ─── Shared types (also used by DataPanel, CanvasApp, dataStore) ─────────────
-
-export interface TableWithRows extends Pick<DataTable, "name" | "columns"> {
-  rows?: Record<string, unknown>[];
-}
 
 export interface JoinSuggestion {
   leftColumn: string;

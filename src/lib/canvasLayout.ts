@@ -1,6 +1,6 @@
 import { DAGNode } from "@/engine/types";
 import { CanvasFrame } from "@/types/canvas";
-import { NodeType, QueryResult } from "@/types/nodes";
+import { NodeType } from "@/types/nodes";
 
 const CANVAS_NODE_WIDTH: Partial<Record<NodeType, number>> = {
   chart: 760,
@@ -41,16 +41,6 @@ const NODE_LAYOUT_SPECS: Partial<Record<NodeType, NodeLayoutSpec>> = {
 
 const DEFAULT_NODE_WIDTH = 320;
 const DEFAULT_NODE_HEIGHT = 220;
-const SOURCE_NODE_AUTO_HEIGHT_BASE = 181;
-const SOURCE_NODE_AUTO_ROW_HEIGHT = 28;
-const SOURCE_NODE_AUTO_MIN_VISIBLE_ROWS = INITIAL_TABLE_VISIBLE_ROWS;
-const SOURCE_NODE_AUTO_MAX_VISIBLE_ROWS = INITIAL_TABLE_VISIBLE_ROWS;
-const SOURCE_NODE_AUTO_MAX_HEIGHT = 448;
-const GROUP_NODE_AUTO_HEIGHT_BASE = 545;
-const GROUP_NODE_AUTO_ROW_HEIGHT = 28;
-const GROUP_NODE_AUTO_MIN_VISIBLE_ROWS = INITIAL_TABLE_VISIBLE_ROWS;
-const GROUP_NODE_AUTO_MAX_VISIBLE_ROWS = INITIAL_TABLE_VISIBLE_ROWS;
-const GROUP_NODE_AUTO_MAX_HEIGHT = 872;
 const FRAME_PADDING = {
   left: 28,
   right: 52,
@@ -102,44 +92,6 @@ export function getCanvasNodeHeight(
 
 export function getCanvasPlacementHeight(nodeType: NodeType): number {
   return EMPTY_STATE_PLACEMENT_HEIGHT[nodeType] ?? getBaseCanvasNodeHeight(nodeType);
-}
-
-export function getSourceNodeAutoHeight(result: QueryResult | null | undefined): number {
-  if (!result) {
-    return getCanvasNodeHeight("from", "", {});
-  }
-
-  const visibleRows = Math.min(
-    SOURCE_NODE_AUTO_MAX_VISIBLE_ROWS,
-    Math.max(SOURCE_NODE_AUTO_MIN_VISIBLE_ROWS, result.rows.length)
-  );
-
-  return Math.max(
-    getCanvasNodeHeight("from", "", {}),
-    Math.min(
-      SOURCE_NODE_AUTO_MAX_HEIGHT,
-      SOURCE_NODE_AUTO_HEIGHT_BASE + visibleRows * SOURCE_NODE_AUTO_ROW_HEIGHT
-    )
-  );
-}
-
-export function getGroupNodeAutoHeight(result: QueryResult | null | undefined): number {
-  if (!result) {
-    return getCanvasNodeHeight("group", "", {});
-  }
-
-  const visibleRows = Math.min(
-    GROUP_NODE_AUTO_MAX_VISIBLE_ROWS,
-    Math.max(GROUP_NODE_AUTO_MIN_VISIBLE_ROWS, result.rows.length)
-  );
-
-  return Math.max(
-    getCanvasNodeHeight("group", "", {}),
-    Math.min(
-      GROUP_NODE_AUTO_MAX_HEIGHT,
-      GROUP_NODE_AUTO_HEIGHT_BASE + visibleRows * GROUP_NODE_AUTO_ROW_HEIGHT
-    )
-  );
 }
 
 export function getCanvasNodeRect(

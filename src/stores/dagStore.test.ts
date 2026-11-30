@@ -7,7 +7,7 @@ import { dagStoreApi } from "./dagStore";
 
 vi.mock("@/db/duckdb", () => ({
   executeQueryLimited: vi.fn(), importTableData: vi.fn(),
-  dropTable: vi.fn(), clearAllTables: vi.fn(), exportTableData: vi.fn(),
+  exportTableData: vi.fn(),
 }));
 
 function deferred<T>() {

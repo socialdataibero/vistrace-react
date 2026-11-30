@@ -159,10 +159,6 @@ function buildNormalizedTable(features: FlattenedFeature[]): NormalizedGeospatia
   };
 }
 
-export function isGeospatialExtension(ext: string | undefined): boolean {
-  return ext === "geojson" || ext === "topojson";
-}
-
 export function normalizeGeospatialObject(input: unknown): NormalizedGeospatialTable {
   if (isGeoFeatureCollection(input)) {
     return buildNormalizedTable(input.features.map((feature) => ({ feature })));

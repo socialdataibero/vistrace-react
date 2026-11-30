@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { DAGEdge } from "@/engine/types";
 import { getInputPortOffsetPercent } from "@/lib/inputPorts";
 

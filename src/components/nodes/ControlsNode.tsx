@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { LuFilter } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { ControlsConfig, ControlDefinition } from "@/types/nodes";

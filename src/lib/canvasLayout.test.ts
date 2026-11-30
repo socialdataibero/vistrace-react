@@ -6,8 +6,6 @@ import {
   getCanvasNodeHeight,
   getCanvasNodeRect,
   getCanvasNodeWidth,
-  getGroupNodeAutoHeight,
-  getSourceNodeAutoHeight,
   getTablePreviewMinHeight,
   normalizeFrameMembership,
 } from "@/lib/canvasLayout";
@@ -69,62 +67,6 @@ describe("canvas node sizing", () => {
     });
 
     expect(getCanvasNodeRect(node, "node-1", {}, {})).toBeNull();
-  });
-
-  it("grows source nodes after table data loads, within bounds", () => {
-    expect(getSourceNodeAutoHeight(null)).toBe(405);
-    expect(
-      getSourceNodeAutoHeight({
-        columns: [{ name: "product", type: "TEXT", nullable: false }],
-        rows: Array.from({ length: 1 }, (_, index) => ({ product: `row-${index}` })),
-        totalRows: 16,
-        sql: "select * from sample_data",
-      })
-    ).toBe(405);
-    expect(
-      getSourceNodeAutoHeight({
-        columns: [{ name: "product", type: "TEXT", nullable: false }],
-        rows: Array.from({ length: 8 }, (_, index) => ({ product: `row-${index}` })),
-        totalRows: 16,
-        sql: "select * from sample_data",
-      })
-    ).toBe(405);
-    expect(
-      getSourceNodeAutoHeight({
-        columns: [{ name: "product", type: "TEXT", nullable: false }],
-        rows: Array.from({ length: 20 }, (_, index) => ({ product: `row-${index}` })),
-        totalRows: 200,
-        sql: "select * from sample_data",
-      })
-    ).toBe(405);
-  });
-
-  it("grows group nodes after table data loads, within bounds", () => {
-    expect(getGroupNodeAutoHeight(null)).toBe(769);
-    expect(
-      getGroupNodeAutoHeight({
-        columns: [{ name: "product", type: "TEXT", nullable: false }],
-        rows: Array.from({ length: 1 }, (_, index) => ({ product: `row-${index}` })),
-        totalRows: 16,
-        sql: "select * from sample_data",
-      })
-    ).toBe(769);
-    expect(
-      getGroupNodeAutoHeight({
-        columns: [{ name: "product", type: "TEXT", nullable: false }],
-        rows: Array.from({ length: 8 }, (_, index) => ({ product: `row-${index}` })),
-        totalRows: 16,
-        sql: "select * from sample_data",
-      })
-    ).toBe(769);
-    expect(
-      getGroupNodeAutoHeight({
-        columns: [{ name: "product", type: "TEXT", nullable: false }],
-        rows: Array.from({ length: 20 }, (_, index) => ({ product: `row-${index}` })),
-        totalRows: 200,
-        sql: "select * from sample_data",
-      })
-    ).toBe(769);
   });
 });
 

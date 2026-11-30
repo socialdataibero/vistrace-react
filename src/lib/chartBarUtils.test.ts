@@ -9,7 +9,6 @@ import {
   detectsHighVariance,
   getCompactAxisMargin,
   getMarginBottomForLabels,
-  getMarginBottomForRotation,
   resolveStripChartMode,
   shouldShowInlineCategoricalLegend,
   getXTickRotation,
@@ -314,21 +313,5 @@ describe("computePlotSize", () => {
     const result = computePlotSize(0, 0);
     expect(result.width).toBe(340);
     expect(result.height).toBe(220);
-  });
-});
-
-// ─── legacy: bottom margin for rotated labels (fixed) ────────────────────────
-
-describe("getMarginBottomForRotation", () => {
-  it("returns a larger margin when labels are rotated", () => {
-    expect(getMarginBottomForRotation(-45)).toBeGreaterThan(getMarginBottomForRotation(0));
-  });
-
-  it("returns the default margin for 0 rotation", () => {
-    expect(getMarginBottomForRotation(0)).toBe(36);
-  });
-
-  it("returns 72 for -45 rotation", () => {
-    expect(getMarginBottomForRotation(-45)).toBe(72);
   });
 });

@@ -1,7 +1,5 @@
 "use client";
 
-import React from "react";
-
 interface ZoomControlsProps {
   zoom: number;
   onZoomChange: (zoom: number) => void;

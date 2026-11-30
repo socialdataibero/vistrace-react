@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { LuDownload, LuFolderArchive, LuKeyboard, LuShare2 } from "react-icons/lu";
 import { createPortal } from "react-dom";
 import { useCanvasStore } from "@/stores/canvasStore";

@@ -17,16 +17,6 @@ export interface CanvasFrame {
   nodeIds: string[];
 }
 
-export interface CanvasState {
-  id: string;
-  title: string;
-  pages: CanvasPage[];
-  currentPageId: string;
-  focusMode: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface VersionSnapshot {
   id: string;
   timestamp: string;

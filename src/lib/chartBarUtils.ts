@@ -207,10 +207,3 @@ export function computePlotSize(
     height: Math.max(MIN_PLOT_HEIGHT, Math.floor(containerHeight - PLOT_PADDING)),
   };
 }
-
-// ─── legacy: fixed bottom margin ─────────────────────────────────────────────
-
-/** @deprecated Use getMarginBottomForLabels for label-aware margin calculation. */
-export function getMarginBottomForRotation(tickRotate: number): number {
-  return tickRotate !== 0 ? 72 : 36;
-}

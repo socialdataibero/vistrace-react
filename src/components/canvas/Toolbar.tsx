@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { useUIStore } from "@/stores/uiStore";
 import { NodeType } from "@/types/nodes";
 import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";

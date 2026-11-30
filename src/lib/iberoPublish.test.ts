@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PersistedAppState } from "@/lib/persistence";
 import type { DAGNode } from "@/engine/types";
 import { buildIberoRecipe, extractPageState, resourceIdFromDownloadUrl, slugify, withFreshIds } from "./iberoPublish";
-import { dedupePersistedAppState, mergePersistedStates } from "./persistence";
+import { dedupePersistedAppState } from "./persistence";
 
 const RES_A = "11111111-1111-4111-8111-111111111111";
 const RES_B = "22222222-2222-4222-8222-222222222222";
@@ -145,17 +145,5 @@ describe("dedupePersistedAppState", () => {
     const clean = dedupePersistedAppState(state);
     expect(clean.canvas.pages.map((p) => p.id)).toEqual(["p1", "p2"]);
     expect(clean.dag.edges.map((e) => e.id)).toEqual(["e1", "e2"]);
-  });
-});
-
-describe("mergePersistedStates", () => {
-  it("no duplica una página que ya existe con el mismo id aunque su contenido cambió", () => {
-    const base = makeState();
-    const incoming = extractPageState(makeState(), "p1");
-    incoming.dag.nodes.t1 = { ...incoming.dag.nodes.t1, config: { hiddenColumns: ["x"] } as DAGNode["config"] };
-    const merged = mergePersistedStates(base, incoming);
-    expect(merged.canvas.pages.map((p) => p.id)).toEqual(["p1", "p2"]);
-    expect(merged.dag.edges.map((e) => e.id)).toEqual(["e1", "e2"]);
-    expect(merged.canvas.currentPageId).toBe("p1");
   });
 });

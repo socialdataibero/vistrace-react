@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { LuSigma } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { GroupConfig, AggregationConfig } from "@/types/nodes";

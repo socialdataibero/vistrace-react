@@ -535,60 +535,6 @@ body {
   background: var(--accent);
 }
 
-/* Node action sidebar */
-.node-action-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 4px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
-}
-
-.node-action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: #64748b;
-  transition: all 0.15s ease;
-  font-size: 14px;
-  position: relative;
-}
-
-.node-action-btn:hover {
-  background: var(--accent-light);
-  color: var(--accent-hover);
-}
-
-.node-action-btn .tooltip {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  background: #1e293b;
-  color: white;
-  font-size: 10px;
-  padding: 3px 7px;
-  border-radius: 4px;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s;
-  z-index: 100;
-}
-
-.node-action-btn:hover .tooltip {
-  opacity: 1;
-}
-
 /* Panels */
 .panel {
   background: var(--panel-bg);

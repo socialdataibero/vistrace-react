@@ -1,4 +1,3 @@
-import type * as PlotModule from "@observablehq/plot";
 import {
   BASE_CHART_COLOR,
   getCompactSwatchLegendOptions,
@@ -237,7 +236,7 @@ export function buildPieChart(ctx: ChartContext): ChartResult {
 // ── Geo charts ────────────────────────────────────────────────────────────────
 
 export function buildChoropleth(ctx: ChartContext & { geometryColumn?: string }): ChartResult {
-  const { Plot, data, marks, plotOptions, xColumn, yColumn, colorColumn, geometryColumn } = ctx;
+  const { Plot, data, marks, plotOptions, xColumn, yColumn, geometryColumn } = ctx;
 
   if (xColumn && yColumn) {
     if (!geometryColumn) throw new Error("Connect a GeoJSON or TopoJSON table to render this choropleth.");
@@ -313,7 +312,7 @@ export async function buildArcMap(ctx: ChartContext & { x2Column?: string; y2Col
   let showColorLegend = false;
 
   if (xColumn && yColumn && x2Column && y2Column) {
-    const [{ feature }, countriesModule, landModule] = await Promise.all([import("topojson-client"), import("world-atlas/countries-110m.json"), import("world-atlas/land-110m.json")]);
+    const [{ feature }, landModule] = await Promise.all([import("topojson-client"), import("world-atlas/land-110m.json")]);
     const landAtlas = (landModule.default ?? landModule) as { objects: { land: unknown } };
     const land = feature(landAtlas as never, landAtlas.objects.land as never);
     const locations = data.flatMap((row) => {

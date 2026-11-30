@@ -1,11 +1,6 @@
 import { ColumnInfo } from "./nodes";
 import { SuggestedMapFlow } from "@/lib/columnSemantics";
 
-export interface DataSource {
-  tables: DataTable[];
-  initialized: boolean;
-}
-
 export interface DataTable {
   name: string;
   columns: ColumnInfo[];

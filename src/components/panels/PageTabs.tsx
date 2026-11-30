@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { APP_ICONS } from "@/lib/iconography";
 
