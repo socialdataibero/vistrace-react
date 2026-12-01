@@ -143,7 +143,7 @@ export interface ControlDefinition {
 
 export interface ColumnFilter {
   column: string;
-  operator: "=" | "!=" | ">" | "<" | ">=" | "<=" | "IN" | "NOT IN" | "LIKE" | "BETWEEN";
+  operator: "=" | "!=" | ">" | "<" | ">=" | "<=" | "IN" | "NOT IN" | "LIKE" | "BETWEEN" | "IS NULL" | "IS NOT NULL";
   value: unknown;
 }
 

@@ -31,6 +31,9 @@ export const executeFrom: NodeExecutor = async (
           return `"${f.column}" BETWEEN ${(f.value as [number, number])[0]} AND ${
             (f.value as [number, number])[1]
           }`;
+        case "IS NULL":
+        case "IS NOT NULL":
+          return `"${f.column}" ${f.operator}`;
         case "LIKE":
           return `"${f.column}" LIKE '${escapeSqlString(String(f.value))}'`;
         default:
