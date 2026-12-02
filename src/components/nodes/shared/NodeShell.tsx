@@ -276,6 +276,8 @@ export default function NodeShell({
           className="port output"
           style={{ background: headerColor }}
           onMouseDown={(e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
             e.stopPropagation();
             onPortDragStart();
           }}
