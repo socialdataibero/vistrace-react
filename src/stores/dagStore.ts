@@ -7,6 +7,8 @@ import { getExecutor } from "@/engine/executor";
 import { executeQueryLimited, importTableData } from "@/db/duckdb";
 import { applyColumnSemanticsToColumns } from "@/lib/columnSemantics";
 import { dataStoreApi } from "@/stores/dataStore";
+import { runJavaScriptInSandbox } from "@/lib/javascriptSandbox";
+import { DAG_QUERY_ROW_LIMIT, MAX_QUERY_ROWS } from "@/lib/nodeRowLimits";
 import { UNTRUSTED_CODE_MESSAGE } from "@/lib/importedCode";
 
 interface DAGState {
@@ -67,35 +69,30 @@ function resetDirtySubgraph(nodeId: string, state: DAGState, configPatch: Partia
   return nodes;
 }
 
-function inferJavaScriptColumnType(values: unknown[]): string {
-  const sample = values.find((value) => value !== null && value !== undefined);
-  if (sample === undefined) return "VARCHAR";
+function inferJavaScriptColumnType(sample: unknown): string {
   if (typeof sample === "boolean") return "BOOLEAN";
   if (typeof sample === "number") return Number.isInteger(sample) ? "INTEGER" : "DOUBLE";
   if (typeof sample === "string") return "VARCHAR";
   return "JSON";
 }
 
-function normalizeJavaScriptRows(value: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(value)) {
-    throw new Error("JavaScript nodes must return an array of objects.");
-  }
-
-  return value.map((row, index) => {
-    if (!row || typeof row !== "object" || Array.isArray(row)) {
-      throw new Error(`JavaScript row ${index + 1} is not an object.`);
-    }
-    return row as Record<string, unknown>;
-  });
-}
-
 function inferJavaScriptColumns(rows: Record<string, unknown>[]): ColumnInfo[] {
-  const columnNames = Array.from(new Set(rows.flatMap((row) => Object.keys(row))));
+  const fields = new Map<string, { type?: string; nonNullCount: number }>();
+  for (const row of rows) {
+    for (const [name, value] of Object.entries(row)) {
+      const field = fields.get(name) ?? { nonNullCount: 0 };
+      if (value !== null && value !== undefined) {
+        field.type ??= inferJavaScriptColumnType(value);
+        field.nonNullCount++;
+      }
+      fields.set(name, field);
+    }
+  }
   return applyColumnSemanticsToColumns(
-    columnNames.map((name) => ({
+    Array.from(fields, ([name, field]) => ({
       name,
-      type: inferJavaScriptColumnType(rows.map((row) => row[name])),
-      nullable: rows.some((row) => row[name] === null || row[name] === undefined),
+      type: field.type ?? "VARCHAR",
+      nullable: field.nonNullCount < rows.length,
     }))
   );
 }
@@ -369,9 +366,9 @@ const dagStore = createStore<DAGState>((set, get) => ({
           throw new Error(UNTRUSTED_CODE_MESSAGE);
         }
 
-        const fn = new Function("input", code);
-        const rawOutput = fn(upstreamResult.rows);
-        const rows = normalizeJavaScriptRows(rawOutput);
+        const input = upstreamResult.rows.slice(0, MAX_QUERY_ROWS);
+        const rows = await runJavaScriptInSandbox(code, input);
+        if (!isCurrent()) return false;
         const columns = inferJavaScriptColumns(rows);
         const tableName = `_node_${nodeId}_js`;
         const imported = await importTableData(tableName, rows, columns);
@@ -433,7 +430,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
       const fullSql =
         ctes.length > 0 ? `WITH ${ctes.join(", ")} ${sql}` : sql;
 
-      const result = await executeQueryLimited(fullSql);
+      const result = await executeQueryLimited(fullSql, DAG_QUERY_ROW_LIMIT);
       if (!isCurrent()) return false;
 
       set((state) => ({

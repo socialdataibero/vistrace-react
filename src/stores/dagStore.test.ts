@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { executeQueryLimited, importTableData } from "@/db/duckdb";
+import { runJavaScriptInSandbox } from "@/lib/javascriptSandbox";
+import { DAG_QUERY_ROW_LIMIT } from "@/lib/nodeRowLimits";
 import { canvasFixture } from "@/test/iberoFixtures";
 import type { QueryResult } from "@/types/nodes";
 import { dagStoreApi } from "./dagStore";
@@ -9,6 +11,8 @@ vi.mock("@/db/duckdb", () => ({
   executeQueryLimited: vi.fn(), importTableData: vi.fn(),
   exportTableData: vi.fn(),
 }));
+
+vi.mock("@/lib/javascriptSandbox", () => ({ runJavaScriptInSandbox: vi.fn() }));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -24,6 +28,7 @@ function result(value: number): QueryResult {
 beforeEach(() => {
   vi.mocked(executeQueryLimited).mockReset();
   vi.mocked(importTableData).mockReset();
+  vi.mocked(runJavaScriptInSandbox).mockReset();
   const { nodes, edges } = canvasFixture().dag;
   nodes.source = { ...nodes.source, type: "sql", config: { query: "SELECT 0 AS value", autoRun: true } };
   nodes.result = { ...nodes.result, status: "idle", result: null };
@@ -39,6 +44,7 @@ describe("DAG execution generations", () => {
     dagStoreApi.getState().updateNodeConfig("source", { query: "SELECT 2 AS value" });
     await waitFor(() => expect(dagStoreApi.getState().nodes.result.status).toBe("success"));
     expect(executeQueryLimited).toHaveBeenCalledTimes(3);
+    expect(executeQueryLimited).toHaveBeenLastCalledWith(expect.any(String), DAG_QUERY_ROW_LIMIT);
     if (settlement === "resolve") old.resolve(result(1));
     else old.reject(new Error("Old query failed"));
     await old.promise.catch(() => {});
@@ -74,14 +80,37 @@ describe("DAG execution generations", () => {
     expect(executeQueryLimited).toHaveBeenCalledTimes(1);
   });
 
+  it("runs JavaScript through the sandbox only after imported code is approved", async () => {
+    const input = Array.from({ length: DAG_QUERY_ROW_LIMIT }, (_, value) => ({ value }));
+    const columns = result(1).columns;
+    vi.mocked(runJavaScriptInSandbox).mockResolvedValue([{ value: 1999 }]);
+    vi.mocked(importTableData).mockResolvedValue({ columns, rowCount: 1 });
+    dagStoreApi.setState(({ nodes }) => ({ nodes: {
+      source: { ...nodes.source, status: "success", result: { ...result(1), rows: input, totalRows: 5000 } },
+      result: { ...nodes.result, type: "javascript", config: { code: "return input.slice(-1);", untrusted: true } },
+    } }));
+
+    await dagStoreApi.getState().executeNode("result");
+    expect(runJavaScriptInSandbox).not.toHaveBeenCalled();
+    expect(dagStoreApi.getState().nodes.result.status).toBe("error");
+
+    dagStoreApi.getState().updateNodeConfig("result", { untrusted: false });
+    await waitFor(() => expect(dagStoreApi.getState().nodes.result.status).toBe("success"));
+    expect(runJavaScriptInSandbox).toHaveBeenCalledWith("return input.slice(-1);", input);
+    expect(importTableData).toHaveBeenCalledWith("_node_result_js", [{ value: 1999 }], expect.any(Array));
+    expect(dagStoreApi.getState().nodes.result.result?.rows).toEqual([{ value: 1999 }]);
+  });
+
   it("ignores JavaScript imports completed after the node is deleted", async () => {
     const pending = deferred<{ columns: QueryResult["columns"]; rowCount: number }>();
+    vi.mocked(runJavaScriptInSandbox).mockImplementation(async (_code, input) => input);
     vi.mocked(importTableData).mockReturnValueOnce(pending.promise);
     dagStoreApi.setState(({ nodes }) => ({ nodes: {
       source: { ...nodes.source, status: "success", result: result(1) },
       result: { ...nodes.result, type: "javascript", config: { code: "return input;" } },
     } }));
     const execution = dagStoreApi.getState().executeNode("result");
+    await waitFor(() => expect(importTableData).toHaveBeenCalledOnce());
     dagStoreApi.getState().removeNode("result");
     pending.resolve({ columns: result(1).columns, rowCount: 1 });
     await execution;

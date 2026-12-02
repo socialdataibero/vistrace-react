@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DAGNode } from "@/engine/types";
 import { JavaScriptConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
+import { MAX_QUERY_ROWS } from "@/lib/nodeRowLimits";
+import RowLimitNotice from "./shared/RowLimitNotice";
 
 interface Props {
   node: DAGNode;
@@ -13,11 +15,15 @@ interface Props {
 export default function JSNodeBody({ node, expandTablePreview = false }: Props) {
   const config = node.config as JavaScriptConfig;
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
+  const upstreamId = useDagStore((s) => s.getUpstreamNodeIds(node.id)[0]);
+  const input = useDagStore((s) => s.nodes[upstreamId]?.result);
+  const editorId = useId();
+  const isRunning = node.status === "running";
   const [code, setCode] = useState(config.code || "// input is available\nreturn input;");
   const maxPreviewChars = expandTablePreview ? 2000 : 500;
   const output = useMemo(() => {
     if (node.result) {
-      const serialized = JSON.stringify(node.result.rows, null, 2);
+      const serialized = JSON.stringify(node.result.rows.slice(0, maxPreviewChars), null, 2);
       return serialized.length > maxPreviewChars
         ? `${serialized.slice(0, maxPreviewChars)}\n...`
         : serialized;
@@ -38,12 +44,13 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
   return (
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">JavaScript (Experimental)</label>
+        <label htmlFor={editorId} className="text-[10px] font-medium text-gray-500 uppercase">JavaScript (Experimental)</label>
         <textarea
+          id={editorId}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !isRunning) {
               e.preventDefault();
               handleRun();
             }
@@ -56,13 +63,18 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
 
       <div className="flex flex-shrink-0 items-center gap-2">
         <button
+          type="button"
           onClick={handleRun}
-          className="rounded-md bg-orange-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-700"
+          disabled={isRunning}
+          aria-busy={isRunning}
+          className="min-h-11 min-w-11 bg-[#F2D600] px-3 text-xs font-semibold text-[#191C1D] [clip-path:polygon(0_0,calc(100%-7px)_0,100%_7px,100%_100%,0_100%)] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-[#191C1D] disabled:bg-[#E3E5E1]"
         >
-          ▶ Run
+          {isRunning ? "Ejecutando…" : "Ejecutar"}
         </button>
         <span className="text-[10px] text-gray-400">⌘+Enter</span>
       </div>
+
+      <RowLimitNotice shown={Math.min(input?.rows.length ?? 0, MAX_QUERY_ROWS)} total={input?.totalRows ?? 0} />
 
       {output && (
         <pre className={`subtle-scrollbar rounded-md p-2 text-xs font-mono text-gray-700 overflow-auto whitespace-pre-wrap ${

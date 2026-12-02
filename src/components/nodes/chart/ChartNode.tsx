@@ -7,6 +7,8 @@ import { LuChartColumnBig } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { ChartConfig, ColumnInfo } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
+import { DAG_QUERY_ROW_LIMIT } from "@/lib/nodeRowLimits";
+import RowLimitNotice from "../shared/RowLimitNotice";
 import {
   CHART_CATALOG,
   CHART_GALLERY_SECTIONS,
@@ -200,10 +202,13 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, customCode, customEnabled, customBaseChartId } = config;
   const normalizedBeeswarmAnchor = beeswarmAnchor ?? "middle";
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
-  const upstreamIds = useDagStore((s) => s.getUpstreamNodeIds(node.id));
-  const upstreamNode = useDagStore((s) => upstreamIds[0] ? s.nodes[upstreamIds[0]] : undefined);
+  const upstreamId = useDagStore((s) => s.getUpstreamNodeIds(node.id)[0]);
+  const upstreamNode = useDagStore((s) => s.nodes[upstreamId]);
   const columns = useMemo(() => upstreamNode?.result?.columns ?? [], [upstreamNode?.result?.columns]);
-  const data = useMemo(() => upstreamNode?.result?.rows ?? [], [upstreamNode?.result?.rows]);
+  const upstreamRows = upstreamNode?.result?.rows;
+  const data = useMemo(() => upstreamRows?.slice(0, DAG_QUERY_ROW_LIMIT) ?? [], [upstreamRows]);
+  const totalRows = Math.max(upstreamNode?.result?.totalRows ?? 0, upstreamRows?.length ?? 0);
+  const rowLimitNotice = <RowLimitNotice shown={data.length} total={totalRows} />;
   const geometryColumn = useMemo(() => findGeometryColumn(columns), [columns]);
   const previewRef = useRef<HTMLDivElement>(null);
   const customEditorRef = useRef<HTMLTextAreaElement>(null);
@@ -534,6 +539,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   if (presentationMode) {
     return (
       <div className="flex h-full min-h-0 flex-col gap-3">
+        {rowLimitNotice}
         <div ref={previewRef} className="flex-1 min-h-[220px] min-w-0">
           {data.length === 0 ? presentationEmptyState("No data source", "Connect data to render this chart.")
             : choroplethGuidance ? presentationEmptyState("Geospatial source required", choroplethGuidance)
@@ -551,6 +557,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-0 overflow-hidden no-drag" style={{ minWidth: 0 }}>
+      {rowLimitNotice}
       <div className="flex flex-1 min-h-0 gap-2 overflow-hidden">
         {/* Sidebar */}
         <div className={`flex min-h-0 flex-shrink-0 flex-col overflow-hidden transition-[width,opacity,margin] duration-200 ease-out ${isSidebarCollapsed ? "w-9 border-r border-gray-100 pr-0 opacity-100" : "w-64 border-r border-gray-100 pr-2 opacity-100"}`} aria-hidden={isSidebarCollapsed}>

@@ -205,3 +205,21 @@ git push -u origin main
 - Las funciones de IA requieren `ANTHROPIC_API_KEY`.
 - Los datasets se exploran localmente con DuckDB en el navegador.
 - Los proyectos se pueden exportar y compartir como `.vzc`.
+
+### JavaScript node isolation
+
+JavaScript nodes receive input rows and return an array of JSON-serializable row
+objects. They run in a dedicated worker started by a sandboxed iframe with an
+opaque origin. The worker has no page DOM, cookies, or Web Storage, and its
+Content Security Policy blocks network requests. A run ends after five seconds
+of execution. Imported JavaScript still requires an explicit Run action before
+its first execution.
+
+VT currently persists its bearer token in `localStorage`. Moving session
+credentials to HttpOnly cookies would require coordinated changes to VT and
+VTS authentication, including Ibero Data handoff and cross-origin session
+behavior. Chart Customs uses a separate page-context evaluator and remains
+outside the JavaScript node sandbox.
+
+To run the sandbox regression tests in a real browser, install Chromium with
+`npx playwright install chromium` and run `npm run test:sandbox`.
