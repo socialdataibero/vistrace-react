@@ -760,7 +760,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   useEffect(() => {
     if (hydrated) return;
     if (guestSnapshot) {
-      applyGuestState(guestSnapshot);
+      applyGuestState(markImportedCodeUntrusted(guestSnapshot));
       setHydrated(true);
       return;
     }
