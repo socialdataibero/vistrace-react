@@ -92,14 +92,14 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
   }, [aggregations, availableColumns.length, columnTypeByName, updateGroupConfig]);
 
   useEffect(() => {
-    if (!hasOperation || currentVersion === lastRunVersion) return;
+    if (currentVersion === lastRunVersion) return;
     updateNodeConfig(
       node.id,
       { lastRunVersion: currentVersion } as Partial<GroupConfig>,
       { autoExecute: false }
     );
     void executeDirty(node.id);
-  }, [currentVersion, executeDirty, hasOperation, lastRunVersion, node.id, updateNodeConfig]);
+  }, [currentVersion, executeDirty, lastRunVersion, node.id, updateNodeConfig]);
 
   const handleGroupByChange = (col: string, checked: boolean) => {
     const newCols = checked

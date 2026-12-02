@@ -275,15 +275,10 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
     if (node.type === "group") {
       const config = node.config as GroupConfig;
-      const validAggregationCount =
-        config.aggregations?.filter((aggregation) => aggregation.function && aggregation.column).length ?? 0;
-      const hasOperation =
-        (config.groupByColumns?.length ?? 0) > 0 ||
-        validAggregationCount > 0;
       const configVersion = config.configVersion ?? 0;
       const lastRunVersion = config.lastRunVersion ?? 0;
 
-      if (!hasOperation || lastRunVersion < configVersion) {
+      if (lastRunVersion < configVersion) {
         set((currentState) => resetNodeExecutionState(nodeId, currentState));
         return true;
       }
