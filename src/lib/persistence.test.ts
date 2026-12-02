@@ -75,7 +75,7 @@ describe("parsePersistedAppState", () => {
     });
 
     expect(parsePersistedAppState(legacy)).toMatchObject({
-      version: 1,
+      version: 2,
       frames: [
         {
           id: "frame-1",
@@ -176,6 +176,31 @@ describe("parsePersistedAppState", () => {
       },
     });
   });
+
+  it("keeps the height of a manually resized node in a newly saved canvas", () => {
+    const { canvas, nodePositions } = createPersistedState();
+    const nodeSizes = { node1: { width: 320, height: 700 } };
+    const state = buildPersistedAppState({
+      canvas,
+      nodePositions,
+      nodeSizes,
+      dag: {
+        edges: [],
+        nodes: {
+          node1: {
+            id: "node1",
+            type: "join",
+            config: {},
+            inputIds: [],
+            result: null,
+            status: "idle",
+            pageId: "page-1",
+          },
+        },
+      },
+    });
+    expect(parsePersistedAppState(JSON.stringify(state))?.nodeSizes).toEqual(nodeSizes);
+  });
 });
 
 describe("buildPersistedAppState", () => {
@@ -211,7 +236,7 @@ describe("buildPersistedAppState", () => {
     });
 
     expect(state.savedAt).toBe("2025-02-03T04:05:06.000Z");
-    expect(state.version).toBe(1);
+    expect(state.version).toBe(2);
     expect(state.frames?.[0]?.nodeIds).toEqual(["node1"]);
 
     vi.useRealTimers();

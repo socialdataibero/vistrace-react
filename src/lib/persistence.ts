@@ -7,7 +7,7 @@ import { getBaseCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout"
 export const STORAGE_KEY = "vistrace-state";
 export const SNAPSHOTS_STORAGE_KEY = "vistrace-snapshots";
 export const UPLOADED_TABLES_STORAGE_KEY = "vistrace-uploaded-tables";
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 export const VISTRACE_FILE_EXTENSION = ".vistrace";
 const VISTRACE_FORMAT = "vistrace";
 // Files exported before the rename to vistrace.
@@ -60,7 +60,7 @@ function normalizeFrames(frames: CanvasFrame[] | undefined): CanvasFrame[] {
   }));
 }
 
-function normalizeNodeSizes(state: PersistedAppState): PersistedAppState["nodeSizes"] {
+function normalizeNodeSizes(state: PersistedAppState, resetLegacyAutoHeight: boolean): PersistedAppState["nodeSizes"] {
   const nodeSizes = state.nodeSizes ?? {};
 
   return Object.fromEntries(
@@ -73,7 +73,7 @@ function normalizeNodeSizes(state: PersistedAppState): PersistedAppState["nodeSi
       const minHeight = getBaseCanvasNodeHeight(node.type);
       const defaultWidth = getCanvasNodeWidth(node.type);
       const shouldResetLegacyAutoHeight =
-        TABULAR_PREVIEW_NODE_TYPES.has(node.type) &&
+        resetLegacyAutoHeight && TABULAR_PREVIEW_NODE_TYPES.has(node.type) &&
         size.width === defaultWidth &&
         size.height > minHeight;
 
@@ -127,33 +127,16 @@ function normalizePersistedAppStateShape(parsed: unknown): PersistedAppState | n
     ? (parsed as { version: number }).version
     : 0;
 
-  if (version === 0 || version === undefined) {
-    if ((parsed as Partial<PersistedAppState>).canvas && (parsed as Partial<PersistedAppState>).dag && (parsed as Partial<PersistedAppState>).nodePositions) {
-      const state = parsed as PersistedAppState;
-      return {
-        ...state,
-        version: STORAGE_VERSION,
-        nodeSizes: normalizeNodeSizes(state),
-        frames: normalizeFrames(state.frames),
-      };
-    }
-    return null;
-  }
-
-  if (version === STORAGE_VERSION) {
-    const state = parsed as PersistedAppState;
-    return {
-      ...state,
-      nodeSizes: normalizeNodeSizes(state),
-      frames: normalizeFrames(state.frames),
-    };
-  }
-
-  console.warn(`[Persistence] Unknown version ${version}, attempting to load`);
   const state = parsed as PersistedAppState;
+  if (version === 0 && (!state.canvas || !state.dag || !state.nodePositions)) return null;
+  const isLegacy = version === 0 || version === 1;
+  if (!isLegacy && version !== STORAGE_VERSION) {
+    console.warn(`[Persistence] Unknown version ${version}, attempting to load`);
+  }
   return {
     ...state,
-    nodeSizes: normalizeNodeSizes(state),
+    version: isLegacy ? STORAGE_VERSION : version,
+    nodeSizes: normalizeNodeSizes(state, isLegacy),
     frames: normalizeFrames(state.frames),
   };
 }
