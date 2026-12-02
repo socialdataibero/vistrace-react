@@ -5,6 +5,10 @@
   --foreground: #1a1a2e;
   --panel-bg: #ffffff;
   --panel-border: #e2e8f0;
+  --panel: #F6F7F5;
+  --line: #C5CAC6;
+  --ink: #191C1D;
+  --signal: #F2D600;
 
   /* vistrace color palette */
   --accent: #14b8a6;          /* teal principal */
@@ -567,6 +571,42 @@ body {
 .toolbar-btn.active {
   background: var(--accent);
   color: white;
+}
+
+@media (max-width: 860px) {
+  .panel.canvas-toolbar {
+    flex-wrap: wrap;
+    gap: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .canvas-toolbar > div,
+  .canvas-toolbar > div > div {
+    display: contents;
+  }
+
+  .canvas-toolbar > div > span {
+    display: none;
+  }
+
+  .canvas-toolbar .toolbar-btn {
+    flex: 0 0 44px;
+    height: 44px;
+    color: var(--ink);
+    border-radius: 0;
+  }
+
+  .canvas-toolbar .toolbar-btn.active {
+    background: var(--signal);
+  }
+}
+
+.canvas-toolbar .toolbar-btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
 }
 
 /* Scrollbar styling */

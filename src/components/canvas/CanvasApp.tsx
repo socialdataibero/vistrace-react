@@ -976,7 +976,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           </div>
 
           {/* Bottom Center - Toolbar */}
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4">
+          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[860px]:inset-x-3 max-[860px]:bottom-14 max-[860px]:translate-x-0 max-[860px]:pb-0">
             <div className="pointer-events-auto">
               <Toolbar onAddNode={handleAddToolbarNode} />
             </div>

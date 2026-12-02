@@ -19,7 +19,7 @@ export default function Toolbar({ onAddNode }: Props) {
   const AIAssistantIcon = APP_ICONS.aiAssistant;
 
   return (
-    <div className="panel flex items-stretch gap-2 px-2 py-2">
+    <div className="panel canvas-toolbar flex items-stretch gap-2 px-2 py-2" role="group" aria-label="Herramientas del lienzo">
       <div className="flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/80 px-2 py-1.5">
         <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gray-400">Workspace</span>
         <div className="mt-1 flex items-center gap-1">
