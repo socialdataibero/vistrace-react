@@ -15,6 +15,11 @@ interface Props {
 export default function TableNodeBody({ node, expandTablePreview = false }: Props) {
   const config = node.config as TableDisplayConfig;
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
+  const hasInput = useDagStore((state) => state.edges.some((edge) => edge.toNodeId === node.id));
+  const upstreamStatus = useDagStore((state) => {
+    const upstreamId = state.edges.find((edge) => edge.toNodeId === node.id)?.fromNodeId;
+    return upstreamId ? state.nodes[upstreamId]?.status : undefined;
+  });
 
   const handleSort = (column: string) => {
     const newDir =
@@ -29,9 +34,13 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
 
   if (!node.result) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div role="status" className="flex flex-col items-center gap-2 py-4 text-xs text-[#5A6164]">
         <LuTableProperties className="h-7 w-7" />
-        Connect an input to display data
+        {node.status === "running" || upstreamStatus === "running"
+          ? "Cargando resultados…"
+          : hasInput
+            ? "Aún no hay resultados. Revisa el nodo conectado."
+            : "Conecta una entrada para ver los datos."}
       </div>
     );
   }

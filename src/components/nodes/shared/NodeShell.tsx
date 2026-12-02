@@ -40,6 +40,13 @@ function formatNodeError(nodeType: string, error?: string) {
     return 'Connect a table first. The alias "input" is only available when this SQL node has an upstream connection.';
   }
 
+  if (nodeType === "sql") {
+    const missingColumn = /^Binder Error: Referenced column "([^"]+)" not found in FROM clause/i.exec(normalizedError);
+    if (missingColumn) {
+      return `No se encontró la columna «${missingColumn[1]}». Revisa las columnas de la fuente y vuelve a ejecutar la consulta.`;
+    }
+  }
+
   return normalizedError;
 }
 
@@ -424,7 +431,7 @@ export default function NodeShell({
 
         {/* Error message */}
         {displayError && (
-          <div className="subtle-scrollbar border-b border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-600 break-words max-h-[60px] overflow-y-auto">
+          <div role="alert" className="subtle-scrollbar border-b border-red-200 bg-red-50 px-3 py-1.5 text-xs text-[#A3281B] break-words max-h-[60px] overflow-y-auto">
             {displayError.length > 200 ? displayError.slice(0, 200) + "..." : displayError}
           </div>
         )}
