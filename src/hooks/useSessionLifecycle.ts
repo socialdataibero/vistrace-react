@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { forgetLocalSession, getToken, isTokenUsable } from "@/stores/authStore";
+import { forgetLocalSession, getToken, isTokenUsable, useAuthStore, userFromToken } from "@/stores/authStore";
 import { forgetLocalIbero } from "@/stores/iberoStore";
 import { endLocalSession, endSession, SESSION_EXPIRED_MESSAGE } from "@/lib/session";
 
@@ -24,8 +24,12 @@ export function useSessionLifecycle(): boolean {
       if (event.storageArea && event.storageArea !== localStorage) return;
       if (event.key !== "vistrace-auth" && event.key !== null) return;
       try {
-        const incoming = event.newValue ? JSON.parse(event.newValue)?.state?.token : null;
-        if (getToken() && incoming !== getToken()) {
+        const incoming = event.newValue ? JSON.parse(event.newValue)?.state : null;
+        const { token, source } = useAuthStore.getState();
+        if (token && incoming?.token !== token) {
+          const username = userFromToken(token)?.username;
+          if (source === "ibero" && incoming?.source === "ibero" && username &&
+              isTokenUsable(incoming.token) && userFromToken(incoming.token)?.username === username) return;
           endLocalSession("La sesión cambió en otra pestaña. Inicia sesión de nuevo.");
         }
       } catch {

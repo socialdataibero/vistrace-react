@@ -28,13 +28,14 @@ describe("canvas load failure", () => {
     const context = iberoContext();
     useIberoStore.getState().setContext(context);
     useIberoStore.getState().registerTable("data", { datasetId: context.datasetId, resourceId: "resource-a" });
-    const ibero = localStorage.getItem("vistrace-ibero");
+    const ibero = sessionStorage.getItem("vistrace-ibero");
+    expect(ibero).not.toBeNull();
     const snapshots = [{ id: "snapshot", timestamp: "saved", data: JSON.stringify(canvasFixture()) }];
     localStorage.setItem("vistrace-snapshots", JSON.stringify(snapshots));
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("null")));
     render(<CanvasApp />);
     expect(await screen.findByText("Canvas surface")).toBeInTheDocument();
-    expect(localStorage.getItem("vistrace-ibero")).toBe(ibero);
+    expect(sessionStorage.getItem("vistrace-ibero")).toBe(ibero);
     expect(JSON.parse(localStorage.getItem("vistrace-snapshots")!)).toEqual(snapshots);
     expect(canvasStoreApi.getState().snapshots).toEqual(snapshots);
   });

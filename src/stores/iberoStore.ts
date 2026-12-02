@@ -1,6 +1,6 @@
 import "@/lib/legacyStorage";
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 export interface IberoContext {
   apiUrl: string;
@@ -36,6 +36,19 @@ interface IberoState {
 }
 
 let clearLocalIbero: () => void;
+const STORAGE_KEY = "vistrace-ibero";
+
+if (typeof window !== "undefined") {
+  try {
+    const previous = localStorage.getItem(STORAGE_KEY);
+    if (previous !== null) {
+      if (sessionStorage.getItem(STORAGE_KEY) === null) sessionStorage.setItem(STORAGE_KEY, previous);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // The workspace can still be used when browser storage is unavailable.
+  }
+}
 
 export function forgetLocalIbero(): void {
   clearLocalIbero();
@@ -53,7 +66,7 @@ export const useIberoStore = create<IberoState>()((setLocal, getLocal, api) => {
       setAnalysis: (analysisId, analysisTitle, metadata) =>
         set((state) => (state.context ? { context: { ...state.context, ...metadata, analysisId, analysisTitle } } : state)),
     }),
-    { name: 'vistrace-ibero' },
+    { name: STORAGE_KEY, storage: createJSONStorage(() => sessionStorage) },
   )(setLocal, getLocal, api);
 });
 

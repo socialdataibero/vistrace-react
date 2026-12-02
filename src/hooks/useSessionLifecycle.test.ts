@@ -32,4 +32,20 @@ describe("session lifecycle", () => {
     act(() => window.dispatchEvent(new StorageEvent("storage", { key: "vistrace-auth", newValue: JSON.stringify({ state: { token: null } }) })));
     expect(endLocalSession).toHaveBeenCalledWith("La sesión cambió en otra pestaña. Inicia sesión de nuevo.");
   });
+
+  it("keeps an Ibero handoff open when the same user opens another, and closes it on account change", async () => {
+    const token = sessionToken("a");
+    useAuthStore.getState().setSession(token, { username: "a" }, "ibero");
+    const { result } = renderHook(useSessionLifecycle);
+    await waitFor(() => expect(result.current).toBe(true));
+    const handoff = (username: string) => window.dispatchEvent(new StorageEvent("storage", {
+      key: "vistrace-auth",
+      newValue: JSON.stringify({ state: { token: sessionToken(username, Date.now() / 1000 + 1800), source: "ibero" } }),
+    }));
+    act(() => handoff("a"));
+    expect(endLocalSession).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().token).toBe(token);
+    act(() => handoff("b"));
+    expect(endLocalSession).toHaveBeenCalledWith("La sesión cambió en otra pestaña. Inicia sesión de nuevo.");
+  });
 });
