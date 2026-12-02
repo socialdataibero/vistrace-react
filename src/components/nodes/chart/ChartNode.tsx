@@ -415,7 +415,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
         const dynamicMarginLeft =
           variantId === "grid-cartogram" || variantId === "grid" ? 12
-          : variantId === "horizontal-bar" || variantId === "barX" ? computeCategoricalYMargin(categoricalYLabels)
+          : variantId === "horizontal-bar" || variantId === "barX"
+            ? computeCategoricalYMargin(categoricalYLabels, { max: Math.floor(plotSize.width * 0.45) })
           : variantId === "barcode-strip-plot" && Boolean(yColumn) ? computeCategoricalYMargin(categoricalYLabels)
           : variantId === "heatmap" && Boolean(yColumn) ? computeCategoricalYMargin(categoricalYLabels)
           : variantId === "stacked-bar" && xColumn && yColumn ? getCompactAxisMargin(computeMaxGroupSum(data as Record<string, unknown>[], xColumn, yColumn))
