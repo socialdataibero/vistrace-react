@@ -32,7 +32,7 @@ describe("publish current Ibero analysis", () => {
   });
 
   it("prefills existing metadata and sends it to the current dataset and update target", async () => {
-    vi.mocked(publishCanvasToIbero).mockResolvedValue({ id: "analysis-a", title: "Existing analysis", slug: "custom-slug", status: "READY" });
+    vi.mocked(publishCanvasToIbero).mockResolvedValue({ id: "analysis-a", title: "Existing analysis", slug: "custom-slug", status: "READY", editVersion: 4 });
     const { onPublished } = showDialog();
     expect(screen.getByLabelText("Slug")).toHaveValue("custom-slug");
     expect(screen.getByLabelText("Carpeta")).toHaveValue("custom-folder");
@@ -47,7 +47,19 @@ describe("publish current Ibero analysis", () => {
       slug: "custom-slug", folder: "custom-folder", description: "Existing description", visibility: "PUBLIC", update: true,
     });
     await waitFor(() => expect(onPublished).toHaveBeenCalledWith("analysis-a"));
+    expect(useIberoStore.getState().context).toMatchObject({ analysisEditVersion: 4 });
     expect(screen.getByText(/al recargar la página del dataset/)).toBeInTheDocument();
+  });
+
+  it("keeps the draft and current version when publishing is rejected", async () => {
+    vi.mocked(publishCanvasToIbero).mockRejectedValue(new Error("Vuelve a abrir el análisis desde Ibero Data."));
+    showDialog();
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Unsaved draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar análisis" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Vuelve a abrir"));
+    expect(screen.getByLabelText("Título")).toHaveValue("Unsaved draft");
+    expect(useIberoStore.getState().context?.analysisTitle).toBe("Existing analysis");
+    expect(screen.getByRole("button", { name: "Actualizar análisis" })).toBeEnabled();
   });
 
   it("refuses unmapped sources instead of using the context resource as a fallback", () => {

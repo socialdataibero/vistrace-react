@@ -11,6 +11,7 @@ export interface IberoContext {
   resourceId?: string;
   resourceName?: string;
   analysisId?: string;
+  analysisEditVersion?: number;
   analysisTitle?: string;
   analysisSlug?: string;
   analysisFolder?: string;
@@ -73,6 +74,8 @@ export function parseIberoContext(raw: unknown): IberoContext | null {
     resourceId: str(c.resourceId),
     resourceName: str(c.resourceName),
     analysisId: str(c.analysisId),
+    analysisEditVersion: typeof c.analysisEditVersion === "number" && Number.isInteger(c.analysisEditVersion) && c.analysisEditVersion >= 0
+      ? c.analysisEditVersion : undefined,
     analysisTitle: str(c.analysisTitle),
     analysisSlug: str(c.analysisSlug),
     analysisFolder: str(c.analysisFolder),

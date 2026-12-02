@@ -121,6 +121,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
         update: mode === "update",
       });
       setAnalysis(analysis.id, analysis.title, {
+        analysisEditVersion: analysis.editVersion,
         analysisSlug: analysis.slug,
         analysisFolder: folder.trim(),
         analysisVisibility: visibility,

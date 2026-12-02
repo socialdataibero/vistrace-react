@@ -126,6 +126,7 @@ export interface PublishToIberoInput {
 
 export interface PublishedIberoAnalysis {
   id: string;
+  editVersion?: number;
   title: string;
   slug: string;
   status: string;
@@ -148,6 +149,7 @@ export async function publishCanvasToIbero(input: PublishToIberoInput): Promise<
       organizationId: context.organizationId,
       datasetId: context.datasetId,
       analysisId: input.update ? context.analysisId : undefined,
+      analysisEditVersion: input.update ? context.analysisEditVersion : undefined,
       sourceResourceId: input.sourceResourceId,
       title: input.title,
       slug: input.slug,
@@ -160,6 +162,9 @@ export async function publishCanvasToIbero(input: PublishToIberoInput): Promise<
 
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
+    if (res.status === 409 && body.code === "stale_edit") {
+      throw new Error("Alguien guardó cambios después de que abriste este análisis. Vuelve a abrir el análisis desde Ibero Data antes de guardar. Tu borrador sigue aquí.");
+    }
     if (body.code === "insufficient_role") {
       throw new Error("Necesitas el rol de Administrador o Editor en esta organización para guardar en Ibero Data.");
     }
