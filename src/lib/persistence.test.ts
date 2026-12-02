@@ -248,6 +248,17 @@ describe("vistrace file helpers", () => {
       },
     });
   });
+
+  it("rejects files without a canvas graph or with nameless tables", () => {
+    expect(parseVistraceFile(JSON.stringify({ format: "vistrace", appState: { canvas: {} } }))).toBeNull();
+    expect(parseVistraceFile(JSON.stringify({ format: "vistrace", appState: { canvas: {}, dag: { nodes: {} } } }))).toBeNull();
+    const parsed = parseVistraceFile(JSON.stringify({
+      format: "vistrace",
+      appState: { canvas: {}, dag: { nodes: {}, edges: [] } },
+      data: { tables: [{ rows: [] }, { name: "ok", rows: [] }] },
+    }));
+    expect(parsed?.data.tables.map((table) => table.name)).toEqual(["ok"]);
+  });
 });
 
 describe("uploaded tables persistence", () => {

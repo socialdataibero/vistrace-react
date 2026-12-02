@@ -280,12 +280,17 @@ export function buildVistraceFile(
   };
 }
 
+function hasCanvasGraph(state: unknown): state is PersistedAppState {
+  const s = state as Partial<PersistedAppState> | undefined;
+  return Boolean(s?.canvas && s.dag && typeof s.dag.nodes === "object" && s.dag.nodes && Array.isArray(s.dag.edges));
+}
+
 export function parseVistraceFile(raw: string): VistraceFile | null {
   try {
     const parsed = JSON.parse(raw) as Partial<VistraceFile & PersistedAppState>;
 
-    if ((parsed?.format === VISTRACE_FORMAT || (parsed?.format as unknown) === LEGACY_FORMAT) && parsed.appState) {
-      const tables = Array.isArray(parsed.data?.tables) ? parsed.data.tables : [];
+    if ((parsed?.format === VISTRACE_FORMAT || (parsed?.format as unknown) === LEGACY_FORMAT) && hasCanvasGraph(parsed.appState)) {
+      const tables = Array.isArray(parsed.data?.tables) ? parsed.data.tables.filter((table) => typeof table?.name === "string") : [];
       return {
         format: VISTRACE_FORMAT,
         version: typeof parsed.version === "number" ? parsed.version : VISTRACE_VERSION,
@@ -300,7 +305,7 @@ export function parseVistraceFile(raw: string): VistraceFile | null {
       };
     }
 
-    if (parsed && typeof parsed.version === "number" && parsed.canvas && parsed.dag) {
+    if (parsed && typeof parsed.version === "number" && hasCanvasGraph(parsed)) {
         return {
           format: VISTRACE_FORMAT,
           version: VISTRACE_VERSION,
