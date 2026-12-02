@@ -117,3 +117,12 @@ describe("DAG execution generations", () => {
     expect(dagStoreApi.getState().nodes.result).toBeUndefined();
   });
 });
+
+describe("edge removal", () => {
+  it("drops the removed upstream from the target's inputIds", () => {
+    vi.mocked(executeQueryLimited).mockResolvedValue(result(1));
+    const edge = dagStoreApi.getState().edges.find((e) => e.toNodeId === "result")!;
+    dagStoreApi.getState().removeEdge(edge.id);
+    expect(dagStoreApi.getState().nodes.result.inputIds).toEqual([]);
+  });
+});

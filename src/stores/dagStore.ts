@@ -221,9 +221,14 @@ const dagStore = createStore<DAGState>((set, get) => ({
     const edge = get().edges.find((e) => e.id === edgeId);
     if (!edge) return;
 
-    set((state) => ({
-      edges: state.edges.filter((e) => e.id !== edgeId),
-    }));
+    set((state) => {
+      const edges = state.edges.filter((e) => e.id !== edgeId);
+      const target = state.nodes[edge.toNodeId];
+      return {
+        edges,
+        nodes: target ? { ...state.nodes, [edge.toNodeId]: { ...target, inputIds: getUpstreamNodes(edge.toNodeId, edges) } } : state.nodes,
+      };
+    });
 
     get().executeDirty(edge.toNodeId);
   },
