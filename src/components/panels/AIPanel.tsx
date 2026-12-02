@@ -104,8 +104,10 @@ export default function AIPanel({ onApplyPlan }: Props) {
       }
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || `HTTP ${res.status}`);
+        const error = await res.json().catch(() => null) as { message?: unknown } | null;
+        throw new Error(typeof error?.message === "string" && error.message.trim()
+          ? error.message
+          : "No se pudo completar la consulta de IA. Inténtalo de nuevo.");
       }
 
       const data = await res.json();
