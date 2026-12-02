@@ -17,7 +17,12 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
   const [query, setQuery] = useState(config.query || "SELECT * FROM input");
 
+  const running = node.status === "running";
+  // The preview belongs to the saved query; a typed draft has not run yet.
+  const draftChanged = query !== (config.query || "SELECT * FROM input");
+
   const handleRun = () => {
+    if (running && !draftChanged) return;
     updateNodeConfig(node.id, { query } as Partial<SQLConfig>);
   };
 
@@ -46,21 +51,28 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
       <div className="flex flex-shrink-0 items-center gap-2">
         <button
           onClick={handleRun}
-          disabled={node.status === "running"}
+          disabled={running && !draftChanged}
           className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
         >
-          {node.status === "running" ? "Running..." : "▶ Run"}
+          {running && !draftChanged ? "Running..." : "▶ Run"}
         </button>
         <span className="text-[10px] text-gray-400">⌘+Enter</span>
       </div>
+      {draftChanged && (
+        <p role="status" className="flex-shrink-0 border-l-4 border-[#A84A0A] bg-white px-2 py-1 text-[11px] text-[#A84A0A]">
+          Consulta sin ejecutar. {node.result ? "La vista previa muestra el resultado de la consulta anterior." : "Pulsa Run para ver el resultado."}
+        </p>
+      )}
 
       {/* Results preview */}
       {node.result && (
+        <div className={`flex min-h-0 flex-col ${expandTablePreview ? "flex-1" : ""} ${draftChanged ? "opacity-60" : ""}`}>
         <TablePreview
           result={node.result}
           maxRows={expandTablePreview ? 20 : INITIAL_TABLE_VISIBLE_ROWS}
           fillAvailableHeight={expandTablePreview}
         />
+        </div>
       )}
 
       {node.result && (
