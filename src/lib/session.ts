@@ -4,6 +4,7 @@ import { forgetLocalIbero } from "@/stores/iberoStore";
 
 export const SESSION_EXPIRED_MESSAGE = "Tu sesión expiró o ya no está activa. Inicia sesión de nuevo.";
 export const SESSION_MESSAGE_KEY = "vistrace-session-message";
+export const AUTH_CONNECTION_ERROR = "No se pudo conectar con VisTrace. Revisa tu conexión e inténtalo de nuevo.";
 
 export function endSession(message?: string): void {
   useAuthStore.getState().clearToken();

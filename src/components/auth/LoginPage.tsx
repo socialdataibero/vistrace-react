@@ -1,6 +1,6 @@
 "use client";
 
-import { SESSION_MESSAGE_KEY, apiFetch } from "@/lib/session";
+import { AUTH_CONNECTION_ERROR, SESSION_MESSAGE_KEY, apiFetch } from "@/lib/session";
 
 import { useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiCheckCircle } from "react-icons/fi";
@@ -58,7 +58,9 @@ export default function LoginPage() {
       const user = (data as { user?: AuthUser }).user ?? null;
       setSession(token, user, "local");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al iniciar sesión");
+      setError(err instanceof TypeError
+        ? AUTH_CONNECTION_ERROR
+        : err instanceof Error ? err.message : "Error al iniciar sesión");
     } finally {
       setLoading(false);
     }
@@ -159,7 +161,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B]">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>
               </div>

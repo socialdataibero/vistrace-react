@@ -1,6 +1,6 @@
 "use client";
 
-import { apiFetch } from "@/lib/session";
+import { apiFetch, AUTH_CONNECTION_ERROR } from "@/lib/session";
 
 import { useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
@@ -70,7 +70,9 @@ export default function RegisterPage({
 
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Error al crear la cuenta");
+      setError(err instanceof TypeError
+        ? AUTH_CONNECTION_ERROR
+        : err instanceof Error ? err.message : "Error al crear la cuenta");
     } finally {
       setLoading(false);
     }
@@ -80,7 +82,7 @@ export default function RegisterPage({
     "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
 
   return (
-    <div className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
+    <div className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
       <div
         aria-hidden
         className="pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"
@@ -90,8 +92,8 @@ export default function RegisterPage({
         }}
       />
 
-      <div className="relative w-full max-w-md px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white/90 p-10 shadow-[0_18px_50px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+      <div className="relative my-auto w-full max-w-md shrink-0 px-6">
+        <div className="rounded-2xl border border-slate-200 bg-white/90 p-10 shadow-[0_18px_50px_rgba(15,23,42,0.12)] backdrop-blur-sm max-sm:p-6">
           <div className="mb-8 flex flex-col items-center gap-4 text-center">
             <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-white shadow-sm">
               <LogoMark />
@@ -182,7 +184,7 @@ export default function RegisterPage({
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B]">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>
               </div>
