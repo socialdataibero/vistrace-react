@@ -8,7 +8,11 @@ export function markImportedCodeUntrusted(state: PersistedAppState): PersistedAp
   const nodes = Object.fromEntries(
     Object.entries(state.dag.nodes).map(([id, node]) => [
       id,
-      node.type === "javascript" ? { ...node, config: { ...node.config, untrusted: true } } : node,
+      node.type === "javascript" ? { ...node, config: { ...node.config, untrusted: true } }
+        // Custom chart code also runs as JavaScript; turn it off so the user re-applies it after reviewing.
+        : node.type === "chart" && (node.config as { customEnabled?: boolean }).customEnabled
+          ? { ...node, config: { ...node.config, customEnabled: false } }
+          : node,
     ])
   );
   return { ...state, dag: { ...state.dag, nodes } };
