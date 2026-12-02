@@ -47,6 +47,12 @@ function createPersistedState(): PersistedAppState {
 }
 
 describe("parsePersistedAppState", () => {
+  it("restores the empty config of a node saved by a store that drops empty objects", () => {
+    const state = createPersistedState();
+    state.dag.nodes.chart = { id: "chart", type: "chart", pageId: "page-1", inputIds: [], status: "idle", result: null } as unknown as PersistedAppState["dag"]["nodes"][string];
+    expect(parsePersistedAppState(JSON.stringify(state))?.dag.nodes.chart.config).toEqual({});
+  });
+
   it("normalizes legacy state without nodeIds on frames", () => {
     const legacy = JSON.stringify({
       nodePositions: { node1: { x: 10, y: 20 } },

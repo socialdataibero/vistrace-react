@@ -104,7 +104,12 @@ export function dedupePersistedAppState(state: PersistedAppState): PersistedAppS
   const nodes = Object.fromEntries(
     Object.entries(state.dag.nodes).map(([id, node]) => [
       id,
-      Array.isArray(node.inputIds) ? { ...node, inputIds: [...new Set(node.inputIds)] } : node,
+      {
+        ...node,
+        // Stores that drop empty objects (Mongo minimize) leave a new chart node without its config.
+        config: node.config ?? {},
+        ...(Array.isArray(node.inputIds) ? { inputIds: [...new Set(node.inputIds)] } : {}),
+      } as typeof node,
     ])
   );
   return {
