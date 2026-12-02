@@ -6,6 +6,10 @@ import { useDataStore } from "@/stores/dataStore";
 import { isSupported } from "@/db/fileLoader";
 import { formatBytes } from "@/lib/utils";
 import Dialog from "@/components/ui/Dialog";
+import DuplicateUploadDialog from "@/components/panels/DuplicateUploadDialog";
+import { findUploadedTwin } from "@/lib/uploadNames";
+import { dagStoreApi } from "@/stores/dagStore";
+import type { FromConfig } from "@/types/nodes";
 import { getTableUsage } from "@/db/duckdb";
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
@@ -73,6 +77,11 @@ function getJoinStrength(suggestion: JoinSuggestion): {
   };
 }
 
+interface DuplicateUpload {
+  file: File;
+  existingTable: string;
+}
+
 export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
   const tables = useDataStore((s) => s.tables);
   const uploadFile = useDataStore((s) => s.uploadFile);
@@ -83,6 +92,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<{ title: string; message: string; type?: "info" | "error" | "warning" | "confirm"; onConfirm?: () => void } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateUpload[]>([]);
 
   const processFiles = async (files: FileList | File[]) => {
     const inputFiles = Array.from(files);
@@ -106,9 +116,35 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
     }
     if (supported.length === 0) return;
 
+    const names = tables.map((t) => t.name);
+    const repeated = supported
+      .map((file) => ({ file, existingTable: findUploadedTwin(file.name, names) }))
+      .filter((item): item is DuplicateUpload => item.existingTable !== null);
+    setDuplicates((queue) => [...queue, ...repeated]);
+    await uploadAll(supported.filter((file) => !repeated.some((item) => item.file === file)));
+  };
+
+  const resolveDuplicate = async (choice: "replace" | "keep" | "cancel") => {
+    const current = duplicates[0];
+    setDuplicates((queue) => queue.slice(1));
+    if (!current || choice === "cancel") return;
+    if (choice === "keep") {
+      const [table] = await uploadAll([current.file]);
+      if (table) setDialog({ type: "info", title: "Se conservaron ambas tablas", message: `${current.file.name} se guardó como ${table.name}. ${current.existingTable} no cambió.` });
+      return;
+    }
+    const [table] = await uploadAll([current.file], current.existingTable);
+    if (!table) return;
+    const { nodes, executeDirty } = dagStoreApi.getState();
+    const sources = Object.values(nodes).filter((node) => node.type === "from" && (node.config as FromConfig | undefined)?.tableName === table.name);
+    await Promise.all(sources.map((node) => executeDirty(node.id)));
+  };
+
+  const uploadAll = async (files: File[], replace?: string) => {
+    if (files.length === 0) return [];
     setUploading(true);
     try {
-      const results = await Promise.allSettled(supported.map((f) => uploadFile(f)));
+      const results = await Promise.allSettled(files.map((f) => uploadFile(f, replace)));
       const failed = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
       if (failed.length > 0) {
         const reasons = [...new Set(failed.map((r) => (r.reason instanceof Error ? r.reason.message : String(r.reason))))];
@@ -118,6 +154,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
           message: `No se pudieron cargar ${failed.length} archivo(s). ${reasons.join(" ")}`,
         });
       }
+      return results.map((r) => (r.status === "fulfilled" ? r.value : null));
     } finally {
       setUploading(false);
     }
@@ -388,7 +425,16 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
           </div>
         )}
       </div>
-      {dialog && (
+      {duplicates[0] && (
+        <DuplicateUploadDialog
+          fileName={duplicates[0].file.name}
+          existingTable={duplicates[0].existingTable}
+          onReplace={() => void resolveDuplicate("replace")}
+          onKeepBoth={() => void resolveDuplicate("keep")}
+          onCancel={() => void resolveDuplicate("cancel")}
+        />
+      )}
+      {dialog && !duplicates[0] && (
         <Dialog
           open={true}
           title={dialog.title}

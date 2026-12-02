@@ -23,7 +23,7 @@ interface DataState {
   columnStats: Record<string, ColumnStats[]>;
 
   initialize: () => Promise<void>;
-  uploadFile: (file: File) => Promise<DataTable>;
+  uploadFile: (file: File, replace?: string) => Promise<DataTable>;
   deleteFile: (tableName: string) => Promise<void>;
   refreshTables: () => Promise<void>;
   refreshMapFlows: () => Promise<void>;
@@ -61,10 +61,10 @@ const dataStore = createStore<DataState>((set, get) => ({
     set((state) => ({ tables: state.tables.filter((t) => t.name !== tableName) }));
   },
 
-  uploadFile: async (file: File) => {
+  uploadFile: async (file: File, replace?: string) => {
     set({ loading: true, error: null });
     try {
-      const table = await loadDataFile(file);
+      const table = await loadDataFile(file, replace);
       set((state) => ({
         tables: [...state.tables.filter((t) => t.name !== table.name), table],
         loading: false,

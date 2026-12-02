@@ -17,12 +17,14 @@ interface UploadResponse {
   uploadedAt: string;
 }
 
-export async function loadDataFile(file: File): Promise<DataTable> {
+/** Uploads a file as a new table, or into `replace` when the user chose to overwrite an earlier upload. */
+export async function loadDataFile(file: File, replace?: string): Promise<DataTable> {
   const body = new FormData();
   body.append("file", file);
 
   const token = getToken();
-  const res = await apiFetch(`${API_BASE}/files/upload`, {
+  const query = replace ? `?replace=${encodeURIComponent(replace)}` : "";
+  const res = await apiFetch(`${API_BASE}/files/upload${query}`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body,
