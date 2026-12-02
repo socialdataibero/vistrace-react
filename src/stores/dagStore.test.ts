@@ -80,6 +80,20 @@ describe("DAG execution generations", () => {
     expect(executeQueryLimited).toHaveBeenCalledTimes(1);
   });
 
+  it("clears both previews while the updated query is running", async () => {
+    const pending = deferred<QueryResult>();
+    vi.mocked(executeQueryLimited).mockResolvedValue(result(1));
+    await dagStoreApi.getState().executeAll();
+    expect(dagStoreApi.getState().nodes.result.result?.rows).toEqual([{ value: 1 }]);
+
+    vi.mocked(executeQueryLimited).mockReturnValueOnce(pending.promise).mockResolvedValue(result(2));
+    dagStoreApi.getState().updateNodeConfig("source", { query: "SELECT 2 AS value" });
+    expect(dagStoreApi.getState().nodes.source).toMatchObject({ status: "running", result: null });
+    expect(dagStoreApi.getState().nodes.result.result).toBeNull();
+    pending.resolve(result(2));
+    await waitFor(() => expect(dagStoreApi.getState().nodes.result.result?.rows).toEqual([{ value: 2 }]));
+  });
+
   it("runs JavaScript through the sandbox only after imported code is approved", async () => {
     const input = Array.from({ length: DAG_QUERY_ROW_LIMIT }, (_, value) => ({ value }));
     const columns = result(1).columns;

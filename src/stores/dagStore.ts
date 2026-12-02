@@ -164,15 +164,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
     invalidateSubgraph(nodeId, get().edges);
 
     set((state) => ({
-      nodes: autoExecute
-        ? {
-            ...state.nodes,
-            [nodeId]: {
-              ...state.nodes[nodeId],
-              config: { ...state.nodes[nodeId].config, ...configPatch } as NodeConfig,
-            },
-          }
-        : resetDirtySubgraph(nodeId, state, configPatch),
+      nodes: resetDirtySubgraph(nodeId, state, configPatch),
     }));
 
     if (autoExecute) {
