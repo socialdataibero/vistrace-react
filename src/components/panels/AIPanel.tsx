@@ -140,7 +140,7 @@ export default function AIPanel({ onApplyPlan }: Props) {
         ? "No pude conectar con el servicio de IA. La app pudo haberse reiniciado; recarga la página e inténtalo de nuevo."
         : err instanceof Error
           ? err.message
-          : "Unknown error";
+          : "Error desconocido.";
 
       setMessages((prev) => [
         ...prev,
@@ -160,8 +160,8 @@ export default function AIPanel({ onApplyPlan }: Props) {
   };
 
   const greeting = tables.length > 0
-    ? `How can I help with your data exploration? I can see ${tables.length} table${tables.length !== 1 ? "s" : ""}.`
-    : "How can I help with your data exploration?";
+    ? `¿En qué te ayudo a explorar tus datos? Veo ${tables.length} tabla${tables.length !== 1 ? "s" : ""}.`
+    : "¿En qué te ayudo a explorar tus datos?";
 
   return (
     <div className="panel flex flex-col" style={{ width: 300, maxHeight: "70vh", minHeight: 340 }}>
@@ -169,9 +169,9 @@ export default function AIPanel({ onApplyPlan }: Props) {
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
         <div className="flex items-center gap-2">
           <span style={{ color: "#8b5cf6" }}>✦</span>
-          <span className="text-xs font-semibold text-gray-700">AI Assistant</span>
+          <span className="text-xs font-semibold text-gray-700">Asistente de IA</span>
         </div>
-        <button onClick={toggleAIPanel} className="text-gray-400 hover:text-gray-600 text-sm leading-none">✕</button>
+        <button onClick={toggleAIPanel} aria-label="Cerrar asistente de IA" className="text-gray-400 hover:text-gray-600 text-sm leading-none">✕</button>
       </div>
 
       {/* Chat area */}
@@ -187,24 +187,24 @@ export default function AIPanel({ onApplyPlan }: Props) {
               className="flex items-center gap-1.5 w-full px-2.5 py-1.5 text-left text-gray-600 hover:bg-gray-100 rounded-lg"
             >
               <span className="text-[10px]">{contextExpanded ? "▾" : "▸"}</span>
-              <span className="font-medium">Context</span>
+              <span className="font-medium">Contexto</span>
             </button>
             {contextExpanded && (
               <div className="px-2.5 pb-2 space-y-1">
                 <div className="text-[10px] text-gray-500">
-                  {tables.length} table{tables.length !== 1 ? "s" : ""} available
+                  {tables.length} tabla{tables.length !== 1 ? "s" : ""} disponible{tables.length !== 1 ? "s" : ""}
                 </div>
                 {tables.slice(0, 5).map((t) => (
                   <div key={t.name} className="text-[10px] text-gray-700">
                     <span className="font-medium">{t.name}</span>
-                    <span className="text-gray-400"> ({t.columns.length} cols)</span>
+                    <span className="text-gray-400"> ({t.columns.length} columnas)</span>
                   </div>
                 ))}
                 {tables.length > 5 && (
-                  <div className="text-[10px] text-gray-400">+{tables.length - 5} more</div>
+                  <div className="text-[10px] text-gray-400">+{tables.length - 5} más</div>
                 )}
                 {nodeCount > 0 && (
-                  <div className="text-[10px] text-gray-500 mt-1">{nodeCount} node{nodeCount !== 1 ? "s" : ""} on canvas</div>
+                  <div className="text-[10px] text-gray-500 mt-1">{nodeCount} nodo{nodeCount !== 1 ? "s" : ""} en el lienzo</div>
                 )}
               </div>
             )}
@@ -227,7 +227,7 @@ export default function AIPanel({ onApplyPlan }: Props) {
           <div className="flex justify-start">
             <div className="thinking-indicator">
               <span style={{ color: "#8b5cf6" }}>✦</span>
-              <span className="text-[11px]">Thinking…</span>
+              <span className="text-[11px]">Pensando…</span>
               <div className="flex gap-1 ml-1">
                 <div className="thinking-dot" />
                 <div className="thinking-dot" />
@@ -241,10 +241,10 @@ export default function AIPanel({ onApplyPlan }: Props) {
       {/* Token count + disclaimer */}
       <div className="px-3 py-1 border-t border-gray-50">
         <p className="text-[9px] text-gray-400 leading-tight">
-          Studio collects all conversations to improve the AI experience.
+          Se envían al servicio de IA tus mensajes, los nombres y columnas de tus tablas y un resumen de los nodos. No se envían las filas.
         </p>
         {tokenCount > 0 && (
-          <p className="text-[9px] text-gray-400">{tokenCount.toLocaleString()} tokens used</p>
+          <p className="text-[9px] text-gray-400">{tokenCount.toLocaleString()} tokens usados</p>
         )}
       </div>
 
@@ -256,13 +256,15 @@ export default function AIPanel({ onApplyPlan }: Props) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Type your message…"
+          placeholder="Escribe tu mensaje…"
+          aria-label="Mensaje para el asistente de IA"
           disabled={loading}
           className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-xs outline-none focus:border-teal-400 disabled:opacity-50"
         />
         <button
           onClick={() => void sendMessage()}
           disabled={loading || !input.trim()}
+          aria-label="Enviar mensaje"
           className="flex h-8 w-8 items-center justify-center rounded-lg text-white disabled:opacity-40 transition-opacity"
           style={{ background: "#14b8a6" }}
         >
