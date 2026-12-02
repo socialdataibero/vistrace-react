@@ -38,6 +38,14 @@ export const executeGroup: NodeExecutor = async (
     (agg): agg is ValidAggregation => Boolean(agg.function && agg.column)
   );
 
+  const missingColumns = [...new Set([
+    ...groupByColumns,
+    ...validAggregations.map(({ column }) => column),
+  ])].filter((column) => !columnTypeByName.has(column));
+  if (missingColumns.length > 0) {
+    throw new Error(`Faltan columnas: ${missingColumns.join(", ")}. Cambia la fuente o ajusta la agrupación y el resumen.`);
+  }
+
   const invalidAggregation = validAggregations.find((agg) => {
     if (agg.function === "COUNT") return false;
     const columnType = columnTypeByName.get(agg.column) || "";
@@ -46,7 +54,7 @@ export const executeGroup: NodeExecutor = async (
 
   if (invalidAggregation) {
     throw new Error(
-      `${invalidAggregation.function} requires a numeric column. "${invalidAggregation.column}" is not numeric.`
+      `${invalidAggregation.function} necesita una columna numérica. Cambia «${invalidAggregation.column}» o elige otra función.`
     );
   }
 

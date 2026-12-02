@@ -33,12 +33,13 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
   const upstreamIds = useDagStore((s) => s.getUpstreamNodeIds(node.id));
   const upstreamNode = useDagStore((s) => upstreamIds[0] ? s.nodes[upstreamIds[0]] : undefined);
   const availableColumns = upstreamNode?.result?.columns ?? EMPTY_COLUMNS;
-  const previewResult = node.result ?? upstreamNode?.result ?? null;
+  const previewResult = node.status === "error" ? null : node.result ?? upstreamNode?.result ?? null;
   const columnTypeByName = useMemo(
     () => new Map(availableColumns.map((column) => [column.name, column.type])),
     [availableColumns]
   );
   const groupByColumns = config.groupByColumns ?? EMPTY_GROUP_BY_COLUMNS;
+  const missingGroupColumns = groupByColumns.filter((column) => !columnTypeByName.has(column));
   const aggregations = config.aggregations ?? EMPTY_AGGREGATIONS;
   const validAggregationCount = aggregations.filter((agg) => agg.function && agg.column).length;
   const hasPartialAggregation = aggregations.some(
@@ -60,36 +61,6 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
       { autoExecute: false }
     );
   }, [currentVersion, node.id, updateNodeConfig]);
-
-  useEffect(() => {
-    if (aggregations.length === 0 || availableColumns.length === 0) return;
-
-    const normalizedAggregations = aggregations.map((aggregation) => {
-      if (
-        aggregation.column &&
-        requiresNumericColumn(aggregation.function) &&
-        !isNumericType(columnTypeByName.get(aggregation.column) || "")
-      ) {
-        return {
-          ...aggregation,
-          function: undefined,
-        };
-      }
-
-      return aggregation;
-    });
-
-    const changed = normalizedAggregations.some(
-      (aggregation, index) =>
-        aggregation.function !== aggregations[index]?.function ||
-        aggregation.column !== aggregations[index]?.column ||
-        aggregation.alias !== aggregations[index]?.alias
-    );
-
-    if (changed) {
-      updateGroupConfig({ aggregations: normalizedAggregations });
-    }
-  }, [aggregations, availableColumns.length, columnTypeByName, updateGroupConfig]);
 
   useEffect(() => {
     if (currentVersion === lastRunVersion) return;
@@ -161,15 +132,15 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
-          {availableColumns.map((col) => (
-            <label key={col.name} className="flex items-center gap-1 rounded bg-gray-50 px-2 py-1 text-xs cursor-pointer hover:bg-gray-100">
+          {[...missingGroupColumns, ...availableColumns.map(({ name }) => name)].map((column) => (
+            <label key={column} className="flex items-center gap-1 rounded bg-gray-50 px-2 py-1 text-xs cursor-pointer hover:bg-gray-100">
               <input
                 type="checkbox"
-                checked={groupByColumns.includes(col.name)}
-                onChange={(e) => handleGroupByChange(col.name, e.target.checked)}
+                checked={groupByColumns.includes(column)}
+                onChange={(e) => handleGroupByChange(column, e.target.checked)}
                 className="accent-indigo-500"
               />
-              {col.name}
+              {columnTypeByName.has(column) ? column : `${column} (no disponible)`}
             </label>
           ))}
         </div>
@@ -227,6 +198,9 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
               className="flex-1 rounded border border-gray-200 px-1.5 py-1 text-xs"
             >
               <option value="">Select column</option>
+              {agg.column && !columnTypeByName.has(agg.column) && (
+                <option value={agg.column} disabled>{agg.column} (no disponible)</option>
+              )}
               {availableColumns.map((col) => (
                 <option
                   key={col.name}
@@ -248,7 +222,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
         </button>
       </div>
 
-      <div className="flex-shrink-0 text-[10px] text-gray-400">
+      <div hidden={node.status === "error"} className="flex-shrink-0 text-[10px] text-gray-400">
         {!hasOperation
           ? hasPartialAggregation
             ? "Complete the summary to apply it. Showing input rows."
