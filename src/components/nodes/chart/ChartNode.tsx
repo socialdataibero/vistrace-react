@@ -216,6 +216,20 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const selectedCatalogEntry = useMemo(() => getChartCatalogEntry(chartCatalogId, chartType), [chartCatalogId, chartType]);
+  const unavailableColumns = useMemo(() => [...new Set(
+    Object.keys(getIncompatibleChartConfigPatch(config, selectedCatalogEntry, columns, { activeFieldsOnly: true }))
+      .map((key) => config[key as keyof ChartConfig] as string)
+  )], [config, selectedCatalogEntry, columns]);
+  const schemaIssue = !customEnabled && unavailableColumns.length > 0
+    ? `Columnas no disponibles para el gráfico: ${unavailableColumns.join(", ")}. Cambia la entrada o elige otras columnas.`
+    : "";
+  const emptyMessage = !upstreamId
+    ? "Conecta una fuente de datos."
+    : upstreamNode?.status === "running"
+      ? "Cargando datos…"
+      : upstreamNode?.result
+        ? "La entrada no tiene filas. Revisa los filtros del nodo conectado."
+        : "Aún no hay resultados. Revisa el nodo conectado.";
   const getCompatibleConfigPatch = React.useCallback((targetConfig: ChartConfig) => {
     const nextEntry = getChartCatalogEntry(targetConfig.chartCatalogId, targetConfig.chartType);
     return getIncompatibleChartConfigPatch(targetConfig, nextEntry, columns);
@@ -258,24 +272,22 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   }, [copyFeedback]);
 
   useEffect(() => {
-    if (customEnabled) return;
-    const incompatiblePatch = getCompatibleConfigPatch(config);
-    const sanitizedConfig = { ...config, ...incompatiblePatch } as ChartConfig;
-    const defaultsPatch = inferChartConfigDefaults(sanitizedConfig, columns);
-    const merged = { ...incompatiblePatch, ...defaultsPatch };
+    if (customEnabled || schemaIssue) return;
+    const defaultsPatch = inferChartConfigDefaults(config, columns);
+    const incompatibleDefaults = getCompatibleConfigPatch({ ...config, ...defaultsPatch });
     const configPatch: Partial<ChartConfig> = {};
-    for (const [key, value] of Object.entries(merged)) {
-      if (!Object.is((config as Record<string, unknown>)[key], value)) {
+    for (const [key, value] of Object.entries(defaultsPatch)) {
+      if (!(key in incompatibleDefaults) && !Object.is((config as Record<string, unknown>)[key], value)) {
         (configPatch as Record<string, unknown>)[key] = value;
       }
     }
     if (Object.keys(configPatch).length === 0) return;
     updateNodeConfig(node.id, configPatch);
-  }, [columns, config, customEnabled, getCompatibleConfigPatch, node.id, updateNodeConfig]);
+  }, [columns, config, customEnabled, getCompatibleConfigPatch, node.id, schemaIssue, updateNodeConfig]);
 
   // ── Main render effect ──────────────────────────────────────────────────────
   useEffect(() => {
-    if (data.length === 0 || !isChartReady({ chartType, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn }, selectedCatalogEntry)) {
+    if (data.length === 0 || schemaIssue || !isChartReady({ chartType, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn }, selectedCatalogEntry)) {
       setChartMarkup("");
       setChartError("");
       return;
@@ -468,7 +480,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
     void renderChart();
     return () => { cancelled = true; };
-  }, [chartType, colorColumn, customCode, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, selectedCatalogEntry]);
+  }, [chartType, colorColumn, customCode, customEnabled, facetColumn, labelColumn, lengthColumn, sizeColumn, xColumn, x2Column, yColumn, y2Column, data, columns, geometryColumn, normalizedBeeswarmAnchor, plotSize.height, plotSize.width, schemaIssue, selectedCatalogEntry]);
 
   const numericCols = columns.filter((c) => isNumericType(c.type));
   const allCols = columns;
@@ -490,7 +502,9 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
   const updateChartConfig = (patch: Partial<ChartConfig>, options?: { syncCustom?: boolean }) => {
     const nextConfig = { ...config, ...patch } as ChartConfig;
-    const incompatiblePatch = getCompatibleConfigPatch(nextConfig);
+    const incompatiblePatch = (nextConfig.chartType !== chartType || nextConfig.chartCatalogId !== chartCatalogId)
+      ? getCompatibleConfigPatch(nextConfig)
+      : {};
     const resolvedPatch = { ...patch, ...incompatiblePatch } as Partial<ChartConfig>;
     const sanitizedNextConfig = { ...config, ...resolvedPatch } as ChartConfig;
     if (options?.syncCustom === false) { updateNodeConfig(node.id, resolvedPatch); return; }
@@ -518,9 +532,12 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     const options = getColumnOptions(field, selectedCatalogEntry, config.chartType, allCols, numericCols);
     return (
       <div key={field}>
-        <label className="text-[9px] font-medium text-gray-500 uppercase">{getFieldLabel(field, selectedCatalogEntry, config.chartType)}</label>
-        <select value={value || ""} onChange={(e) => updateChartField(configKey as Parameters<typeof updateChartField>[0], e.target.value)} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] focus:border-teal-400 outline-none">
+        <label htmlFor={`${node.id}-${field}`} className="text-[9px] font-medium text-[#5A6164] uppercase">{getFieldLabel(field, selectedCatalogEntry, config.chartType)}</label>
+        <select id={`${node.id}-${field}`} value={value || ""} onChange={(e) => updateChartField(configKey as Parameters<typeof updateChartField>[0], e.target.value)} className="mt-0.5 min-h-11 w-full border border-[#C5CAC6] bg-white px-1.5 py-1 text-xs focus-visible:outline-3 focus-visible:outline-[#191C1D]">
           <option value="">{requirement === "required" ? "Select…" : "None"}</option>
+          {value && !options.some(({ name }) => name === value) && (
+            <option value={value} disabled>{value} (no disponible)</option>
+          )}
           {options.map((col) => <option key={col.name} value={col.name}>{col.name}</option>)}
         </select>
       </div>
@@ -541,7 +558,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
       <div className="flex h-full min-h-0 flex-col gap-3">
         {rowLimitNotice}
         <div ref={previewRef} className="flex-1 min-h-[220px] min-w-0">
-          {data.length === 0 ? presentationEmptyState("No data source", "Connect data to render this chart.")
+          {schemaIssue ? presentationEmptyState("Revisa las columnas", schemaIssue, "error")
+            : data.length === 0 ? presentationEmptyState("Datos del gráfico", emptyMessage)
             : choroplethGuidance ? presentationEmptyState("Geospatial source required", choroplethGuidance)
             : bubbleMapGuidance ? presentationEmptyState("Geospatial source required", bubbleMapGuidance)
             : spikeMapGuidance ? presentationEmptyState("Geospatial source required", spikeMapGuidance)
@@ -658,9 +676,13 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
           <div className="flex h-full min-h-0 flex-col gap-2">
             {config.title && <div className="px-1 text-[11px] font-semibold text-gray-700">{config.title}</div>}
             <div ref={previewRef} className="flex-1 min-h-0">
-              {data.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 h-40 text-xs text-gray-400 border border-dashed border-gray-200 rounded-lg">
-                  <LuChartColumnBig className="h-8 w-8" /><span>Connect a data source</span>
+              {schemaIssue ? (
+                <div role="alert" className="border border-[#C5CAC6] bg-[#F6F7F5] p-3 text-xs text-[#A3281B]">
+                  {schemaIssue}
+                </div>
+              ) : data.length === 0 ? (
+                <div role="status" className="flex min-h-24 flex-col items-center justify-center gap-2 border border-[#C5CAC6] bg-[#F6F7F5] p-3 text-center text-xs text-[#5A6164]">
+                  <LuChartColumnBig aria-hidden="true" className="h-6 w-6" /><span>{emptyMessage}</span>
                 </div>
               ) : choroplethGuidance || bubbleMapGuidance || spikeMapGuidance || cartogramGuidance ? (
                 <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-4">

@@ -201,7 +201,8 @@ export function getColumnOptions(
 export function getIncompatibleChartConfigPatch(
   config: ChartConfig,
   entry: ChartCatalogEntry | null,
-  allColumns: ColumnInfo[]
+  allColumns: ColumnInfo[],
+  { activeFieldsOnly = false } = {}
 ): Partial<ChartConfig> {
   if (!config.chartType || allColumns.length === 0) {
     return {};
@@ -218,7 +219,7 @@ export function getIncompatibleChartConfigPatch(
     if (!value) return;
 
     if (!activeFields.has(field)) {
-      patch[configKey] = undefined;
+      if (!activeFieldsOnly) patch[configKey] = undefined;
       return;
     }
 
