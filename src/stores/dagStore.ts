@@ -4,6 +4,7 @@ import { ColumnInfo, ControlsConfig, FromConfig, GroupConfig, JavaScriptConfig, 
 import { DAGNode, DAGEdge, ExecutionContext } from "@/engine/types";
 import { topologicalSortRecord, getDownstreamNodes, getUpstreamNodes } from "@/engine/dag";
 import { getExecutor } from "@/engine/executor";
+import { prependCtes } from "@/engine/withClause";
 import { executeQueryLimited, importTableData } from "@/db/duckdb";
 import { applyColumnSemanticsToColumns } from "@/lib/columnSemantics";
 import { dataStoreApi } from "@/stores/dataStore";
@@ -419,8 +420,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
         }
       }
 
-      const fullSql =
-        ctes.length > 0 ? `WITH ${ctes.join(", ")} ${sql}` : sql;
+      const fullSql = prependCtes(ctes, sql);
 
       const result = await executeQueryLimited(fullSql, DAG_QUERY_ROW_LIMIT);
       if (!isCurrent()) return false;
