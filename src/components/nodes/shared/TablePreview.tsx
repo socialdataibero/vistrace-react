@@ -5,6 +5,7 @@ import { LuChartColumnBig, LuCopy, LuSquarePen } from "react-icons/lu";
 import { getTablePreviewMinHeight, INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import { QueryResult, ColumnInfo } from "@/types/nodes";
 import { formatPreviewNumber } from "@/lib/previewNumber";
+import { profileLabel } from "@/lib/columnProfile";
 
 interface ColumnContextMenu {
   col: string;
@@ -84,13 +85,6 @@ function countDistinctValues(rows: Record<string, unknown>[], colName: string) {
   return new Set(rows.map((row) => String(row[colName] ?? "∅"))).size;
 }
 
-function formatCompactCount(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    notation: value >= 1000 ? "compact" : "standard",
-    maximumFractionDigits: value >= 1000 ? 1 : 0,
-  }).format(value);
-}
-
 export default function TablePreview({
   result,
   maxRows = 250,
@@ -115,6 +109,9 @@ export default function TablePreview({
     ? maxRows
     : Math.min(maxRows, initialVisibleRows);
   const rows = result.rows.slice(0, previewRowLimit);
+  // Profiles use every loaded row, not only the rows that fit on screen.
+  const profileRows = result.rows;
+  const scope = (count: number, singular: string, plural: string) => profileLabel(count, singular, plural, profileRows.length, result.totalRows);
   const initialPreviewHeight = getTablePreviewMinHeight(initialVisibleRows, !presentation);
 
   const formatValue = (val: unknown, colType: string): React.ReactNode => {
@@ -184,8 +181,8 @@ export default function TablePreview({
                         {isNumericType(col.type) ? (
                           <>
                             {(() => {
-                              const bars = buildSparkline(rows, col);
-                              const numericCount = rows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length;
+                              const bars = buildSparkline(profileRows, col);
+                              const numericCount = profileRows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length;
                               return (
                                 <>
                                   {bars.length > 0 ? (
@@ -201,7 +198,7 @@ export default function TablePreview({
                                   ) : (
                                     <div className="preview-header-empty">—</div>
                                   )}
-                                  <div className="preview-header-meta">{formatCompactCount(numericCount)} values</div>
+                                  <div className="preview-header-meta">{scope(numericCount, "value", "values")}</div>
                                 </>
                               );
                             })()}
@@ -209,9 +206,9 @@ export default function TablePreview({
                         ) : isTextType(col.type) ? (
                           <>
                             {(() => {
-                              const cats = buildCategorySummary(rows, col.name);
+                              const cats = buildCategorySummary(profileRows, col.name);
                               const topN = cats.slice(0, 2);
-                              const distinctCount = countDistinctValues(rows, col.name);
+                              const distinctCount = countDistinctValues(profileRows, col.name);
                               return (
                                 <>
                                   <div className="preview-chip-row">
@@ -229,16 +226,16 @@ export default function TablePreview({
                                     )}
                                   </div>
                                   <div className="preview-header-meta">
-                                    {formatCompactCount(distinctCount)} categories
+                                    {scope(distinctCount, "category", "categories")}
                                   </div>
                                 </>
                               );
                             })()}
                           </>
                         ) : isDateType(col.type) ? (
-                          <div className="preview-header-meta">{formatCompactCount(rows.filter((row) => row[col.name]).length)} dates</div>
+                          <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name]).length, "date", "dates")}</div>
                         ) : (
-                          <div className="preview-header-meta">{formatCompactCount(rows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length)} values</div>
+                          <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length, "value", "values")}</div>
                         )}
                       </div>
                     )}
