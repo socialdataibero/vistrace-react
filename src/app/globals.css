@@ -908,3 +908,32 @@ body {
   0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
   40% { transform: scale(1); opacity: 1; }
 }
+
+.node-options-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+}
+
+.node-options-menu {
+  width: 200px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+  box-shadow: none;
+}
+
+.node-options-menu .context-menu-item {
+  min-height: 44px;
+  border-radius: 0;
+  color: var(--ink);
+}
+
+.node-options-button:focus-visible,
+.node-options-menu .context-menu-item:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}

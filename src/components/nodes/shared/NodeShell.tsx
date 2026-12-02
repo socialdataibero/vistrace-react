@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import ContextMenu from "@/components/ui/ContextMenu";
 import { ResizeDirection } from "@/lib/canvasInteractionTypes";
@@ -11,6 +11,7 @@ import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
 import { getInputPortOffsetPercent } from "@/lib/inputPorts";
 import { getNodeTypeLabel } from "@/lib/utils";
 import { getNodeTypeIcon } from "@/lib/iconography";
+import { useDagStore } from "@/stores/dagStore";
 import { NodeType } from "@/types/nodes";
 
 const NODE_HEADER_COLORS: Record<string, string> = {
@@ -89,6 +90,8 @@ export default function NodeShell({
   onResizeStart,
   fillParent = false,
 }: Props) {
+  const edges = useDagStore((state) => state.edges);
+  const removeEdge = useDagStore((state) => state.removeEdge);
   const scope = "node" as const;
   const label = getNodeTypeLabel(nodeType);
   const headerColor = NODE_HEADER_COLORS[nodeType] || "#374151";
@@ -162,28 +165,30 @@ export default function NodeShell({
     };
   }, [addMenuOpen]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!optionsOpen) return;
 
     const updatePosition = () => {
       const rect = optionsButtonRef.current?.getBoundingClientRect();
       if (!rect) return;
 
-      const menuWidth = 160;
+      const menuWidth = 200;
       const viewportPadding = 12;
       const left = Math.min(
         window.innerWidth - menuWidth - viewportPadding,
         Math.max(viewportPadding, rect.right - menuWidth)
       );
-      const top = Math.min(
-        window.innerHeight - viewportPadding,
+      const menuHeight = optionsContentRef.current?.firstElementChild?.getBoundingClientRect().height ?? 0;
+      const top = Math.max(viewportPadding, Math.min(
+        window.innerHeight - viewportPadding - menuHeight,
         rect.bottom + 6
-      );
+      ));
 
       setOptionsMenuPosition({ left, top });
     };
 
     updatePosition();
+    optionsContentRef.current?.querySelector("button")?.focus({ preventScroll: true });
     window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
     return () => {
@@ -221,6 +226,18 @@ export default function NodeShell({
       setOptionsOpen(false);
     },
   });
+
+  const disconnectItems = edges.filter((edge) => edge.toNodeId === nodeId).map((edge) => ({
+    type: "item" as const,
+    label: inputPortCount === 2
+      ? edge.toInputIndex === 0 ? "Desconectar entrada izquierda" : "Desconectar entrada derecha"
+      : "Desconectar entrada",
+    onSelect: () => {
+      removeEdge(edge.id);
+      setOptionsOpen(false);
+      optionsButtonRef.current?.focus();
+    },
+  }));
 
   return (
     <div
@@ -376,18 +393,28 @@ export default function NodeShell({
           {!presentationMode && <div className="relative flex-shrink-0">
             <button
               ref={optionsButtonRef}
+              aria-label="Opciones del nodo"
+              aria-expanded={optionsOpen}
               onClick={(e) => { e.stopPropagation(); setOptionsOpen((v) => !v); }}
-              className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-700 text-sm"
+              className="node-options-button"
             >
               ⋮
             </button>
             {optionsOpen && typeof document !== "undefined" && createPortal(
-              <div ref={optionsContentRef}>
+              <div
+                ref={optionsContentRef}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape") return;
+                  event.stopPropagation();
+                  setOptionsOpen(false);
+                  optionsButtonRef.current?.focus();
+                }}
+              >
                 <ContextMenu
                   title={getMenuTitle(scope)}
-                  items={optionsMenuItems}
-                  className="context-menu fixed"
-                  style={{ top: optionsMenuPosition.top, left: optionsMenuPosition.left, minWidth: "160px", zIndex: 2000 }}
+                  items={[...disconnectItems, ...optionsMenuItems]}
+                  className="context-menu node-options-menu fixed"
+                  style={{ top: optionsMenuPosition.top, left: optionsMenuPosition.left, zIndex: 2000 }}
                 />
               </div>,
               document.body
