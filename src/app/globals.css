@@ -937,3 +937,36 @@ body {
   outline: 3px solid var(--ink);
   outline-offset: -3px;
 }
+
+.ibero-publish-dialog {
+  width: min(560px, calc(100% - 24px));
+  max-height: 90dvh;
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+.ibero-publish-dialog::backdrop {
+  background: rgb(25 28 29 / 55%);
+}
+
+.ibero-publish-dialog h2,
+.ibero-publish-primary {
+  font-family: "Chakra Petch", system-ui, sans-serif;
+}
+
+.ibero-publish-primary {
+  background: var(--signal);
+  color: var(--ink);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+.ibero-publish-dialog :focus-visible,
+.ibero-publish-primary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}

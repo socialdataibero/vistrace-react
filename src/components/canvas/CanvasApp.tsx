@@ -973,11 +973,12 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
               {iberoContext?.canPublish && !isGuest && (
                 <button
                   onClick={() => setIberoPublishOpen(true)}
+                  aria-label="Guardar en Ibero Data"
                   title={`${iberoContext.organizationName} / ${iberoContext.datasetTitle}`}
-                  className="flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-teal-700 shadow-md ring-1 ring-slate-200 transition hover:bg-teal-50"
+                  className="ibero-publish-primary flex h-11 min-w-11 items-center justify-center gap-2 px-4 text-sm font-semibold"
                 >
                   <FiUploadCloud size={15} />
-                  Guardar en Ibero Data
+                  <span className="hidden min-[520px]:inline">Guardar en Ibero Data</span>
                 </button>
               )}
               <UserMenu />
@@ -1043,10 +1044,12 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           selectedNodeId={selectedNodeId}
           buildState={buildRemoteSaveState}
           onPublished={(analysisId) => canvasStoreApi.setState({ pages: pages.map((page) => page.id === currentPageId ? { ...page, iberoAnalysisId: analysisId } : page) })}
+          workspaceNotice={dialog}
+          onDismissNotice={() => setDialog(null)}
           onClose={() => setIberoPublishOpen(false)}
         />
       )}
-      {dialog && (
+      {dialog && !iberoPublishOpen && (
         <Dialog
           open={true}
           title={dialog.title}

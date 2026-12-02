@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { FiUploadCloud, FiX } from "react-icons/fi";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { FiLoader, FiUploadCloud, FiX } from "react-icons/fi";
 import type { DAGNode } from "@/engine/types";
 import type { PersistedAppState } from "@/lib/persistence";
 import type { CanvasPage } from "@/types/canvas";
@@ -37,10 +37,12 @@ interface IberoPublishDialogProps {
   onPublished: (analysisId: string) => void;
   selectedNodeId: string | null;
   buildState: () => PersistedAppState;
+  workspaceNotice?: { title: string; message: string } | null;
   onClose: () => void;
+  onDismissNotice: () => void;
 }
 
-export default function IberoPublishDialog({ nodes, pages, currentPageId, selectedNodeId, buildState, onPublished, onClose }: IberoPublishDialogProps) {
+export default function IberoPublishDialog({ nodes, pages, currentPageId, selectedNodeId, buildState, onPublished, workspaceNotice, onClose, onDismissNotice }: IberoPublishDialogProps) {
   const context = useIberoStore((s) => s.context);
   const tableRefs = useIberoStore((s) => s.tables);
   const setAnalysis = useIberoStore((s) => s.setAnalysis);
@@ -64,14 +66,23 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ title: string; rows?: number | null } | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, []);
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !saving) onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose, saving]);
+    if (error || saved) feedbackRef.current?.focus();
+  }, [error, saved]);
 
   const preview = useMemo(() => {
     if (!context || !resultNodeId) return null;
@@ -91,7 +102,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
   };
 
   const submit = async () => {
-    if (!canPublishToIbero(context) || !preview) return;
+    if (saving || !canPublishToIbero(context) || !preview) return;
     const node = nodes[resultNodeId];
     if (!node?.result?.sql || node.pageId !== currentPageId) {
       setError("Ejecuta el nodo antes de guardarlo.");
@@ -136,37 +147,47 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
-  const labelClass = "mb-1 block text-xs font-semibold text-slate-600";
+  const inputClass = "w-full min-w-0 min-h-11 border border-[var(--line)] bg-white px-3 py-2 text-sm";
+  const labelClass = "mb-1 block text-xs font-semibold text-[#5A6164]";
   const formValid = !!resultNodeId && title.trim().length >= 2 && /^[a-z0-9-]+$/.test(slug) && folder.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/30" onClick={() => !saving && onClose()} />
-      <div className="relative mx-4 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+    <dialog
+      ref={dialogRef}
+      className="ibero-publish-dialog"
+      lang="es"
+      aria-labelledby="ibero-publish-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!saving) onClose();
+      }}
+      onClick={(event) => {
+        if (!saving && event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="flex max-h-[calc(90dvh-2px)] flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-3 bg-[var(--ink)] px-4 py-2 text-white">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-800">Guardar análisis en Ibero Data</p>
+            <h2 id="ibero-publish-title" className="text-sm font-semibold uppercase tracking-wide">Guardar análisis en Ibero Data</h2>
             {context && (
-              <p className="mt-0.5 truncate text-xs text-slate-500">
+              <p className="mt-1 break-words text-xs text-white">
                 {context.organizationName} / {context.datasetTitle}
               </p>
             )}
           </div>
-          <button onClick={onClose} disabled={saving} className="rounded-md p-1 text-slate-400 hover:bg-slate-100" aria-label="Cerrar">
+          <button type="button" onClick={onClose} disabled={saving} className="grid size-12 shrink-0 place-items-center bg-[var(--signal)] text-[var(--ink)]" aria-label="Cerrar">
             <FiX size={16} />
           </button>
         </div>
 
         {saved ? (
           <div className="px-5 py-6">
-            <p className="text-sm text-slate-700">
+            <p ref={feedbackRef} role="status" tabIndex={-1} className="text-sm">
               Se guardó <span className="font-semibold">{saved.title}</span> en Ibero Data
               {saved.rows != null ? ` (${saved.rows.toLocaleString("es-MX")} filas)` : ""}. Aparecerá en Ibero Data al recargar la página del dataset.
             </p>
             <div className="mt-4 flex justify-end">
-              <button onClick={onClose} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700">
+              <button onClick={onClose} className="ibero-publish-primary min-h-11 px-4 text-sm font-semibold">
                 Listo
               </button>
             </div>
@@ -181,122 +202,134 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
           </div>
         ) : (
           <form
-            className="flex flex-col gap-3 overflow-y-auto px-5 py-4"
+            className="flex min-h-0 flex-col"
+            aria-busy={saving}
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
             }}
           >
-            {context?.analysisId && (
-              <div>
-                <span className={labelClass}>Acción</span>
-                <div className="flex gap-4 text-sm text-slate-700">
-                  <label className="flex items-center gap-1.5">
-                    <input type="radio" checked={mode === "update"} onChange={() => {
-                      setMode("update");
-                      setSlug(context.analysisSlug ?? slugify(context.analysisTitle ?? title));
-                      setSlugEdited(true);
-                      setFolder(context.analysisFolder ?? "vistrace");
-                      setVisibility(context.analysisVisibility ?? "PRIVATE");
-                      setDescription(context.analysisDescription ?? "");
-                    }} />
-                    Actualizar “{context.analysisTitle}”
-                  </label>
-                  <label className="flex items-center gap-1.5">
-                    <input type="radio" checked={mode === "create"} onChange={() => {
-                      setMode("create");
-                      setSlug(slugify(title));
-                      setSlugEdited(false);
-                      setFolder("vistrace");
-                      setVisibility("PRIVATE");
-                      setDescription("");
-                    }} />
-                    Crear uno nuevo
-                  </label>
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
+              <fieldset disabled={saving} className="flex min-w-0 flex-col gap-3">
+                {context?.analysisId && (
+                  <div>
+                    <span className={labelClass}>Acción</span>
+                    <div className="flex flex-wrap gap-x-4 text-sm">
+                      <label className="flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]">
+                        <input type="radio" name="ibero-mode" checked={mode === "update"} onChange={() => {
+                          setMode("update");
+                          setSlug(context.analysisSlug ?? slugify(context.analysisTitle ?? title));
+                          setSlugEdited(true);
+                          setFolder(context.analysisFolder ?? "vistrace");
+                          setVisibility(context.analysisVisibility ?? "PRIVATE");
+                          setDescription(context.analysisDescription ?? "");
+                        }} />
+                        Actualizar “{context.analysisTitle}”
+                      </label>
+                      <label className="flex min-h-11 items-center gap-2">
+                        <input type="radio" name="ibero-mode" checked={mode === "create"} onChange={() => {
+                          setMode("create");
+                          setSlug(slugify(title));
+                          setSlugEdited(false);
+                          setFolder("vistrace");
+                          setVisibility("PRIVATE");
+                          setDescription("");
+                        }} />
+                        Crear uno nuevo
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className={labelClass} htmlFor="ibero-result-node">Nodo con el resultado</label>
+                  {candidates.length === 0 ? (
+                    <p className="text-xs text-amber-700">Ejecuta al menos un nodo de esta página para poder guardarlo.</p>
+                  ) : (
+                    <select id="ibero-result-node" className={inputClass} value={resultNodeId} onChange={(e) => setResultNodeId(e.target.value)}>
+                      {candidates.map((n) => (
+                        <option key={n.id} value={n.id}>{nodeLabel(n, pages)}</option>
+                      ))}
+                    </select>
+                  )}
+                  <p className="mt-1 text-xs text-[#5A6164]">
+                    Se guardan todos los datos de este nodo y la receta completa de su página.
+                  </p>
                 </div>
-              </div>
-            )}
 
-            <div>
-              <label className={labelClass} htmlFor="ibero-result-node">Nodo con el resultado</label>
-              {candidates.length === 0 ? (
-                <p className="text-xs text-amber-700">Ejecuta al menos un nodo de esta página para poder guardarlo.</p>
-              ) : (
-                <select id="ibero-result-node" className={inputClass} value={resultNodeId} onChange={(e) => setResultNodeId(e.target.value)}>
-                  {candidates.map((n) => (
-                    <option key={n.id} value={n.id}>{nodeLabel(n, pages)}</option>
-                  ))}
-                </select>
-              )}
-              <p className="mt-1 text-[11px] text-slate-400">
-                Se guardan todos los datos de este nodo y la receta completa de su página.
-              </p>
-            </div>
+                <div>
+                  <label className={labelClass} htmlFor="ibero-title">Título</label>
+                  <input id="ibero-title" className={inputClass} value={title} onChange={(e) => onTitleChange(e.target.value)} required minLength={2} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelClass} htmlFor="ibero-slug">Slug</label>
+                    <input
+                      id="ibero-slug"
+                      className={inputClass}
+                      value={slug}
+                      onChange={(e) => {
+                        setSlug(e.target.value);
+                        setSlugEdited(true);
+                      }}
+                      pattern="[a-z0-9\-]+"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass} htmlFor="ibero-folder">Carpeta</label>
+                    <input id="ibero-folder" className={inputClass} value={folder} onChange={(e) => setFolder(e.target.value)} required />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="ibero-description">Descripción</label>
+                  <textarea id="ibero-description" className={inputClass} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="ibero-visibility">Visibilidad</label>
+                  <select
+                    id="ibero-visibility"
+                    className={inputClass}
+                    value={visibility}
+                    onChange={(e) => setVisibility(e.target.value as "PRIVATE" | "PUBLIC")}
+                  >
+                    <option value="PRIVATE">Privado</option>
+                    <option value="PUBLIC">Público</option>
+                  </select>
+                </div>
 
-            <div>
-              <label className={labelClass} htmlFor="ibero-title">Título</label>
-              <input id="ibero-title" className={inputClass} value={title} onChange={(e) => onTitleChange(e.target.value)} required minLength={2} />
+                {preview && preview.missingTables.length > 0 && (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    No se puede guardar: estas tablas no están vinculadas al dataset actual de Ibero Data: <strong>{preview.missingTables.join(", ")}</strong>.
+                  </p>
+                )}
+                {workspaceNotice && (
+                  <div className="border-l-4 border-[#A84A0A] bg-white px-3 py-2 text-sm">
+                    <p role="status"><strong>{workspaceNotice.title}</strong> {workspaceNotice.message}</p>
+                    <button type="button" onClick={onDismissNotice} className="min-h-11 px-2 font-semibold">Entendido</button>
+                  </div>
+                )}
+                {error && <p ref={feedbackRef} tabIndex={-1} className="border-l-4 border-[#A3281B] bg-white px-3 py-2 text-sm text-[#A3281B]" role="alert">{error}</p>}
+              </fieldset>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelClass} htmlFor="ibero-slug">Slug</label>
-                <input
-                  id="ibero-slug"
-                  className={inputClass}
-                  value={slug}
-                  onChange={(e) => {
-                    setSlug(e.target.value);
-                    setSlugEdited(true);
-                  }}
-                  pattern="[a-z0-9\-]+"
-                  required
-                />
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="ibero-folder">Carpeta</label>
-                <input id="ibero-folder" className={inputClass} value={folder} onChange={(e) => setFolder(e.target.value)} required />
-              </div>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="ibero-description">Descripción</label>
-              <textarea id="ibero-description" className={inputClass} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="ibero-visibility">Visibilidad</label>
-              <select
-                id="ibero-visibility"
-                className={inputClass}
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as "PRIVATE" | "PUBLIC")}
-              >
-                <option value="PRIVATE">Privado</option>
-                <option value="PUBLIC">Público</option>
-              </select>
-            </div>
-
-            {preview && preview.missingTables.length > 0 && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                No se puede guardar: estas tablas no están vinculadas al dataset actual de Ibero Data: <strong>{preview.missingTables.join(", ")}</strong>.
-              </p>
-            )}
-            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">{error}</p>}
-
-            <div className="mt-1 flex justify-end gap-2">
-              <button type="button" onClick={onClose} disabled={saving} className="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[var(--line)] px-5 py-3">
+              <button type="button" onClick={onClose} disabled={saving} className="min-h-11 border border-[var(--ink)] px-3 text-sm">
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || !formValid || !sourceResourceId || !!preview?.missingTables.length}
-                className="flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="ibero-publish-primary flex min-h-11 items-center gap-2 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <FiUploadCloud size={15} />
+                {saving
+                  ? <FiLoader aria-hidden="true" size={15} className="motion-safe:animate-spin" />
+                  : <FiUploadCloud aria-hidden="true" size={15} />}
                 {saving ? "Guardando…" : mode === "update" && context?.analysisId ? "Actualizar análisis" : "Guardar análisis"}
               </button>
             </div>
           </form>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

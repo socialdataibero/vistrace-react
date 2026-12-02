@@ -163,7 +163,7 @@ export async function publishCanvasToIbero(input: PublishToIberoInput): Promise<
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     if (res.status === 409 && body.code === "stale_edit") {
-      throw new Error("Alguien guardó cambios después de que abriste este análisis. Vuelve a abrir el análisis desde Ibero Data antes de guardar. Tu borrador sigue aquí.");
+      throw new Error("Alguien guardó cambios después de que abriste este análisis. Vuelve a abrir el análisis desde Ibero Data en otra pestaña. Tu borrador sigue aquí.");
     }
     if (body.code === "insufficient_role") {
       throw new Error("Necesitas el rol de Administrador o Editor en esta organización para guardar en Ibero Data.");

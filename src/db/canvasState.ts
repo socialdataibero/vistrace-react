@@ -54,7 +54,7 @@ export async function fetchRemoteCanvasState(workspace?: string): Promise<Persis
 
 export class CanvasConflictError extends Error {
   constructor() {
-    super("El canvas cambió en otra pestaña o dispositivo. Recarga la página para ver la última versión; tus cambios de aquí no se guardaron.");
+    super("Tus cambios siguen en esta pestaña y el autoguardado se detuvo. Exporta el borrador desde el menú del lienzo antes de recargar.");
   }
 }
 

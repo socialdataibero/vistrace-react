@@ -11,6 +11,8 @@ vi.mock("@/lib/iberoPublish", async (importOriginal) => ({
 }));
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
   vi.mocked(publishCanvasToIbero).mockReset();
   useIberoStore.getState().setContext(iberoContext());
   useIberoStore.getState().registerTable("data", { datasetId: "dataset-a", resourceId: "resource-a" });
@@ -20,7 +22,7 @@ function showDialog(state = canvasFixture()) {
   state.canvas.pages.push({ id: "page-b", name: "Another page", order: 1 });
   state.dag.nodes.other = { ...state.dag.nodes.result, id: "other", pageId: "page-b" };
   const onPublished = vi.fn();
-  render(<IberoPublishDialog nodes={state.dag.nodes} pages={state.canvas.pages} currentPageId="page-a" selectedNodeId="other" buildState={() => state} onPublished={onPublished} onClose={vi.fn()} />);
+  render(<IberoPublishDialog nodes={state.dag.nodes} pages={state.canvas.pages} currentPageId="page-a" selectedNodeId="other" buildState={() => state} onPublished={onPublished} onClose={vi.fn()} onDismissNotice={vi.fn()} />);
   return { state, onPublished };
 }
 
