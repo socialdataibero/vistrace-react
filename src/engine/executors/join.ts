@@ -23,6 +23,13 @@ export const executeJoin: NodeExecutor = async (
     throw new Error("Join columns must be specified");
   }
 
+  if (!leftResult.columns.some(({ name }) => name === config.leftColumn)) {
+    throw new Error(`La entrada izquierda no tiene la columna «${config.leftColumn}». Cambia la conexión o elige otra columna.`);
+  }
+  if (!rightResult.columns.some(({ name }) => name === config.rightColumn)) {
+    throw new Error(`La entrada derecha no tiene la columna «${config.rightColumn}». Cambia la conexión o elige otra columna.`);
+  }
+
   const joinType = config.joinType || "INNER";
   const leftAlias = `"_node_${upstreamIds[0]}"`;
   const rightAlias = `"_node_${upstreamIds[1]}"`;

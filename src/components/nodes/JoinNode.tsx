@@ -19,9 +19,14 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
   const config = node.config as JoinConfig;
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
   const executeDirty = useDagStore((s) => s.executeDirty);
-  const upstreamIds = useDagStore((s) => s.getUpstreamNodeIds(node.id));
-  const leftNode = useDagStore((s) => upstreamIds[0] ? s.nodes[upstreamIds[0]] : undefined);
-  const rightNode = useDagStore((s) => upstreamIds[1] ? s.nodes[upstreamIds[1]] : undefined);
+  const leftNode = useDagStore((s) => {
+    const edge = s.edges.find((item) => item.toNodeId === node.id && item.toInputIndex === 0);
+    return edge ? s.nodes[edge.fromNodeId] : undefined;
+  });
+  const rightNode = useDagStore((s) => {
+    const edge = s.edges.find((item) => item.toNodeId === node.id && item.toInputIndex === 1);
+    return edge ? s.nodes[edge.fromNodeId] : undefined;
+  });
   const leftColumns = useMemo(() => leftNode?.result?.columns ?? [], [leftNode?.result?.columns]);
   const rightColumns = useMemo(() => rightNode?.result?.columns ?? [], [rightNode?.result?.columns]);
   const hasJoinColumns = Boolean(config.leftColumn?.trim() && config.rightColumn?.trim());
@@ -60,11 +65,14 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
     void executeDirty(node.id);
   }, [currentVersion, executeDirty, hasJoinColumns, lastRunVersion, node.id, updateNodeConfig]);
 
-  if (upstreamIds.length < 2) {
+  if (!leftNode || !rightNode) {
+    const missingInput = !leftNode && !rightNode
+      ? "Conecta las entradas izquierda y derecha para unir las tablas."
+      : !leftNode ? "Conecta la entrada izquierda." : "Conecta la entrada derecha.";
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div role="status" className="flex flex-col items-center gap-2 py-4 text-xs text-[#5A6164]">
         <LuMerge className="h-7 w-7" />
-        {upstreamIds.length === 0 ? "Connect two inputs to join" : "Connect one more input to complete the join"}
+        {missingInput}
       </div>
     );
   }
@@ -131,6 +139,9 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
           className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs"
         >
           <option value="">Select...</option>
+          {config.leftColumn && !leftColumns.some(({ name }) => name === config.leftColumn) && (
+            <option value={config.leftColumn} disabled>{config.leftColumn} (no disponible)</option>
+          )}
           {leftColumns.map((col) => (
             <option key={col.name} value={col.name}>{formatColumnDisplayName(col)}</option>
           ))}
@@ -146,21 +157,24 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
           className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs"
         >
           <option value="">Select...</option>
+          {config.rightColumn && !rightColumns.some(({ name }) => name === config.rightColumn) && (
+            <option value={config.rightColumn} disabled>{config.rightColumn} (no disponible)</option>
+          )}
           {rightColumns.map((col) => (
             <option key={col.name} value={col.name}>{formatColumnDisplayName(col)}</option>
           ))}
         </select>
       </div>
 
-      <div className="flex-shrink-0 text-[10px] text-gray-400">
+      {node.status !== "error" && <div role="status" className="flex-shrink-0 text-[10px] text-[#5A6164]">
         {!hasJoinColumns
           ? "Choose the left and right join columns to apply the join."
           : hasPendingChanges || node.status === "running"
-            ? "Applying automatically..."
+            ? "Uniendo las tablas…"
             : node.status === "success"
               ? "Upstream changes will keep propagating."
               : "Ready."}
-      </div>
+      </div>}
 
       {node.result && (
         <TablePreview
