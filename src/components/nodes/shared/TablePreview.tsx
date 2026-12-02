@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import { LuChartColumnBig, LuCopy, LuSquarePen } from "react-icons/lu";
 import { getTablePreviewMinHeight, INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import { QueryResult, ColumnInfo } from "@/types/nodes";
+import { formatPreviewNumber } from "@/lib/previewNumber";
 
 interface ColumnContextMenu {
   col: string;
@@ -119,8 +120,7 @@ export default function TablePreview({
   const formatValue = (val: unknown, colType: string): React.ReactNode => {
     if (val === null || val === undefined) return <span className="text-gray-300 italic text-[10px]">∅</span>;
     if (typeof val === "number") {
-      if (Number.isInteger(val)) return val.toLocaleString();
-      return val.toFixed(2);
+      return Number.isInteger(val) ? val.toLocaleString() : formatPreviewNumber(val, colType);
     }
     if (typeof val === "boolean") return val ? "true" : "false";
     if (val instanceof Date) return val.toISOString().split("T")[0];
