@@ -93,6 +93,8 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const saveBlockedRef = useRef(false);
   const saveErrorShownRef = useRef(false);
   const pendingSaveRef = useRef(false);
+  const autosaveStartedRef = useRef(false);
+  const lastQueuedSaveRef = useRef<{ fingerprint: string } | null>(null);
   const iberoContext = useIberoStore((s) => s.context);
   const workspace = iberoWorkspace(iberoContext);
   const [iberoPublishOpen, setIberoPublishOpen] = useState(false);
@@ -177,9 +179,14 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const saveCanvas = useCallback((options?: { keepalive?: boolean }) => {
     if (saveBlockedRef.current) return;
     pendingSaveRef.current = false;
-    void saveRemoteCanvasState(buildRemoteSaveState(), workspace, options).then(() => {
+    const state = buildRemoteSaveState();
+    const save = { fingerprint: JSON.stringify({ ...state, savedAt: "" }) };
+    if (lastQueuedSaveRef.current?.fingerprint === save.fingerprint) return;
+    lastQueuedSaveRef.current = save;
+    void saveRemoteCanvasState(state, workspace, options).then(() => {
       saveErrorShownRef.current = false;
     }).catch((err) => {
+      if (lastQueuedSaveRef.current === save) lastQueuedSaveRef.current = null;
       console.warn("[persist] Failed to save canvas:", err);
       if (err instanceof CanvasConflictError) saveBlockedRef.current = true;
       // One dialog per failure streak, not one per keystroke while the server is down.
@@ -202,6 +209,13 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
   useEffect(() => {
     if (!hydrated || isGuest) return;
+    if (!autosaveStartedRef.current) {
+      autosaveStartedRef.current = true;
+      // A plain load starts from the saved version. An imported handoff still needs to persist.
+      if (!handoffRawRef.current) {
+        lastQueuedSaveRef.current = { fingerprint: JSON.stringify({ ...buildRemoteSaveState(), savedAt: "" }) };
+      }
+    }
     pendingSaveRef.current = true;
     const timeout = setTimeout(() => saveCanvas(), 1500);
     // Closing or leaving the tab inside the debounce window would otherwise drop the last changes.
@@ -213,7 +227,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
       clearTimeout(timeout);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, [hydrated, isGuest, saveCanvas]);
+  }, [buildRemoteSaveState, hydrated, isGuest, saveCanvas]);
 
   const handleSaveSnapshot = useCallback(() => {
     const snapshotData = JSON.stringify(buildCurrentPersistedState());
