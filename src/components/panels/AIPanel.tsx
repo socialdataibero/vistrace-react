@@ -166,12 +166,18 @@ export default function AIPanel({ onApplyPlan }: Props) {
   return (
     <div className="panel flex flex-col" style={{ width: 300, maxHeight: "70vh", minHeight: 340 }}>
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
+      <div className="flex items-center justify-between border-b border-[var(--line)] px-3">
         <div className="flex items-center gap-2">
           <span style={{ color: "#8b5cf6" }}>✦</span>
           <span className="text-xs font-semibold text-gray-700">Asistente de IA</span>
         </div>
-        <button onClick={toggleAIPanel} aria-label="Cerrar asistente de IA" className="text-gray-400 hover:text-gray-600 text-sm leading-none">✕</button>
+        <button
+          onClick={toggleAIPanel}
+          aria-label="Cerrar asistente de IA"
+          className="h-11 w-11 shrink-0 text-[var(--ink)] hover:bg-[var(--panel)] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)]"
+        >
+          ✕
+        </button>
       </div>
 
       {/* Chat area */}
@@ -259,14 +265,14 @@ export default function AIPanel({ onApplyPlan }: Props) {
           placeholder="Escribe tu mensaje…"
           aria-label="Mensaje para el asistente de IA"
           disabled={loading}
-          className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-xs outline-none focus:border-teal-400 disabled:opacity-50"
+          className="min-h-11 min-w-0 flex-1 border border-[var(--line)] px-3 py-2 text-xs focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)] disabled:opacity-50"
         />
         <button
           onClick={() => void sendMessage()}
           disabled={loading || !input.trim()}
           aria-label="Enviar mensaje"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-white disabled:opacity-40 transition-opacity"
-          style={{ background: "#14b8a6" }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center bg-[var(--signal)] text-[var(--ink)] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)] disabled:opacity-40"
+          style={{ clipPath: "polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%)" }}
         >
           <span className="text-sm">➤</span>
         </button>
