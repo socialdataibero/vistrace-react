@@ -1070,3 +1070,64 @@ body {
   outline-offset: 1px;
   opacity: 1;
 }
+
+.canvas-notice {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+.canvas-notice::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.canvas-notice-title {
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: white;
+  font-weight: 700;
+}
+
+.canvas-notice-message {
+  padding: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.canvas-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.canvas-notice-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid currentColor;
+  font-weight: 600;
+}
+
+.canvas-notice-actions button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.canvas-notice-primary {
+  background: var(--signal);
+}
+
+.canvas-notice-actions .canvas-notice-danger {
+  background: #A3281B;
+  color: white;
+}

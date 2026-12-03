@@ -231,6 +231,7 @@ export default function TitleCard({
               className="context-menu-item"
               disabled={busyAction === "share"}
               onClick={() => {
+                menuButtonRef.current?.focus();
                 void runMenuAction("share", async () => {
                   await onSharePage();
                 });
