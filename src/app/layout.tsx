@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import DecorativeIcons from "@/components/ui/DecorativeIcons";
 
 export const metadata: Metadata = {
   title: "vistrace",
@@ -13,7 +14,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <DecorativeIcons>{children}</DecorativeIcons>
+      </body>
     </html>
   );
 }
