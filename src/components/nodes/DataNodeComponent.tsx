@@ -55,7 +55,7 @@ function getNodeDisplayName(node: DAGNode, presentationMode = false): string {
   if (presentationMode) {
     switch (node.type) {
       case "from":
-        return (node.config as FromConfig).tableName || "Source";
+        return (node.config as FromConfig).tableName || "Fuente";
       case "group": {
         const config = node.config as GroupConfig;
         const groupCount = config.groupByColumns?.length ?? 0;
@@ -63,22 +63,22 @@ function getNodeDisplayName(node: DAGNode, presentationMode = false): string {
           (aggregation) => aggregation.function && aggregation.column
         ).length;
         if (groupCount > 0 || metricCount > 0) {
-          return "Group by + Summarize";
+          return "Agrupar y resumir";
         }
-        return "Grouped result";
+        return "Resultado agrupado";
       }
       case "join":
-        return "Joined result";
+        return "Resultado unido";
       case "chart":
-        return (node.config as ChartConfig).title?.trim() || "Chart";
+        return (node.config as ChartConfig).title?.trim() || "Gráfica";
       case "table":
-        return "Table";
+        return "Tabla";
       case "distinct":
-        return "Unique rows";
+        return "Filas únicas";
       case "controls":
-        return "Interactive filters";
+        return "Filtros interactivos";
       case "sql":
-        return "Custom SQL";
+        return "SQL personalizado";
       case "javascript":
         return "JavaScript";
       default:

@@ -24,8 +24,8 @@ const defaultPageId = uuidv4();
 
 const canvasStore = createStore<CanvasState>((set) => ({
   id: uuidv4(),
-  title: "Untitled Canvas",
-  pages: [{ id: defaultPageId, name: "Page 1", order: 0 }],
+  title: "Lienzo sin título",
+  pages: [{ id: defaultPageId, name: "Página 1", order: 0 }],
   currentPageId: defaultPageId,
   focusMode: false,
   snapshots: readPersistedSnapshots(),
@@ -39,7 +39,7 @@ const canvasStore = createStore<CanvasState>((set) => ({
     set((state) => ({
       pages: [
         ...state.pages,
-        { id, name: name || `Page ${state.pages.length + 1}`, order: state.pages.length },
+        { id, name: name || `Página ${state.pages.length + 1}`, order: state.pages.length },
       ],
       currentPageId: id,
     }));

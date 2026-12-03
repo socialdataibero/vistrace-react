@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { LuChartColumnBig, LuCopy, LuSquarePen } from "react-icons/lu";
 import { getTablePreviewMinHeight, INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import { QueryResult, ColumnInfo } from "@/types/nodes";
 import { formatPreviewNumber } from "@/lib/previewNumber";
 import { profileLabel } from "@/lib/columnProfile";
+import { useHiddenColumnCount } from "@/hooks/useHiddenColumnCount";
 
 interface ColumnContextMenu {
   col: string;
@@ -100,9 +101,11 @@ export default function TablePreview({
   const [colMenu, setColMenu] = useState<ColumnContextMenu | null>(null);
 
   const closeMenu = useCallback(() => setColMenu(null), []);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const hiddenColumns = useHiddenColumnCount(scrollerRef, result?.columns?.map((col) => col.name).join("\u0000") ?? "");
 
   if (!result || !result.columns || result.columns.length === 0) {
-    return <div className="p-3 text-xs text-gray-400 text-center">No data</div>;
+    return <div className="p-3 text-xs text-gray-400 text-center">Sin datos</div>;
   }
 
   const previewRowLimit = fillAvailableHeight
@@ -138,8 +141,8 @@ export default function TablePreview({
   };
 
   const visibleRowsLabel = result.totalRows > previewRowLimit
-    ? `Showing ${previewRowLimit} of ${result.totalRows.toLocaleString()} rows`
-    : `${result.totalRows.toLocaleString()} rows`;
+    ? `Mostrando ${previewRowLimit} de ${result.totalRows.toLocaleString()} filas`
+    : `${result.totalRows.toLocaleString()} filas`;
 
   return (
     <div
@@ -156,7 +159,7 @@ export default function TablePreview({
       }
       onClick={closeMenu}
     >
-      <div className="subtle-scrollbar min-h-0 flex-1 overflow-auto">
+      <div ref={scrollerRef} className="subtle-scrollbar min-h-0 flex-1 overflow-auto">
         <table className="preview-table">
           <thead>
             <tr>
@@ -198,7 +201,7 @@ export default function TablePreview({
                                   ) : (
                                     <div className="preview-header-empty">—</div>
                                   )}
-                                  <div className="preview-header-meta">{scope(numericCount, "value", "values")}</div>
+                                  <div className="preview-header-meta">{scope(numericCount, "valor", "valores")}</div>
                                 </>
                               );
                             })()}
@@ -226,16 +229,16 @@ export default function TablePreview({
                                     )}
                                   </div>
                                   <div className="preview-header-meta">
-                                    {scope(distinctCount, "category", "categories")}
+                                    {scope(distinctCount, "categoría", "categorías")}
                                   </div>
                                 </>
                               );
                             })()}
                           </>
                         ) : isDateType(col.type) ? (
-                          <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name]).length, "date", "dates")}</div>
+                          <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name]).length, "fecha", "fechas")}</div>
                         ) : (
-                          <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length, "value", "values")}</div>
+                          <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length, "valor", "valores")}</div>
                         )}
                       </div>
                     )}
@@ -272,7 +275,14 @@ export default function TablePreview({
           <span>{visibleRowsLabel}</span>
         ) : (
           <>
-            <span>{result.columns.length} columns</span>
+            <span>
+              {result.columns.length} columnas
+              {hiddenColumns > 0 && (
+                <span className="ml-1 font-semibold text-[#A84A0A]">
+                  · {hiddenColumns} más a la derecha →
+                </span>
+              )}
+            </span>
             <span>{visibleRowsLabel}</span>
           </>
         )}
@@ -286,18 +296,18 @@ export default function TablePreview({
           onClick={(e) => e.stopPropagation()}
         >
           <button className="context-menu-item" onClick={() => { onSort?.(colMenu.col); closeMenu(); }}>
-            <span>↑≡</span> Sort ascending
+            <span>↑≡</span> Orden ascendente
           </button>
           <button className="context-menu-item" onClick={() => { onSort?.(colMenu.col); closeMenu(); }}>
-            <span>↓≡</span> Sort descending
+            <span>↓≡</span> Orden descendente
           </button>
           <div className="context-menu-separator" />
           <button className="context-menu-item" onClick={() => { onCreateChart?.(colMenu.col); closeMenu(); }}>
-            <LuChartColumnBig className="h-4 w-4" /> Create chart
+            <LuChartColumnBig className="h-4 w-4" /> Crear gráfica
             <span className="shortcut">⌘⇧K</span>
           </button>
           <button className="context-menu-item" onClick={closeMenu}>
-            <LuSquarePen className="h-4 w-4" /> Add derived column
+            <LuSquarePen className="h-4 w-4" /> Añadir columna derivada
           </button>
           <div className="context-menu-separator" />
           <button className="context-menu-item" onClick={() => { navigator.clipboard?.writeText(colMenu.col); closeMenu(); }}>

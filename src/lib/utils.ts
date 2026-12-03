@@ -6,15 +6,15 @@ export function formatBytes(bytes: number): string {
 
 export function getNodeTypeLabel(type: string): string {
   const labels: Record<string, string> = {
-    from: "Source",
-    sql: "Custom SQL",
-    group: "Group by + Summarize",
-    join: "Join tables",
-    chart: "Make chart",
-    table: "View table",
-    distinct: "Remove duplicates",
+    from: "Fuente",
+    sql: "SQL personalizado",
+    group: "Agrupar y resumir",
+    join: "Unir tablas",
+    chart: "Crear gráfica",
+    table: "Ver tabla",
+    distinct: "Quitar duplicados",
     javascript: "JavaScript",
-    controls: "Interactive filter",
+    controls: "Filtro interactivo",
   };
   return labels[type] || type;
 }

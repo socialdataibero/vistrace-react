@@ -5,5 +5,5 @@ export function profileLabel(count: number, singular: string, plural: string, lo
     maximumFractionDigits: count >= 1000 ? 1 : 0,
   }).format(count);
   const label = `${amount} ${count === 1 ? singular : plural}`;
-  return loadedRows < totalRows ? `${label} in first ${loadedRows.toLocaleString("en-US")} rows` : label;
+  return loadedRows < totalRows ? `${label} en las primeras ${loadedRows.toLocaleString("en-US")} filas` : label;
 }

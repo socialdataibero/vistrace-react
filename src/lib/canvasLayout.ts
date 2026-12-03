@@ -4,6 +4,7 @@ import { NodeType } from "@/types/nodes";
 
 const CANVAS_NODE_WIDTH: Partial<Record<NodeType, number>> = {
   chart: 760,
+  table: 480,
 };
 
 const EMPTY_STATE_PLACEMENT_HEIGHT: Partial<Record<NodeType, number>> = {

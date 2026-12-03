@@ -179,14 +179,14 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2.5">
-        <span className="text-xs font-semibold text-gray-700">Data</span>
+        <span className="text-xs font-semibold text-gray-700">Datos</span>
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
           className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-teal-600 hover:bg-teal-50 transition-colors disabled:opacity-50"
         >
           {uploading ? <span className="animate-spin text-xs inline-block">↻</span> : <span>+</span>}
-          Upload
+          Subir archivo
         </button>
         <input ref={fileInputRef} type="file" className="hidden" accept=".csv,.tsv,.json,.jsonl,.parquet,.geojson,.topojson" multiple onChange={handleFileChange} />
       </div>
@@ -196,7 +196,8 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
         <div className="px-2 py-1.5 border-b border-gray-50">
           <input
             type="text"
-            placeholder="Search tables…"
+            placeholder="Buscar tablas…"
+            aria-label="Buscar tablas"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded border border-gray-100 bg-gray-50 px-2 py-1 text-xs outline-none focus:border-teal-300 focus:bg-white"
@@ -209,7 +210,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
         {tables.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center px-4">
             <LuFolderOpen className="h-8 w-8 text-gray-300" />
-            <p className="text-xs text-gray-500">Drop CSV, JSON, GeoJSON, TopoJSON, or Parquet files here</p>
+            <p className="text-xs text-gray-500">Suelta aquí archivos CSV, JSON, GeoJSON, TopoJSON o Parquet</p>
             <button
               onClick={async () => {
                 setUploading(true);
@@ -233,7 +234,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
             >
               <span className="inline-flex items-center gap-1.5">
                 <LuChartColumnBig className="h-3.5 w-3.5" />
-                <span>{uploading ? "Loading…" : "Load Sample Data"}</span>
+                <span>{uploading ? "Cargando…" : "Cargar datos de ejemplo"}</span>
               </span>
             </button>
           </div>
@@ -274,16 +275,17 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                   {canCreateMap && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onCreateMapFlow(table.name, topMapSuggestion ?? undefined); }}
-                      title="Create a map with the best suggested join"
+                      title="Crear un mapa con la mejor unión sugerida"
                       className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
                       style={{ background: "#0f766e" }}
                     >
-                      Map
+                      Mapa
                     </button>
                   )}
                   <button
                     onClick={(e) => { e.stopPropagation(); onAddFromNode(table.name); }}
-                    title="Open as source node"
+                    title="Abrir como nodo Fuente"
+                    aria-label={`Abrir ${table.name} como nodo Fuente`}
                     className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
                     style={{ background: "#14b8a6" }}
                   >

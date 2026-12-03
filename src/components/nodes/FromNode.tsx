@@ -25,13 +25,13 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       {/* Table selector */}
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">Source table</label>
+        <label className="text-[10px] font-medium text-gray-500 uppercase">Tabla de origen</label>
         <select
           value={config.tableName || ""}
           onChange={(e) => handleTableChange(e.target.value)}
           className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-indigo-400"
         >
-          <option value="">Select a table...</option>
+          <option value="">Elige una tabla…</option>
           {tables.map((t) => (
             <option key={t.name} value={t.name}>{t.name}</option>
           ))}
@@ -57,7 +57,7 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
       {/* Row count */}
       {node.result && (
         <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
-          {node.result.totalRows.toLocaleString()} rows · {node.result.columns.length} columns
+          {node.result.totalRows.toLocaleString()} filas · {node.result.columns.length} columnas
         </div>
       )}
     </div>

@@ -5,37 +5,37 @@ export function getMenuScope(itemCount: number): MenuScope {
 }
 
 export function getMenuTitle(scope: MenuScope): string {
-  return scope === "selection" ? "Selection actions" : "Node actions";
+  return scope === "selection" ? "Acciones de la selección" : "Acciones del nodo";
 }
 
 export function getFrameMenuTitle(): string {
-  return "Frame actions";
+  return "Acciones del marco";
 }
 
 export function getCopyLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Copy selection" : "Copy node";
+  return scope === "selection" ? "Copiar selección" : "Copiar nodo";
 }
 
 export function getDuplicateLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Duplicate selection" : "Duplicate node";
+  return scope === "selection" ? "Duplicar selección" : "Duplicar nodo";
 }
 
 export function getDeleteLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Delete selection" : "Delete node";
+  return scope === "selection" ? "Eliminar selección" : "Eliminar nodo";
 }
 
 export function getLinkLabel(scope: MenuScope): string {
-  return scope === "selection" ? "Copy selection link" : "Copy node link";
+  return scope === "selection" ? "Copiar enlace de la selección" : "Copiar enlace del nodo";
 }
 
 export function getPresentationLinkLabel(scope: MenuScope): string {
   return scope === "selection"
-    ? "Copy selection presentation link"
-    : "Copy node presentation link";
+    ? "Copiar enlace de presentación de la selección"
+    : "Copiar enlace de presentación del nodo";
 }
 
 export function getCreateFrameLabel(scope: MenuScope): string {
   return scope === "selection"
-    ? "Create frame from selection"
-    : "Create frame from node";
+    ? "Crear marco con la selección"
+    : "Crear marco con el nodo";
 }

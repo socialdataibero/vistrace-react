@@ -800,8 +800,8 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         frames: [],
         canvas: {
           id: uuidv4(),
-          title: "Untitled Canvas",
-          pages: [{ id: blankPageId, name: "Page 1", order: 0 }],
+          title: "Lienzo sin título",
+          pages: [{ id: blankPageId, name: "Página 1", order: 0 }],
           currentPageId: blankPageId,
           focusMode: false,
         },

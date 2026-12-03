@@ -32,7 +32,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
       {/* SQL Editor */}
       <div className="flex-shrink-0">
         <SqlInputSummary node={node} />
-        <label className="mt-1 block text-[10px] font-medium text-gray-500 uppercase">SQL Query</label>
+        <label className="mt-1 block text-[10px] font-medium text-gray-500 uppercase">Consulta SQL</label>
         <textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -56,13 +56,13 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
           disabled={running && !draftChanged}
           className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
         >
-          {running && !draftChanged ? "Running..." : "▶ Run"}
+          {running && !draftChanged ? "Ejecutando…" : "▶ Ejecutar"}
         </button>
         <span className="text-[10px] text-gray-400">⌘+Enter</span>
       </div>
       {draftChanged && (
         <p role="status" className="flex-shrink-0 border-l-4 border-[#A84A0A] bg-white px-2 py-1 text-[11px] text-[#A84A0A]">
-          Consulta sin ejecutar. {node.result ? "La vista previa muestra el resultado de la consulta anterior." : "Pulsa Run para ver el resultado."}
+          Consulta sin ejecutar. {node.result ? "La vista previa muestra el resultado de la consulta anterior." : "Pulsa Ejecutar para ver el resultado."}
         </p>
       )}
 
@@ -79,7 +79,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
 
       {node.result && (
         <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
-          {node.result.totalRows.toLocaleString()} rows
+          {node.result.totalRows.toLocaleString()} filas
         </div>
       )}
     </div>

@@ -604,6 +604,18 @@ body {
   }
 }
 
+@media (max-width: 860px), (pointer: coarse) {
+  .zoom-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.zoom-btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
 .canvas-toolbar .toolbar-btn:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: -3px;

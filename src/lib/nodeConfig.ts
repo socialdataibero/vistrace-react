@@ -28,14 +28,14 @@ export interface NodePaletteGroup {
 }
 
 const NODE_PALETTE_ITEMS: Record<NodeType, NodePaletteItem> = {
-  from: { type: "from", icon: getNodeTypeIcon("from"), label: "Source", shortcut: "F" },
-  sql: { type: "sql", icon: getNodeTypeIcon("sql"), label: "Custom SQL", shortcut: "S" },
-  table: { type: "table", icon: getNodeTypeIcon("table"), label: "View table", shortcut: "T" },
-  group: { type: "group", icon: getNodeTypeIcon("group"), label: "Group by + Summarize", shortcut: "G" },
-  join: { type: "join", icon: getNodeTypeIcon("join"), label: "Join tables", shortcut: "J" },
-  chart: { type: "chart", icon: getNodeTypeIcon("chart"), label: "Make chart", shortcut: "C" },
-  distinct: { type: "distinct", icon: getNodeTypeIcon("distinct"), label: "Remove duplicates", shortcut: "D" },
-  controls: { type: "controls", icon: getNodeTypeIcon("controls"), label: "Interactive filter" },
+  from: { type: "from", icon: getNodeTypeIcon("from"), label: "Fuente", shortcut: "F" },
+  sql: { type: "sql", icon: getNodeTypeIcon("sql"), label: "SQL personalizado", shortcut: "S" },
+  table: { type: "table", icon: getNodeTypeIcon("table"), label: "Ver tabla", shortcut: "T" },
+  group: { type: "group", icon: getNodeTypeIcon("group"), label: "Agrupar y resumir", shortcut: "G" },
+  join: { type: "join", icon: getNodeTypeIcon("join"), label: "Unir tablas", shortcut: "J" },
+  chart: { type: "chart", icon: getNodeTypeIcon("chart"), label: "Crear gráfica", shortcut: "C" },
+  distinct: { type: "distinct", icon: getNodeTypeIcon("distinct"), label: "Quitar duplicados", shortcut: "D" },
+  controls: { type: "controls", icon: getNodeTypeIcon("controls"), label: "Filtro interactivo" },
   javascript: { type: "javascript", icon: getNodeTypeIcon("javascript"), label: "JavaScript" },
 };
 
@@ -52,22 +52,22 @@ export const NODE_SHORTCUTS: Partial<Record<string, NodeType>> = {
 export const TOOLBAR_NODE_GROUPS: NodePaletteGroup[] = [
   {
     id: "data",
-    label: "Data",
+    label: "Datos",
     items: [NODE_PALETTE_ITEMS.from, NODE_PALETTE_ITEMS.join],
   },
   {
     id: "prepare",
-    label: "Prepare",
+    label: "Preparar",
     items: [NODE_PALETTE_ITEMS.group, NODE_PALETTE_ITEMS.distinct, NODE_PALETTE_ITEMS.controls],
   },
   {
     id: "explore",
-    label: "Explore",
+    label: "Explorar",
     items: [NODE_PALETTE_ITEMS.table, NODE_PALETTE_ITEMS.chart],
   },
   {
     id: "advanced",
-    label: "Advanced",
+    label: "Avanzado",
     items: [NODE_PALETTE_ITEMS.sql, NODE_PALETTE_ITEMS.javascript],
   },
 ];

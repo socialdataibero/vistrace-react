@@ -20,11 +20,11 @@ describe("SQLNodeBody", () => {
     dagStoreApi.setState({ updateNodeConfig });
     render(<SQLNodeBody node={runningNode} />);
 
-    expect(screen.getByRole("button", { name: "Running..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ejecutando…" })).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "SELECT COUNT(*) AS n FROM input" } });
 
     expect(screen.getByRole("status")).toHaveTextContent("resultado de la consulta anterior");
-    fireEvent.click(screen.getByRole("button", { name: "▶ Run" }));
+    fireEvent.click(screen.getByRole("button", { name: "▶ Ejecutar" }));
     expect(updateNodeConfig).toHaveBeenCalledWith("sql", { query: "SELECT COUNT(*) AS n FROM input" });
   });
 });

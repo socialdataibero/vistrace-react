@@ -123,12 +123,12 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
             <span className="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">1</span>
             <span className="text-[11px] font-semibold text-indigo-900">Group by</span>
             <NodeInfoTooltip
-              title="Group by"
-              description="Choose the columns that define each group of rows before calculating summaries."
+              title="Agrupar por"
+              description="Elige las columnas que definen cada grupo de filas antes de calcular los resúmenes."
             />
           </div>
           <span className="text-[10px] text-indigo-700/80">
-            {groupByColumns.length > 0 ? `${groupByColumns.length} selected` : "Optional"}
+            {groupByColumns.length > 0 ? `${groupByColumns.length} elegidas` : "Opcional"}
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
@@ -157,12 +157,12 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
             <span className="rounded-full bg-fuchsia-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">2</span>
             <span className="text-[11px] font-semibold text-fuchsia-900">Summarize</span>
             <NodeInfoTooltip
-              title="Summarize"
-              description="Add metrics such as totals, averages, counts, minimums, or maximums for each group."
+              title="Resumir"
+              description="Añade medidas como totales, promedios, conteos, mínimos o máximos para cada grupo."
             />
           </div>
           <span className="text-[10px] text-fuchsia-700/80">
-            {validAggregationCount > 0 ? `${validAggregationCount} summary${validAggregationCount === 1 ? "" : "ies"}` : "Optional"}
+            {validAggregationCount > 0 ? `${validAggregationCount} ${validAggregationCount === 1 ? "resumen" : "resúmenes"}` : "Opcional"}
           </span>
         </div>
         {displayAggregations.map((agg, i) => (
@@ -181,7 +181,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
               })}
               className="rounded border border-gray-200 px-1.5 py-1 text-xs"
             >
-              <option value="">Select</option>
+              <option value="">Elige</option>
               {["COUNT", "SUM", "AVG", "MIN", "MAX"].map((fn) => (
                 <option
                   key={fn}
@@ -197,7 +197,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
               onChange={(e) => handleUpdateAgg(i, { column: e.target.value || undefined })}
               className="flex-1 rounded border border-gray-200 px-1.5 py-1 text-xs"
             >
-              <option value="">Select column</option>
+              <option value="">Elige columna</option>
               {agg.column && !columnTypeByName.has(agg.column) && (
                 <option value={agg.column} disabled>{agg.column} (no disponible)</option>
               )}
@@ -225,15 +225,15 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
       <div hidden={node.status === "error"} className="flex-shrink-0 text-[10px] text-gray-400">
         {!hasOperation
           ? hasPartialAggregation
-            ? "Complete the summary to apply it. Showing input rows."
-            : "Showing input rows. Select groups or summaries."
+            ? "Completa el resumen para aplicarlo. Se muestran las filas de entrada."
+            : "Se muestran las filas de entrada. Elige grupos o resúmenes."
           : hasPendingChanges
-            ? "Applying automatically..."
+            ? "Aplicando automáticamente…"
             : hasPartialAggregation
-              ? "Applied current setup. Complete the pending summary to include it."
+              ? "Se aplicó la configuración actual. Completa el resumen pendiente para incluirlo."
             : node.status === "success"
-              ? "Upstream changes will keep propagating."
-              : "Ready."}
+              ? "Los cambios en las entradas se aplicarán solos."
+              : "Listo."}
       </div>
 
       {previewResult && (

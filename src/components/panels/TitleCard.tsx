@@ -128,6 +128,10 @@ export default function TitleCard({
       <button
         ref={menuButtonRef}
         onClick={() => setMenuOpen(!menuOpen)}
+        aria-label="Menú del lienzo"
+        title="Menú del lienzo"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
         className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-gray-100 text-gray-500"
       >
         ☰
@@ -154,7 +158,7 @@ export default function TitleCard({
 
       {/* Logo badge */}
       <span className="ml-auto text-[10px] font-medium text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded">
-        Canvas
+        Lienzo
       </span>
 
       <input
@@ -186,12 +190,12 @@ export default function TitleCard({
               setMenuOpen(false);
             }}
           >
-            💾 Save Snapshot
+            💾 Guardar instantánea
           </button>
           {recentSnapshots.length > 0 && (
             <>
               <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                Recent Snapshots
+                Instantáneas recientes
               </div>
               <div className="flex flex-col gap-1 px-2 pb-2">
                 {recentSnapshots.map((snapshot) => (
@@ -243,7 +247,7 @@ export default function TitleCard({
           >
             <span className="inline-flex items-center gap-2">
               <LuFolderArchive className="h-4 w-4" />
-              <span>{busyAction === "export" ? "Exporting .vistrace..." : "Export .vistrace"}</span>
+              <span>{busyAction === "export" ? "Exportando .vistrace…" : "Exportar .vistrace"}</span>
             </span>
           </button>
           <button
@@ -253,15 +257,15 @@ export default function TitleCard({
           >
             <span className="inline-flex items-center gap-2">
               <LuDownload className="h-4 w-4" />
-              <span>{busyAction === "import" ? "Importing .vistrace..." : "Import .vistrace"}</span>
+              <span>{busyAction === "import" ? "Importando .vistrace…" : "Importar .vistrace"}</span>
             </span>
           </button>
           <button className="context-menu-item" onClick={() => { toggleShortcutsModal(); setMenuOpen(false); }}>
-            <LuKeyboard className="h-4 w-4" /> Keyboard Shortcuts
+            <LuKeyboard className="h-4 w-4" /> Atajos de teclado
           </button>
           <hr className="my-1 border-gray-200" />
           <button className="context-menu-item" onClick={() => setMenuOpen(false)}>
-            ❌ Close
+            ❌ Cerrar
           </button>
         </div>,
         document.body

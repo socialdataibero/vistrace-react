@@ -92,14 +92,14 @@ export function buildNodeContextMenuItems({
     {
       type: "item",
       icon: getNodeTypeIcon("chart"),
-      label: "Make chart",
+      label: "Crear gráfica",
       shortcut: "⌘⇧K",
       onSelect: onMakeChart,
     },
     {
       type: "item",
       icon: getNodeTypeIcon("table"),
-      label: "View table",
+      label: "Ver tabla",
       onSelect: onViewTable,
     },
     createContextMenuSeparator(),

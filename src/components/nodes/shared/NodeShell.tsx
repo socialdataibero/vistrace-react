@@ -270,7 +270,7 @@ export default function NodeShell({
             e.stopPropagation();
             onPortDragStart();
           }}
-          title="Drag to connect"
+          title="Arrastra para conectar"
         />
       )}
 
@@ -285,7 +285,7 @@ export default function NodeShell({
             onClick={(e) => { e.stopPropagation(); setAddMenuOpen((v) => !v); }}
             className="flex h-6 w-6 items-center justify-center rounded-full bg-white border-2 shadow text-gray-500 hover:border-teal-400 hover:text-teal-600 text-xs font-bold transition-all"
             style={{ borderColor: isSelected ? "#3b82f6" : "#d1d5db" }}
-            title="Add next step"
+            title="Añadir siguiente paso"
           >
             +
           </button>
@@ -365,7 +365,8 @@ export default function NodeShell({
             <button
               onClick={(e) => { e.stopPropagation(); onToggleCollapse(); }}
               className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-600 text-[10px] flex-shrink-0"
-              title={collapsed ? "Expand" : "Collapse"}
+              title={collapsed ? "Expandir" : "Contraer"}
+              aria-label={collapsed ? "Expandir nodo" : "Contraer nodo"}
             >
               {collapsed ? "▶" : "◀"}
             </button>
@@ -381,7 +382,7 @@ export default function NodeShell({
             </span>
           )}
           {!presentationMode && status === "success" && (
-            <span className="node-timestamp flex-shrink-0">Just now</span>
+            <span className="node-timestamp flex-shrink-0">Ahora</span>
           )}
           {!presentationMode && status === "error" && (
             <span className="status-badge error flex-shrink-0">!</span>

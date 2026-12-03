@@ -60,6 +60,8 @@ function normalizeFrames(frames: CanvasFrame[] | undefined): CanvasFrame[] {
   }));
 }
 
+const LEGACY_TABULAR_NODE_WIDTH = 320;
+
 function normalizeNodeSizes(state: PersistedAppState, resetLegacyAutoHeight: boolean): PersistedAppState["nodeSizes"] {
   const nodeSizes = state.nodeSizes ?? {};
 
@@ -71,10 +73,11 @@ function normalizeNodeSizes(state: PersistedAppState, resetLegacyAutoHeight: boo
       }
 
       const minHeight = getBaseCanvasNodeHeight(node.type);
-      const defaultWidth = getCanvasNodeWidth(node.type);
+      // Legacy canvases were saved when every tabular node defaulted to 320 px wide.
+      const legacyDefaultWidths = new Set([getCanvasNodeWidth(node.type), LEGACY_TABULAR_NODE_WIDTH]);
       const shouldResetLegacyAutoHeight =
         resetLegacyAutoHeight && TABULAR_PREVIEW_NODE_TYPES.has(node.type) &&
-        size.width === defaultWidth &&
+        legacyDefaultWidths.has(size.width) &&
         size.height > minHeight;
 
       return [

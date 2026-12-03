@@ -54,7 +54,7 @@ export async function fetchRemoteCanvasState(workspace?: string): Promise<Persis
 
 export class CanvasConflictError extends Error {
   constructor() {
-    super("Tus cambios siguen en esta pestaña y el autoguardado se detuvo. Exporta el borrador desde el menú del lienzo antes de recargar.");
+    super("Tus cambios siguen en esta pestaña y el autoguardado se detuvo. Antes de recargar, guarda el borrador con «Exportar .vistrace» en el menú del lienzo (☰, junto al título).");
   }
 }
 

@@ -21,12 +21,12 @@ export default function Toolbar({ onAddNode }: Props) {
   return (
     <div className="panel canvas-toolbar flex items-stretch gap-2 px-2 py-2" role="group" aria-label="Herramientas del lienzo">
       <div className="flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/80 px-2 py-1.5">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gray-400">Workspace</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gray-400">Espacio</span>
         <div className="mt-1 flex items-center gap-1">
           <button
             onClick={toggleDataPanel}
             className={`toolbar-btn ${dataPanelOpen ? "active" : ""}`}
-            title="Open data sources"
+            title="Abrir fuentes de datos"
           >
             <DataPanelIcon className="h-4 w-4" />
           </button>
@@ -61,12 +61,12 @@ export default function Toolbar({ onAddNode }: Props) {
       ))}
 
       <div className="flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/80 px-2 py-1.5">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gray-400">Assist</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gray-400">Ayuda</span>
         <div className="mt-1 flex items-center gap-1">
-          <button onClick={toggleStylePanel} className="toolbar-btn" title="Open style panel">
+          <button onClick={toggleStylePanel} className="toolbar-btn" title="Abrir panel de estilo">
             <StylePanelIcon className="h-4 w-4" />
           </button>
-          <button onClick={toggleAIPanel} className="toolbar-btn" title="Open AI assistant">
+          <button onClick={toggleAIPanel} className="toolbar-btn" title="Abrir asistente de IA">
             <AIAssistantIcon className="h-4 w-4" />
           </button>
         </div>
