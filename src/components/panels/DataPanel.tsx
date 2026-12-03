@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/lib/formatCount";
 import React, { useRef, useState } from "react";
 import { LuChartColumnBig, LuFolderOpen } from "react-icons/lu";
 import { useDataStore } from "@/stores/dataStore";
@@ -59,20 +60,20 @@ function getJoinStrength(suggestion: JoinSuggestion): {
 } {
   if (suggestion.sampleCoverage >= 0.9 || suggestion.sharedValueCount >= 12 || suggestion.score >= 70) {
     return {
-      label: "Strong",
+      label: "Alta",
       className: "bg-emerald-100 text-emerald-700",
     };
   }
 
   if (suggestion.sampleCoverage >= 0.45 || suggestion.sharedValueCount >= 4 || suggestion.score >= 35) {
     return {
-      label: "Good",
+      label: "Media",
       className: "bg-sky-100 text-sky-700",
     };
   }
 
   return {
-    label: "Possible",
+    label: "Posible",
     className: "bg-amber-100 text-amber-700",
   };
 }
@@ -243,7 +244,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
             {/* Source badge */}
             <div className="flex items-center gap-1.5 px-1 py-1 mb-1">
               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style={{ background: "#14b8a6" }}>DuckDB</span>
-              <span className="text-[10px] text-gray-400">{tables.length} table{tables.length !== 1 ? "s" : ""}</span>
+              <span className="text-[10px] text-gray-400">{formatCount(tables.length, "tabla", "tablas")}</span>
             </div>
 
             {filteredTables.map((table) => (
@@ -309,7 +310,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                         },
                       });
                     }}
-                    title="Delete table"
+                    title="Eliminar tabla"
                     disabled={deleting === table.name}
                     className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity disabled:opacity-50"
                     style={{ background: "#ef4444" }}
@@ -337,17 +338,15 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                                Suggested Map Join
+                                Unión sugerida para el mapa
                               </div>
                               {topMapSuggestion ? (
                                 <p className="mt-1 text-[10px] leading-4 text-emerald-700">
-                                  Checked {candidateTableCount} tabular table{candidateTableCount === 1 ? "" : "s"} and kept
-                                  the best match by key names and shared sample values.
+                                  Se revisaron {formatCount(candidateTableCount, "tabla", "tablas")}. La sugerencia se basa en los nombres de las claves y los valores de muestra en común.
                                 </p>
                               ) : (
                                 <p className="mt-1 text-[10px] leading-4 text-emerald-700">
-                                  No matching tabular table found yet. Load a table with a shared key such as state code or
-                                  state name to enable one-click map creation.
+                                  No hay tablas compatibles. Carga una tabla con una clave en común, como el código o nombre del estado, para crear el mapa.
                                 </p>
                               )}
                             </div>
@@ -363,7 +362,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                                       <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-1.5">
                                           <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">
-                                            Best Match
+                                            Mejor coincidencia
                                           </span>
                                           <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${strength.className}`}>
                                             {strength.label}
@@ -373,7 +372,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                                           </span>
                                         </div>
                                         <p className="mt-1 text-[10px] leading-4 text-emerald-800">
-                                          Join <span className="font-mono">{topMapSuggestion.join.leftColumn}</span> ={" "}
+                                          Unir <span className="font-mono">{topMapSuggestion.join.leftColumn}</span> ={" "}
                                           <span className="font-mono">{topMapSuggestion.join.rightColumn}</span>
                                         </p>
                                         <p className="mt-1 text-[10px] leading-4 text-emerald-700">
@@ -388,7 +387,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                                         className="flex-shrink-0 rounded px-2 py-1 text-[10px] font-medium text-white"
                                         style={{ background: "#0f766e" }}
                                       >
-                                        Create
+                                        Crear mapa
                                       </button>
                                     </div>
                                   </div>
@@ -422,7 +421,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
             ))}
 
             {filteredTables.length === 0 && search && (
-              <div className="py-4 text-center text-xs text-gray-400">No tables match &quot;{search}&quot;</div>
+              <div className="py-4 text-center text-xs text-gray-400">No hay tablas que coincidan con «{search}».</div>
             )}
           </div>
         )}

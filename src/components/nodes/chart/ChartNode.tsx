@@ -116,7 +116,24 @@ interface Props {
   presentationMode?: boolean;
 }
 
-type TabId = "type" | "data" | "options" | "customs";
+const CHART_TABS = {
+  type: "Tipo",
+  data: "Datos",
+  options: "Opciones",
+  customs: "Personalizar",
+} as const;
+
+type TabId = keyof typeof CHART_TABS;
+
+const GALLERY_SECTION_LABELS = {
+  COMPARISON: "Comparación",
+  DISTRIBUTION: "Distribución",
+  TIME: "Tiempo",
+  RELATIONSHIP: "Relación",
+  "PART-TO-WHOLE": "Partes del total",
+  MAPS: "Mapas",
+  FLOW: "Flujo",
+} satisfies Record<(typeof CHART_GALLERY_SECTIONS)[number], string>;
 
 interface ChartTypeButtonProps {
   entry: ChartCatalogEntry;
@@ -132,7 +149,7 @@ function ChartTypeButton({ entry, isSelected, onSelect }: ChartTypeButtonProps) 
     <button
       className={`chart-type-btn ${isSelected ? "selected" : ""} ${entry.supported ? "" : "opacity-45 cursor-not-allowed"}`}
       onClick={onSelect}
-      title={entry.supported ? entry.description : `${entry.label}: catalog item not available yet`}
+      title={entry.supported ? entry.description : `${entry.label}: tipo de gráfica aún no disponible`}
       disabled={!entry.supported}
     >
       <Icon className="h-[18px] w-[18px] shrink-0" />
@@ -302,7 +319,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
         // ── Custom code path ──
         if (customEnabled && (customCode ?? "").trim()) {
-          if (!customCode?.includes("Plot.plot(")) throw new Error("Custom charts must call Plot.plot({ ... }).");
+          if (!customCode?.includes("Plot.plot(")) throw new Error("El código personalizado debe llamar a Plot.plot({ ... }).");
           const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (...args: string[]) => (...fnArgs: unknown[]) => Promise<unknown>;
           let plottedChart: HTMLElement | SVGElement | null = null;
           const plotProxy = new Proxy(Plot, {
@@ -326,7 +343,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
             (plot: typeof PlotModule, rows: Record<string, unknown>[], opts: { source: string; target: string; value: string; group?: string }, w: number, h: number) => buildSankeyPlotConfig(plot, rows, opts, w, h)
           );
           const customChart = plottedChart ?? customResult;
-          if (!(customChart instanceof HTMLElement) && !(customChart instanceof SVGElement)) throw new Error("Custom code must return Plot.plot({ ... }) or call Plot.plot({ ... }).");
+          if (!(customChart instanceof HTMLElement) && !(customChart instanceof SVGElement)) throw new Error("El código personalizado debe devolver o llamar a Plot.plot({ ... }).");
           if (!cancelled) {
             const html = customChart instanceof HTMLElement ? customChart.outerHTML : (() => { const c = document.createElement("div"); c.appendChild(customChart.cloneNode(true)); return c.outerHTML; })();
             setChartMarkup(html);
@@ -475,7 +492,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         }
         chart.remove();
       } catch (err) {
-        if (!cancelled) { setChartMarkup(""); setChartError(`Chart error: ${err}`); }
+        if (!cancelled) { setChartMarkup(""); setChartError(`Error en la gráfica: ${err}`); }
       }
     }
 
@@ -492,9 +509,9 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const isBubbleMap = selectedCatalogEntry?.id === "dot-map";
   const isSpikeMap = selectedCatalogEntry?.id === "spike-map";
   const isGeospatialChart = isChoropleth || isBubbleMap || isSpikeMap || selectedCatalogEntry?.id === "arc-map";
-  const choroplethGuidance = isChoropleth && data.length > 0 && !geometryColumn ? "Connect a GeoJSON or TopoJSON table to render this choropleth." : isChoropleth && chartError.includes("valid geometries") ? "The connected geospatial table does not contain valid geometries." : "";
-  const bubbleMapGuidance = isBubbleMap && data.length > 0 && !geometryColumn ? "Connect a GeoJSON or TopoJSON table to render this bubble map." : isBubbleMap && chartError.includes("valid geometries") ? "The connected geospatial table does not contain valid geometries." : "";
-  const spikeMapGuidance = isSpikeMap && data.length > 0 && !geometryColumn ? "Connect a GeoJSON or TopoJSON table to render this spike map." : isSpikeMap && chartError.includes("valid geometries") ? "The connected geospatial table does not contain valid geometries." : "";
+  const choroplethGuidance = isChoropleth && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa coroplético." : isChoropleth && chartError.includes("valid geometries") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
+  const bubbleMapGuidance = isBubbleMap && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa de burbujas." : isBubbleMap && chartError.includes("valid geometries") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
+  const spikeMapGuidance = isSpikeMap && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa de picos." : isSpikeMap && chartError.includes("valid geometries") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
   const cartogramGuidance = "";
 
   const syncCustomFromBuilder = (nextConfig: ChartConfig) => {
@@ -535,7 +552,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
       <div key={field}>
         <label htmlFor={`${node.id}-${field}`} className="text-[9px] font-medium text-[#5A6164] uppercase">{getFieldLabel(field, selectedCatalogEntry, config.chartType)}</label>
         <select id={`${node.id}-${field}`} value={value || ""} onChange={(e) => updateChartField(configKey as Parameters<typeof updateChartField>[0], e.target.value)} className="mt-0.5 min-h-11 w-full border border-[#C5CAC6] bg-white px-1.5 py-1 text-xs focus-visible:outline-3 focus-visible:outline-[#191C1D]">
-          <option value="">{requirement === "required" ? "Select…" : "None"}</option>
+          <option value="">{requirement === "required" ? "Selecciona…" : "Ninguna"}</option>
           {value && !options.some(({ name }) => name === value) && (
             <option value={value} disabled>{value} (no disponible)</option>
           )}
@@ -561,12 +578,12 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         <div ref={previewRef} className="flex-1 min-h-[220px] min-w-0">
           {schemaIssue ? presentationEmptyState("Revisa las columnas", schemaIssue, "error")
             : data.length === 0 ? presentationEmptyState("Datos del gráfico", emptyMessage)
-            : choroplethGuidance ? presentationEmptyState("Geospatial source required", choroplethGuidance)
-            : bubbleMapGuidance ? presentationEmptyState("Geospatial source required", bubbleMapGuidance)
-            : spikeMapGuidance ? presentationEmptyState("Geospatial source required", spikeMapGuidance)
-            : cartogramGuidance ? presentationEmptyState("Geospatial source required", cartogramGuidance)
-            : !previewReady ? presentationEmptyState("Chart not configured", setupMessage)
-            : chartError ? presentationEmptyState("Chart unavailable", chartError, "error")
+            : choroplethGuidance ? presentationEmptyState("Se necesita una fuente geográfica", choroplethGuidance)
+            : bubbleMapGuidance ? presentationEmptyState("Se necesita una fuente geográfica", bubbleMapGuidance)
+            : spikeMapGuidance ? presentationEmptyState("Se necesita una fuente geográfica", spikeMapGuidance)
+            : cartogramGuidance ? presentationEmptyState("Se necesita una fuente geográfica", cartogramGuidance)
+            : !previewReady ? presentationEmptyState("Gráfica sin configurar", setupMessage)
+            : chartError ? presentationEmptyState("Gráfica no disponible", chartError, "error")
             : <div className="chart-container h-full min-h-[220px] rounded-xl border border-slate-100 bg-white p-4 shadow-sm" dangerouslySetInnerHTML={{ __html: chartMarkup }} />}
         </div>
         {config.caption && <div className="px-1 text-xs leading-relaxed text-slate-500">{config.caption}</div>}
@@ -584,14 +601,14 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
             <div className="flex items-center justify-between gap-2">
               {!isSidebarCollapsed && (
                 <div className="flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto whitespace-nowrap">
-                  {(["type", "data", "options", "customs"] as TabId[]).map((tab) => (
+                  {(Object.keys(CHART_TABS) as TabId[]).map((tab) => (
                     <button key={tab} type="button" onClick={() => { setActiveTab(tab); setIsSidebarCollapsed(false); }} className={`shrink-0 rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors ${activeTab === tab ? "bg-teal-50 text-teal-700" : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"}`}>
-                      {tab === "customs" ? "Customs" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                      {CHART_TABS[tab]}
                     </button>
                   ))}
                 </div>
               )}
-              <button type="button" onClick={() => setIsSidebarCollapsed((c) => !c)} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-600" title={isSidebarCollapsed ? "Show chart sidebar" : "Hide chart sidebar"}>
+              <button type="button" onClick={() => setIsSidebarCollapsed((c) => !c)} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-600" title={isSidebarCollapsed ? "Mostrar configuración de la gráfica" : "Ocultar configuración de la gráfica"}>
                 {isSidebarCollapsed ? <FiChevronsRight className="h-3.5 w-3.5" /> : <FiChevronsLeft className="h-3.5 w-3.5" />}
               </button>
             </div>
@@ -607,7 +624,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                       if (types.length === 0) return null;
                       return (
                         <div key={section}>
-                          <div className="mb-1 text-[8px] font-bold uppercase leading-tight tracking-[0.18em] text-gray-400">{section}</div>
+                          <div className="mb-1 text-[8px] font-bold uppercase leading-tight tracking-[0.18em] text-gray-400">{GALLERY_SECTION_LABELS[section]}</div>
                           <div className="grid grid-cols-3 gap-1">
                             {types.map((entry) => (
                               <ChartTypeButton key={entry.id} entry={entry} isSelected={selectedCatalogEntry?.id === entry.id} onSelect={() => { if (!entry.supported || !entry.chartType) return; updateChartConfig({ chartCatalogId: entry.id, chartType: entry.chartType } as Partial<ChartConfig>); }} />
@@ -616,43 +633,43 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                         </div>
                       );
                     })}
-                    <button className="w-full pt-1 text-center text-[10px] text-teal-600 hover:underline" onClick={() => setActiveTab("data")}>Chart Data →</button>
+                    <button className="w-full pt-1 text-center text-[10px] text-teal-600 hover:underline" onClick={() => setActiveTab("data")}>Datos de la gráfica →</button>
                   </div>
                 )}
 
                 {activeTab === "data" && (
                   <div className="space-y-2">
-                    <div className="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Encodings</div>
+                    <div className="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Campos</div>
                     {getFieldOrder(selectedCatalogEntry, config.chartType).map(renderEncodingField)}
                     {selectedCatalogEntry?.id === "beeswarm" && (
                       <div>
-                        <label className="text-[9px] font-medium text-gray-500 uppercase">Anchor</label>
+                        <label className="text-[9px] font-medium text-gray-500 uppercase">Alineación</label>
                         <select value={normalizedBeeswarmAnchor} onChange={(e) => updateChartConfig({ beeswarmAnchor: e.target.value as "top" | "middle" | "bottom" } as Partial<ChartConfig>)} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] outline-none focus:border-teal-400">
-                          <option value="top">top</option>
-                          <option value="middle">middle</option>
-                          <option value="bottom">bottom</option>
+                          <option value="top">Arriba</option>
+                          <option value="middle">Centro</option>
+                          <option value="bottom">Abajo</option>
                         </select>
                       </div>
                     )}
                     <div className="flex gap-1 pt-1">
-                      <button onClick={() => setActiveTab("type")} className="flex-1 rounded border border-gray-100 py-0.5 text-[9px] text-gray-500 hover:bg-gray-50">← Type</button>
-                      <button onClick={() => setActiveTab("options")} className="flex-1 rounded border border-gray-100 py-0.5 text-[9px] text-gray-500 hover:bg-gray-50">Options →</button>
+                      <button onClick={() => setActiveTab("type")} className="flex-1 rounded border border-gray-100 py-0.5 text-[9px] text-gray-500 hover:bg-gray-50">← Tipo</button>
+                      <button onClick={() => setActiveTab("options")} className="flex-1 rounded border border-gray-100 py-0.5 text-[9px] text-gray-500 hover:bg-gray-50">Opciones →</button>
                     </div>
                   </div>
                 )}
 
                 {activeTab === "options" && (
                   <div className="space-y-2">
-                    <div className="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Annotations</div>
+                    <div className="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Anotaciones</div>
                     <div>
-                      <label className="text-[9px] font-medium text-gray-500 uppercase">Title</label>
-                      <input type="text" placeholder="Title" value={config.title || ""} onChange={(e) => updateChartConfig({ title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] outline-none focus:border-teal-400" />
+                      <label className="text-[9px] font-medium text-gray-500 uppercase">Título</label>
+                      <input type="text" placeholder="Título" value={config.title || ""} onChange={(e) => updateChartConfig({ title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] outline-none focus:border-teal-400" />
                     </div>
                     <div>
-                      <label className="text-[9px] font-medium text-gray-500 uppercase">Caption</label>
-                      <input type="text" placeholder="Caption" value={config.caption || ""} onChange={(e) => updateChartConfig({ caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] outline-none focus:border-teal-400" />
+                      <label className="text-[9px] font-medium text-gray-500 uppercase">Pie de gráfica</label>
+                      <input type="text" placeholder="Pie de gráfica" value={config.caption || ""} onChange={(e) => updateChartConfig({ caption: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] outline-none focus:border-teal-400" />
                     </div>
-                    <button onClick={() => setActiveTab("data")} className="mt-1 w-full rounded border border-gray-100 py-0.5 text-[9px] text-gray-500 hover:bg-gray-50">← Data</button>
+                    <button onClick={() => setActiveTab("data")} className="mt-1 w-full rounded border border-gray-100 py-0.5 text-[9px] text-gray-500 hover:bg-gray-50">← Datos</button>
                   </div>
                 )}
 
@@ -661,7 +678,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                     <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
                       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
                         <div className="text-[10px] font-medium text-gray-500">Plot</div>
-                        <button type="button" onClick={applyCustomDraft} className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-600 transition-colors hover:text-sky-700">Run <FiPlay className="h-3 w-3" /></button>
+                        <button type="button" onClick={applyCustomDraft} className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-600 transition-colors hover:text-sky-700">Ejecutar <FiPlay className="h-3 w-3" /></button>
                       </div>
                       <textarea ref={customEditorRef} value={customDraft} onChange={(e) => { setCustomDraft(e.target.value); syncCustomEditorHeight(); }} spellCheck={false} className="min-h-[260px] w-full resize-none overflow-hidden bg-white px-3 py-3 font-mono text-[11px] leading-5 text-slate-700 outline-none" />
                     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/lib/formatCount";
 import { useState } from "react";
 import { DAGNode } from "@/engine/types";
 import { SQLConfig } from "@/types/nodes";
@@ -84,7 +85,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
 
       {node.result && (
         <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
-          {node.result.totalRows.toLocaleString()} filas
+          {formatCount(node.result.totalRows, "fila", "filas")}
         </div>
       )}
     </div>

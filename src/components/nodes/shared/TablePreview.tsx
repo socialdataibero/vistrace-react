@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/lib/formatCount";
 import React, { useState, useCallback, useRef } from "react";
 import { LuChartColumnBig, LuCopy, LuSquarePen } from "react-icons/lu";
 import { getTablePreviewMinHeight, INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
@@ -141,8 +142,8 @@ export default function TablePreview({
   };
 
   const visibleRowsLabel = result.totalRows > previewRowLimit
-    ? `Mostrando ${previewRowLimit} de ${result.totalRows.toLocaleString()} filas`
-    : `${result.totalRows.toLocaleString()} filas`;
+    ? `Mostrando ${previewRowLimit} de ${formatCount(result.totalRows, "fila", "filas")}`
+    : formatCount(result.totalRows, "fila", "filas");
 
   return (
     <div

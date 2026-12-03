@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/lib/formatCount";
 import { DAGNode } from "@/engine/types";
 import { FromConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
@@ -57,7 +58,7 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
       {/* Row count */}
       {node.result && (
         <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
-          {node.result.totalRows.toLocaleString()} filas · {node.result.columns.length} columnas
+          {formatCount(node.result.totalRows, "fila", "filas")} · {formatCount(node.result.columns.length, "columna", "columnas")}
         </div>
       )}
     </div>

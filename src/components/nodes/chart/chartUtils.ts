@@ -9,69 +9,69 @@ export function getFieldLabel(
 ): string {
   switch (field) {
     case "x":
-      if (entry?.id === "world-choropleth") return "Feature label";
-      if (entry?.id === "spike-map") return "Feature label";
-      if (entry?.id === "dot-map") return "Feature label";
-      if (entry?.id === "grid-cartogram") return "Grid X";
-      if (entry?.id === "arc-map") return "Origin Lon";
-      if (entry?.id === "sankey-diagram") return "Source";
-      if (entry?.id === "waterfall-chart") return "Step";
-      if (entry?.id === "treemap") return "Item";
-      if (entry?.id === "link-chart") return "Start X";
-      if (entry?.id === "line-chart" || entry?.id === "multi-series-line" || entry?.id === "area-chart" || entry?.id === "temporal-histogram") return "Time";
-      if (entry?.id === "vertical-bar" || entry?.id === "dot-comparison" || entry?.id === "box-plot" || entry?.id === "waffle-chart" || entry?.id === "stacked-bar") return "Category";
-      if (entry?.id === "barcode-strip-plot" || entry?.id === "beeswarm" || entry?.id === "histogram" || entry?.id === "faceted-dodge") return "Value";
-      if (entry?.id === "horizontal-bar") return "Value";
+      if (entry?.id === "world-choropleth") return "Etiqueta geográfica";
+      if (entry?.id === "spike-map") return "Etiqueta geográfica";
+      if (entry?.id === "dot-map") return "Etiqueta geográfica";
+      if (entry?.id === "grid-cartogram") return "Columna de cuadrícula";
+      if (entry?.id === "arc-map") return "Longitud de origen";
+      if (entry?.id === "sankey-diagram") return "Origen";
+      if (entry?.id === "waterfall-chart") return "Etapa";
+      if (entry?.id === "treemap") return "Elemento";
+      if (entry?.id === "link-chart") return "X inicial";
+      if (entry?.id === "line-chart" || entry?.id === "multi-series-line" || entry?.id === "area-chart" || entry?.id === "temporal-histogram") return "Tiempo";
+      if (entry?.id === "vertical-bar" || entry?.id === "dot-comparison" || entry?.id === "box-plot" || entry?.id === "waffle-chart" || entry?.id === "stacked-bar") return "Categoría";
+      if (entry?.id === "barcode-strip-plot" || entry?.id === "beeswarm" || entry?.id === "histogram" || entry?.id === "faceted-dodge") return "Valor";
+      if (entry?.id === "horizontal-bar") return "Valor";
       if (entry?.id === "grouped-bar") return "Series";
-      return chartType === "histogram" ? "Value" : "X";
+      return chartType === "histogram" ? "Valor" : "X";
     case "y":
-      if (entry?.id === "world-choropleth") return "Value";
-      if (entry?.id === "arc-map") return "Origin Lat";
-      if (entry?.id === "sankey-diagram") return "Target";
-      if (entry?.id === "waterfall-chart") return "Change";
-      if (entry?.id === "treemap" || entry?.id === "waffle-chart" || entry?.id === "stacked-bar" || entry?.id === "grouped-bar" || entry?.id === "vertical-bar" || entry?.id === "dot-comparison" || entry?.id === "box-plot" || entry?.id === "line-chart" || entry?.id === "multi-series-line" || entry?.id === "area-chart") return "Value";
-      if (entry?.id === "heatmap") return "Row";
-      if (entry?.id === "grid-cartogram") return "Grid Y";
-      if (entry?.id === "link-chart") return "Start Y";
-      if (entry?.id === "barcode-strip-plot") return "Category";
-      if (entry?.id === "horizontal-bar") return "Category";
+      if (entry?.id === "world-choropleth") return "Valor";
+      if (entry?.id === "arc-map") return "Latitud de origen";
+      if (entry?.id === "sankey-diagram") return "Destino";
+      if (entry?.id === "waterfall-chart") return "Cambio";
+      if (entry?.id === "treemap" || entry?.id === "waffle-chart" || entry?.id === "stacked-bar" || entry?.id === "grouped-bar" || entry?.id === "vertical-bar" || entry?.id === "dot-comparison" || entry?.id === "box-plot" || entry?.id === "line-chart" || entry?.id === "multi-series-line" || entry?.id === "area-chart") return "Valor";
+      if (entry?.id === "heatmap") return "Fila";
+      if (entry?.id === "grid-cartogram") return "Fila de cuadrícula";
+      if (entry?.id === "link-chart") return "Y inicial";
+      if (entry?.id === "barcode-strip-plot") return "Categoría";
+      if (entry?.id === "horizontal-bar") return "Categoría";
       return "Y";
     case "x2":
-      if (entry?.id === "arc-map") return "Dest Lon";
-      if (entry?.id === "link-chart") return "End X";
+      if (entry?.id === "arc-map") return "Longitud de destino";
+      if (entry?.id === "link-chart") return "X final";
       return "X2";
     case "y2":
-      if (entry?.id === "arc-map") return "Dest Lat";
-      if (entry?.id === "link-chart") return "End Y";
+      if (entry?.id === "arc-map") return "Latitud de destino";
+      if (entry?.id === "link-chart") return "Y final";
       return "Y2";
     case "color":
-      if (entry?.id === "dot-map") return "Group";
+      if (entry?.id === "dot-map") return "Grupo";
       if (entry?.id === "arc-map") return "Color";
-      if (entry?.id === "spike-map") return "Group";
-      if (entry?.id === "sankey-diagram") return "Group";
-      if (entry?.id === "stacked-bar") return "Segment";
-      if (entry?.id === "treemap") return "Group";
-      if (entry?.id === "grid-cartogram" || entry?.id === "heatmap") return "Value";
+      if (entry?.id === "spike-map") return "Grupo";
+      if (entry?.id === "sankey-diagram") return "Grupo";
+      if (entry?.id === "stacked-bar") return "Segmento";
+      if (entry?.id === "treemap") return "Grupo";
+      if (entry?.id === "grid-cartogram" || entry?.id === "heatmap") return "Valor";
       if (entry?.id === "link-chart") return "Color";
-      if (entry?.id === "barcode-strip-plot") return "Group";
+      if (entry?.id === "barcode-strip-plot") return "Grupo";
       if (entry?.id === "grouped-bar" || entry?.id === "multi-series-line") return "Series";
       return "Color";
     case "size":
-      if (entry?.id === "dot-map") return "Magnitude";
-      if (entry?.id === "sankey-diagram") return "Value";
-      return "Size";
+      if (entry?.id === "dot-map") return "Magnitud";
+      if (entry?.id === "sankey-diagram") return "Valor";
+      return "Tamaño";
     case "length":
-      if (entry?.id === "arc-map") return "Weight";
-      if (entry?.id === "spike-map") return "Magnitude";
-      return "Length";
+      if (entry?.id === "arc-map") return "Peso";
+      if (entry?.id === "spike-map") return "Magnitud";
+      return "Longitud";
     case "label":
-      if (entry?.id === "grid-cartogram") return "Label";
-      if (entry?.id === "link-chart") return "Label";
-      return "Label";
+      if (entry?.id === "grid-cartogram") return "Etiqueta";
+      if (entry?.id === "link-chart") return "Etiqueta";
+      return "Etiqueta";
     case "facet":
-      if (entry?.id === "grouped-bar") return "Group";
-      if (entry?.id === "faceted-dodge") return "Group";
-      return "Facet";
+      if (entry?.id === "grouped-bar") return "Grupo";
+      if (entry?.id === "faceted-dodge") return "Grupo";
+      return "Panel";
   }
 }
 
@@ -395,10 +395,10 @@ export function isChartReady(config: ChartConfig, entry: ChartCatalogEntry | nul
 }
 
 export function getChartSetupMessage(config: ChartConfig, entry: ChartCatalogEntry | null): string {
-  if (!config.chartType) return "Chart type not selected";
+  if (!config.chartType) return "Selecciona un tipo de gráfica";
   const missing = getMissingConfigFields(config, entry);
   if (missing.length === 0) return "";
-  return `Choose ${missing.map((field) => getFieldLabel(field, entry, config.chartType)).join(", ")}`;
+  return `Elige ${missing.map((field) => getFieldLabel(field, entry, config.chartType)).join(", ")}`;
 }
 
 export type GridCartogramDatum = {
@@ -471,7 +471,7 @@ export function buildWaterfallData(
       fill:
         colorColumn && row[colorColumn] !== undefined && row[colorColumn] !== null
           ? String(row[colorColumn])
-          : change >= 0 ? "Increase" : "Decrease",
+          : change >= 0 ? "Aumento" : "Disminución",
     }];
   });
 }

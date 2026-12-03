@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCount } from "@/lib/formatCount";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiLoader, FiUploadCloud, FiX } from "react-icons/fi";
 import type { DAGNode } from "@/engine/types";
@@ -189,7 +190,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
           <div className="px-5 py-6">
             <p ref={feedbackRef} role="status" tabIndex={-1} className="text-sm">
               Se guardó <span className="font-semibold">{saved.title}</span> en Ibero Data
-              {saved.rows != null ? ` (${saved.rows.toLocaleString("es-MX")} filas)` : ""}. Aparecerá en Ibero Data al recargar la página del dataset.
+              {saved.rows != null ? ` (${formatCount(saved.rows, "fila", "filas")})` : ""}. Aparecerá en Ibero Data al recargar la página del dataset.
             </p>
             <div className="mt-4 flex justify-end">
               <button onClick={onClose} className="ibero-publish-primary min-h-11 px-4 text-sm font-semibold">
