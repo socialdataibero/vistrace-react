@@ -8,6 +8,7 @@ import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import TablePreview from "./shared/TablePreview";
 import SqlInputSummary from "./shared/SqlInputSummary";
+import { modifierKey } from "@/lib/shortcutCatalog";
 
 interface Props {
   node: DAGNode;
@@ -64,7 +65,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
         >
           {running && !draftChanged ? "Ejecutando…" : "▶ Ejecutar"}
         </button>
-        <span className="text-[10px] text-gray-500">⌘+Enter</span>
+        <kbd className="text-[10px] text-gray-500">{modifierKey()}+Enter</kbd>
       </div>
       {draftChanged && (
         <p role="status" className="flex-shrink-0 border-l-4 border-[#A84A0A] bg-white px-2 py-1 text-[11px] text-[#A84A0A]">

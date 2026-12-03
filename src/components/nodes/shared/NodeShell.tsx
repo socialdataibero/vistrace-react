@@ -294,7 +294,7 @@ export default function NodeShell({
           className="context-menu node-add-dropdown fixed"
           style={{ top: addMenuPosition.top, left: addMenuPosition.left }}
         >
-          <div className="context-menu-label">Add analysis step</div>
+          <div className="context-menu-label">Agregar paso de análisis</div>
           {CONTEXT_MENU_NODE_GROUPS.map((group, groupIndex) => (
             <React.Fragment key={group.id}>
               {groupIndex > 0 && <div className="context-menu-separator" />}

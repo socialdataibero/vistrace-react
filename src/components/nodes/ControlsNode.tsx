@@ -124,9 +124,9 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
     <div className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       <div className="rounded-lg border border-sky-100 bg-sky-50/70 px-3 py-2">
         <div className="flex items-center gap-2">
-          <div className="text-[11px] font-semibold text-sky-900">Interactive filters</div>
+          <div className="text-[11px] font-semibold text-sky-900">Filtros interactivos</div>
           <NodeInfoTooltip
-            title="Interactive filters"
+            title="Filtros interactivos"
             description="Add controls people can change without touching SQL. Each completed control filters the incoming rows automatically."
           />
         </div>

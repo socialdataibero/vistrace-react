@@ -121,7 +121,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-semibold text-white">1</span>
-            <span className="text-[11px] font-semibold text-indigo-900">Group by</span>
+            <span className="text-[11px] font-semibold text-indigo-900">Agrupar por</span>
             <NodeInfoTooltip
               title="Agrupar por"
               description="Elige las columnas que definen cada grupo de filas antes de calcular los resúmenes."

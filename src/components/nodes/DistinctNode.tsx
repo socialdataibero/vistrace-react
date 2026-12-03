@@ -40,9 +40,9 @@ export default function DistinctNodeBody({ node, expandTablePreview = false }: P
     <div className={`flex min-h-0 flex-col gap-3 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       <div className="flex-shrink-0 rounded-lg border border-cyan-100 bg-cyan-50/70 px-3 py-2">
         <div className="flex items-center gap-2">
-          <div className="text-[11px] font-semibold text-cyan-900">Keep unique rows</div>
+          <div className="text-[11px] font-semibold text-cyan-900">Conservar filas únicas</div>
           <NodeInfoTooltip
-            title="Keep unique rows"
+            title="Conservar filas únicas"
             description="Choose the columns that define what counts as a duplicate. Leave empty to compare the whole row."
           />
         </div>

@@ -81,9 +81,9 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       <div className="flex-shrink-0 rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2">
         <div className="flex items-center gap-2">
-          <div className="text-[11px] font-semibold text-amber-900">Join two sources</div>
+          <div className="text-[11px] font-semibold text-amber-900">Unir dos tablas</div>
           <NodeInfoTooltip
-            title="Join two sources"
+            title="Unir dos tablas"
             description="Match rows from the left and right inputs using the selected key columns."
           />
         </div>
