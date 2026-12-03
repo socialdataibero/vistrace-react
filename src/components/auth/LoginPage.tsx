@@ -2,7 +2,7 @@
 
 import { AUTH_CONNECTION_ERROR, SESSION_MESSAGE_KEY, apiFetch } from "@/lib/session";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiCheckCircle } from "react-icons/fi";
 import { useAuthStore, type AuthUser } from "@/stores/authStore";
 import RegisterPage from "./RegisterPage";
@@ -36,6 +36,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
   const [registerSuccess, setRegisterSuccess] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (error && document.activeElement === document.body) {
+      errorRef.current?.focus();
+    }
+  }, [error]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -115,7 +122,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <form onSubmit={handleSubmit} aria-busy={loading} className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <label htmlFor="login-username" className="text-sm font-semibold text-slate-600">
                 Usuario
@@ -160,7 +167,12 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B]">
+              <div
+                ref={errorRef}
+                role="alert"
+                tabIndex={-1}
+                className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B] focus:outline-solid focus:outline-[3px] focus:outline-offset-2 focus:outline-[var(--ink)]"
+              >
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>
               </div>
@@ -169,7 +181,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <FiLoader size={16} className="animate-spin" />}
               {loading ? "Entrando..." : "Entrar"}
