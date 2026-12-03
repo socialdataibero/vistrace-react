@@ -19,8 +19,7 @@ interface UseCanvasShortcutsParams {
   setActiveTool: (tool: "select" | "hand") => void;
   isEditingTarget: (target: HTMLElement | null) => boolean;
   setSpacePressed: (value: boolean) => void;
-  setZoom: (value: number) => void;
-  setPan: (value: { x: number; y: number }) => void;
+  resetView: () => void;
   undoCanvas: () => void;
   redoCanvas: () => void;
   toggleFocusMode: () => void;
@@ -45,8 +44,7 @@ export function useCanvasShortcuts({
   setActiveTool,
   isEditingTarget,
   setSpacePressed,
-  setZoom,
-  setPan,
+  resetView,
   undoCanvas,
   redoCanvas,
   toggleFocusMode,
@@ -65,6 +63,12 @@ export function useCanvasShortcuts({
 
       if (e.key === "Escape") {
         closeMenus();
+        return;
+      }
+
+      if (e.shiftKey && e.code === "Digit0") {
+        e.preventDefault();
+        resetView();
         return;
       }
 
@@ -132,11 +136,6 @@ export function useCanvasShortcuts({
         }
       }
 
-      if (e.shiftKey && e.code === "Digit0") {
-        setZoom(1);
-        setPan({ x: 0, y: 0 });
-      }
-
       if (!isEditing && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         const key = e.key.toLowerCase();
         if (key === "v") {
@@ -197,10 +196,9 @@ export function useCanvasShortcuts({
     redoCanvas,
     selectedFrameId,
     setActiveTool,
-    setPan,
+    resetView,
     setSelectedFrameId,
     setSpacePressed,
-    setZoom,
     toggleFocusMode,
     undoCanvas,
     zoom,

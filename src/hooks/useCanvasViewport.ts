@@ -134,16 +134,13 @@ export function useCanvasViewport({
     setSelectedFrameId,
   ]);
 
-  useLayoutEffect(() => {
-    if (positionedReadingArea.current || !canvasRef.current) return;
-    const nodeIds = guestNodeIds ?? (initialResultNodeId ? [initialResultNodeId] : []);
-    if (nodeIds.length === 0) return;
-
+  const frameReadingArea = useCallback((nodeIds: string[]) => {
+    if (!canvasRef.current || nodeIds.length === 0) return false;
     const bounds = getSelectionBounds(nodeIds);
-    if (!bounds) return;
+    if (!bounds) return false;
 
     const view = canvasRef.current.getBoundingClientRect();
-    if (!view.width || !view.height) return;
+    if (!view.width || !view.height) return false;
     const area = canvasReadingArea(view);
     const { pan, zoom } = fitViewportToBounds({
       width: area.right - area.left,
@@ -151,8 +148,20 @@ export function useCanvasViewport({
     }, bounds, 0);
     setZoom(zoom);
     setPan({ x: pan.x + area.left - view.left, y: pan.y + area.top - view.top });
-    positionedReadingArea.current = true;
-  }, [getSelectionBounds, guestNodeIds, initialResultNodeId]);
+    return true;
+  }, [getSelectionBounds]);
+
+  useLayoutEffect(() => {
+    if (positionedReadingArea.current) return;
+    const nodeIds = guestNodeIds ?? (initialResultNodeId ? [initialResultNodeId] : []);
+    positionedReadingArea.current = frameReadingArea(nodeIds);
+  }, [frameReadingArea, guestNodeIds, initialResultNodeId]);
+
+  const resetView = useCallback(() => {
+    if (guestNodeIds && frameReadingArea(guestNodeIds)) return;
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, [frameReadingArea, guestNodeIds]);
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
@@ -181,6 +190,7 @@ export function useCanvasViewport({
     setPan,
     zoom,
     setZoom,
+    resetView,
     isPanning,
     setIsPanning,
     spacePressed,

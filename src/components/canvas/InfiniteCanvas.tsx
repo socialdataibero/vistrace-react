@@ -240,6 +240,7 @@ export default function InfiniteCanvas({
     setPan,
     zoom,
     setZoom,
+    resetView,
     isPanning,
     setIsPanning,
     spacePressed,
@@ -467,8 +468,7 @@ export default function InfiniteCanvas({
     setActiveTool,
     isEditingTarget,
     setSpacePressed,
-    setZoom,
-    setPan,
+    resetView,
     undoCanvas,
     redoCanvas,
     toggleFocusMode,
@@ -597,10 +597,7 @@ export default function InfiniteCanvas({
       <ZoomControls
         zoom={zoom}
         onZoomChange={setZoom}
-        onReset={() => {
-          setZoom(1);
-          setPan({ x: 0, y: 0 });
-        }}
+        onReset={resetView}
       />
 
       <CanvasMenusOverlay
