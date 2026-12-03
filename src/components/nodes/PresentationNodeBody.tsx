@@ -13,7 +13,7 @@ function getPresentationSummary(node: DAGNode): string | null {
   switch (node.type) {
     case "from": {
       const tableName = (node.config as FromConfig).tableName?.trim();
-      return tableName ? `Source: ${tableName}` : "Source preview";
+      return tableName ? `Fuente · ${tableName}` : "Vista previa de la fuente";
     }
     case "group": {
       const config = node.config as GroupConfig;
@@ -23,12 +23,12 @@ function getPresentationSummary(node: DAGNode): string | null {
         .map((aggregation) => `${aggregation.function}(${aggregation.column})`);
 
       if (groups.length === 0 && metrics.length === 0) {
-        return "Grouped result";
+        return "Resultado agrupado";
       }
 
       const parts: string[] = [];
       if (groups.length > 0) {
-        parts.push(`By ${groups.join(", ")}`);
+        parts.push(`Por ${groups.join(", ")}`);
       }
       if (metrics.length > 0) {
         parts.push(metrics.join(" · "));
@@ -37,20 +37,20 @@ function getPresentationSummary(node: DAGNode): string | null {
     }
     case "controls": {
       const activeControls = (node.config as ControlsConfig).controls?.length ?? 0;
-      return activeControls > 0 ? `${activeControls} interactive filter${activeControls === 1 ? "" : "s"}` : "Filtered result";
+      return activeControls > 0 ? `${activeControls} ${activeControls === 1 ? "filtro interactivo" : "filtros interactivos"}` : "Resultado filtrado";
     }
     case "distinct": {
       const columns = (node.config as DistinctConfig).columns ?? [];
-      return columns.length > 0 ? `Unique by ${columns.join(", ")}` : "Unique rows";
+      return columns.length > 0 ? `Valores únicos por ${columns.join(", ")}` : "Filas únicas";
     }
     case "table":
-      return "Table preview";
+      return "Vista previa de la tabla";
     case "join":
-      return "Joined result";
+      return "Resultado de la unión";
     case "sql":
-      return "Query result";
+      return "Resultado de la consulta";
     case "javascript":
-      return "Script result";
+      return "Resultado del script";
     default:
       return null;
   }
@@ -65,7 +65,7 @@ export default function PresentationNodeBody({ node }: Props) {
   if (!previewResult) {
     return (
       <div className="flex h-full min-h-[180px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-400">
-        No result to present
+        Todavía no hay un resultado para mostrar.
       </div>
     );
   }

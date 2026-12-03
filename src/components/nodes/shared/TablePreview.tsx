@@ -282,28 +282,24 @@ export default function TablePreview({
       <div
         className={`border-t border-gray-100 px-3 py-1.5 text-[10px] text-gray-400 ${
           presentation
-            ? "bg-white text-right"
-            : "flex items-center justify-between bg-gray-50"
-        }`}
+            ? "bg-white"
+            : "bg-gray-50"
+        } flex items-center justify-between gap-2`}
       >
-        {presentation ? (
-          <span>{visibleRowsLabel}</span>
-        ) : (
-          <>
-            <span>
-              {result.columns.length} columnas
-              {hiddenColumns > 0 && (
-                <span
-                  className="ml-1 whitespace-nowrap font-semibold text-[#A84A0A]"
-                  title={`${hiddenColumns} columnas más a la derecha; desplaza la tabla para verlas`}
-                >
-                  · {hiddenColumns} más →
-                </span>
-              )}
+        <span>
+          {result.columns.length} {result.columns.length === 1 ? "columna" : "columnas"}
+          {hiddenColumns > 0 && (
+            <span
+              className="ml-1 whitespace-nowrap font-semibold text-[#A84A0A]"
+              title={hiddenColumns === 1
+                ? "Una columna más a la derecha; desplaza la tabla para verla"
+                : `${hiddenColumns} columnas más a la derecha; desplaza la tabla para verlas`}
+            >
+              · {hiddenColumns} más →
             </span>
-            <span>{visibleRowsLabel}</span>
-          </>
-        )}
+          )}
+        </span>
+        <span>{visibleRowsLabel}</span>
       </div>
 
       {/* Column context menu */}
