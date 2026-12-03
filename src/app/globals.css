@@ -956,6 +956,12 @@ body {
   color: var(--ink);
 }
 
+@media (pointer: coarse) {
+  .node-options-menu .shortcut {
+    display: none;
+  }
+}
+
 .node-options-button:focus-visible,
 .node-options-menu .context-menu-item:focus-visible {
   outline: 3px solid var(--ink);
