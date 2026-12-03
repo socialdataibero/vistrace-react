@@ -6,6 +6,7 @@ import { TableDisplayConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import TablePreview from "./shared/TablePreview";
+import { nextSortDirection } from "@/lib/tableSort";
 
 interface Props {
   node: DAGNode;
@@ -21,11 +22,8 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
     return upstreamId ? state.nodes[upstreamId]?.status : undefined;
   });
 
-  const handleSort = (column: string) => {
-    const newDir =
-      config.sortColumn === column && config.sortDirection === "asc"
-        ? "desc"
-        : "asc";
+  const handleSort = (column: string, direction?: "asc" | "desc") => {
+    const newDir = direction ?? nextSortDirection(config.sortColumn, config.sortDirection, column);
     updateNodeConfig(node.id, {
       sortColumn: column,
       sortDirection: newDir,

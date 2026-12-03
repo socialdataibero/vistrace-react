@@ -2,7 +2,7 @@
 
 import { formatCount } from "@/lib/formatCount";
 import React, { useState, useCallback, useRef } from "react";
-import { LuChartColumnBig, LuCopy, LuSquarePen } from "react-icons/lu";
+import { LuChartColumnBig, LuCopy } from "react-icons/lu";
 import { getTablePreviewMinHeight, INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import { QueryResult, ColumnInfo } from "@/types/nodes";
 import { formatPreviewNumber } from "@/lib/previewNumber";
@@ -18,7 +18,7 @@ interface ColumnContextMenu {
 interface Props {
   result: QueryResult;
   maxRows?: number;
-  onSort?: (column: string) => void;
+  onSort?: (column: string, direction?: "asc" | "desc") => void;
   sortColumn?: string;
   sortDirection?: "asc" | "desc";
   onCreateChart?: (column: string) => void;
@@ -310,23 +310,27 @@ export default function TablePreview({
           style={{ left: colMenu.x, top: colMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
-          <button className="context-menu-item" onClick={() => { onSort?.(colMenu.col); closeMenu(); }}>
-            <span>↑≡</span> Orden ascendente
-          </button>
-          <button className="context-menu-item" onClick={() => { onSort?.(colMenu.col); closeMenu(); }}>
-            <span>↓≡</span> Orden descendente
-          </button>
-          <div className="context-menu-separator" />
-          <button className="context-menu-item" onClick={() => { onCreateChart?.(colMenu.col); closeMenu(); }}>
-            <LuChartColumnBig className="h-4 w-4" /> Crear gráfica
-            <span className="shortcut">⌘⇧K</span>
-          </button>
-          <button className="context-menu-item" onClick={closeMenu}>
-            <LuSquarePen className="h-4 w-4" /> Añadir columna derivada
-          </button>
-          <div className="context-menu-separator" />
+          {onSort && (
+            <>
+              <button className="context-menu-item" onClick={() => { onSort(colMenu.col, "asc"); closeMenu(); }}>
+                <span aria-hidden="true">↑≡</span> Orden ascendente
+              </button>
+              <button className="context-menu-item" onClick={() => { onSort(colMenu.col, "desc"); closeMenu(); }}>
+                <span aria-hidden="true">↓≡</span> Orden descendente
+              </button>
+              <div className="context-menu-separator" />
+            </>
+          )}
+          {onCreateChart && (
+            <>
+              <button className="context-menu-item" onClick={() => { onCreateChart(colMenu.col); closeMenu(); }}>
+                <LuChartColumnBig className="h-4 w-4" /> Crear gráfica
+              </button>
+              <div className="context-menu-separator" />
+            </>
+          )}
           <button className="context-menu-item" onClick={() => { navigator.clipboard?.writeText(colMenu.col); closeMenu(); }}>
-            <LuCopy className="h-4 w-4" /> Copy column name
+            <LuCopy className="h-4 w-4" /> Copiar nombre de la columna
           </button>
         </div>
       )}
