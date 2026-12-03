@@ -365,19 +365,21 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const handleRestoreSnapshot = useCallback(async (snapshotId: string) => {
     const snapshot = canvasStoreApi.getState().snapshots.find((entry) => entry.id === snapshotId);
     if (!snapshot) {
-      setDialog({ type: "error", title: "Snapshot no encontrado", message: "No se encontró el snapshot seleccionado." });
+      setDialog({ type: "error", title: "Versión no encontrada", message: "No se encontró la versión seleccionada." });
       return;
     }
 
     const parsedState = parsePersistedAppState(snapshot.data);
     if (!parsedState) {
-      setDialog({ type: "error", title: "Formato inválido", message: "El snapshot guardado no tiene un formato válido." });
+      setDialog({ type: "error", title: "Formato inválido", message: "La versión guardada no tiene un formato válido." });
       return;
     }
 
+    // Keep what was on screen as a version too, so restoring never loses work (SDI-139 usability: error prevention).
+    canvasStoreApi.getState().saveSnapshot(JSON.stringify(buildCurrentPersistedState()), "Copia automática antes de restaurar");
     applyPersistedState(parsedState);
     await dagStoreApi.getState().executeAll();
-  }, [applyPersistedState]);
+  }, [applyPersistedState, buildCurrentPersistedState]);
 
   const { undoCanvas, redoCanvas } = useCanvasHistory({
     hydrated,

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { LuDownload, LuFolderArchive, LuKeyboard, LuShare2 } from "react-icons/lu";
+import { LuDownload, LuFolderArchive, LuHistory, LuKeyboard, LuShare2 } from "react-icons/lu";
 import { createPortal } from "react-dom";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
 import Dialog from "@/components/ui/Dialog";
+import SavedVersionsList, { formatVersionTime } from "./SavedVersionsList";
 
 interface TitleCardProps {
   onSaveSnapshot?: () => void;
@@ -31,6 +32,8 @@ export default function TitleCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<"export" | "import" | "share" | null>(null);
   const [errorDialog, setErrorDialog] = useState<string | null>(null);
+  const [restoredId, setRestoredId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -118,48 +121,65 @@ export default function TitleCard({
     }
   };
 
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
+
+  const restoredVersion = snapshots.find((snapshot) => snapshot.id === restoredId) ?? null;
+
   const recentSnapshots = [...snapshots]
     .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
     .slice(0, 5);
 
   return (
-    <div ref={rootRef} className="panel flex items-center gap-2 px-3 py-2 relative">
-      {/* Menu button */}
-      <button
-        ref={menuButtonRef}
-        onClick={() => setMenuOpen(!menuOpen)}
-        aria-label="Menú del lienzo"
-        title="Menú del lienzo"
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-gray-100 text-gray-500"
-      >
-        ☰
-      </button>
-
-      {/* Title */}
-      {editing ? (
-        <input
-          ref={inputRef}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => setEditing(false)}
-          onKeyDown={(e) => e.key === "Enter" && setEditing(false)}
-          className="border-b border-indigo-400 bg-transparent text-sm font-semibold outline-none px-1"
-        />
-      ) : (
+    <div ref={rootRef} className="panel relative px-3 py-2">
+      <div className="flex items-center gap-2">
+        {/* Menu button */}
         <button
-          onClick={() => setEditing(true)}
-          className="text-sm font-semibold text-gray-800 hover:text-indigo-600 truncate max-w-[160px]"
+          ref={menuButtonRef}
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Menú del lienzo"
+          title="Menú del lienzo"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-gray-100 text-gray-500"
         >
-          {title}
+          ☰
         </button>
-      )}
 
-      {/* Logo badge */}
-      <span className="ml-auto text-[10px] font-medium text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
-        Lienzo
-      </span>
+        {/* Title */}
+        {editing ? (
+          <input
+            ref={inputRef}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => setEditing(false)}
+            onKeyDown={(e) => e.key === "Enter" && setEditing(false)}
+          aria-label="Nombre del lienzo"
+            className="border-b border-indigo-400 bg-transparent text-sm font-semibold outline-none px-1"
+          />
+        ) : (
+          <button
+            onClick={() => setEditing(true)}
+          aria-label={`Cambiar nombre del lienzo: ${title}`}
+            className="text-sm font-semibold text-gray-800 hover:text-indigo-600 truncate max-w-[160px]"
+          >
+            {title}
+          </button>
+        )}
+
+        {/* Logo badge */}
+        <span className="ml-auto text-[10px] font-medium text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+          Lienzo
+        </span>
+      </div>
+      {(notice || restoredVersion) && (
+        <p className="mt-1 max-w-[220px] text-[11px] text-slate-600" role="status">
+          {notice ?? `Viendo la versión del ${formatVersionTime(restoredVersion!.timestamp)}`}
+        </p>
+      )}
 
       <input
         ref={importInputRef}
@@ -187,38 +207,24 @@ export default function TitleCard({
             className="context-menu-item"
             onClick={() => {
               onSaveSnapshot?.();
+              setRestoredId(null);
+              setNotice("Versión guardada. Vuelve a ella desde el menú ☰.");
               setMenuOpen(false);
             }}
           >
-            💾 Guardar instantánea
+            <LuHistory className="h-4 w-4" /> Guardar versión
           </button>
-          {recentSnapshots.length > 0 && (
-            <>
-              <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                Instantáneas recientes
-              </div>
-              <div className="flex flex-col gap-1 px-2 pb-2">
-                {recentSnapshots.map((snapshot) => (
-                  <button
-                    key={snapshot.id}
-                    className="rounded-lg px-2 py-2 text-left hover:bg-slate-50"
-                    onClick={() => {
-                      onRestoreSnapshot?.(snapshot.id);
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <div className="text-sm font-medium text-slate-700">
-                      {snapshot.label?.trim() || title}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {new Date(snapshot.timestamp).toLocaleString()}
-                    </div>
-                  </button>
-                ))}
-              </div>
-              <hr className="my-1 border-gray-200" />
-            </>
-          )}
+          <SavedVersionsList
+            versions={recentSnapshots}
+            canvasTitle={title}
+            restoredId={restoredId}
+            onRestore={(id) => {
+              onRestoreSnapshot?.(id);
+              setRestoredId(id);
+              setNotice(null);
+              setMenuOpen(false);
+            }}
+          />
           {onSharePage && (
             <button
               className="context-menu-item"
@@ -262,10 +268,6 @@ export default function TitleCard({
           </button>
           <button className="context-menu-item" onClick={() => { toggleShortcutsModal(); setMenuOpen(false); }}>
             <LuKeyboard className="h-4 w-4" /> Atajos de teclado
-          </button>
-          <hr className="my-1 border-gray-200" />
-          <button className="context-menu-item" onClick={() => setMenuOpen(false)}>
-            ❌ Cerrar
           </button>
         </div>,
         document.body
