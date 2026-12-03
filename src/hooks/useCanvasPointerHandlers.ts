@@ -4,6 +4,7 @@ import { useCallback, type MutableRefObject, type MouseEvent as ReactMouseEvent,
 import { DAGEdge, DAGNode } from "@/engine/types";
 import { computeDraggedPosition } from "@/lib/canvasDrag";
 import { resolveTargetInputIndex } from "@/lib/inputPorts";
+import { isTouchPointer } from "@/lib/touchPointer";
 import { computeResizedNodeGeometry } from "@/lib/canvasResize";
 import {
   resolveMarqueeSelection,
@@ -175,7 +176,9 @@ export function useCanvasPointerHandlers({
   const handleMouseDown = useCallback((e: ReactMouseEvent) => {
     const target = e.target as HTMLElement;
     const isCanvasBg = target === canvasRef.current || target.classList.contains("canvas-surface");
-    const shouldPan = e.button === 1 || (e.button === 0 && isHandModeActive);
+    // One finger on empty canvas pans, as on any phone map; the mouse keeps marquee selection.
+    const isTouchPan = e.button === 0 && isCanvasBg && isTouchPointer(e as { pointerType?: string });
+    const shouldPan = e.button === 1 || (e.button === 0 && isHandModeActive) || isTouchPan;
 
     if (presentationMode) {
       if (shouldPan && !isEditingTarget(target)) {
@@ -349,7 +352,18 @@ export function useCanvasPointerHandlers({
     visibleNodes,
   ]);
 
+  /** Drop whatever a pointer started without completing it (pinch takeover, pointercancel). */
+  const cancelPointerGesture = useCallback(() => {
+    stopTransientPointerState();
+    if (connectingFrom) setConnectingFrom(null);
+    if (marqueeStart) {
+      setMarqueeStart(null);
+      setMarqueeCurrent(null);
+    }
+  }, [connectingFrom, marqueeStart, setConnectingFrom, setMarqueeCurrent, setMarqueeStart, stopTransientPointerState]);
+
   return {
+    cancelPointerGesture,
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,

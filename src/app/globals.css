@@ -72,6 +72,8 @@ body {
 
 /* Canvas dot grid background */
 .canvas-bg {
+  /* Fingers pan, pinch and connect on the canvas; node bodies stay scrollable (they are scroll containers). */
+  touch-action: none;
   background-color: var(--canvas-bg);
   background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
   background-size: 20px 20px;
@@ -273,6 +275,16 @@ body {
 
 .port.output:hover {
   transform: translateY(-50%) scale(1.4);
+}
+
+/* A 10px dot is too small for a finger: give ports a 44px invisible hit area on touch screens. */
+@media (pointer: coarse) {
+  .port::after {
+    content: "";
+    position: absolute;
+    inset: -19px; /* 6px padding box + 2 × 19px = 44px */
+    border-radius: 50%;
+  }
 }
 
 /* Resize handles */

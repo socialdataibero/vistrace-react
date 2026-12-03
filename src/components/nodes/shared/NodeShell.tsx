@@ -14,6 +14,7 @@ import { getNodeTypeIcon } from "@/lib/iconography";
 import { useDagStore } from "@/stores/dagStore";
 import { NodeType } from "@/types/nodes";
 import { SQL_MISSING_INPUT2_ERROR } from "@/engine/executors/sql";
+import { touchOnly } from "@/lib/touchPointer";
 
 const NODE_HEADER_COLORS: Record<string, string> = {
   from:       "#1e3a5f",
@@ -206,6 +207,13 @@ export default function NodeShell({
     onDragStart(e);
   };
 
+  const handleOutputPortDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onPortDragStart();
+  };
+
   const handleWheelCapture = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey) return;
     e.stopPropagation();
@@ -264,12 +272,8 @@ export default function NodeShell({
         <div
           className="port output"
           style={{ background: headerColor }}
-          onMouseDown={(e) => {
-            if (e.button !== 0) return;
-            e.preventDefault();
-            e.stopPropagation();
-            onPortDragStart();
-          }}
+          onMouseDown={handleOutputPortDown}
+          onPointerDown={touchOnly(handleOutputPortDown)}
           title="Arrastra para conectar"
         />
       )}
@@ -340,6 +344,10 @@ export default function NodeShell({
             e.stopPropagation();
             onResizeStart(direction, e);
           }}
+          onPointerDown={touchOnly((e) => {
+            e.stopPropagation();
+            onResizeStart(direction, e);
+          })}
         />
       ))}
 
@@ -348,6 +356,7 @@ export default function NodeShell({
         <div
           className={`node-header ${presentationMode ? "presentation-header" : ""}`}
           onMouseDown={handleHeaderMouseDown}
+          onPointerDown={touchOnly(handleHeaderMouseDown)}
         >
           {/* Type badge */}
           <span

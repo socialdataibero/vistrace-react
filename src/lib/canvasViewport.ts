@@ -79,3 +79,27 @@ export function screenToCanvasPoint(
     y: (screen.y - viewport.pan.y) / viewport.zoom,
   };
 }
+
+export type CanvasPinchPoints = [CanvasScreenPoint, CanvasScreenPoint];
+
+/** Two-finger pinch: scale by the change in finger distance and keep the canvas point under the midpoint. */
+export function pinchViewport(
+  start: CanvasViewportState,
+  startPoints: CanvasPinchPoints,
+  points: CanvasPinchPoints
+): CanvasViewportState {
+  const distance = ([a, b]: CanvasPinchPoints) => Math.hypot(a.x - b.x, a.y - b.y);
+  const midpoint = ([a, b]: CanvasPinchPoints) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const scale = distance(points) / Math.max(1, distance(startPoints));
+  const zoom = Math.min(Math.max(start.zoom * scale, MIN_INTERACTIVE_ZOOM), MAX_INTERACTIVE_ZOOM);
+  const anchor = screenToCanvasPoint(start, midpoint(startPoints));
+  const target = midpoint(points);
+
+  return {
+    zoom,
+    pan: {
+      x: target.x - anchor.x * zoom,
+      y: target.y - anchor.y * zoom,
+    },
+  };
+}

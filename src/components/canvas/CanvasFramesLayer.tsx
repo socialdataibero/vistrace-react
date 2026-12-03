@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CanvasFrame } from "@/types/canvas";
+import { touchOnly } from "@/lib/touchPointer";
 
 interface CanvasFramesLayerProps {
   frames: CanvasFrame[];
@@ -35,6 +36,7 @@ export default function CanvasFramesLayer({
               height: frame.height,
             }}
             onMouseDown={onFrameDragStart(frame.id)}
+            onPointerDown={touchOnly(onFrameDragStart(frame.id))}
             onClick={onFrameSelect(frame.id)}
           >
             <div className="canvas-frame-title">{frame.name}</div>

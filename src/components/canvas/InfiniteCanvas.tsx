@@ -27,6 +27,8 @@ import { useCanvasClipboard } from "@/hooks/useCanvasClipboard";
 import { useCanvasSelection } from "@/hooks/useCanvasSelection";
 import { useCanvasViewport } from "@/hooks/useCanvasViewport";
 import { useCanvasInteractions } from "@/hooks/useCanvasInteractions";
+import { useCanvasPinchZoom } from "@/hooks/useCanvasPinchZoom";
+import { touchOnly } from "@/lib/touchPointer";
 import { useCanvasShortcuts } from "@/hooks/useCanvasShortcuts";
 import { useCanvasContextMenus } from "@/hooks/useCanvasContextMenus";
 import {
@@ -332,6 +334,7 @@ export default function InfiniteCanvas({
   }, [clearNodeSelection, nodePositions, onCreateFrameFromSelection, setSelectedFrameId, visibleNodes]);
 
   const {
+    cancelPointerGesture,
     handleFrameDragStart,
     handleFrameRightClick,
     handleMouseDown,
@@ -495,6 +498,14 @@ export default function InfiniteCanvas({
     setSelectedFrameId,
     closeMenus,
   });
+  const { handlePointerDownCapture, handlePointerMoveCapture, handlePointerEndCapture } = useCanvasPinchZoom({
+    canvasRef,
+    pan,
+    zoom,
+    setPan,
+    setZoom,
+    cancelPointerGesture,
+  });
   const marqueeVisible = Boolean(marqueeStart && marqueeCurrent);
   const marqueeLeft = marqueeVisible ? Math.min(marqueeStart!.x, marqueeCurrent!.x) * zoom + pan.x : 0;
   const marqueeTop = marqueeVisible ? Math.min(marqueeStart!.y, marqueeCurrent!.y) * zoom + pan.y : 0;
@@ -515,6 +526,14 @@ export default function InfiniteCanvas({
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
+      onPointerDownCapture={handlePointerDownCapture}
+      onPointerMoveCapture={handlePointerMoveCapture}
+      onPointerUpCapture={handlePointerEndCapture}
+      onPointerCancelCapture={handlePointerEndCapture}
+      onPointerDown={touchOnly(handleMouseDown)}
+      onPointerMove={touchOnly(handleMouseMove)}
+      onPointerUp={touchOnly(handleMouseUp)}
+      onPointerCancel={touchOnly(cancelPointerGesture)}
       onWheel={handleWheel}
       onContextMenu={handleContextMenu}
       onClick={closeMenus}

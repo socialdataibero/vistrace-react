@@ -158,7 +158,7 @@ export function useCanvasInteractions({
     getFrameRect,
   });
 
-  const { handleMouseDown, handleMouseMove, handleMouseUp } = useCanvasPointerHandlers({
+  const { cancelPointerGesture, handleMouseDown, handleMouseMove, handleMouseUp } = useCanvasPointerHandlers({
     canvasRef,
     presentationMode,
     isHandModeActive,
@@ -237,6 +237,7 @@ export function useCanvasInteractions({
   });
 
   return {
+    cancelPointerGesture,
     handleFrameDragStart,
     handleFrameRightClick,
     handleMouseDown,
