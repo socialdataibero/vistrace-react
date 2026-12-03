@@ -60,6 +60,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
     ?? (candidates.find((node) => node.type === "table") ?? candidates[0])?.id ?? "";
   const resultNodeId = resultChoice ?? defaultResultNodeId;
   const resultReady = candidates.some((node) => node.id === resultNodeId);
+  const resultPending = nodes[resultNodeId]?.status === "running";
   const [title, setTitle] = useState(context?.analysisTitle ?? "");
   const [slug, setSlug] = useState(context?.analysisSlug ?? (context?.analysisTitle ? slugify(context.analysisTitle) : ""));
   const [slugEdited, setSlugEdited] = useState(!!context?.analysisId);
@@ -247,15 +248,20 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
 
                 <div>
                   <label className={labelClass} htmlFor="ibero-result-node">Nodo con el resultado</label>
-                  {candidates.length === 0 ? (
+                  {!resultNodeId && candidates.length === 0 ? (
                     <p className="text-xs text-amber-700">Ejecuta al menos un nodo de esta página para poder guardarlo.</p>
                   ) : (
-                    <select id="ibero-result-node" className={inputClass} value={resultNodeId} onChange={(e) => setResultChoice(e.target.value)}>
-                      {!resultReady && <option value={resultNodeId} disabled>El resultado seleccionado aún no está disponible</option>}
+                    <select id="ibero-result-node" className={inputClass} value={resultNodeId} disabled={candidates.length === 0} onChange={(e) => setResultChoice(e.target.value)}>
+                      {!resultReady && <option value={resultNodeId} disabled>{resultPending ? "Ejecutando…" : "Resultado pendiente"}</option>}
                       {candidates.map((n) => (
                         <option key={n.id} value={n.id}>{nodeLabel(n, pages)}</option>
                       ))}
                     </select>
+                  )}
+                  {resultNodeId && !resultReady && (
+                    <p role="status" className="mt-1 text-xs text-[#5A6164]">
+                      {resultPending ? "Espera a que termine el nodo seleccionado." : "Ejecuta el nodo seleccionado para guardar su resultado."}
+                    </p>
                   )}
                   <p className="mt-1 text-xs text-[#5A6164]">
                     Se guardan todos los datos de este nodo y la receta completa de su página.
