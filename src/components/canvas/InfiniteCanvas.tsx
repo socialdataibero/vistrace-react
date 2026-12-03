@@ -10,6 +10,7 @@ import CanvasNodesLayer from "@/components/canvas/CanvasNodesLayer";
 import CanvasSelectionMarquee from "@/components/canvas/CanvasSelectionMarquee";
 import CanvasSurface from "@/components/canvas/CanvasSurface";
 import ZoomControls from "@/components/canvas/ZoomControls";
+import { useCanvasScrollGuard } from "@/hooks/useCanvasScrollGuard";
 import EdgeRenderer from "./EdgeRenderer";
 import { NodeType } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
@@ -253,6 +254,7 @@ export default function InfiniteCanvas({
     setSelectedFrameId,
     setNodeSelection,
   });
+  useCanvasScrollGuard(canvasRef, setPan);
 
   const isHandModeActive = activeTool === "hand" || spacePressed;
 
