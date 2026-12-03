@@ -27,7 +27,7 @@ export interface NodePaletteGroup {
   items: NodePaletteItem[];
 }
 
-const NODE_PALETTE_ITEMS: Record<NodeType, NodePaletteItem> = {
+export const NODE_PALETTE_ITEMS: Record<NodeType, NodePaletteItem> = {
   from: { type: "from", icon: getNodeTypeIcon("from"), label: "Fuente", shortcut: "F" },
   sql: { type: "sql", icon: getNodeTypeIcon("sql"), label: "SQL personalizado", shortcut: "S" },
   table: { type: "table", icon: getNodeTypeIcon("table"), label: "Ver tabla", shortcut: "T" },

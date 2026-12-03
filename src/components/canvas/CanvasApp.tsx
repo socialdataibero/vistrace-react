@@ -14,6 +14,7 @@ import TitleCard from "@/components/panels/TitleCard";
 import AIPanel from "@/components/panels/AIPanel";
 import PageTabs from "@/components/panels/PageTabs";
 import ShortcutsModal from "@/components/ui/ShortcutsModal";
+import HelpGuideModal from "@/components/ui/HelpGuideModal";
 import UserMenu from "@/components/auth/UserMenu";
 import Dialog from "@/components/ui/Dialog";
 import { NodeType, FromConfig, SQLConfig } from "@/types/nodes";
@@ -70,6 +71,8 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const toggleFocusMode = useCanvasStore((s) => s.toggleFocusMode);
   const shortcutsModalOpen = useUIStore((s) => s.shortcutsModalOpen);
   const toggleShortcutsModal = useUIStore((s) => s.toggleShortcutsModal);
+  const helpGuideOpen = useUIStore((s) => s.helpGuideOpen);
+  const toggleHelpGuide = useUIStore((s) => s.toggleHelpGuide);
   const setSelectedNode = useUIStore((s) => s.setSelectedNode);
   const selectedNodeId = useUIStore((s) => s.selectedNodeId);
   const setDataPanelOpen = useUIStore((s) => s.setDataPanelOpen);
@@ -1045,13 +1048,19 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
               onClick={toggleFocusMode}
               className="rounded-full bg-black/70 px-4 py-2 text-xs text-white backdrop-blur hover:bg-black/80"
             >
-              {`Press ${typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent) ? "\u2318" : "Ctrl"}+. to exit focus mode`}
+              {`Pulsa ${typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent) ? "\u2318" : "Ctrl"}+. para salir del modo enfoque`}
             </button>
           </div>
         )}
 
       {/* Shortcuts Modal */}
       {shortcutsModalOpen && <ShortcutsModal onClose={toggleShortcutsModal} />}
+      {helpGuideOpen && (
+        <HelpGuideModal
+          onClose={toggleHelpGuide}
+          onOpenShortcuts={() => { toggleHelpGuide(); toggleShortcutsModal(); }}
+        />
+      )}
       {iberoPublishOpen && (
         <IberoPublishDialog
           key={currentPageId}

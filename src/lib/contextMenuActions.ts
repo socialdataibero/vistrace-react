@@ -93,7 +93,6 @@ export function buildNodeContextMenuItems({
       type: "item",
       icon: getNodeTypeIcon("chart"),
       label: "Crear gráfica",
-      shortcut: "⌘⇧K",
       onSelect: onMakeChart,
     },
     {

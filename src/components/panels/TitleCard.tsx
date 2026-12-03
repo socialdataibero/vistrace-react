@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { LuDownload, LuFolderArchive, LuHistory, LuKeyboard, LuShare2 } from "react-icons/lu";
+import { LuDownload, LuFolderArchive, LuCircleHelp, LuHistory, LuKeyboard, LuShare2 } from "react-icons/lu";
 import { createPortal } from "react-dom";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -28,6 +28,7 @@ export default function TitleCard({
   const setTitle = useCanvasStore((s) => s.setTitle);
   const snapshots = useCanvasStore((s) => s.snapshots);
   const toggleShortcutsModal = useUIStore((s) => s.toggleShortcutsModal);
+  const toggleHelpGuide = useUIStore((s) => s.toggleHelpGuide);
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<"export" | "import" | "share" | null>(null);
@@ -265,6 +266,9 @@ export default function TitleCard({
               <LuDownload className="h-4 w-4" />
               <span>{busyAction === "import" ? "Importando .vistrace…" : "Importar .vistrace"}</span>
             </span>
+          </button>
+          <button className="context-menu-item" onClick={() => { toggleHelpGuide(); setMenuOpen(false); }}>
+            <LuCircleHelp className="h-4 w-4" /> Guía rápida
           </button>
           <button className="context-menu-item" onClick={() => { toggleShortcutsModal(); setMenuOpen(false); }}>
             <LuKeyboard className="h-4 w-4" /> Atajos de teclado

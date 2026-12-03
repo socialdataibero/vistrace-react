@@ -22,6 +22,7 @@ export default function Toolbar({ onAddNode }: Props) {
   const toggleDataPanel = useUIStore((s) => s.toggleDataPanel);
   const toggleStylePanel = useUIStore((s) => s.toggleStylePanel);
   const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);
+  const toggleHelpGuide = useUIStore((s) => s.toggleHelpGuide);
   const dataPanelOpen = useUIStore((s) => s.dataPanelOpen);
 
   return (
@@ -60,6 +61,13 @@ export default function Toolbar({ onAddNode }: Props) {
         <div className="mt-1 flex items-center gap-1">
           <ToolbarButton icon={APP_ICONS.stylePanel} label="Panel de estilo" onClick={toggleStylePanel} />
           <ToolbarButton icon={APP_ICONS.aiAssistant} label="Asistente de IA" onClick={toggleAIPanel} />
+        </div>
+      </div>
+
+      <div role="group" aria-label="Ayuda" className="flex flex-col justify-between rounded-xl border border-gray-100 bg-gray-50/80 px-2 py-1.5">
+        <GroupLabel>Ayuda</GroupLabel>
+        <div className="mt-1 flex items-center gap-1">
+          <ToolbarButton icon={APP_ICONS.help} label="Guía rápida" onClick={toggleHelpGuide} />
         </div>
       </div>
     </div>

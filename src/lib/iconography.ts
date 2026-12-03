@@ -1,6 +1,7 @@
 import type { IconType } from "react-icons";
 import {
   LuBraces,
+  LuCircleHelp,
   LuChartColumnBig,
   LuCopy,
   LuCopyMinus,
@@ -38,6 +39,7 @@ export const APP_ICONS = {
   dataPanel: LuDatabaseZap,
   stylePanel: LuPalette,
   aiAssistant: LuSparkles,
+  help: LuCircleHelp,
   copy: LuCopy,
   duplicate: LuCopyPlus,
   delete: LuTrash2,

@@ -11,6 +11,7 @@ interface UIState {
   activeTool: ActiveTool;
   selectedNodeId: string | null;
   shortcutsModalOpen: boolean;
+  helpGuideOpen: boolean;
 
   setDataPanelOpen: (open: boolean) => void;
   toggleDataPanel: () => void;
@@ -19,6 +20,7 @@ interface UIState {
   setActiveTool: (tool: ActiveTool) => void;
   setSelectedNode: (nodeId: string | null) => void;
   toggleShortcutsModal: () => void;
+  toggleHelpGuide: () => void;
 }
 
 const uiStore = createStore<UIState>((set) => ({
@@ -28,6 +30,7 @@ const uiStore = createStore<UIState>((set) => ({
   activeTool: "select",
   selectedNodeId: null,
   shortcutsModalOpen: false,
+  helpGuideOpen: false,
 
   setDataPanelOpen: (dataPanelOpen) => set({ dataPanelOpen }),
   toggleDataPanel: () =>
@@ -40,6 +43,7 @@ const uiStore = createStore<UIState>((set) => ({
   setSelectedNode: (nodeId) => set({ selectedNodeId: nodeId }),
   toggleShortcutsModal: () =>
     set((state) => ({ shortcutsModalOpen: !state.shortcutsModalOpen })),
+  toggleHelpGuide: () => set((state) => ({ helpGuideOpen: !state.helpGuideOpen })),
 }));
 
 export function useUIStore<S>(selector: (state: UIState) => S): S {

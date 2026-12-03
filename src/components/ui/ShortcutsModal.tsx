@@ -1,53 +1,40 @@
 "use client";
 
+import Modal from "./Modal";
+import { buildShortcutSections, modifierKey, MOUSE_GESTURES, type ShortcutItem } from "@/lib/shortcutCatalog";
+
 interface Props {
   onClose: () => void;
 }
 
-const shortcuts = [
-  { category: "Navigation", items: [
-    { keys: "Scroll / Two-finger", desc: "Pan canvas" },
-    { keys: "⌘ + Scroll", desc: "Zoom in/out" },
-    { keys: "Alt + Drag", desc: "Pan canvas" },
-    { keys: "Shift + 0", desc: "Zoom to 100%" },
-  ]},
-  { category: "Nodes", items: [
-    { keys: "Right-click", desc: "Add node menu" },
-    { keys: "Delete / ⌫", desc: "Delete selected" },
-    { keys: "Click port → Drag", desc: "Connect nodes" },
-  ]},
-  { category: "General", items: [
-    { keys: "⌘ + .", desc: "Toggle focus mode" },
-    { keys: "⌘ + Enter", desc: "Run SQL query" },
-  ]},
-];
+function ShortcutList({ title, items }: { title: string; items: ShortcutItem[] }) {
+  return (
+    <section>
+      <h3 className="mb-2 text-xs font-semibold uppercase text-gray-500">{title}</h3>
+      <dl className="space-y-1.5">
+        {items.map((item) => (
+          <div key={item.keys} className="flex items-center justify-between gap-3">
+            <dt className="text-xs text-gray-700">{item.desc}</dt>
+            <dd>
+              <kbd className="rounded border border-gray-200 bg-gray-100 px-2 py-0.5 font-mono text-[11px] text-gray-700">{item.keys}</kbd>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 export default function ShortcutsModal({ onClose }: Props) {
+  const sections = buildShortcutSections(modifierKey());
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
-      <div className="panel w-[420px] max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-          <h2 className="text-sm font-semibold">Keyboard Shortcuts</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-600">✕</button>
-        </div>
-        <div className="p-4 space-y-4">
-          {shortcuts.map((cat) => (
-            <div key={cat.category}>
-              <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">{cat.category}</h3>
-              <div className="space-y-1.5">
-                {cat.items.map((item) => (
-                  <div key={item.keys} className="flex items-center justify-between">
-                    <span className="text-xs text-gray-600">{item.desc}</span>
-                    <kbd className="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-mono text-gray-600 border border-gray-200">
-                      {item.keys}
-                    </kbd>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+    <Modal title="Atajos de teclado" onClose={onClose}>
+      <div className="space-y-4 p-4">
+        {sections.map((section) => (
+          <ShortcutList key={section.title} title={section.title} items={section.items} />
+        ))}
+        <ShortcutList title="Con el ratón o el trackpad" items={MOUSE_GESTURES} />
       </div>
-    </div>
+    </Modal>
   );
 }
