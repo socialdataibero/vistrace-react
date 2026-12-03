@@ -8,17 +8,12 @@ import { LogoMark } from "./LoginPage";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 const PASSWORD_MISMATCH = "Las contraseñas no coinciden";
+const USERNAME_TAKEN = "Ese usuario ya existe, elige otro";
 
 const ERROR_MESSAGES: Record<string, string> = {
-  USERNAME_ALREADY_EXISTS: "Ese usuario ya existe, elige otro",
   VALIDATION_ERROR: "Revisa los datos ingresados",
   ERROR_CREATING_USER: "No se pudo crear la cuenta, intenta de nuevo",
 };
-
-function translateError(raw: unknown): string {
-  const code = Array.isArray(raw) ? String(raw[0]) : String(raw ?? "");
-  return ERROR_MESSAGES[code] ?? code ?? "Error al crear la cuenta";
-}
 
 function validateUsername(username: string): string | null {
   if (username.includes("@")) {
@@ -52,6 +47,7 @@ export default function RegisterPage({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setUsernameError(null);
 
     const cleanUsername = username.trim().toLowerCase();
     const invalidUsername = validateUsername(cleanUsername);
@@ -79,7 +75,14 @@ export default function RegisterPage({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(translateError((data as { message?: unknown }).message));
+        const { message } = data as { message?: unknown };
+        const code = String((Array.isArray(message) ? message[0] : message) ?? "");
+        if (code === "USERNAME_ALREADY_EXISTS") {
+          setUsernameError(USERNAME_TAKEN);
+          usernameRef.current?.focus();
+          return;
+        }
+        throw new Error(ERROR_MESSAGES[code] ?? (code || "Error al crear la cuenta"));
       }
 
       onSuccess();
