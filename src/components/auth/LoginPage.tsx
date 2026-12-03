@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiCheckCircle } from "react-icons/fi";
 import { useAuthStore, type AuthUser } from "@/stores/authStore";
 import RegisterPage from "./RegisterPage";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 
@@ -28,6 +29,7 @@ export function LogoMark() {
 }
 
 export default function LoginPage() {
+  useDocumentTitle("Entrar");
   const setSession = useAuthStore((s) => s.setSession);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -79,7 +81,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
+    <main className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
       {/* Glow decorativo detrás de la tarjeta */}
       <div
         aria-hidden
@@ -193,6 +195,6 @@ export default function LoginPage() {
           Carga tus datos, conecta nodos y genera visualizaciones en segundos.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

@@ -48,6 +48,7 @@ import { clearHydratedNodeExecution, hasReferencedSampleData } from "@/lib/canva
 import { useCanvasHistory } from "@/hooks/useCanvasHistory";
 import { useCanvasPresentation } from "@/hooks/useCanvasPresentation";
 import { useVistraceIO } from "@/hooks/useVistraceIO";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useMapFlowCreation } from "@/hooks/useMapFlowCreation";
 import { useAIPlanOrchestration } from "@/hooks/useAIPlanOrchestration";
 import { v4 as uuidv4 } from "uuid";
@@ -63,6 +64,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const { ready, loading, error } = useDuckDB({ skip: isGuest });
   const canvasId = useCanvasStore((s) => s.id);
   const title = useCanvasStore((s) => s.title);
+  useDocumentTitle(title || "Lienzo sin título");
   const pages = useCanvasStore((s) => s.pages);
   const focusMode = useCanvasStore((s) => s.focusMode);
   const toggleFocusMode = useCanvasStore((s) => s.toggleFocusMode);
@@ -928,6 +930,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
   return (
     <div className="relative h-screen w-screen overflow-hidden">
+      <main className="contents" aria-label="Lienzo">
       <InfiniteCanvas
         nodePositions={nodePositions}
         nodeSizes={nodeSizes}
@@ -950,6 +953,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         toggleFocusMode={toggleFocusMode}
         persistCanvasStateNow={persistCanvasStateNow}
       />
+      </main>
 
       {presentationMode && showPresentationTitle && presentationTitle && (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center pt-4">
@@ -961,7 +965,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
       {!(focusMode || presentationMode) && (
         <>
-          <div className="pointer-events-none absolute left-0 top-0 z-20 flex flex-col gap-2 p-3">
+          <section aria-label="Proyecto y fuentes de datos" className="pointer-events-none absolute left-0 top-0 z-20 flex flex-col gap-2 p-3">
             <div className="pointer-events-auto">
               <TitleCard
                 onSaveSnapshot={handleSaveSnapshot}
@@ -976,10 +980,10 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
                 <DataPanel onAddFromNode={handleAddFromNode} onCreateMapFlow={handleCreateMapFlow} />
               </div>
             )}
-          </div>
+          </section>
 
           {/* Top Right - User Menu + Style Panel */}
-          <div className="pointer-events-none absolute right-0 top-0 z-20 flex flex-col items-end gap-2 p-3">
+          <section aria-label="Cuenta y publicación" className="pointer-events-none absolute right-0 top-0 z-20 flex flex-col items-end gap-2 p-3">
             <div className="pointer-events-auto flex items-center gap-2">
               {iberoContext?.canPublish && !isGuest && (
                 <button
@@ -999,17 +1003,17 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
                 <StylePanel />
               </div>
             )}
-          </div>
+          </section>
 
           {/* Bottom Center - Toolbar */}
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[860px]:inset-x-3 max-[860px]:bottom-[116px] max-[860px]:translate-x-0 max-[860px]:pb-0">
+          <section aria-label="Barra de herramientas" className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[860px]:inset-x-3 max-[860px]:bottom-[116px] max-[860px]:translate-x-0 max-[860px]:pb-0">
             <div className="pointer-events-auto">
               <Toolbar onAddNode={handleAddToolbarNode} />
             </div>
-          </div>
+          </section>
 
           {/* Page Tabs - Bottom Left */}
-          <div className="pointer-events-none absolute bottom-0 left-3 z-20 max-w-[30vw] pb-4 max-[860px]:bottom-[60px] max-[860px]:right-3 max-[860px]:max-w-none max-[860px]:pb-0">
+          <nav aria-label="Páginas del lienzo" className="pointer-events-none absolute bottom-0 left-3 z-20 max-w-[30vw] pb-4 max-[860px]:bottom-[60px] max-[860px]:right-3 max-[860px]:max-w-none max-[860px]:pb-0">
               <div className="pointer-events-auto w-fit max-w-full">
                 <PageTabs
                   onSelectPage={handleSelectPage}
@@ -1019,15 +1023,15 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
                   onDuplicatePage={handleDuplicatePage}
                 />
               </div>
-            </div>
+            </nav>
 
           {/* Right Side - AI Panel */}
           {aiPanelOpen && (
-            <div className="pointer-events-none absolute bottom-0 right-0 z-20 p-3 pb-4">
+            <aside aria-label="Asistente de IA" className="pointer-events-none absolute bottom-0 right-0 z-20 p-3 pb-4">
               <div className="pointer-events-auto">
                 <AIPanel onApplyPlan={applyAIPlan} />
               </div>
-            </div>
+            </aside>
           )}
         </>
       )}

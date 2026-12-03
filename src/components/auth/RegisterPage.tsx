@@ -5,6 +5,7 @@ import { apiFetch, AUTH_CONNECTION_ERROR } from "@/lib/session";
 import { useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
 import { LogoMark } from "./LoginPage";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 
@@ -26,6 +27,7 @@ export default function RegisterPage({
   onBack: () => void;
   onSuccess: () => void;
 }) {
+  useDocumentTitle("Crear cuenta");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -82,7 +84,7 @@ export default function RegisterPage({
     "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-500 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
 
   return (
-    <div className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
+    <main className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
       <div
         aria-hidden
         className="pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"
@@ -210,6 +212,6 @@ export default function RegisterPage({
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
