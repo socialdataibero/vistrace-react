@@ -28,7 +28,7 @@ export default function ShortcutsModal({ onClose }: Props) {
       <div className="panel w-[420px] max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
           <h2 className="text-sm font-semibold">Keyboard Shortcuts</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-600">✕</button>
         </div>
         <div className="p-4 space-y-4">
           {shortcuts.map((cat) => (

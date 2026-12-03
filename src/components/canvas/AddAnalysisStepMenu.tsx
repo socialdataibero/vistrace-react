@@ -49,7 +49,7 @@ export default function AddAnalysisStepMenu({
           ))}
         </React.Fragment>
       ))}
-      <button className="context-menu-item text-gray-400" onClick={onClose}>
+      <button className="context-menu-item text-gray-500" onClick={onClose}>
         Cancel
       </button>
     </div>

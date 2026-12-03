@@ -108,7 +108,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
 
   if (availableColumns.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-500">
         <LuSigma className="h-7 w-7" />
         Connect an input first
       </div>
@@ -222,7 +222,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
         </button>
       </div>
 
-      <div hidden={node.status === "error"} className="flex-shrink-0 text-[10px] text-gray-400">
+      <div hidden={node.status === "error"} className="flex-shrink-0 text-[10px] text-gray-500">
         {!hasOperation
           ? hasPartialAggregation
             ? "Completa el resumen para aplicarlo. Se muestran las filas de entrada."

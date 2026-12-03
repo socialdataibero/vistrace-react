@@ -324,7 +324,7 @@ export default function NodeShell({
             </React.Fragment>
           ))}
           <button
-            className="context-menu-item text-gray-400"
+            className="context-menu-item text-gray-500"
             onClick={(e) => {
               e.stopPropagation();
               setAddMenuOpen(false);
@@ -373,7 +373,7 @@ export default function NodeShell({
           {onToggleCollapse && !presentationMode && (
             <button
               onClick={(e) => { e.stopPropagation(); onToggleCollapse(); }}
-              className="flex h-5 w-5 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-600 text-[10px] flex-shrink-0"
+              className="flex h-5 w-5 items-center justify-center rounded text-gray-500 hover:bg-gray-200 hover:text-gray-600 text-[10px] flex-shrink-0"
               title={collapsed ? "Expandir" : "Contraer"}
               aria-label={collapsed ? "Expandir nodo" : "Contraer nodo"}
             >

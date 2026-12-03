@@ -79,7 +79,7 @@ export default function RegisterPage({
   }
 
   const inputClass =
-    "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
+    "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-500 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
 
   return (
     <div className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
@@ -100,7 +100,7 @@ export default function RegisterPage({
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-800">Crear cuenta</h1>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <p className="mt-1.5 text-sm text-slate-500">
                 Únete a vistrace y empieza a analizar tus datos
               </p>
             </div>
@@ -160,7 +160,7 @@ export default function RegisterPage({
                   onClick={() => setShowPassword((v) => !v)}
                   tabIndex={-1}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-600"
                 >
                   {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
                 </button>
@@ -193,7 +193,7 @@ export default function RegisterPage({
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <FiLoader size={16} className="animate-spin" />}
               {loading ? "Creando cuenta..." : "Crear cuenta"}

@@ -113,7 +113,7 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
 
   if (availableColumns.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-500">
         <LuFilter className="h-7 w-7" />
         Connect an input first
       </div>
@@ -197,7 +197,7 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
         ))}
       </div>
 
-      <div className="flex-shrink-0 text-[10px] text-gray-400">
+      <div className="flex-shrink-0 text-[10px] text-gray-500">
         {validFilterCount === 0
           ? "Showing input rows. Complete a filter to apply it."
           : hasPendingFilters

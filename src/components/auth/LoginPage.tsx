@@ -99,7 +99,7 @@ export default function LoginPage() {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-800">vistrace</h1>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <p className="mt-1.5 text-sm text-slate-500">
                 Análisis de datos visual — conecta, transforma, visualiza
               </p>
             </div>
@@ -107,7 +107,7 @@ export default function LoginPage() {
 
           {registerSuccess && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
-              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-teal-600" />
+              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-teal-700" />
               <span>
                 <strong>Cuenta creada con éxito.</strong> Inicia sesión con tu
                 usuario y contraseña.
@@ -127,7 +127,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                className="rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-500 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                 required
                 autoFocus
               />
@@ -145,7 +145,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 pr-12 text-base text-slate-800 placeholder:text-slate-300 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 pr-12 text-base text-slate-800 placeholder:text-slate-500 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                   required
                 />
                 <button
@@ -153,7 +153,7 @@ export default function LoginPage() {
                   onClick={() => setShowPassword((v) => !v)}
                   tabIndex={-1}
                   aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-600"
                 >
                   {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
                 </button>
@@ -170,7 +170,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <FiLoader size={16} className="animate-spin" />}
               {loading ? "Entrando..." : "Entrar"}
@@ -181,7 +181,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowRegister(true)}
-                className="font-semibold text-teal-600 transition hover:text-teal-800"
+                className="font-semibold text-teal-700 transition hover:text-teal-800"
               >
                 Regístrate
               </button>
@@ -189,7 +189,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-slate-500">
           Carga tus datos, conecta nodos y genera visualizaciones en segundos.
         </p>
       </div>

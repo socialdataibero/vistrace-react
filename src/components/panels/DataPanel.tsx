@@ -184,7 +184,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-teal-600 hover:bg-teal-50 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-teal-700 hover:bg-teal-50 transition-colors disabled:opacity-50"
         >
           {uploading ? <span className="animate-spin text-xs inline-block">↻</span> : <span>+</span>}
           Subir archivo
@@ -231,7 +231,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
               }}
               disabled={uploading}
               className="rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-              style={{ background: "#14b8a6" }}
+              style={{ background: "var(--accent)" }}
             >
               <span className="inline-flex items-center gap-1.5">
                 <LuChartColumnBig className="h-3.5 w-3.5" />
@@ -243,8 +243,8 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
           <div className="px-2 space-y-0.5">
             {/* Source badge */}
             <div className="flex items-center gap-1.5 px-1 py-1 mb-1">
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style={{ background: "#14b8a6" }}>DuckDB</span>
-              <span className="text-[10px] text-gray-400">{formatCount(tables.length, "tabla", "tablas")}</span>
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style={{ background: "var(--accent)" }}>DuckDB</span>
+              <span className="text-[10px] text-gray-500">{formatCount(tables.length, "tabla", "tablas")}</span>
             </div>
 
             {filteredTables.map((table) => (
@@ -260,17 +260,17 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
 
                     return (
                       <>
-                  <span className="text-gray-400 text-[9px] flex-shrink-0">
+                  <span className="text-gray-500 text-[9px] flex-shrink-0">
                     {expandedTable === table.name ? "▾" : "▸"}
                   </span>
-                  <span className="text-[11px] text-gray-400 flex-shrink-0">⊞</span>
+                  <span className="text-[11px] text-gray-500 flex-shrink-0">⊞</span>
                   <span className="text-xs font-medium text-gray-800 truncate flex-1">{table.name}</span>
                   {isGeospatialTable && (
                     <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-emerald-700">
                       Geo
                     </span>
                   )}
-                  <span className="text-[9px] text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                  <span className="text-[9px] text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                     {table.columns.length}c
                   </span>
                   {canCreateMap && (
@@ -288,7 +288,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                     title="Abrir como nodo Fuente"
                     aria-label={`Abrir ${table.name} como nodo Fuente`}
                     className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
-                    style={{ background: "#14b8a6" }}
+                    style={{ background: "var(--accent)" }}
                   >
                     +
                   </button>
@@ -403,13 +403,13 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                         <ColTypeIcon type={col.type} />
                         <ColRoleBadge role={col.role} />
                         <span className="text-[11px] text-gray-700 truncate flex-1">{col.name}</span>
-                        <span className="text-[9px] text-gray-400 font-mono truncate max-w-[55px]">
+                        <span className="text-[9px] text-gray-500 font-mono truncate max-w-[55px]">
                           {col.type.split("(")[0].toLowerCase()}
                         </span>
                       </div>
                     ))}
                     {table.fileSize && (
-                      <div className="px-3 py-1.5 border-t border-gray-100 text-[9px] text-gray-400 flex gap-1">
+                      <div className="px-3 py-1.5 border-t border-gray-100 text-[9px] text-gray-500 flex gap-1">
                         <span>{formatBytes(table.fileSize)}</span>
                         <span>·</span>
                         <span className="uppercase">{table.fileType}</span>
@@ -421,7 +421,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
             ))}
 
             {filteredTables.length === 0 && search && (
-              <div className="py-4 text-center text-xs text-gray-400">No hay tablas que coincidan con «{search}».</div>
+              <div className="py-4 text-center text-xs text-gray-500">No hay tablas que coincidan con «{search}».</div>
             )}
           </div>
         )}

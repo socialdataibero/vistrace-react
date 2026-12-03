@@ -47,7 +47,7 @@ function getNodeBody(node: DAGNode, presentationMode = false, expandTablePreview
     case "distinct": return presentationMode ? <PresentationNodeBody node={node} /> : <DistinctNodeBody node={node} expandTablePreview={expandTablePreview} />;
     case "javascript": return presentationMode ? <PresentationNodeBody node={node} /> : <JSNodeBody node={node} expandTablePreview={expandTablePreview} />;
     case "controls": return presentationMode ? <PresentationNodeBody node={node} /> : <ControlsNodeBody node={node} expandTablePreview={expandTablePreview} />;
-    default: return <div className="text-xs text-gray-400">Unknown node type</div>;
+    default: return <div className="text-xs text-gray-500">Unknown node type</div>;
   }
 }
 

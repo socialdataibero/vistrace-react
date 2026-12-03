@@ -566,7 +566,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     <div className={`flex h-full min-h-[220px] items-center justify-center rounded-2xl px-6 text-center ${tone === "error" ? "border border-red-100 bg-red-50/80" : "border border-slate-100 bg-slate-50/70"}`}>
       <div className="max-w-xs space-y-2">
         <div className={`text-sm font-semibold ${tone === "error" ? "text-red-600" : "text-slate-600"}`}>{title}</div>
-        <div className={`text-xs leading-relaxed ${tone === "error" ? "text-red-500" : "text-slate-400"}`}>{description}</div>
+        <div className={`text-xs leading-relaxed ${tone === "error" ? "text-red-500" : "text-slate-500"}`}>{description}</div>
       </div>
     </div>
   );
@@ -608,7 +608,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                   ))}
                 </div>
               )}
-              <button type="button" onClick={() => setIsSidebarCollapsed((c) => !c)} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-600" title={isSidebarCollapsed ? "Mostrar configuración de la gráfica" : "Ocultar configuración de la gráfica"}>
+              <button type="button" onClick={() => setIsSidebarCollapsed((c) => !c)} className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-gray-200 text-gray-500 transition-colors hover:border-gray-300 hover:bg-gray-50 hover:text-gray-600" title={isSidebarCollapsed ? "Mostrar configuración de la gráfica" : "Ocultar configuración de la gráfica"}>
                 {isSidebarCollapsed ? <FiChevronsRight className="h-3.5 w-3.5" /> : <FiChevronsLeft className="h-3.5 w-3.5" />}
               </button>
             </div>
@@ -624,7 +624,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                       if (types.length === 0) return null;
                       return (
                         <div key={section}>
-                          <div className="mb-1 text-[8px] font-bold uppercase leading-tight tracking-[0.18em] text-gray-400">{GALLERY_SECTION_LABELS[section]}</div>
+                          <div className="mb-1 text-[8px] font-bold uppercase leading-tight tracking-[0.18em] text-gray-500">{GALLERY_SECTION_LABELS[section]}</div>
                           <div className="grid grid-cols-3 gap-1">
                             {types.map((entry) => (
                               <ChartTypeButton key={entry.id} entry={entry} isSelected={selectedCatalogEntry?.id === entry.id} onSelect={() => { if (!entry.supported || !entry.chartType) return; updateChartConfig({ chartCatalogId: entry.id, chartType: entry.chartType } as Partial<ChartConfig>); }} />
@@ -633,13 +633,13 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
                         </div>
                       );
                     })}
-                    <button className="w-full pt-1 text-center text-[10px] text-teal-600 hover:underline" onClick={() => setActiveTab("data")}>Datos de la gráfica →</button>
+                    <button className="w-full pt-1 text-center text-[10px] text-teal-700 hover:underline" onClick={() => setActiveTab("data")}>Datos de la gráfica →</button>
                   </div>
                 )}
 
                 {activeTab === "data" && (
                   <div className="space-y-2">
-                    <div className="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Campos</div>
+                    <div className="text-[8px] font-bold text-gray-500 uppercase tracking-wider">Campos</div>
                     {getFieldOrder(selectedCatalogEntry, config.chartType).map(renderEncodingField)}
                     {selectedCatalogEntry?.id === "beeswarm" && (
                       <div>
@@ -660,7 +660,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
 
                 {activeTab === "options" && (
                   <div className="space-y-2">
-                    <div className="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Anotaciones</div>
+                    <div className="text-[8px] font-bold text-gray-500 uppercase tracking-wider">Anotaciones</div>
                     <div>
                       <label className="text-[9px] font-medium text-gray-500 uppercase">Título</label>
                       <input type="text" placeholder="Título" value={config.title || ""} onChange={(e) => updateChartConfig({ title: e.target.value.trim() ? e.target.value : undefined } as Partial<ChartConfig>, { syncCustom: false })} className="mt-0.5 w-full rounded border border-gray-200 px-1.5 py-1 text-[10px] outline-none focus:border-teal-400" />

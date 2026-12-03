@@ -128,7 +128,7 @@ export default function UserMenu() {
                 {user?.name || user?.username || "Usuario"}
               </p>
               {user?.username && (
-                <p className="truncate text-xs text-slate-400">@{user.username}</p>
+                <p className="truncate text-xs text-slate-500">@{user.username}</p>
               )}
               <div className="mt-2 flex items-center gap-1.5">
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
@@ -148,7 +148,7 @@ export default function UserMenu() {
                 onClick={openProfile}
                 className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
               >
-                <FiUser size={15} className="text-slate-400" />
+                <FiUser size={15} className="text-slate-500" />
                 Mi perfil
               </button>
               {isIbero && (
@@ -158,7 +158,7 @@ export default function UserMenu() {
                   rel="noreferrer"
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-50"
                 >
-                  <FiDatabase size={15} className="text-slate-400" />
+                  <FiDatabase size={15} className="text-slate-500" />
                   Ir a Ibero Data
                 </a>
               )}
@@ -188,7 +188,7 @@ export default function UserMenu() {
               <h2 className="text-lg font-bold text-slate-800">Mi perfil</h2>
               <button
                 onClick={() => setProfileOpen(false)}
-                className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
                 aria-label="Cerrar"
               >
                 <FiX size={18} />
@@ -203,7 +203,7 @@ export default function UserMenu() {
                 <p className="truncate text-base font-semibold text-slate-800">
                   {user?.name || user?.username}
                 </p>
-                <p className="truncate text-sm text-slate-400">@{user?.username}</p>
+                <p className="truncate text-sm text-slate-500">@{user?.username}</p>
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
                     {roleLabel(user?.role)}
@@ -255,7 +255,7 @@ export default function UserMenu() {
                 <button
                   onClick={() => void handleSaveName()}
                   disabled={saving || !nameDraft.trim()}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-teal-600 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-teal-700 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving && <FiLoader size={13} className="animate-spin" />}
                   {saving ? "Guardando..." : "Guardar cambios"}

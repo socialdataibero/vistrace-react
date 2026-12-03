@@ -29,7 +29,7 @@ export default function DistinctNodeBody({ node, expandTablePreview = false }: P
 
   if (availableColumns.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-400">
+      <div className="flex flex-col items-center gap-2 py-4 text-xs text-gray-500">
         <span className="text-2xl">🎯</span>
         Connect an input first
       </div>

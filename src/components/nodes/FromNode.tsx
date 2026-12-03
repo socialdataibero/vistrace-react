@@ -57,7 +57,7 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
 
       {/* Row count */}
       {node.result && (
-        <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
+        <div className="flex-shrink-0 text-[10px] text-gray-500 text-center">
           {formatCount(node.result.totalRows, "fila", "filas")} · {formatCount(node.result.columns.length, "columna", "columnas")}
         </div>
       )}

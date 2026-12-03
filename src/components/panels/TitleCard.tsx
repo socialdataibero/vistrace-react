@@ -157,7 +157,7 @@ export default function TitleCard({
       )}
 
       {/* Logo badge */}
-      <span className="ml-auto text-[10px] font-medium text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded">
+      <span className="ml-auto text-[10px] font-medium text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
         Lienzo
       </span>
 
@@ -194,7 +194,7 @@ export default function TitleCard({
           </button>
           {recentSnapshots.length > 0 && (
             <>
-              <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+              <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
                 Instantáneas recientes
               </div>
               <div className="flex flex-col gap-1 px-2 pb-2">
@@ -210,7 +210,7 @@ export default function TitleCard({
                     <div className="text-sm font-medium text-slate-700">
                       {snapshot.label?.trim() || title}
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500">
                       {new Date(snapshot.timestamp).toLocaleString()}
                     </div>
                   </button>

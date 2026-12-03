@@ -11,8 +11,8 @@
   --signal: #F2D600;
 
   /* vistrace color palette */
-  --accent: #14b8a6;          /* teal principal */
-  --accent-hover: #0d9488;
+  --accent: #0f766e;          /* teal principal (4.5:1+ with white text and on white) */
+  --accent-hover: #115e59;
   --accent-light: #ccfbf1;    /* teal suave */
   --selection: #3b82f6;       /* azul selección */
   --selection-ring: rgba(59,130,246,0.2);
@@ -220,7 +220,7 @@ body {
 
 .node-timestamp {
   font-size: 10px;
-  color: #9ca3af;
+  color: #64748b;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -457,7 +457,7 @@ body {
 .preview-header-meta {
   font-size: 9px;
   font-weight: 500;
-  color: #94a3b8;
+  color: #64748b;
   white-space: nowrap;
 }
 
@@ -493,7 +493,7 @@ body {
 .preview-chip-more {
   font-size: 9px;
   font-weight: 600;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* Category chips (highlighted text values) */
@@ -753,7 +753,7 @@ body {
 .context-menu-item .shortcut {
   margin-left: auto;
   font-size: 10px;
-  color: #9ca3af;
+  color: #64748b;
   font-family: var(--font-mono);
 }
 
@@ -767,7 +767,7 @@ body {
   padding: 4px 10px 2px;
   font-size: 10px;
   font-weight: 600;
-  color: #9ca3af;
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }

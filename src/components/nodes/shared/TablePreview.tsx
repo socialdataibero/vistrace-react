@@ -106,7 +106,7 @@ export default function TablePreview({
   const hiddenColumns = useHiddenColumnCount(scrollerRef, result?.columns?.map((col) => col.name).join("\u0000") ?? "");
 
   if (!result || !result.columns || result.columns.length === 0) {
-    return <div className="p-3 text-xs text-gray-400 text-center">Sin datos</div>;
+    return <div className="p-3 text-xs text-gray-500 text-center">Sin datos</div>;
   }
 
   const previewRowLimit = fillAvailableHeight
@@ -281,7 +281,7 @@ export default function TablePreview({
 
       {/* Footer */}
       <div
-        className={`border-t border-gray-100 px-3 py-1.5 text-[10px] text-gray-400 ${
+        className={`border-t border-gray-100 px-3 py-1.5 text-[10px] text-gray-500 ${
           presentation
             ? "bg-white"
             : "bg-gray-50"

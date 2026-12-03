@@ -64,7 +64,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
         >
           {running && !draftChanged ? "Ejecutando…" : "▶ Ejecutar"}
         </button>
-        <span className="text-[10px] text-gray-400">⌘+Enter</span>
+        <span className="text-[10px] text-gray-500">⌘+Enter</span>
       </div>
       {draftChanged && (
         <p role="status" className="flex-shrink-0 border-l-4 border-[#A84A0A] bg-white px-2 py-1 text-[11px] text-[#A84A0A]">
@@ -84,7 +84,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
       )}
 
       {node.result && (
-        <div className="flex-shrink-0 text-[10px] text-gray-400 text-center">
+        <div className="flex-shrink-0 text-[10px] text-gray-500 text-center">
           {formatCount(node.result.totalRows, "fila", "filas")}
         </div>
       )}

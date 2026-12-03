@@ -71,7 +71,7 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
         >
           {isRunning ? "Ejecutando…" : "Ejecutar"}
         </button>
-        <span className="text-[10px] text-gray-400">⌘+Enter</span>
+        <span className="text-[10px] text-gray-500">⌘+Enter</span>
       </div>
 
       <RowLimitNotice shown={Math.min(input?.rows.length ?? 0, MAX_QUERY_ROWS)} total={input?.totalRows ?? 0} />

@@ -203,11 +203,11 @@ export default function AIPanel({ onApplyPlan }: Props) {
                 {tables.slice(0, 5).map((t) => (
                   <div key={t.name} className="text-[10px] text-gray-700">
                     <span className="font-medium">{t.name}</span>
-                    <span className="text-gray-400"> ({t.columns.length} columnas)</span>
+                    <span className="text-gray-500"> ({t.columns.length} columnas)</span>
                   </div>
                 ))}
                 {tables.length > 5 && (
-                  <div className="text-[10px] text-gray-400">+{tables.length - 5} más</div>
+                  <div className="text-[10px] text-gray-500">+{tables.length - 5} más</div>
                 )}
                 {nodeCount > 0 && (
                   <div className="text-[10px] text-gray-500 mt-1">{nodeCount} nodo{nodeCount !== 1 ? "s" : ""} en el lienzo</div>
@@ -246,11 +246,11 @@ export default function AIPanel({ onApplyPlan }: Props) {
 
       {/* Token count + disclaimer */}
       <div className="px-3 py-1 border-t border-gray-50">
-        <p className="text-[9px] text-gray-400 leading-tight">
+        <p className="text-[9px] text-gray-500 leading-tight">
           Se envían al servicio de IA tus mensajes, los nombres y columnas de tus tablas y un resumen de los nodos. No se envían las filas.
         </p>
         {tokenCount > 0 && (
-          <p className="text-[9px] text-gray-400">{tokenCount.toLocaleString()} tokens usados</p>
+          <p className="text-[9px] text-gray-500">{tokenCount.toLocaleString()} tokens usados</p>
         )}
       </div>
 
