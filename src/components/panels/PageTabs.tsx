@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { APP_ICONS } from "@/lib/iconography";
 
@@ -9,7 +9,7 @@ interface PageTabsProps {
   onAddPage: () => void;
   onRenamePage: (pageId: string, name: string) => void;
   onDeletePage: (pageId: string) => void;
-  onDuplicatePage: (pageId: string) => void;
+  onDuplicatePage: (pageId: string) => string;
 }
 
 export default function PageTabs({
@@ -22,6 +22,9 @@ export default function PageTabs({
   const pages = useCanvasStore((s) => s.pages);
   const currentPageId = useCanvasStore((s) => s.currentPageId);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const pageButtons = useRef(new Map<string, HTMLButtonElement>());
+  const firstAction = useRef<HTMLButtonElement>(null);
+  const pendingFocus = useRef<string | null>(null);
   const [contextMenuState, setContextMenuState] = useState<{
     pageId: string;
     pageCount: number;
@@ -38,8 +41,25 @@ export default function PageTabs({
       ? contextMenuState.pageId
       : null;
 
+  function openMenu(pageId: string) {
+    setContextMenuState({ pageId, pageCount: pages.length, currentPageId });
+  }
+
+  useEffect(() => {
+    pageButtons.current.get(currentPageId)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [currentPageId]);
+
+  useEffect(() => {
+    const button = pendingFocus.current && pageButtons.current.get(pendingFocus.current);
+    if (button) {
+      pendingFocus.current = null;
+      button.focus();
+    }
+  }, [contextMenuId, currentPageId, editingId, pages]);
+
   useEffect(() => {
     if (!contextMenuId) return;
+    firstAction.current?.focus();
 
     const handlePointerDown = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
@@ -49,6 +69,7 @@ export default function PageTabs({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        pendingFocus.current = contextMenuId;
         setContextMenuState(null);
       }
     };
@@ -70,6 +91,7 @@ export default function PageTabs({
             {editingId === page.id ? (
               <input
                 autoFocus
+                aria-label="Nombre de la página"
                 defaultValue={page.name}
                 className="canvas-page-button w-24 border px-2 text-xs"
                 onBlur={(e) => {
@@ -78,15 +100,32 @@ export default function PageTabs({
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
-                    onRenamePage(page.id, (e.target as HTMLInputElement).value || page.name);
+                    pendingFocus.current = page.id;
+                    onRenamePage(page.id, e.currentTarget.value || page.name);
+                    setEditingId(null);
+                  }
+                  if (e.key === "Escape") {
+                    pendingFocus.current = page.id;
                     setEditingId(null);
                   }
                 }}
               />
             ) : (
               <button
+                ref={(button) => {
+                  if (button) pageButtons.current.set(page.id, button);
+                  else pageButtons.current.delete(page.id);
+                }}
                 className="canvas-page-button whitespace-nowrap px-3 text-xs font-medium"
                 aria-current={currentPageId === page.id ? "page" : undefined}
+                aria-expanded={contextMenuId === page.id}
+                aria-keyshortcuts="Shift+F10"
+                onKeyDown={(event) => {
+                  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+                    event.preventDefault();
+                    openMenu(page.id);
+                  }
+                }}
                 onClick={() => {
                   setContextMenuState(null);
                   onSelectPage(page.id);
@@ -94,11 +133,7 @@ export default function PageTabs({
                 onDoubleClick={() => setEditingId(page.id)}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setContextMenuState({
-                    pageId: page.id,
-                    pageCount: pages.length,
-                    currentPageId,
-                  });
+                  openMenu(page.id);
                 }}
               >
                 {page.name}
@@ -111,18 +146,30 @@ export default function PageTabs({
       {/* Page context menu */}
       {contextMenuId && (
         <div className="context-menu page-options-menu absolute bottom-full left-0 mb-1 z-50">
-          <button className="context-menu-item" onClick={() => { setEditingId(contextMenuId); setContextMenuState(null); }}>
+          <button ref={firstAction} className="context-menu-item" onClick={() => { setEditingId(contextMenuId); setContextMenuState(null); }}>
             <RenameIcon className="h-4 w-4" /> Cambiar nombre
           </button>
-          <button className="context-menu-item" onClick={() => { onDuplicatePage(contextMenuId); setContextMenuState(null); }}>
+          <button className="context-menu-item" onClick={() => {
+            pendingFocus.current = onDuplicatePage(contextMenuId);
+            setContextMenuState(null);
+          }}>
             <DuplicateIcon className="h-4 w-4" /> Duplicar
           </button>
           {pages.length > 1 && (
-            <button className="context-menu-item danger" onClick={() => { onDeletePage(contextMenuId); setContextMenuState(null); }}>
+            <button className="context-menu-item danger" onClick={() => {
+              pendingFocus.current = currentPageId === contextMenuId
+                ? pages.find((page) => page.id !== contextMenuId)?.id ?? null
+                : currentPageId;
+              onDeletePage(contextMenuId);
+              setContextMenuState(null);
+            }}>
               <DeleteIcon className="h-4 w-4" /> Eliminar
             </button>
           )}
-          <button className="context-menu-item" onClick={() => setContextMenuState(null)}>
+          <button className="context-menu-item" onClick={() => {
+            pendingFocus.current = contextMenuId;
+            setContextMenuState(null);
+          }}>
             Cancelar
           </button>
         </div>
