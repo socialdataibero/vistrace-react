@@ -158,6 +158,11 @@ export async function publishCanvasToIbero(input: PublishToIberoInput): Promise<
       visibility: input.visibility,
       recipe: input.recipe,
     }),
+  }).catch((error: unknown) => {
+    if (error instanceof TypeError) {
+      throw new Error("No se pudo enviar el análisis a Ibero Data. Revisa tu conexión y vuelve a intentarlo.");
+    }
+    throw error;
   });
 
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
