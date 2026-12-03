@@ -278,8 +278,11 @@ export default function TablePreview({
             <span>
               {result.columns.length} columnas
               {hiddenColumns > 0 && (
-                <span className="ml-1 font-semibold text-[#A84A0A]">
-                  · {hiddenColumns} más a la derecha →
+                <span
+                  className="ml-1 whitespace-nowrap font-semibold text-[#A84A0A]"
+                  title={`${hiddenColumns} columnas más a la derecha; desplaza la tabla para verlas`}
+                >
+                  · {hiddenColumns} más →
                 </span>
               )}
             </span>
