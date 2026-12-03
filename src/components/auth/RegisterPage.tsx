@@ -2,11 +2,12 @@
 
 import { apiFetch, AUTH_CONNECTION_ERROR } from "@/lib/session";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
 import { LogoMark } from "./LoginPage";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
+const PASSWORD_MISMATCH = "Las contraseñas no coinciden";
 
 const ERROR_MESSAGES: Record<string, string> = {
   USERNAME_ALREADY_EXISTS: "Ese usuario ya existe, elige otro",
@@ -33,6 +34,8 @@ export default function RegisterPage({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const confirmationRef = useRef<HTMLInputElement>(null);
+  const passwordMismatch = error === PASSWORD_MISMATCH;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,7 +55,8 @@ export default function RegisterPage({
       return;
     }
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden");
+      setError(PASSWORD_MISMATCH);
+      confirmationRef.current?.focus();
       return;
     }
 
@@ -150,7 +154,10 @@ export default function RegisterPage({
                   type={showPassword ? "text" : "password"}
                   placeholder="Mínimo 8 caracteres"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordMismatch && e.target.value === confirm) setError(null);
+                  }}
                   autoComplete="new-password"
                   className={`${inputClass} w-full pr-14`}
                   required
@@ -171,18 +178,29 @@ export default function RegisterPage({
                 Confirmar contraseña
               </label>
               <input
+                ref={confirmationRef}
                 id="reg-confirm"
                 type={showPassword ? "text" : "password"}
                 placeholder="Repite tu contraseña"
                 value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
+                onChange={(e) => {
+                  setConfirm(e.target.value);
+                  if (passwordMismatch && e.target.value === password) setError(null);
+                }}
                 autoComplete="new-password"
-                className={inputClass}
+                aria-invalid={passwordMismatch || undefined}
+                aria-describedby={passwordMismatch ? "reg-confirm-error" : undefined}
+                className={`${inputClass} aria-invalid:border-[#A3281B] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`}
                 required
               />
+              {passwordMismatch && (
+                <p id="reg-confirm-error" role="alert" className="text-sm text-[#A3281B]">
+                  {PASSWORD_MISMATCH}
+                </p>
+              )}
             </div>
 
-            {error && (
+            {error && !passwordMismatch && (
               <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B]">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>
