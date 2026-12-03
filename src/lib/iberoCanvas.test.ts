@@ -53,4 +53,14 @@ describe("incoming analysis canvas", () => {
     expect(incoming.dag.nodes.query.config).toMatchObject({ query: 'SELECT * FROM "data_2"' });
     expect(incoming.dag.nodes.result.result).toBeNull();
   });
+
+  it("links the saved output to its regenerated node ID", () => {
+    const state = canvasFixture();
+    const outputId = "aaaaaaaa-0000-4000-8000-000000000001";
+    state.dag.nodes[outputId] = { ...state.dag.nodes.result, id: outputId };
+    const incoming = prepareIberoCanvas(state, {}, "analysis-a", outputId);
+    const resultId = incoming.canvas.pages[0].iberoResultNodeId!;
+    expect(resultId).not.toBe(outputId);
+    expect(incoming.dag.nodes[resultId]?.id).toBe(resultId);
+  });
 });

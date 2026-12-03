@@ -4,6 +4,7 @@ export interface CanvasPage {
   order: number;
   iberoAnalysisId?: string;
   iberoSourcePageId?: string;
+  iberoResultNodeId?: string;
 }
 
 export interface CanvasFrame {

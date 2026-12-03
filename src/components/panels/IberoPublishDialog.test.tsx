@@ -27,6 +27,15 @@ function showDialog(state = canvasFixture()) {
 }
 
 describe("publish current Ibero analysis", () => {
+  it("keeps the saved result selected while it runs again", () => {
+    const state = canvasFixture();
+    state.canvas.pages[0].iberoResultNodeId = "source";
+    state.dag.nodes.source = { ...state.dag.nodes.source, status: "running" };
+    showDialog(state);
+    expect(screen.getByLabelText("Nodo con el resultado")).toHaveValue("source");
+    expect(screen.getByRole("button", { name: "Actualizar análisis" })).toBeDisabled();
+  });
+
   it("offers only results from the current page, even when another page's result is selected", () => {
     showDialog();
     expect(screen.getAllByRole("option", { name: /Tabla/ })).toHaveLength(1);
@@ -48,7 +57,7 @@ describe("publish current Ibero analysis", () => {
       context: { analysisId: "analysis-a", datasetId: "dataset-a" },
       slug: "custom-slug", folder: "custom-folder", description: "Existing description", visibility: "PUBLIC", update: true,
     });
-    await waitFor(() => expect(onPublished).toHaveBeenCalledWith("analysis-a"));
+    await waitFor(() => expect(onPublished).toHaveBeenCalledWith("analysis-a", "result"));
     expect(useIberoStore.getState().context).toMatchObject({ analysisEditVersion: 4 });
     expect(screen.getByText(/al recargar la página del dataset/)).toBeInTheDocument();
   });

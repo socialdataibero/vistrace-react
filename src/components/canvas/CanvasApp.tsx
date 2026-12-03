@@ -1043,7 +1043,11 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           currentPageId={currentPageId}
           selectedNodeId={selectedNodeId}
           buildState={buildRemoteSaveState}
-          onPublished={(analysisId) => canvasStoreApi.setState({ pages: pages.map((page) => page.id === currentPageId ? { ...page, iberoAnalysisId: analysisId } : page) })}
+          onPublished={(analysisId, resultNodeId) => canvasStoreApi.setState((state) => ({
+            pages: state.pages.map((page) => page.id === currentPageId
+              ? { ...page, iberoAnalysisId: analysisId, iberoResultNodeId: resultNodeId }
+              : page),
+          }))}
           workspaceNotice={dialog}
           onDismissNotice={() => setDialog(null)}
           onClose={() => setIberoPublishOpen(false)}

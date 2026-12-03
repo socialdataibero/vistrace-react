@@ -7,6 +7,7 @@ export function prepareIberoCanvas(
   state: PersistedAppState,
   tableNames: Record<string, string>,
   analysisId?: string,
+  resultNodeId?: string,
 ): PersistedAppState {
   const pages = state.canvas.pages.map((page) => ({
     ...page,
@@ -26,7 +27,18 @@ export function prepareIberoCanvas(
     }
     return [id, { ...node, config, result: null, status: "idle" as const }];
   }));
-  const fresh = withFreshIds({ ...state, dag: { ...state.dag, nodes } });
+  const resultPageId = resultNodeId ? nodes[resultNodeId]?.pageId : undefined;
+  const fresh = withFreshIds({
+    ...state,
+    canvas: {
+      ...state.canvas,
+      pages: pages.map((page) => ({
+        ...page,
+        iberoResultNodeId: page.id === resultPageId ? resultNodeId : undefined,
+      })),
+    },
+    dag: { ...state.dag, nodes },
+  });
   fresh.canvas.pages = fresh.canvas.pages.map((page, index) => ({ ...page, iberoAnalysisId: analysisId, iberoSourcePageId: pages[index].iberoSourcePageId }));
   return fresh;
 }

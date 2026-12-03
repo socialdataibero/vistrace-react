@@ -23,7 +23,7 @@ export async function receiveIberoHandoff(params: URLSearchParams, buildPipeline
     user?: AuthUser;
     iberoContext?: unknown;
     ibero?: unknown;
-    canvas?: { state?: unknown; tables?: { tableName: string; resourceId: string; downloadUrl: string }[] } | null;
+    canvas?: { state?: unknown; resultNodeId?: string; tables?: { tableName: string; resourceId: string; downloadUrl: string }[] } | null;
   };
   if (!response.ok || !isTokenUsable(data.token ?? null)) {
     throw new IberoHandoffError("No se pudo validar el acceso desde Ibero Data. Vuelve a abrir vistrace desde Ibero Data.");
@@ -61,7 +61,7 @@ export async function receiveIberoHandoff(params: URLSearchParams, buildPipeline
     for (const table of data.canvas.tables ?? []) {
       tableNames[table.tableName] = await importTable(table.downloadUrl, table.tableName, "parquet", table.resourceId);
     }
-    const incoming = prepareIberoCanvas(state, tableNames, context?.analysisId);
+    const incoming = prepareIberoCanvas(state, tableNames, context?.analysisId, data.canvas.resultNodeId);
     sessionStorage.setItem("vistrace-handoff", JSON.stringify(incoming));
   } else {
     const sourceUrl = params.get("source_resource_url");

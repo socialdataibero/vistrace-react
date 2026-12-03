@@ -34,7 +34,7 @@ interface IberoPublishDialogProps {
   nodes: Record<string, DAGNode>;
   pages: CanvasPage[];
   currentPageId: string;
-  onPublished: (analysisId: string) => void;
+  onPublished: (analysisId: string, resultNodeId: string) => void;
   selectedNodeId: string | null;
   buildState: () => PersistedAppState;
   workspaceNotice?: { title: string; message: string } | null;
@@ -52,10 +52,14 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
     [nodes, currentPageId]
   );
 
-  const [resultNodeId, setResultNodeId] = useState(() => {
-    if (selectedNodeId && candidates.some((n) => n.id === selectedNodeId)) return selectedNodeId;
-    return (candidates.find((n) => n.type === "table") ?? candidates[0])?.id ?? "";
-  });
+  const [resultChoice, setResultChoice] = useState<string>();
+  const savedResultNodeId = pages.find((page) => page.id === currentPageId)?.iberoResultNodeId;
+  const savedResult = savedResultNodeId ? nodes[savedResultNodeId] : undefined;
+  const defaultResultNodeId = (savedResult?.pageId === currentPageId ? savedResult.id : undefined)
+    ?? candidates.find((node) => node.id === selectedNodeId)?.id
+    ?? (candidates.find((node) => node.type === "table") ?? candidates[0])?.id ?? "";
+  const resultNodeId = resultChoice ?? defaultResultNodeId;
+  const resultReady = candidates.some((node) => node.id === resultNodeId);
   const [title, setTitle] = useState(context?.analysisTitle ?? "");
   const [slug, setSlug] = useState(context?.analysisSlug ?? (context?.analysisTitle ? slugify(context.analysisTitle) : ""));
   const [slugEdited, setSlugEdited] = useState(!!context?.analysisId);
@@ -85,13 +89,13 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
   }, [error, saved]);
 
   const preview = useMemo(() => {
-    if (!context || !resultNodeId) return null;
+    if (!context || !resultReady) return null;
     try {
       return buildIberoRecipe(buildState(), resultNodeId, tableRefs, context.datasetId);
     } catch {
       return null;
     }
-  }, [buildState, context, resultNodeId, tableRefs]);
+  }, [buildState, context, resultNodeId, resultReady, tableRefs]);
 
   const canPublish = canPublishToIbero(context);
   const sourceResourceId = preview?.recipe.tables[0]?.resourceId ?? "";
@@ -138,7 +142,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
         analysisVisibility: visibility,
         analysisDescription: description.trim(),
       });
-      onPublished(analysis.id);
+      onPublished(analysis.id, resultNodeId);
       setSaved({ title: analysis.title, rows: analysis.resultRowCount });
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo guardar el análisis.");
@@ -149,7 +153,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
 
   const inputClass = "w-full min-w-0 min-h-11 border border-[var(--line)] bg-white px-3 py-2 text-sm";
   const labelClass = "mb-1 block text-xs font-semibold text-[#5A6164]";
-  const formValid = !!resultNodeId && title.trim().length >= 2 && /^[a-z0-9-]+$/.test(slug) && folder.trim().length > 0;
+  const formValid = resultReady && title.trim().length >= 2 && /^[a-z0-9-]+$/.test(slug) && folder.trim().length > 0;
 
   return (
     <dialog
@@ -246,7 +250,8 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
                   {candidates.length === 0 ? (
                     <p className="text-xs text-amber-700">Ejecuta al menos un nodo de esta página para poder guardarlo.</p>
                   ) : (
-                    <select id="ibero-result-node" className={inputClass} value={resultNodeId} onChange={(e) => setResultNodeId(e.target.value)}>
+                    <select id="ibero-result-node" className={inputClass} value={resultNodeId} onChange={(e) => setResultChoice(e.target.value)}>
+                      {!resultReady && <option value={resultNodeId} disabled>El resultado seleccionado aún no está disponible</option>}
                       {candidates.map((n) => (
                         <option key={n.id} value={n.id}>{nodeLabel(n, pages)}</option>
                       ))}
