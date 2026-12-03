@@ -20,6 +20,16 @@ function translateError(raw: unknown): string {
   return ERROR_MESSAGES[code] ?? code ?? "Error al crear la cuenta";
 }
 
+function validateUsername(username: string): string | null {
+  if (username.includes("@")) {
+    return "El usuario no puede contener @. Ese formato está reservado para cuentas de Ibero Data.";
+  }
+  if (/\s/.test(username)) {
+    return "El usuario no puede contener espacios";
+  }
+  return null;
+}
+
 export default function RegisterPage({
   onBack,
   onSuccess,
@@ -33,7 +43,9 @@ export default function RegisterPage({
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const usernameRef = useRef<HTMLInputElement>(null);
   const confirmationRef = useRef<HTMLInputElement>(null);
   const passwordMismatch = error === PASSWORD_MISMATCH;
 
@@ -42,12 +54,10 @@ export default function RegisterPage({
     setError(null);
 
     const cleanUsername = username.trim().toLowerCase();
-    if (cleanUsername.includes("@")) {
-      setError("El usuario no puede contener @. Ese formato está reservado para cuentas de Ibero Data.");
-      return;
-    }
-    if (/\s/.test(cleanUsername)) {
-      setError("El usuario no puede contener espacios");
+    const invalidUsername = validateUsername(cleanUsername);
+    if (invalidUsername) {
+      setUsernameError(invalidUsername);
+      usernameRef.current?.focus();
       return;
     }
     if (password.length < 8) {
@@ -84,6 +94,8 @@ export default function RegisterPage({
 
   const inputClass =
     "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-500 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
+  const validatedInputClass =
+    `${inputClass} aria-invalid:border-[#A3281B] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`;
 
   return (
     <div className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
@@ -133,15 +145,26 @@ export default function RegisterPage({
                 Usuario
               </label>
               <input
+                ref={usernameRef}
                 id="reg-username"
                 type="text"
                 placeholder="tu.usuario"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (usernameError) setUsernameError(validateUsername(e.target.value.trim()));
+                }}
                 autoComplete="username"
-                className={inputClass}
+                aria-invalid={usernameError ? true : undefined}
+                aria-describedby={usernameError ? "reg-username-error" : undefined}
+                className={validatedInputClass}
                 required
               />
+              {usernameError && (
+                <p id="reg-username-error" role="alert" className="text-sm text-[#A3281B]">
+                  {usernameError}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-2">
@@ -190,7 +213,7 @@ export default function RegisterPage({
                 autoComplete="new-password"
                 aria-invalid={passwordMismatch || undefined}
                 aria-describedby={passwordMismatch ? "reg-confirm-error" : undefined}
-                className={`${inputClass} aria-invalid:border-[#A3281B] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`}
+                className={validatedInputClass}
                 required
               />
               {passwordMismatch && (
