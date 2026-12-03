@@ -19,6 +19,7 @@ function makeContext(results: Record<string, QueryResult>): ExecutionContext {
     getNodeConfig: () => undefined,
     getNodeType: () => undefined,
     getUpstreamNodes: () => Object.keys(results),
+    getInputNodeAt: (_id, index) => Object.keys(results)[index],
   };
 }
 
@@ -82,6 +83,7 @@ describe("executeJoin", () => {
       getNodeConfig: () => undefined,
       getNodeType: () => undefined,
       getUpstreamNodes: () => ["only-one"],
+      getInputNodeAt: (_id, index) => (index === 0 ? "only-one" : undefined),
     };
     const node = makeJoinNode({ joinType: "INNER", leftColumn: "a", rightColumn: "b" });
 

@@ -2,8 +2,22 @@ import { DAGEdge } from "@/engine/types";
 
 export function getInputPortCount(nodeType: string): number {
   if (nodeType === "from") return 0;
-  if (nodeType === "join") return 2;
+  if (nodeType === "join" || nodeType === "sql") return 2;
   return 1;
+}
+
+export function getInputPortTitle(nodeType: string, inputCount: number, inputIndex: number) {
+  if (nodeType === "sql") {
+    return inputIndex === 0 ? "Entrada input: suelta aquí la tabla principal" : "Entrada input2 (opcional): suelta aquí una segunda tabla";
+  }
+  if (inputCount > 1) return inputIndex === 0 ? "Entrada izquierda: suelta aquí la conexión" : "Entrada derecha: suelta aquí la conexión";
+  return "Suelta aquí la conexión";
+}
+
+export function getDisconnectLabel(nodeType: string, inputCount: number, inputIndex: number) {
+  if (nodeType === "sql") return inputIndex === 0 ? "Desconectar input" : "Desconectar input2";
+  if (inputCount > 1) return inputIndex === 0 ? "Desconectar entrada izquierda" : "Desconectar entrada derecha";
+  return "Desconectar entrada";
 }
 
 export function getInputPortOffsetPercent(inputCount: number, inputIndex: number): number {

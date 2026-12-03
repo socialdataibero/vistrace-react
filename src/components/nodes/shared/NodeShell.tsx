@@ -8,11 +8,12 @@ import { buildNodeOptionsMenuItems } from "@/lib/contextMenuActions";
 import { getMenuTitle } from "@/lib/contextMenuLabels";
 import { CONTEXT_MENU_NODE_GROUPS } from "@/lib/nodeConfig";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
-import { getInputPortOffsetPercent } from "@/lib/inputPorts";
+import { getDisconnectLabel, getInputPortOffsetPercent, getInputPortTitle } from "@/lib/inputPorts";
 import { getNodeTypeLabel } from "@/lib/utils";
 import { getNodeTypeIcon } from "@/lib/iconography";
 import { useDagStore } from "@/stores/dagStore";
 import { NodeType } from "@/types/nodes";
+import { SQL_MISSING_INPUT2_ERROR } from "@/engine/executors/sql";
 
 const NODE_HEADER_COLORS: Record<string, string> = {
   from:       "#1e3a5f",
@@ -33,14 +34,8 @@ function formatNodeError(nodeType: string, error?: string) {
 
   const normalizedError = error.replace(/^Error:\s*/i, "").trim();
 
-  if (
-    nodeType === "sql" &&
-    normalizedError.includes('Connect an input table first. "SELECT * FROM input" only works when this SQL node has an upstream table.')
-  ) {
-    return 'Connect a table first. The alias "input" is only available when this SQL node has an upstream connection.';
-  }
-
   if (nodeType === "sql") {
+    if (/Table with name input2 does not exist/i.test(normalizedError)) return SQL_MISSING_INPUT2_ERROR;
     const missingColumn = /^Binder Error: Referenced column "([^"]+)" not found in FROM clause/i.exec(normalizedError);
     if (missingColumn) {
       return `No se encontró la columna «${missingColumn[1]}». Revisa las columnas de la fuente y vuelve a ejecutar la consulta.`;
@@ -236,9 +231,7 @@ export default function NodeShell({
 
   const disconnectItems = edges.filter((edge) => edge.toNodeId === nodeId).map((edge) => ({
     type: "item" as const,
-    label: inputPortCount === 2
-      ? edge.toInputIndex === 0 ? "Desconectar entrada izquierda" : "Desconectar entrada derecha"
-      : "Desconectar entrada",
+    label: getDisconnectLabel(nodeType, inputPortCount, edge.toInputIndex),
     onSelect: () => {
       removeEdge(edge.id);
       setOptionsOpen(false);
@@ -262,11 +255,7 @@ export default function NodeShell({
             background: headerColor,
             top: `${getInputPortOffsetPercent(inputPortCount, inputIndex)}%`,
           }}
-          title={
-            inputPortCount > 1
-              ? `Drop connection on input ${inputIndex + 1}`
-              : "Drop connection here"
-          }
+          title={getInputPortTitle(nodeType, inputPortCount, inputIndex)}
         />
       ))}
 

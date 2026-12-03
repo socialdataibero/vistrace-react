@@ -394,6 +394,8 @@ const dagStore = createStore<DAGState>((set, get) => ({
         getNodeConfig: (id) => get().nodes[id]?.config,
         getNodeType: (id) => get().nodes[id]?.type,
         getUpstreamNodes: (id) => getUpstreamNodes(id, get().edges),
+        getInputNodeAt: (id, inputIndex) =>
+          get().edges.find((edge) => edge.toNodeId === id && edge.toInputIndex === inputIndex)?.fromNodeId,
       };
 
       const sql = await executor(node, context);

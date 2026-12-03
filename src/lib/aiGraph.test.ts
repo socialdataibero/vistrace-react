@@ -113,3 +113,27 @@ describe("normalizeAIGraphPlan chart variants", () => {
     });
   });
 });
+
+describe("normalizeAIGraphPlan custom SQL inputs", () => {
+  const tables = [
+    { name: "ventas", columns: [{ name: "region", type: "VARCHAR", nullable: true }] },
+    { name: "regiones", columns: [{ name: "region", type: "VARCHAR", nullable: true }] },
+  ] as unknown as Parameters<typeof normalizeAIGraphPlan>[1];
+
+  it("gives two tables sent to the same SQL port their own input and input2 ports", () => {
+    const plan = normalizeAIGraphPlan({
+      summary: "s",
+      nodes: [
+        { id: "a", type: "from", config: { tableName: "ventas" } },
+        { id: "b", type: "from", config: { tableName: "regiones" } },
+        { id: "q", type: "sql", config: { query: "SELECT * FROM input JOIN input2 USING (region)" } },
+      ],
+      edges: [
+        { from: "a", to: "q", toInputIndex: 0 },
+        { from: "b", to: "q", toInputIndex: 0 },
+      ],
+    }, tables);
+
+    expect(plan?.edges.filter((edge) => edge.to === "q").map((edge) => [edge.from, edge.toInputIndex])).toEqual([["a", 0], ["b", 1]]);
+  });
+});

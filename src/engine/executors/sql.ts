@@ -1,6 +1,11 @@
 import { SQLConfig } from "@/types/nodes";
 import { DAGNode, ExecutionContext, NodeExecutor } from "../types";
 
+export const SQL_MISSING_INPUT_ERROR =
+  'Conecta una tabla primero. El alias "input" solo existe cuando este nodo SQL tiene una conexión de entrada.';
+export const SQL_MISSING_INPUT2_ERROR =
+  'La consulta usa "input2", pero la segunda entrada del nodo SQL no tiene ninguna tabla conectada.';
+
 export const executeSql: NodeExecutor = async (
   node: DAGNode,
   context: ExecutionContext
@@ -12,24 +17,26 @@ export const executeSql: NodeExecutor = async (
 
   let query = config.query;
   const upstreamIds = context.getUpstreamNodes(node.id);
-  const referencesFriendlyInput = /\binput\d*\b/i.test(query);
+  const referencesFriendlyInput = /\binput1?\b/i.test(query);
+  const referencesSecondInput = /\binput2\b/i.test(query);
+  const firstInput = context.getInputNodeAt(node.id, 0);
+  const secondInput = context.getInputNodeAt(node.id, 1);
 
-  if (referencesFriendlyInput && upstreamIds.length === 0) {
-    throw new Error('Connect an input table first. "SELECT * FROM input" only works when this SQL node has an upstream table.');
+  if ((referencesFriendlyInput || referencesSecondInput) && upstreamIds.length === 0) {
+    throw new Error(SQL_MISSING_INPUT_ERROR);
+  }
+  if (referencesSecondInput && !secondInput) {
+    throw new Error(SQL_MISSING_INPUT2_ERROR);
   }
 
-  // Replace friendly aliases: "input" → first upstream CTE, "input1"/"input2" → by index
-  if (upstreamIds.length > 0) {
-    // "input" or "input1" → first upstream node
-    query = query.replace(/\binput1?\b/gi, `"_node_${upstreamIds[0]}"`);
-    // "input2", "input3", etc.
-    for (let i = 1; i < upstreamIds.length; i++) {
-      query = query.replace(
-        new RegExp(`\\binput${i + 1}\\b`, "gi"),
-        `"_node_${upstreamIds[i]}"`
-      );
-    }
+  // Aliases follow the ports: "input"/"input1" is the first input, "input2" the second.
+  // Older canvases may hold a single edge on another port; "input" then means that edge.
+  const inputTable = firstInput ?? (referencesSecondInput ? undefined : upstreamIds[0]);
+  if (referencesFriendlyInput && !inputTable) {
+    throw new Error(SQL_MISSING_INPUT_ERROR);
   }
+  if (inputTable) query = query.replace(/\binput1?\b/gi, `"_node_${inputTable}"`);
+  if (secondInput) query = query.replace(/\binput2\b/gi, `"_node_${secondInput}"`);
 
   // Also replace raw node UUIDs (for backwards compat)
   for (const upId of upstreamIds) {

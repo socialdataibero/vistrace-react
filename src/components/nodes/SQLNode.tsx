@@ -6,6 +6,7 @@ import { SQLConfig } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
 import { INITIAL_TABLE_VISIBLE_ROWS } from "@/lib/canvasLayout";
 import TablePreview from "./shared/TablePreview";
+import SqlInputSummary from "./shared/SqlInputSummary";
 
 interface Props {
   node: DAGNode;
@@ -30,7 +31,8 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
     <div className={`flex min-h-0 flex-col gap-2 no-drag ${expandTablePreview ? "h-full" : ""}`}>
       {/* SQL Editor */}
       <div className="flex-shrink-0">
-        <label className="text-[10px] font-medium text-gray-500 uppercase">SQL Query</label>
+        <SqlInputSummary node={node} />
+        <label className="mt-1 block text-[10px] font-medium text-gray-500 uppercase">SQL Query</label>
         <textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}

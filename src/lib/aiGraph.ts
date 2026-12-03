@@ -357,6 +357,26 @@ function addInferredEdge(
   warnings.push(`Se infirió una conexión faltante entre "${from}" y "${to}".`);
 }
 
+// Custom SQL has two ports: input (0) and input2 (1). Keep the model's order but never let
+// two edges share a port, or the second would silently replace the first when applied.
+function assignSqlInputPorts(nodes: AIGraphNode[], edges: AIGraphEdge[], warnings: string[]): void {
+  for (const node of nodes) {
+    if (node.type !== "sql") continue;
+    const incoming = edges
+      .map((edge, position) => ({ edge, position }))
+      .filter(({ edge }) => edge.to === node.id)
+      .sort((a, b) => a.edge.toInputIndex - b.edge.toInputIndex || a.position - b.position);
+    incoming.forEach(({ edge }, inputIndex) => {
+      if (inputIndex < 2) {
+        edge.toInputIndex = inputIndex;
+        return;
+      }
+      edges.splice(edges.indexOf(edge), 1);
+      warnings.push("La IA conectó más de dos tablas a un nodo SQL; se usaron solo input e input2.");
+    });
+  }
+}
+
 function inferMissingEdges(nodes: AIGraphNode[], edges: AIGraphEdge[], warnings: string[]): void {
   if (nodes.length < 2) return;
 
@@ -755,6 +775,7 @@ export function normalizeAIGraphPlan(
     edges.push({ from, to, toInputIndex });
   }
 
+  assignSqlInputPorts(nodes, edges, warnings);
   inferMissingEdges(nodes, edges, warnings);
 
   const focusNodeId = coerceString(rawPlan.focusNodeId);
