@@ -26,7 +26,9 @@ describe("handoff entry screen", () => {
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(<Home />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(failure === "rejected" ? "No se pudo validar el acceso" : "No se pudo abrir el análisis");
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent(failure === "rejected" ? "No se pudo validar el acceso" : "No se pudo abrir el análisis");
+    expect(notice).toHaveFocus();
     expect(screen.queryByText("Canvas mounted")).not.toBeInTheDocument();
     expect(useAuthStore.getState().token).toBeNull();
     expect(useIberoStore.getState().context).toBeNull();

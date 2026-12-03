@@ -244,7 +244,7 @@ export default function Home() {
         useAuthStore.getState().clearToken();
         window.history.replaceState({}, "", window.location.pathname);
         console.error("[handoff] Failed to open Ibero analysis:", error);
-        setHandoffError(error instanceof IberoHandoffError ? error.message : "No se pudo abrir el análisis desde Ibero Data. Vuelve a intentarlo desde la página del dataset.");
+        setHandoffError(error instanceof IberoHandoffError ? error.message : "No se pudo abrir el análisis. Vuelve a abrirlo desde Ibero Data.");
         setStatus("idle");
       });
   }, []);
@@ -273,20 +273,31 @@ export default function Home() {
 
   if (handoffError) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <p role="alert" className="text-sm text-red-600">{handoffError}</p>
+      <main className="flex min-h-dvh items-center justify-center bg-[#E3E5E1] p-4">
+        <div className="flex w-full max-w-sm flex-col items-start gap-4 border border-[var(--line)] bg-[var(--panel)] p-4">
+          <p
+            role="alert"
+            tabIndex={-1}
+            ref={focusHandoffNotice}
+            className="border-l-4 border-[#A3281B] pl-3 text-sm text-[var(--ink)] outline-offset-2 focus:outline-3 focus:outline-[var(--ink)]"
+          >
+            {handoffError}
+          </p>
           <button
             onClick={() => setHandoffError(null)}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"
+            className="min-h-11 border border-[var(--ink)] px-4 text-sm text-[var(--ink)] outline-offset-2 focus-visible:outline-3 focus-visible:outline-[var(--ink)]"
           >
             Ir al inicio de sesión
           </button>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!token) return <LoginPage />;
   return <CanvasApp key={`${token}:${iberoWorkspace(context) ?? "default"}`} />;
+}
+
+function focusHandoffNotice(notice: HTMLParagraphElement | null) {
+  notice?.focus();
 }
