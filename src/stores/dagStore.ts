@@ -21,7 +21,7 @@ interface DAGState {
   updateNodeConfig: (
     nodeId: string,
     config: Partial<NodeConfig>,
-    options?: { autoExecute?: boolean }
+    options?: { autoExecute?: boolean; keepResultWhileRunning?: boolean }
   ) => void;
   addEdge: (fromNodeId: string, toNodeId: string, toInputIndex?: number) => string | null;
   removeEdge: (edgeId: string) => void;
@@ -46,7 +46,7 @@ function resetNodeExecutionState(nodeId: string, state: DAGState) {
   };
 }
 
-function resetDirtySubgraph(nodeId: string, state: DAGState, configPatch: Partial<NodeConfig>) {
+function resetDirtySubgraph(nodeId: string, state: DAGState, configPatch: Partial<NodeConfig>, keepResultWhileRunning = false) {
   const dirtyIds = new Set<string>([nodeId]);
   getDownstreamNodes(nodeId, state.edges).forEach((id) => dirtyIds.add(id));
 
@@ -58,7 +58,7 @@ function resetDirtySubgraph(nodeId: string, state: DAGState, configPatch: Partia
       ...existing,
       status: "idle",
       error: undefined,
-      result: null,
+      result: dirtyId === nodeId && keepResultWhileRunning ? existing.result : null,
     };
   });
 
@@ -165,7 +165,7 @@ const dagStore = createStore<DAGState>((set, get) => ({
     invalidateSubgraph(nodeId, get().edges);
 
     set((state) => ({
-      nodes: resetDirtySubgraph(nodeId, state, configPatch),
+      nodes: resetDirtySubgraph(nodeId, state, configPatch, options?.keepResultWhileRunning),
     }));
 
     if (autoExecute) {

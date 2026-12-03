@@ -365,6 +365,19 @@ body {
 }
 
 /* Table styles */
+.preview-table-scroll:focus-visible,
+.preview-sort-button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.preview-sort-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
 .preview-table {
   width: 100%;
   border-collapse: collapse;
@@ -379,7 +392,6 @@ body {
   border-bottom: 1.5px solid #e2e8f0;
   position: sticky;
   top: 0;
-  cursor: pointer;
   font-size: 11px;
   color: #374151;
   z-index: 1;

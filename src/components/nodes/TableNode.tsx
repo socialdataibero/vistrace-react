@@ -29,7 +29,7 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
     updateNodeConfig(node.id, {
       sortColumn: column,
       sortDirection: newDir,
-    } as Partial<TableDisplayConfig>);
+    } as Partial<TableDisplayConfig>, { keepResultWhileRunning: true });
   };
 
   if (!node.result) {
@@ -46,7 +46,7 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
   }
 
   return (
-    <div className={`flex min-h-0 flex-col no-drag ${expandTablePreview ? "h-full" : ""}`}>
+    <div className={`flex min-h-0 flex-col no-drag ${expandTablePreview ? "h-full" : ""}`} aria-busy={node.status === "running"}>
       <TablePreview
         result={node.result}
         maxRows={expandTablePreview ? 50 : INITIAL_TABLE_VISIBLE_ROWS}

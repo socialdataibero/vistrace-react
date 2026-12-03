@@ -159,7 +159,13 @@ export default function TablePreview({
       }
       onClick={closeMenu}
     >
-      <div ref={scrollerRef} className="subtle-scrollbar min-h-0 flex-1 overflow-auto">
+      <div
+        ref={scrollerRef}
+        className="preview-table-scroll subtle-scrollbar min-h-0 flex-1 overflow-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Vista previa de datos"
+      >
         <table className="preview-table">
           <thead>
             <tr>
@@ -171,6 +177,8 @@ export default function TablePreview({
                     onClick={() => onSort?.(col.name)}
                     onContextMenu={(e) => handleColRightClick(e, col.name)}
                     className={`${onSort ? "cursor-pointer" : ""} ${sortColumn === col.name ? "sorted" : ""}`}
+                    scope="col"
+                    aria-sort={sortColumn === col.name ? (sortDirection === "asc" ? "ascending" : "descending") : undefined}
                   >
                     <div className="preview-header-top">
                       <span className={cls}>{icon}</span>
@@ -241,6 +249,13 @@ export default function TablePreview({
                           <div className="preview-header-meta">{scope(profileRows.filter((row) => row[col.name] !== null && row[col.name] !== undefined).length, "valor", "valores")}</div>
                         )}
                       </div>
+                    )}
+                    {onSort && (
+                      <button
+                        type="button"
+                        className="preview-sort-button"
+                        aria-label={`Ordenar por ${col.name}`}
+                      />
                     )}
                   </th>
                 );
