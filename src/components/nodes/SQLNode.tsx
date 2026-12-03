@@ -16,11 +16,16 @@ interface Props {
 export default function SQLNodeBody({ node, expandTablePreview = false }: Props) {
   const config = node.config as SQLConfig;
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
-  const [query, setQuery] = useState(config.query || "SELECT * FROM input");
+  const savedQuery = config.query ?? "SELECT * FROM input";
+  const [draft, setDraft] = useState<string | null>(null);
+  const query = draft ?? savedQuery;
+
+  // A saved draft now follows the config again, including on undo and redo.
+  if (draft === savedQuery) setDraft(null);
 
   const running = node.status === "running";
   // The preview belongs to the saved query; a typed draft has not run yet.
-  const draftChanged = query !== (config.query || "SELECT * FROM input");
+  const draftChanged = query !== savedQuery;
 
   const handleRun = () => {
     if (running && !draftChanged) return;
@@ -35,7 +40,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
         <label className="mt-1 block text-[10px] font-medium text-gray-500 uppercase">Consulta SQL</label>
         <textarea
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setDraft(e.target.value === savedQuery ? null : e.target.value)}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
               e.preventDefault();

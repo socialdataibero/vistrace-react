@@ -15,6 +15,29 @@ const runningNode = {
 } as unknown as DAGNode;
 
 describe("SQLNodeBody", () => {
+  it("follows external query changes while preserving a pending draft", () => {
+    const original = "SELECT * FROM input";
+    const count = "SELECT COUNT(*) AS n FROM input";
+    const external = "SELECT amount FROM input";
+    const nodeWithQuery = (query: string) => ({ ...runningNode, config: { query, autoRun: false } });
+    const { rerender } = render(<SQLNodeBody node={nodeWithQuery(original)} />);
+    const editor = screen.getByRole("textbox");
+
+    fireEvent.change(editor, { target: { value: count } });
+    rerender(<SQLNodeBody node={nodeWithQuery(count)} />);
+    expect(screen.queryByText(/Consulta sin ejecutar/)).not.toBeInTheDocument();
+
+    rerender(<SQLNodeBody node={nodeWithQuery(original)} />);
+    expect(editor).toHaveValue(original);
+    rerender(<SQLNodeBody node={nodeWithQuery(count)} />);
+    expect(editor).toHaveValue(count);
+
+    fireEvent.change(editor, { target: { value: "" } });
+    rerender(<SQLNodeBody node={nodeWithQuery(external)} />);
+    expect(editor).toHaveValue("");
+    expect(screen.getByText(/Consulta sin ejecutar/)).toBeInTheDocument();
+  });
+
   it("runs a new draft while the previous query is still running and marks the old preview", () => {
     const updateNodeConfig = vi.fn();
     dagStoreApi.setState({ updateNodeConfig });
