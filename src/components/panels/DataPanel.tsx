@@ -260,24 +260,33 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
 
                     return (
                       <>
-                  <span className="text-gray-500 text-[9px] flex-shrink-0">
+                  <span className="text-gray-500 text-[9px] flex-shrink-0" aria-hidden="true">
                     {expandedTable === table.name ? "▾" : "▸"}
                   </span>
-                  <span className="text-[11px] text-gray-500 flex-shrink-0">⊞</span>
-                  <span className="text-xs font-medium text-gray-800 truncate flex-1">{table.name}</span>
+                  <span className="text-[11px] text-gray-500 flex-shrink-0" aria-hidden="true">⊞</span>
+                  <button
+                    type="button"
+                    aria-expanded={expandedTable === table.name}
+                    aria-label={`${table.name}: ver columnas`}
+                    onClick={(e) => { e.stopPropagation(); setExpandedTable(expandedTable === table.name ? null : table.name); }}
+                    className="row-name min-w-0 flex-1 truncate text-left text-xs font-medium text-gray-800"
+                  >
+                    {table.name}
+                  </button>
                   {isGeospatialTable && (
                     <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-emerald-700">
                       Geo
                     </span>
                   )}
-                  <span className="text-[9px] text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                  <span className="text-[9px] text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex-shrink-0">
                     {table.columns.length}c
                   </span>
                   {canCreateMap && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onCreateMapFlow(table.name, topMapSuggestion ?? undefined); }}
                       title="Crear un mapa con la mejor unión sugerida"
-                      className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
+                      aria-label={`Crear un mapa con ${table.name}`}
+                      className="row-action opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 flex-shrink-0 rounded min-h-6 min-w-6 px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
                       style={{ background: "#0f766e" }}
                     >
                       Mapa
@@ -287,7 +296,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                     onClick={(e) => { e.stopPropagation(); onAddFromNode(table.name); }}
                     title="Abrir como nodo Fuente"
                     aria-label={`Abrir ${table.name} como nodo Fuente`}
-                    className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
+                    className="row-action opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 flex-shrink-0 rounded min-h-6 min-w-6 px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity"
                     style={{ background: "var(--accent)" }}
                   >
                     +
@@ -311,9 +320,10 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow }: Props) {
                       });
                     }}
                     title="Eliminar tabla"
+                    aria-label={`Eliminar tabla ${table.name}`}
                     disabled={deleting === table.name}
-                    className="opacity-0 group-hover:opacity-100 flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity disabled:opacity-50"
-                    style={{ background: "#ef4444" }}
+                    className="row-action opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 flex-shrink-0 rounded min-h-6 min-w-6 px-1.5 py-0.5 text-[10px] font-medium text-white transition-opacity disabled:opacity-50"
+                    style={{ background: "#b91c1c" }}
                   >
                     {deleting === table.name ? "…" : "✕"}
                   </button>
