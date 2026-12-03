@@ -1,5 +1,6 @@
 "use client";
 
+import { userErrorMessage } from "@/lib/userErrorMessage";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type * as PlotModule from "@observablehq/plot";
 import { FiChevronsLeft, FiChevronsRight, FiPlay } from "react-icons/fi";
@@ -492,7 +493,7 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
         }
         chart.remove();
       } catch (err) {
-        if (!cancelled) { setChartMarkup(""); setChartError(`Error en la gráfica: ${err}`); }
+        if (!cancelled) { setChartMarkup(""); setChartError(userErrorMessage(err)); }
       }
     }
 
@@ -509,9 +510,9 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   const isBubbleMap = selectedCatalogEntry?.id === "dot-map";
   const isSpikeMap = selectedCatalogEntry?.id === "spike-map";
   const isGeospatialChart = isChoropleth || isBubbleMap || isSpikeMap || selectedCatalogEntry?.id === "arc-map";
-  const choroplethGuidance = isChoropleth && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa coroplético." : isChoropleth && chartError.includes("valid geometries") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
-  const bubbleMapGuidance = isBubbleMap && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa de burbujas." : isBubbleMap && chartError.includes("valid geometries") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
-  const spikeMapGuidance = isSpikeMap && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa de picos." : isSpikeMap && chartError.includes("valid geometries") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
+  const choroplethGuidance = isChoropleth && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa coroplético." : isChoropleth && chartError.includes("geometrías válidas") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
+  const bubbleMapGuidance = isBubbleMap && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa de burbujas." : isBubbleMap && chartError.includes("geometrías válidas") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
+  const spikeMapGuidance = isSpikeMap && data.length > 0 && !geometryColumn ? "Conecta una tabla GeoJSON o TopoJSON para crear este mapa de picos." : isSpikeMap && chartError.includes("geometrías válidas") ? "La tabla geográfica conectada no contiene geometrías válidas." : "";
   const cartogramGuidance = "";
 
   const syncCustomFromBuilder = (nextConfig: ChartConfig) => {

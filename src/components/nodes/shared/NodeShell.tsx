@@ -15,6 +15,7 @@ import { useDagStore } from "@/stores/dagStore";
 import { NodeType } from "@/types/nodes";
 import { SQL_MISSING_INPUT2_ERROR } from "@/engine/executors/sql";
 import { touchOnly } from "@/lib/touchPointer";
+import { userErrorMessage } from "@/lib/userErrorMessage";
 
 const NODE_HEADER_COLORS: Record<string, string> = {
   from:       "#1e3a5f",
@@ -33,17 +34,8 @@ const RESIZE_DIRECTIONS: ResizeDirection[] = ["n", "s", "e", "w", "ne", "nw", "s
 function formatNodeError(nodeType: string, error?: string) {
   if (!error) return null;
 
-  const normalizedError = error.replace(/^Error:\s*/i, "").trim();
-
-  if (nodeType === "sql") {
-    if (/Table with name input2 does not exist/i.test(normalizedError)) return SQL_MISSING_INPUT2_ERROR;
-    const missingColumn = /^Binder Error: Referenced column "([^"]+)" not found in FROM clause/i.exec(normalizedError);
-    if (missingColumn) {
-      return `No se encontró la columna «${missingColumn[1]}». Revisa las columnas de la fuente y vuelve a ejecutar la consulta.`;
-    }
-  }
-
-  return normalizedError;
+  if (nodeType === "sql" && /Table with name input2 does not exist/i.test(error)) return SQL_MISSING_INPUT2_ERROR;
+  return userErrorMessage(error);
 }
 
 interface Props {
@@ -394,7 +386,7 @@ export default function NodeShell({
             <span className="node-timestamp flex-shrink-0">Ahora</span>
           )}
           {!presentationMode && status === "error" && (
-            <span className="status-badge error flex-shrink-0">!</span>
+            <span className="status-badge error flex-shrink-0" role="img" aria-label="Este nodo tiene un error">!</span>
           )}
 
           {/* ⋮ Options menu */}

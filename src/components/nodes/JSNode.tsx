@@ -1,5 +1,6 @@
 "use client";
 
+import { userErrorMessage } from "@/lib/userErrorMessage";
 import { useId, useMemo, useState } from "react";
 import { DAGNode } from "@/engine/types";
 import { JavaScriptConfig } from "@/types/nodes";
@@ -30,7 +31,7 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
     }
 
     if (node.error) {
-      return node.error;
+      return userErrorMessage(node.error);
     }
 
     return "";
