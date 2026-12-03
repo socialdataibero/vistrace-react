@@ -13,6 +13,7 @@ import { CanvasFrame } from "@/types/canvas";
 interface UseCanvasViewportParams {
   currentPageId: string;
   initialResultNodeId?: string;
+  guestNodeIds?: string[];
   visibleFrames: CanvasFrame[];
   activePresentationFrame: CanvasFrame | null;
   activeLinkedNodeIds: string[];
@@ -25,6 +26,7 @@ interface UseCanvasViewportParams {
 export function useCanvasViewport({
   currentPageId,
   initialResultNodeId,
+  guestNodeIds,
   visibleFrames,
   activePresentationFrame,
   activeLinkedNodeIds,
@@ -39,7 +41,7 @@ export function useCanvasViewport({
   const [spacePressed, setSpacePressed] = useState(false);
   const [lastMouse, setLastMouse] = useState({ x: 0, y: 0 });
   const canvasRef = useRef<HTMLDivElement>(null);
-  const positionedInitialResult = useRef(false);
+  const positionedReadingArea = useRef(false);
   const initialViewportFocusKeyRef = useRef<string | null>(null);
 
   const screenToCanvas = useCallback((screenX: number, screenY: number) => ({
@@ -133,11 +135,15 @@ export function useCanvasViewport({
   ]);
 
   useLayoutEffect(() => {
-    if (!initialResultNodeId || positionedInitialResult.current || !canvasRef.current) return;
-    const bounds = getSelectionBounds([initialResultNodeId]);
+    if (positionedReadingArea.current || !canvasRef.current) return;
+    const nodeIds = guestNodeIds ?? (initialResultNodeId ? [initialResultNodeId] : []);
+    if (nodeIds.length === 0) return;
+
+    const bounds = getSelectionBounds(nodeIds);
     if (!bounds) return;
 
     const view = canvasRef.current.getBoundingClientRect();
+    if (!view.width || !view.height) return;
     const area = canvasReadingArea(view);
     const { pan, zoom } = fitViewportToBounds({
       width: area.right - area.left,
@@ -145,8 +151,8 @@ export function useCanvasViewport({
     }, bounds, 0);
     setZoom(zoom);
     setPan({ x: pan.x + area.left - view.left, y: pan.y + area.top - view.top });
-    positionedInitialResult.current = true;
-  }, [getSelectionBounds, initialResultNodeId]);
+    positionedReadingArea.current = true;
+  }, [getSelectionBounds, guestNodeIds, initialResultNodeId]);
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();

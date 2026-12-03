@@ -61,6 +61,7 @@ interface Props {
   presentationFrameId?: string | null;
   linkedNodeIds?: string[];
   initialResultNodeId?: string;
+  isGuest?: boolean;
   onNodeMove: (nodeId: string, x: number, y: number) => void;
   onNodeResize: (nodeId: string, size: { width: number; height: number }, position?: { x: number; y: number }) => void;
   onDeleteNode: (nodeId: string) => void;
@@ -83,6 +84,7 @@ export default function InfiniteCanvas({
   presentationFrameId = null,
   linkedNodeIds = [],
   initialResultNodeId,
+  isGuest = false,
   onNodeMove,
   onNodeResize,
   onDeleteNode,
@@ -171,10 +173,8 @@ export default function InfiniteCanvas({
       ),
     [activePresentationFrame, activePresentationNodeIdSet, currentPageId, nodes]
   );
-  const visibleNodeIds = React.useMemo(
-    () => new Set(Object.keys(visibleNodes)),
-    [visibleNodes]
-  );
+  const visibleNodeIdList = React.useMemo(() => Object.keys(visibleNodes), [visibleNodes]);
+  const visibleNodeIds = React.useMemo(() => new Set(visibleNodeIdList), [visibleNodeIdList]);
   const visibleFrames = React.useMemo(
     () => (activePresentationFrame ? [activePresentationFrame] : pageFrames),
     [activePresentationFrame, pageFrames]
@@ -251,6 +251,7 @@ export default function InfiniteCanvas({
   } = useCanvasViewport({
     currentPageId,
     initialResultNodeId,
+    guestNodeIds: isGuest ? visibleNodeIdList : undefined,
     visibleFrames,
     activePresentationFrame,
     activeLinkedNodeIds,

@@ -936,6 +936,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         presentationFrameId={presentationFrameId}
         linkedNodeIds={sharedNodeIds}
         initialResultNodeId={initialResultNodeId}
+        isGuest={isGuest}
         onNodeMove={handleNodeMove}
         onNodeResize={handleNodeResize}
         onDeleteNode={handleDeleteNode}
