@@ -12,6 +12,7 @@ interface UIState {
   selectedNodeId: string | null;
   shortcutsModalOpen: boolean;
 
+  setDataPanelOpen: (open: boolean) => void;
   toggleDataPanel: () => void;
   toggleStylePanel: () => void;
   toggleAIPanel: () => void;
@@ -28,6 +29,7 @@ const uiStore = createStore<UIState>((set) => ({
   selectedNodeId: null,
   shortcutsModalOpen: false,
 
+  setDataPanelOpen: (dataPanelOpen) => set({ dataPanelOpen }),
   toggleDataPanel: () =>
     set((state) => ({ dataPanelOpen: !state.dataPanelOpen })),
   toggleStylePanel: () =>

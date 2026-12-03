@@ -70,6 +70,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const toggleShortcutsModal = useUIStore((s) => s.toggleShortcutsModal);
   const setSelectedNode = useUIStore((s) => s.setSelectedNode);
   const selectedNodeId = useUIStore((s) => s.selectedNodeId);
+  const setDataPanelOpen = useUIStore((s) => s.setDataPanelOpen);
   const dataPanelOpen = useUIStore((s) => s.dataPanelOpen);
   const stylePanelOpen = useUIStore((s) => s.stylePanelOpen);
   const aiPanelOpen = useUIStore((s) => s.aiPanelOpen);
@@ -83,6 +84,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const [nodePositions, setNodePositions] = useState<Record<string, { x: number; y: number }>>({});
   const [nodeSizes, setNodeSizes] = useState<Record<string, { width: number; height: number }>>({});
   const [frames, setFrames] = useState<CanvasFrame[]>([]);
+  const [initialResultNodeId, setInitialResultNodeId] = useState<string>();
   const [hydrated, setHydrated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ title: string; message: string; type?: "info" | "error" | "warning" } | null>(null);
@@ -819,13 +821,20 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
       } else {
         applyPersistedState(remote ?? blankState);
       }
+      const resultNodeId = handoffState?.canvas.pages.find(
+        (page) => page.id === handoffState.canvas.currentPageId
+      )?.iberoResultNodeId;
+      if (resultNodeId && window.matchMedia("(max-width: 860px)").matches) {
+        setInitialResultNodeId(resultNodeId);
+        setDataPanelOpen(false);
+      }
       sessionStorage.removeItem("vistrace-handoff");
       setHydrated(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [hydrated, applyPersistedState, guestSnapshot, applyGuestState, workspace]);
+  }, [hydrated, applyPersistedState, guestSnapshot, applyGuestState, setDataPanelOpen, workspace]);
 
   useEffect(() => {
     if (!hydrated || !ready || isGuest) return;
@@ -926,6 +935,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         presentationMode={presentationMode}
         presentationFrameId={presentationFrameId}
         linkedNodeIds={sharedNodeIds}
+        initialResultNodeId={initialResultNodeId}
         onNodeMove={handleNodeMove}
         onNodeResize={handleNodeResize}
         onDeleteNode={handleDeleteNode}

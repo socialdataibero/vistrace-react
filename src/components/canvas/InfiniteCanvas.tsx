@@ -60,6 +60,7 @@ interface Props {
   presentationMode?: boolean;
   presentationFrameId?: string | null;
   linkedNodeIds?: string[];
+  initialResultNodeId?: string;
   onNodeMove: (nodeId: string, x: number, y: number) => void;
   onNodeResize: (nodeId: string, size: { width: number; height: number }, position?: { x: number; y: number }) => void;
   onDeleteNode: (nodeId: string) => void;
@@ -81,6 +82,7 @@ export default function InfiniteCanvas({
   presentationMode = false,
   presentationFrameId = null,
   linkedNodeIds = [],
+  initialResultNodeId,
   onNodeMove,
   onNodeResize,
   onDeleteNode,
@@ -248,6 +250,7 @@ export default function InfiniteCanvas({
     handleWheel,
   } = useCanvasViewport({
     currentPageId,
+    initialResultNodeId,
     visibleFrames,
     activePresentationFrame,
     activeLinkedNodeIds,

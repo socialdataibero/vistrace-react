@@ -10,6 +10,15 @@ const BOTTOM_CHROME = 110;
 const BOTTOM_CHROME_NARROW = 180;
 const NARROW_WIDTH = 860;
 
+export function canvasReadingArea(view: Box & { width: number }): Box {
+  return {
+    left: view.left + MARGIN,
+    top: view.top + TOP_CHROME,
+    right: view.right - MARGIN,
+    bottom: view.bottom - (view.width <= NARROW_WIDTH ? BOTTOM_CHROME_NARROW : BOTTOM_CHROME),
+  };
+}
+
 // How far to pan so `target` lies inside `area`; an element larger than the area aligns to its top-left.
 export function getPanToReveal(target: Box, area: Box): Pan {
   const axis = (start: number, end: number, min: number, max: number) => {
@@ -44,13 +53,7 @@ export function useCanvasScrollGuard(canvasRef: RefObject<HTMLElement | null>, s
       // Wait one frame so any browser scroll has been undone before measuring.
       frame = requestAnimationFrame(() => {
         const view = canvas.getBoundingClientRect();
-        const bottomChrome = view.width <= NARROW_WIDTH ? BOTTOM_CHROME_NARROW : BOTTOM_CHROME;
-        const delta = getPanToReveal(focused.getBoundingClientRect(), {
-          left: view.left + MARGIN,
-          top: view.top + TOP_CHROME,
-          right: view.right - MARGIN,
-          bottom: view.bottom - bottomChrome,
-        });
+        const delta = getPanToReveal(focused.getBoundingClientRect(), canvasReadingArea(view));
         if (delta.x || delta.y) setPan((pan) => ({ x: pan.x + delta.x, y: pan.y + delta.y }));
       });
     };
