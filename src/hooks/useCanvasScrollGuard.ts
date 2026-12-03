@@ -7,7 +7,7 @@ type Box = { left: number; top: number; right: number; bottom: number };
 const MARGIN = 16;
 const TOP_CHROME = 72;
 const BOTTOM_CHROME = 110;
-const BOTTOM_CHROME_NARROW = 180;
+const BOTTOM_CHROME_NARROW = 232;
 const NARROW_WIDTH = 860;
 
 export function canvasReadingArea(view: Box & { width: number }): Box {

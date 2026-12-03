@@ -1001,15 +1001,15 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           </div>
 
           {/* Bottom Center - Toolbar */}
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[860px]:inset-x-3 max-[860px]:bottom-14 max-[860px]:translate-x-0 max-[860px]:pb-0">
+          <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[860px]:inset-x-3 max-[860px]:bottom-[116px] max-[860px]:translate-x-0 max-[860px]:pb-0">
             <div className="pointer-events-auto">
               <Toolbar onAddNode={handleAddToolbarNode} />
             </div>
           </div>
 
           {/* Page Tabs - Bottom Left */}
-          <div className="pointer-events-none absolute bottom-0 left-0 z-20 pb-4 pl-3">
-              <div className="pointer-events-auto">
+          <div className="pointer-events-none absolute bottom-0 left-3 z-20 max-w-[30vw] pb-4 max-[860px]:bottom-[60px] max-[860px]:right-3 max-[860px]:max-w-none max-[860px]:pb-0">
+              <div className="pointer-events-auto w-fit max-w-full">
                 <PageTabs
                   onSelectPage={handleSelectPage}
                   onAddPage={handleAddPage}

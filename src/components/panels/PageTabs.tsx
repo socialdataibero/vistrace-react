@@ -63,79 +63,79 @@ export default function PageTabs({
   }, [contextMenuId]);
 
   return (
-    <div className="panel flex items-center gap-0.5 px-1 py-1" data-page-tabs-root>
-      {pages.map((page) => (
-        <div key={page.id} className="relative">
-          {editingId === page.id ? (
-            <input
-              autoFocus
-              defaultValue={page.name}
-              className="h-7 w-20 rounded border border-indigo-400 px-2 text-xs outline-none"
-              onBlur={(e) => {
-                onRenamePage(page.id, e.target.value || page.name);
-                setEditingId(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  onRenamePage(page.id, (e.target as HTMLInputElement).value || page.name);
+    <div className="panel canvas-page-tabs relative flex max-w-full items-center gap-0.5 p-1" data-page-tabs-root>
+      <div className="canvas-page-list flex min-w-0 items-center gap-0.5 overflow-x-auto">
+        {pages.map((page) => (
+          <div key={page.id} className="shrink-0">
+            {editingId === page.id ? (
+              <input
+                autoFocus
+                defaultValue={page.name}
+                className="canvas-page-button w-24 border px-2 text-xs"
+                onBlur={(e) => {
+                  onRenamePage(page.id, e.target.value || page.name);
                   setEditingId(null);
-                }
-              }}
-            />
-          ) : (
-            <button
-              className={`h-7 rounded-md px-3 text-xs font-medium transition-colors ${
-                currentPageId === page.id
-                  ? "bg-indigo-100 text-indigo-700"
-                  : "text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-              }`}
-              onClick={() => {
-                setContextMenuState(null);
-                onSelectPage(page.id);
-              }}
-              onDoubleClick={() => setEditingId(page.id)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setContextMenuState({
-                  pageId: page.id,
-                  pageCount: pages.length,
-                  currentPageId,
-                });
-              }}
-            >
-              {page.name}
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    onRenamePage(page.id, (e.target as HTMLInputElement).value || page.name);
+                    setEditingId(null);
+                  }
+                }}
+              />
+            ) : (
+              <button
+                className="canvas-page-button whitespace-nowrap px-3 text-xs font-medium"
+                aria-current={currentPageId === page.id ? "page" : undefined}
+                onClick={() => {
+                  setContextMenuState(null);
+                  onSelectPage(page.id);
+                }}
+                onDoubleClick={() => setEditingId(page.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setContextMenuState({
+                    pageId: page.id,
+                    pageCount: pages.length,
+                    currentPageId,
+                  });
+                }}
+              >
+                {page.name}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Page context menu */}
+      {contextMenuId && (
+        <div className="context-menu page-options-menu absolute bottom-full left-0 mb-1 z-50">
+          <button className="context-menu-item" onClick={() => { setEditingId(contextMenuId); setContextMenuState(null); }}>
+            <RenameIcon className="h-4 w-4" /> Cambiar nombre
+          </button>
+          <button className="context-menu-item" onClick={() => { onDuplicatePage(contextMenuId); setContextMenuState(null); }}>
+            <DuplicateIcon className="h-4 w-4" /> Duplicar
+          </button>
+          {pages.length > 1 && (
+            <button className="context-menu-item danger" onClick={() => { onDeletePage(contextMenuId); setContextMenuState(null); }}>
+              <DeleteIcon className="h-4 w-4" /> Eliminar
             </button>
           )}
-
-          {/* Page context menu */}
-          {contextMenuId === page.id && (
-            <div className="context-menu absolute bottom-full left-0 mb-1 z-50">
-              <button className="context-menu-item" onClick={() => { setEditingId(page.id); setContextMenuState(null); }}>
-                <RenameIcon className="h-4 w-4" /> Rename
-              </button>
-              <button className="context-menu-item" onClick={() => { onDuplicatePage(page.id); setContextMenuState(null); }}>
-                <DuplicateIcon className="h-4 w-4" /> Duplicate
-              </button>
-              {pages.length > 1 && (
-                <button className="context-menu-item text-red-600" onClick={() => { onDeletePage(page.id); setContextMenuState(null); }}>
-                  <DeleteIcon className="h-4 w-4" /> Delete
-                </button>
-              )}
-              <button className="context-menu-item text-gray-400" onClick={() => setContextMenuState(null)}>
-                Cancel
-              </button>
-            </div>
-          )}
+          <button className="context-menu-item" onClick={() => setContextMenuState(null)}>
+            Cancelar
+          </button>
         </div>
-      ))}
+      )}
 
       <button
         onClick={() => {
           setContextMenuState(null);
           onAddPage();
         }}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-600 text-xs"
-        title="Add page"
+        className="canvas-page-button flex shrink-0 items-center justify-center text-sm"
+        title="Añadir página"
+        aria-label="Añadir página"
       >
         +
       </button>
