@@ -201,7 +201,7 @@ export default function RegisterPage({
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-teal-700"
+              className="flex min-h-11 items-center justify-center gap-2 text-sm font-medium text-slate-500 transition hover:text-teal-700 focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)]"
             >
               <FiArrowLeft size={15} />
               ¿Ya tienes cuenta? Inicia sesión
