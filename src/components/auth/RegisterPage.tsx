@@ -5,6 +5,7 @@ import { apiFetch, AUTH_CONNECTION_ERROR } from "@/lib/session";
 import { useRef, useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
 import { LogoMark } from "./LoginPage";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 const PASSWORD_MISMATCH = "Las contraseñas no coinciden";
@@ -32,6 +33,7 @@ export default function RegisterPage({
   onBack: () => void;
   onSuccess: () => void;
 }) {
+  useDocumentTitle("Crear cuenta");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -101,7 +103,7 @@ export default function RegisterPage({
     `${inputClass} aria-invalid:border-[#A3281B] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`;
 
   return (
-    <div className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
+    <main className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
       <div
         aria-hidden
         className="pointer-events-none absolute h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"
@@ -119,7 +121,7 @@ export default function RegisterPage({
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-800">Crear cuenta</h1>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <p className="mt-1.5 text-sm text-slate-500">
                 Únete a vistrace y empieza a analizar tus datos
               </p>
             </div>
@@ -236,7 +238,7 @@ export default function RegisterPage({
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <FiLoader size={16} className="animate-spin" />}
               {loading ? "Creando cuenta..." : "Crear cuenta"}
@@ -253,6 +255,6 @@ export default function RegisterPage({
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

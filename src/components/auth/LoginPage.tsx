@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiCheckCircle } from "react-icons/fi";
 import { useAuthStore, type AuthUser } from "@/stores/authStore";
 import RegisterPage from "./RegisterPage";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 
@@ -28,6 +29,7 @@ export function LogoMark() {
 }
 
 export default function LoginPage() {
+  useDocumentTitle("Entrar");
   const setSession = useAuthStore((s) => s.setSession);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -86,7 +88,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
+    <main className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
       {/* Glow decorativo detrás de la tarjeta */}
       <div
         aria-hidden
@@ -106,7 +108,7 @@ export default function LoginPage() {
             </div>
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-800">vistrace</h1>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <p className="mt-1.5 text-sm text-slate-500">
                 Análisis de datos visual — conecta, transforma, visualiza
               </p>
             </div>
@@ -114,7 +116,7 @@ export default function LoginPage() {
 
           {registerSuccess && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
-              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-teal-600" />
+              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-teal-700" />
               <span>
                 <strong>Cuenta creada con éxito.</strong> Inicia sesión con tu
                 usuario y contraseña.
@@ -192,7 +194,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowRegister(true)}
-                className="font-semibold text-teal-600 transition hover:text-teal-800"
+                className="font-semibold text-teal-700 transition hover:text-teal-800"
               >
                 Regístrate
               </button>
@@ -200,10 +202,10 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-slate-500">
           Carga tus datos, conecta nodos y genera visualizaciones en segundos.
         </p>
       </div>
-    </div>
+    </main>
   );
 }
