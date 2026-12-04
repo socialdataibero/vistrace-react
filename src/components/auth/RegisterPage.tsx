@@ -5,7 +5,6 @@ import { apiFetch, AUTH_CONNECTION_ERROR } from "@/lib/session";
 import { useRef, useState } from "react";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
 import { LogoMark } from "./LoginPage";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 const PASSWORD_MISMATCH = "Las contraseñas no coinciden";
@@ -33,7 +32,6 @@ export default function RegisterPage({
   onBack: () => void;
   onSuccess: () => void;
 }) {
-  useDocumentTitle("Crear cuenta");
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

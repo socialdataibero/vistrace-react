@@ -29,7 +29,6 @@ export function LogoMark() {
 }
 
 export default function LoginPage() {
-  useDocumentTitle("Entrar");
   const setSession = useAuthStore((s) => s.setSession);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +36,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(() => typeof window === "undefined" ? null : sessionStorage.getItem(SESSION_MESSAGE_KEY));
   const [loading, setLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
+  useDocumentTitle(showRegister ? "Crear cuenta" : "Entrar");
   const [registerSuccess, setRegisterSuccess] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
 
