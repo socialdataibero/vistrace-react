@@ -1018,7 +1018,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           </section>
 
           {/* Page Tabs - Bottom Left */}
-          <nav aria-label="Páginas del lienzo" className="pointer-events-none absolute bottom-[100px] left-3 z-20 max-w-[30vw] pb-4 max-[861px]:bottom-[60px] max-[861px]:right-3 max-[861px]:max-w-none max-[861px]:pb-0">
+          <nav aria-label="Páginas del lienzo" className="pointer-events-none absolute bottom-[100px] left-3 z-20 max-w-[30vw] pb-4 min-[1100px]:bottom-0 min-[1100px]:max-w-[calc(50vw-332px)] max-[861px]:bottom-[60px] max-[861px]:right-3 max-[861px]:max-w-none max-[861px]:pb-0">
               <div className="pointer-events-auto w-fit max-w-full">
                 <PageTabs
                   onSelectPage={handleSelectPage}

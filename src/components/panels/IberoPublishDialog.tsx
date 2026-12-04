@@ -153,8 +153,8 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
     }
   };
 
-  const inputClass = "w-full min-w-0 min-h-11 border border-[var(--line)] bg-white px-3 py-2 text-sm";
-  const labelClass = "mb-1 block text-xs font-semibold text-[#5A6164]";
+  const inputClass = "w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm";
+  const labelClass = "mb-1 block text-xs font-semibold text-slate-600";
   const formValid = resultReady && title.trim().length >= 2 && /^[a-z0-9-]+$/.test(slug) && folder.trim().length > 0;
 
   return (
@@ -172,16 +172,16 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
       }}
     >
       <div className="flex max-h-[calc(90dvh-2px)] flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-3 bg-[var(--ink)] px-4 py-2 text-white">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-2 text-[var(--ink)]">
           <div className="min-w-0">
-            <h2 id="ibero-publish-title" className="text-sm font-semibold uppercase tracking-wide">Guardar análisis en Ibero Data</h2>
+            <h2 id="ibero-publish-title" className="text-sm font-semibold">Guardar análisis en Ibero Data</h2>
             {context && (
-              <p className="mt-1 break-words text-xs text-white">
+              <p className="mt-1 break-words text-xs text-slate-600">
                 {context.organizationName} / {context.datasetTitle}
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} disabled={saving} className="grid size-12 shrink-0 place-items-center bg-[var(--signal)] text-[var(--ink)]" aria-label="Cerrar">
+          <button type="button" onClick={onClose} disabled={saving} className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Cerrar">
             <FiX size={16} />
           </button>
         </div>
@@ -260,11 +260,11 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
                     </select>
                   )}
                   {resultNodeId && !resultReady && (
-                    <p role="status" className="mt-1 text-xs text-[#5A6164]">
+                    <p role="status" className="mt-1 text-xs text-slate-600">
                       {resultPending ? "Espera a que termine el nodo seleccionado." : "Ejecuta el nodo seleccionado para guardar su resultado."}
                     </p>
                   )}
-                  <p className="mt-1 text-xs text-[#5A6164]">
+                  <p className="mt-1 text-xs text-slate-600">
                     Se guardan todos los datos de este nodo y la receta completa de su página.
                   </p>
                 </div>
@@ -316,16 +316,16 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
                   </p>
                 )}
                 {workspaceNotice && (
-                  <div className="border-l-4 border-[#A84A0A] bg-white px-3 py-2 text-sm">
+                  <div className="border-l-4 border-amber-600 bg-white px-3 py-2 text-sm">
                     <p role="status"><strong>{workspaceNotice.title}</strong> {workspaceNotice.message}</p>
                     <button type="button" onClick={onDismissNotice} className="min-h-11 px-2 font-semibold">Entendido</button>
                   </div>
                 )}
-                {error && <p ref={feedbackRef} tabIndex={-1} className="border-l-4 border-[#A3281B] bg-white px-3 py-2 text-sm text-[#A3281B]" role="alert">{error}</p>}
+                {error && <p ref={feedbackRef} tabIndex={-1} className="border-l-4 border-red-700 bg-white px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
               </fieldset>
             </div>
             <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[var(--line)] px-5 py-3">
-              <button type="button" onClick={onClose} disabled={saving} className="min-h-11 border border-[var(--ink)] px-3 text-sm">
+              <button type="button" onClick={onClose} disabled={saving} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm">
                 Cancelar
               </button>
               <button

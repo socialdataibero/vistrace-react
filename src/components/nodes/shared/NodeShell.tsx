@@ -424,7 +424,7 @@ export default function NodeShell({
 
         {/* Error message */}
         {displayError && (
-          <div role="alert" className="subtle-scrollbar border-b border-red-200 bg-red-50 px-3 py-1.5 text-xs text-[#A3281B] break-words max-h-[60px] overflow-y-auto">
+          <div role="alert" className="subtle-scrollbar border-b border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700 break-words max-h-[60px] overflow-y-auto">
             {displayError.length > 200 ? displayError.slice(0, 200) + "..." : displayError}
           </div>
         )}

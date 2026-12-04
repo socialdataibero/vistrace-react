@@ -32,7 +32,7 @@ export default function TableNodeBody({ node, expandTablePreview = false }: Prop
 
   if (!node.result) {
     return (
-      <div role="status" className="flex flex-col items-center gap-2 py-4 text-xs text-[#5A6164]">
+      <div role="status" className="flex flex-col items-center gap-2 py-4 text-xs text-slate-600">
         <LuTableProperties className="h-7 w-7" />
         {node.status === "running" || upstreamStatus === "running"
           ? "Cargando resultados…"

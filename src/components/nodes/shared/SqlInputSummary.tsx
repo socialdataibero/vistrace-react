@@ -20,10 +20,10 @@ export default function SqlInputSummary({ node }: { node: DAGNode }) {
   const second = useInputLabel(node.id, 1);
 
   return (
-    <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-[11px] text-[#5A6164]" aria-label="Entradas de la consulta">
-      <dt className="font-mono font-semibold text-[#191C1D]">input</dt>
+    <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-[11px] text-slate-600" aria-label="Entradas de la consulta">
+      <dt className="font-mono font-semibold text-slate-900">input</dt>
       <dd className="truncate">{first ?? "sin conectar"}</dd>
-      <dt className="font-mono font-semibold text-[#191C1D]">input2</dt>
+      <dt className="font-mono font-semibold text-slate-900">input2</dt>
       <dd className="truncate">{second ?? "opcional: conecta una segunda tabla a la entrada inferior"}</dd>
     </dl>
   );

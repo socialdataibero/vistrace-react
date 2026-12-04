@@ -551,8 +551,8 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
     const options = getColumnOptions(field, selectedCatalogEntry, config.chartType, allCols, numericCols);
     return (
       <div key={field}>
-        <label htmlFor={`${node.id}-${field}`} className="text-[9px] font-medium text-[#5A6164] uppercase">{getFieldLabel(field, selectedCatalogEntry, config.chartType)}</label>
-        <select id={`${node.id}-${field}`} value={value || ""} onChange={(e) => updateChartField(configKey as Parameters<typeof updateChartField>[0], e.target.value)} className="mt-0.5 min-h-11 w-full border border-[#C5CAC6] bg-white px-1.5 py-1 text-xs focus-visible:outline-3 focus-visible:outline-[#191C1D]">
+        <label htmlFor={`${node.id}-${field}`} className="text-[9px] font-medium text-slate-600 uppercase">{getFieldLabel(field, selectedCatalogEntry, config.chartType)}</label>
+        <select id={`${node.id}-${field}`} value={value || ""} onChange={(e) => updateChartField(configKey as Parameters<typeof updateChartField>[0], e.target.value)} className="mt-0.5 min-h-11 w-full border border-slate-200 bg-white px-1.5 py-1 text-xs focus-visible:outline-3 focus-visible:outline-slate-800">
           <option value="">{requirement === "required" ? "Selecciona…" : "Ninguna"}</option>
           {value && !options.some(({ name }) => name === value) && (
             <option value={value} disabled>{value} (no disponible)</option>
@@ -696,11 +696,11 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
             {config.title && <div className="px-1 text-[11px] font-semibold text-gray-700">{config.title}</div>}
             <div ref={previewRef} className="flex-1 min-h-0">
               {schemaIssue ? (
-                <div role="alert" className="border border-[#C5CAC6] bg-[#F6F7F5] p-3 text-xs text-[#A3281B]">
+                <div role="alert" className="border border-slate-200 bg-slate-50 p-3 text-xs text-red-700">
                   {schemaIssue}
                 </div>
               ) : data.length === 0 ? (
-                <div role="status" className="flex min-h-24 flex-col items-center justify-center gap-2 border border-[#C5CAC6] bg-[#F6F7F5] p-3 text-center text-xs text-[#5A6164]">
+                <div role="status" className="flex min-h-24 flex-col items-center justify-center gap-2 border border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-600">
                   <LuChartColumnBig aria-hidden="true" className="h-6 w-6" /><span>{emptyMessage}</span>
                 </div>
               ) : choroplethGuidance || bubbleMapGuidance || spikeMapGuidance || cartogramGuidance ? (

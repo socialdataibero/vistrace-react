@@ -291,7 +291,7 @@ export default function TablePreview({
           {result.columns.length} {result.columns.length === 1 ? "columna" : "columnas"}
           {hiddenColumns > 0 && (
             <span
-              className="ml-1 whitespace-nowrap font-semibold text-[#A84A0A]"
+              className="ml-1 whitespace-nowrap font-semibold text-amber-700"
               title={hiddenColumns === 1
                 ? "Una columna más a la derecha; desplaza la tabla para verla"
                 : `${hiddenColumns} columnas más a la derecha; desplaza la tabla para verlas`}

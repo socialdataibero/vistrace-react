@@ -173,7 +173,7 @@ export default function LoginPage() {
                 ref={errorRef}
                 role="alert"
                 tabIndex={-1}
-                className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B] focus:outline-solid focus:outline-[3px] focus:outline-offset-2 focus:outline-[var(--ink)]"
+                className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700 focus:outline-solid focus:outline-[3px] focus:outline-offset-2 focus:outline-[var(--ink)]"
               >
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>

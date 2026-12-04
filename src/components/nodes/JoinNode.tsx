@@ -70,7 +70,7 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
       ? "Conecta las entradas izquierda y derecha para unir las tablas."
       : !leftNode ? "Conecta la entrada izquierda." : "Conecta la entrada derecha.";
     return (
-      <div role="status" className="flex flex-col items-center gap-2 py-4 text-xs text-[#5A6164]">
+      <div role="status" className="flex flex-col items-center gap-2 py-4 text-xs text-slate-600">
         <LuMerge className="h-7 w-7" />
         {missingInput}
       </div>
@@ -166,7 +166,7 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
         </select>
       </div>
 
-      {node.status !== "error" && <div role="status" className="flex-shrink-0 text-[10px] text-[#5A6164]">
+      {node.status !== "error" && <div role="status" className="flex-shrink-0 text-[10px] text-slate-600">
         {!hasJoinColumns
           ? "Choose the left and right join columns to apply the join."
           : hasPendingChanges || node.status === "running"

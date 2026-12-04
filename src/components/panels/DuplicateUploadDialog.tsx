@@ -23,7 +23,7 @@ export default function DuplicateUploadDialog({ fileName, existingTable, onRepla
     };
   }, []);
 
-  const button = "min-h-11 px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--ink)]";
+  const button = "min-h-11 rounded-lg px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-3 focus-visible:outline-[var(--ink)]";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3" lang="es">
@@ -36,9 +36,9 @@ export default function DuplicateUploadDialog({ fileName, existingTable, onRepla
         onKeyDown={(event) => {
           if (event.key === "Escape") onCancel();
         }}
-        className="relative w-full max-w-md border border-[var(--line)] bg-[var(--panel)] text-[var(--ink)]"
+        className="relative w-full max-w-md overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--ink)]"
       >
-        <h2 id="duplicate-upload-title" className="bg-[var(--ink)] px-4 py-3 text-sm font-semibold uppercase tracking-wide text-white [font-family:'Chakra_Petch',system-ui,sans-serif]">
+        <h2 id="duplicate-upload-title" className="border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--ink)]">
           Ese archivo ya está cargado
         </h2>
         <p id="duplicate-upload-message" className="px-4 py-4 text-sm [overflow-wrap:anywhere]">

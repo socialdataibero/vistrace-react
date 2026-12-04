@@ -68,7 +68,7 @@ export default function JSNodeBody({ node, expandTablePreview = false }: Props) 
           onClick={handleRun}
           disabled={isRunning}
           aria-busy={isRunning}
-          className="min-h-11 min-w-11 bg-[#F2D600] px-3 text-xs font-semibold text-[#191C1D] [clip-path:polygon(0_0,calc(100%-7px)_0,100%_7px,100%_100%,0_100%)] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-[#191C1D] disabled:bg-[#E3E5E1]"
+          className="min-h-11 min-w-11 rounded-lg bg-teal-700 px-3 text-xs font-semibold text-white focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-slate-800 disabled:bg-slate-100"
         >
           {isRunning ? "Ejecutando…" : "Ejecutar"}
         </button>

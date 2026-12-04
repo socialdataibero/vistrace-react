@@ -68,7 +68,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
         <kbd className="text-[10px] text-gray-500">{modifierKey()}+Enter</kbd>
       </div>
       {draftChanged && (
-        <p role="status" className="flex-shrink-0 border-l-4 border-[#A84A0A] bg-white px-2 py-1 text-[11px] text-[#A84A0A]">
+        <p role="status" className="flex-shrink-0 border-l-4 border-amber-600 bg-white px-2 py-1 text-[11px] text-amber-700">
           Consulta sin ejecutar. {node.result ? "La vista previa muestra el resultado de la consulta anterior." : "Pulsa Ejecutar para ver el resultado."}
         </p>
       )}

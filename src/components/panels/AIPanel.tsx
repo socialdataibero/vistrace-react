@@ -271,7 +271,7 @@ export default function AIPanel({ onApplyPlan }: Props) {
           onClick={() => void sendMessage()}
           disabled={loading || !input.trim()}
           aria-label="Enviar mensaje"
-          className="flex h-11 w-11 shrink-0 items-center justify-center bg-[var(--signal)] text-[var(--ink)] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)] disabled:opacity-40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center bg-[var(--signal)] text-white focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)] disabled:opacity-40"
           style={{ clipPath: "polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%)" }}
         >
           <span className="text-sm">➤</span>

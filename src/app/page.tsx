@@ -273,13 +273,13 @@ export default function Home() {
 
   if (handoffError) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#E3E5E1] p-4">
+      <main className="flex min-h-dvh items-center justify-center bg-slate-100 p-4">
         <div className="flex w-full max-w-sm flex-col items-start gap-4 border border-[var(--line)] bg-[var(--panel)] p-4">
           <p
             role="alert"
             tabIndex={-1}
             ref={focusHandoffNotice}
-            className="border-l-4 border-[#A3281B] pl-3 text-sm text-[var(--ink)] outline-offset-2 focus:outline-3 focus:outline-[var(--ink)]"
+            className="border-l-4 border-red-700 pl-3 text-sm text-[var(--ink)] outline-offset-2 focus:outline-3 focus:outline-[var(--ink)]"
           >
             {handoffError}
           </p>

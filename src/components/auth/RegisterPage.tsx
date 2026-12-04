@@ -98,7 +98,7 @@ export default function RegisterPage({
   const inputClass =
     "rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-500 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
   const validatedInputClass =
-    `${inputClass} aria-invalid:border-[#A3281B] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`;
+    `${inputClass} aria-invalid:border-red-700 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]`;
 
   return (
     <main className="canvas-bg relative flex h-dvh w-screen flex-col items-center overflow-x-hidden overflow-y-auto py-4">
@@ -164,7 +164,7 @@ export default function RegisterPage({
                 required
               />
               {usernameError && (
-                <p id="reg-username-error" role="alert" className="text-sm text-[#A3281B]">
+                <p id="reg-username-error" role="alert" className="text-sm text-red-700">
                   {usernameError}
                 </p>
               )}
@@ -220,14 +220,14 @@ export default function RegisterPage({
                 required
               />
               {passwordMismatch && (
-                <p id="reg-confirm-error" role="alert" className="text-sm text-[#A3281B]">
+                <p id="reg-confirm-error" role="alert" className="text-sm text-red-700">
                   {PASSWORD_MISMATCH}
                 </p>
               )}
             </div>
 
             {error && !passwordMismatch && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-[#A3281B]">
+              <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
                 <span>{error}</span>
               </div>

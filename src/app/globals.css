@@ -5,10 +5,10 @@
   --foreground: #1a1a2e;
   --panel-bg: #ffffff;
   --panel-border: #e2e8f0;
-  --panel: #F6F7F5;
-  --line: #C5CAC6;
-  --ink: #191C1D;
-  --signal: #F2D600;
+  --panel: #ffffff;
+  --line: #e2e8f0;
+  --ink: #1e293b;
+  --signal: #0f766e;
 
   /* vistrace color palette */
   --accent: #0f766e;          /* teal principal (4.5:1+ with white text and on white) */
@@ -603,7 +603,7 @@ body {
     gap: 0;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: 0.5rem;
     box-shadow: none;
   }
 
@@ -620,11 +620,12 @@ body {
     flex: 0 0 44px;
     height: 44px;
     color: var(--ink);
-    border-radius: 0;
+    border-radius: 0.5rem;
   }
 
   .canvas-toolbar .toolbar-btn.active {
     background: var(--signal);
+    color: #ffffff;
   }
 }
 
@@ -957,14 +958,14 @@ body {
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.5rem;
   background: var(--panel);
   box-shadow: none;
 }
 
 .node-options-menu .context-menu-item {
   min-height: 44px;
-  border-radius: 0;
+  border-radius: 0.5rem;
   color: var(--ink);
 }
 
@@ -985,26 +986,20 @@ body {
   max-height: 90dvh;
   margin: auto;
   overflow: hidden;
+  border-radius: 0.75rem;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--ink);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-  font-family: "IBM Plex Sans", system-ui, sans-serif;
 }
 
 .ibero-publish-dialog::backdrop {
   background: rgb(25 28 29 / 55%);
 }
 
-.ibero-publish-dialog h2,
-.ibero-publish-primary {
-  font-family: "Chakra Petch", system-ui, sans-serif;
-}
-
 .ibero-publish-primary {
   background: var(--signal);
-  color: var(--ink);
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  color: #ffffff;
+  border-radius: 0.5rem;
 }
 
 .ibero-publish-dialog :focus-visible,
@@ -1015,14 +1010,14 @@ body {
 
 .page-options-menu {
   border-color: var(--line);
-  border-radius: 0;
+  border-radius: 0.5rem;
   background: var(--panel);
   box-shadow: none;
 }
 
 .page-options-menu .context-menu-item {
   min-height: 44px;
-  border-radius: 0;
+  border-radius: 0.5rem;
   color: var(--ink);
 }
 
@@ -1037,7 +1032,7 @@ body {
 
 .panel.canvas-page-tabs {
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.5rem;
   background: var(--panel);
   box-shadow: none;
 }
@@ -1049,9 +1044,9 @@ body {
 }
 
 .canvas-page-button[aria-current="page"] {
-  background: var(--ink);
-  color: var(--panel);
-  box-shadow: inset 0 -3px var(--signal);
+  background: var(--signal);
+  color: #ffffff;
+  box-shadow: none;
 }
 
 .canvas-page-button:focus-visible {
@@ -1060,7 +1055,8 @@ body {
 }
 
 .canvas-page-button[aria-current="page"]:focus-visible {
-  outline-color: var(--signal);
+  outline-color: var(--ink);
+  outline-offset: 2px;
 }
 
 /* Data panel rows: hover-only actions must still show a focus ring for keyboard users (SDI-139 a11y #3). */
@@ -1078,10 +1074,10 @@ body {
   width: min(32rem, calc(100% - 2rem));
   max-height: calc(100% - 2rem);
   overflow: auto;
+  border-radius: 0.75rem;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--ink);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 }
 
 .canvas-notice::backdrop {
@@ -1090,8 +1086,8 @@ body {
 
 .canvas-notice-title {
   padding: 0.75rem 1rem;
-  background: var(--ink);
-  color: white;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -1125,9 +1121,10 @@ body {
 
 .canvas-notice-primary {
   background: var(--signal);
+  color: #ffffff;
 }
 
 .canvas-notice-actions .canvas-notice-danger {
-  background: #A3281B;
+  background: #b91c1c;
   color: white;
 }
