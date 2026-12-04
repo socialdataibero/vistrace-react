@@ -12,7 +12,7 @@ export default function ZoomControls({
   onReset,
 }: ZoomControlsProps) {
   return (
-    <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 max-[860px]:bottom-3 max-[860px]:py-0 text-xs text-gray-500 shadow-sm backdrop-blur">
+    <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1.5 rounded-lg bg-white/90 px-3 py-1.5 min-[861px]:max-[1100px]:bottom-[116px] max-[861px]:bottom-3 max-[861px]:py-0 text-xs text-gray-500 shadow-sm backdrop-blur">
       <button
         onClick={() => onZoomChange(Math.max(0.15, zoom - 0.1))}
         className="zoom-btn hover:text-gray-800 px-1 font-medium"

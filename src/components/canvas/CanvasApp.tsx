@@ -1011,14 +1011,14 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           </section>
 
           {/* Bottom Center - Toolbar */}
-          <section aria-label="Barra de herramientas" className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[860px]:inset-x-3 max-[860px]:bottom-[116px] max-[860px]:translate-x-0 max-[860px]:pb-0">
+          <section aria-label="Barra de herramientas" className="pointer-events-none absolute bottom-0 left-1/2 z-20 -translate-x-1/2 pb-4 max-[861px]:inset-x-3 max-[861px]:bottom-[116px] max-[861px]:translate-x-0 max-[861px]:pb-0">
             <div className="pointer-events-auto">
               <Toolbar onAddNode={handleAddToolbarNode} />
             </div>
           </section>
 
           {/* Page Tabs - Bottom Left */}
-          <nav aria-label="Páginas del lienzo" className="pointer-events-none absolute bottom-0 left-3 z-20 max-w-[30vw] pb-4 max-[860px]:bottom-[60px] max-[860px]:right-3 max-[860px]:max-w-none max-[860px]:pb-0">
+          <nav aria-label="Páginas del lienzo" className="pointer-events-none absolute bottom-[100px] left-3 z-20 max-w-[30vw] pb-4 max-[861px]:bottom-[60px] max-[861px]:right-3 max-[861px]:max-w-none max-[861px]:pb-0">
               <div className="pointer-events-auto w-fit max-w-full">
                 <PageTabs
                   onSelectPage={handleSelectPage}
