@@ -99,6 +99,35 @@ function inferJavaScriptColumns(rows: Record<string, unknown>[]): ColumnInfo[] {
   );
 }
 
+interface CteDefinition {
+  name: string;
+  sql: string;
+}
+
+// How each step's query was composed, so downstream steps can declare its
+// ancestors in one flat WITH list instead of nesting the full text. Not part
+// of the store state and never persisted; an entry is only trusted while its
+// `sql` still equals the node's `result.sql`.
+const composedQueries = new Map<string, { sql: string; ctes: CteDefinition[]; body: string }>();
+
+// Leading whitespace and SQL comments, then WITH. Each alternative consumes a
+// single unambiguous token so a long prefix without WITH fails in linear time
+// (no catastrophic backtracking).
+const LEADING_WITH = /^(?:\s|--[^\n]*(?:\n|$)|\/\*(?:[^*]|\*(?!\/))*\*\/)*WITH\b/i;
+
+// A step whose own SQL starts with WITH is wrapped, not merged into our list:
+// the names of its own WITH must stay in an inner scope, or one named like a
+// table an ancestor reads would capture that read (a Binder Error when it is
+// MATERIALIZED, wrong rows when the text is later nested as a definition).
+// The newline keeps a trailing line comment from swallowing the parenthesis;
+// executeNode adds it too when such a step is declared as an upstream.
+function composeWithDefinitions(defs: CteDefinition[], sql: string): string {
+  if (defs.length === 0) return sql;
+  const list = defs.map((def) => `"${def.name}" AS (${def.sql})`).join(", ");
+  if (!LEADING_WITH.test(sql)) return `WITH ${list} ${sql}`;
+  return `WITH ${list} SELECT * FROM (${sql}\n) AS "_step"`;
+}
+
 const dagStore = createStore<DAGState>((set, get) => ({
   nodes: {},
   edges: [],
@@ -354,17 +383,28 @@ const dagStore = createStore<DAGState>((set, get) => ({
 
       const { nodes, edges } = get();
       const executionUpstreamIds = getUpstreamNodes(nodeId, edges);
-      const ctes: string[] = [];
+      const ctes: CteDefinition[] = [];
+      const addCte = (def: CteDefinition) => {
+        if (!ctes.some((existing) => existing.name === def.name)) ctes.push(def);
+      };
 
       for (const upId of executionUpstreamIds) {
         const upNode = nodes[upId];
         if (upNode?.result?.sql) {
-          ctes.push(`"_node_${upId}" AS (${upNode.result.sql})`);
+          const entry = composedQueries.get(upId);
+          if (entry && entry.sql === upNode.result.sql) {
+            entry.ctes.forEach(addCte);
+            const wrapped = entry.ctes.length > 0 && LEADING_WITH.test(entry.body);
+            addCte({ name: `_node_${upId}`, sql: wrapped ? `${entry.body}\n` : entry.body });
+          } else {
+            addCte({ name: `_node_${upId}`, sql: upNode.result.sql });
+          }
         }
       }
 
-      const fullSql =
-        ctes.length > 0 ? `WITH ${ctes.join(", ")} ${sql}` : sql;
+      for (const id of composedQueries.keys()) if (!nodes[id]) composedQueries.delete(id);
+      const fullSql = composeWithDefinitions(ctes, sql);
+      composedQueries.set(nodeId, { sql: fullSql, ctes, body: sql });
 
       const result = await executeQueryLimited(fullSql);
 
