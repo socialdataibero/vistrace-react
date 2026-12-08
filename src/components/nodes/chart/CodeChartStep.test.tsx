@@ -6,16 +6,26 @@ import { formatInteger } from "@/i18n/format";
 import type { DAGNode } from "@/engine/types";
 import type { ColumnInfo } from "@/types/nodes";
 import { CHART_RUN_MARKER_PREFIX, type CodeChartState } from "./sandbox/CodeChartSurface";
+import { forgetCodeChartReport, getCodeChartReport, requestCodeChartRerun } from "./sandbox/codeChartReports";
 
 type SurfaceProps = { className?: string; title: string; runToken: number; code: string; rows: unknown[]; totalRows: number; onState: (state: CodeChartState) => void };
-const surface = vi.hoisted(() => ({ props: null as SurfaceProps | null }));
+const surface = vi.hoisted(() => ({
+  props: null as SurfaceProps | null,
+  /** When set, the fake surface calls it from its own effect each time the code it receives changes. */
+  onCodeEffect: null as ((props: SurfaceProps) => void) | null,
+}));
 
 vi.mock("./sandbox/CodeChartSurface", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./sandbox/CodeChartSurface")>();
   return {
     ...actual,
-    default: (props: SurfaceProps) => {
+    default: function FakeSurface(props: SurfaceProps) {
       surface.props = props;
+      // The real surface starts a draw from an effect when the code changes, before its parents' effects run.
+      React.useEffect(() => {
+        surface.onCodeEffect?.(props);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [props.code]);
       return <iframe data-testid="surface" title={props.title} className={props.className} />;
     },
   };
@@ -649,5 +659,89 @@ describe("ChartNode wrapper", () => {
     expect(screen.getByRole("tablist")).toBeTruthy();
     expect(() => rerender(<ChartNodeBody node={node({ customCode: "x()" })} />)).not.toThrow();
     expect(screen.getByLabelText(t("charts.code.editorLabel"))).toBeTruthy();
+  });
+});
+
+describe("CodeChartStep drawing reports for the assistant", () => {
+  afterEach(() => {
+    forgetCodeChartReport("c1");
+    surface.onCodeEffect = null;
+  });
+
+  it("a state the surface sends while it starts drawing new code is filed under the new code", () => {
+    const { rerender } = render(<CodeChartStep node={node({ customCode: "A()" })} />);
+    emit({ phase: "drawn", warnings: [] });
+    expect(getCodeChartReport("c1")).toEqual({ phase: "drawn", warnings: [], code: "A()" });
+    surface.onCodeEffect = (props) => props.onState({ phase: "error", error: { kind: "data", message: "" }, hasDrawing: true });
+    rerender(<CodeChartStep node={node({ customCode: "B()" })} />);
+    expect(surface.props?.code).toBe("B()");
+    expect(getCodeChartReport("c1")).toEqual({ phase: "error", kind: "data", message: "", code: "B()" });
+  });
+
+  it("a state from the chart view reaches the registry with the code on screen", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "error", error: { kind: "runtime", message: "boom", line: 2 }, hasDrawing: false });
+    expect(getCodeChartReport("c1")).toEqual({ phase: "error", kind: "runtime", message: "boom", line: 2, code: "x()" });
+    emit({ phase: "drawn", warnings: [] });
+    expect(getCodeChartReport("c1")).toEqual({ phase: "drawn", warnings: [], code: "x()" });
+  });
+
+  it("without saved code the report carries the starter on screen", () => {
+    render(<CodeChartStep node={node({})} />);
+    emit({ phase: "drawn", warnings: [] });
+    expect(getCodeChartReport("c1")?.code).toBe(editor().value);
+  });
+
+  it("unmounting forgets the report", () => {
+    const { unmount } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "drawn", warnings: [] });
+    unmount();
+    expect(getCodeChartReport("c1")).toBeUndefined();
+  });
+
+  it.each<[string, CodeChartState]>([
+    ["paused", { phase: "paused" }],
+    ["timeout", { phase: "error", error: { kind: "timeout", message: "" }, hasDrawing: false }],
+    ["environment", { phase: "error", error: { kind: "environment", message: "" }, hasDrawing: false }],
+  ])("a rerun request restarts a stopped chart (%s) without writing", (_name, state) => {
+    window.localStorage.setItem(`${CHART_RUN_MARKER_PREFIX}c1`, "1");
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit(state);
+    act(() => requestCodeChartRerun("c1"));
+    expect(surface.props?.runToken).toBe(1);
+    expect(window.localStorage.getItem(`${CHART_RUN_MARKER_PREFIX}c1`)).toBeNull();
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, CodeChartState]>([
+    ["drawn", { phase: "drawn", warnings: [] }],
+    ["runtime error", { phase: "error", error: { kind: "runtime", message: "boom" }, hasDrawing: false }],
+  ])("a rerun request does nothing when the chart is %s", (_name, state) => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit(state);
+    act(() => requestCodeChartRerun("c1"));
+    expect(surface.props?.runToken).toBe(0);
+  });
+
+  it("after unmount a rerun request reaches nothing", () => {
+    const { unmount } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "paused" });
+    unmount();
+    // A live listener would restart the stopped chart, and restarting clears the step's run marker.
+    window.localStorage.setItem(`${CHART_RUN_MARKER_PREFIX}c1`, "1");
+    expect(() => requestCodeChartRerun("c1")).not.toThrow();
+    expect(window.localStorage.getItem(`${CHART_RUN_MARKER_PREFIX}c1`)).toBe("1");
+    // Mounting again leaves one listener: one request restarts once.
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "paused" });
+    act(() => requestCodeChartRerun("c1"));
+    expect(surface.props?.runToken).toBe(1);
+  });
+
+  it("a rerun request for another step does nothing here", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "paused" });
+    act(() => requestCodeChartRerun("other"));
+    expect(surface.props?.runToken).toBe(0);
   });
 });

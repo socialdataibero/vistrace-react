@@ -14,6 +14,7 @@ import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import { generateChartCode } from "./program/generate";
 import { prepareRows } from "./sandbox/sandboxProtocol";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
+import { forgetCodeChartReport, onCodeChartRerunRequest, reportCodeChartState } from "./sandbox/codeChartReports";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
 
@@ -69,6 +70,10 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const needsStarter = savedCode === undefined;
   const starter = useMemo(() => (needsStarter ? buildCodeStepStarter(columns, data) : ""), [needsStarter, columns, data]);
   const effectiveCode = savedCode ?? starter;
+  // The code of the latest render: the surface may report from its effects before this component's effects run.
+  const effectiveCodeRef = useRef(effectiveCode);
+  // eslint-disable-next-line react-hooks/refs
+  effectiveCodeRef.current = effectiveCode;
 
   const [draft, setDraft] = useState(effectiveCode);
   const [runToken, setRunToken] = useState(0);
@@ -110,6 +115,18 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     clearChartRunMarker(node.id);
     setRunToken((token) => token + 1);
   };
+  const restartRef = useRef(restart);
+  useEffect(() => {
+    restartRef.current = restart;
+  });
+
+  // The assistant may ask for a new drawing after changing the code; only a stopped chart needs it.
+  useEffect(() => onCodeChartRerunRequest(node.id, () => {
+    if (isStopped(stateRef.current)) restartRef.current();
+  }), [node.id]);
+
+  // The drawing state lives in memory only while the step is mounted.
+  useEffect(() => () => forgetCodeChartReport(node.id), [node.id]);
 
   // The draft follows the store when the saved code changes from outside (undo, redo, the assistant). Without saved
   // code it follows the starter while it is untouched.
@@ -147,6 +164,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
 
   const handleState = (state: CodeChartState) => {
     stateRef.current = state;
+    reportCodeChartState(node.id, state, effectiveCodeRef.current);
     setCodeState(state);
     // The warnings of the drawing on screen stay while the next one is computed over it (no jump in the layout).
     if (state.phase === "drawn") setDrawnWarnings(state.warnings);
