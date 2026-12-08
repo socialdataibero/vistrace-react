@@ -11,6 +11,9 @@ import { buildAIGraphContextNodes } from "@/lib/aiGraph";
 import { dagStoreApi } from "@/stores/dagStore";
 import { dataStoreApi } from "@/stores/dataStore";
 import { canvasStoreApi } from "@/stores/canvasStore";
+import { useUIStore } from "@/stores/uiStore";
+import { useAssistantSettings } from "@/hooks/useAssistantSettings";
+import { forgetCodeChartReport, reportCodeChartState } from "@/components/nodes/chart/sandbox/codeChartReports";
 import type { DAGNode } from "@/engine/types";
 import type { DataTable } from "@/types/data";
 
@@ -18,6 +21,12 @@ vi.mock("@/lib/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/session")>()),
   apiFetch: vi.fn(),
 }));
+
+// Passes through; counting its calls counts the renders of the panel itself.
+vi.mock("@/hooks/useAssistantSettings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useAssistantSettings")>();
+  return { ...actual, useAssistantSettings: vi.fn(actual.useAssistantSettings) };
+});
 
 vi.mock("@/lib/aiSettings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/aiSettings")>()),
@@ -576,6 +585,58 @@ describe("AIPanel and the step store", () => {
     const body = JSON.parse(String(init?.body));
     expect(body.context.existingNodes.map((entry: { ref: string }) => entry.ref)).toEqual(["from_ventas", "from_ventas_2"]);
   });
+
+  it("adds kind, drawState and code for a code chart and the wide column list for its feeder", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
+    const pageId = "pagina-1";
+    const feeder: DAGNode = {
+      id: "feeder",
+      type: "sql",
+      config: { query: "SELECT 1" } as DAGNode["config"],
+      inputIds: [],
+      result: {
+        columns: Array.from({ length: 15 }, (_, i) => ({ name: `col${i}`, type: "INTEGER" })),
+        rows: [],
+      } as unknown as DAGNode["result"],
+      status: "success",
+      pageId,
+    };
+    const chart: DAGNode = {
+      id: "chart",
+      type: "chart",
+      config: { variant: "code", customCode: "return Plot.plot({})" } as DAGNode["config"],
+      inputIds: ["feeder"],
+      result: null,
+      status: "idle",
+      pageId,
+    };
+    const nodes = { a: node("a", pageId), feeder, chart };
+    const originalEdges = dagStoreApi.getState().edges;
+    dataStoreApi.setState({ tables: [ventas] });
+    dagStoreApi.setState({ nodes, edges: [{ id: "e1", fromNodeId: "feeder", toNodeId: "chart", toInputIndex: 0 }] });
+    canvasStoreApi.setState({ currentPageId: pageId });
+    try {
+      render(<AIPanel onApplyPlan={vi.fn()} />);
+      send("Hola");
+      await screen.findByText("Listo");
+
+      const body = JSON.parse(String(vi.mocked(apiFetch).mock.calls[0][1]?.body));
+      const base = buildAIGraphContextNodes(nodes, pageId);
+      const entries = body.context.existingNodes as Record<string, unknown>[];
+      const at = (id: string) => base.findIndex((n) => n.nodeId === id);
+      expect(entries[at("chart")]).toMatchObject({ kind: "code-chart", drawState: "pending", code: "return Plot.plot({})" });
+      expect(entries[at("feeder")].columns).toEqual(Array.from({ length: 15 }, (_, i) => `col${i}`));
+      expect(entries[at("a")]).toEqual({
+        ref: base[at("a")].ref,
+        type: "from",
+        status: "idle",
+        summary: base[at("a")].summary,
+        columns: base[at("a")].columns,
+      });
+    } finally {
+      dagStoreApi.setState({ edges: originalEdges });
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------
@@ -816,4 +877,203 @@ describe("AIPanel coded chat errors", () => {
     expect(await screen.findByText(t("ai.panel.unavailable"))).toBeInTheDocument();
     expect(fetchAISettings).toHaveBeenCalledTimes(1);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// The selected step and the drawing reports in the request.
+
+describe("AIPanel, the selection and the drawing reports", () => {
+  const pageId = "pagina-sel";
+
+  function codeChart(id: string, customCode: string): DAGNode {
+    return { id, type: "chart", config: { variant: "code", customCode } as DAGNode["config"], inputIds: [], result: null, status: "idle", pageId };
+  }
+
+  /** Gives the test the store's setSelectedNode, the way the canvas selects a step. */
+  function Selector({ onReady }: { onReady: (select: (id: string | null) => void) => void }) {
+    onReady(useUIStore((s) => s.setSelectedNode));
+    return null;
+  }
+
+  let select!: (id: string | null) => void;
+  const grab = (fn: (id: string | null) => void) => {
+    select = fn;
+  };
+
+  beforeEach(() => {
+    dagStoreApi.setState({ nodes: { a: codeChart("a", "return Plot.plot({ marks: [] }) // A"), b: codeChart("b", "return d3.create('svg').node() // B") } });
+    canvasStoreApi.setState({ currentPageId: pageId });
+  });
+  afterEach(() => {
+    act(() => select?.(null));
+    forgetCodeChartReport("a");
+    forgetCodeChartReport("b");
+  });
+
+  const lastBody = () => JSON.parse(String(vi.mocked(apiFetch).mock.calls.at(-1)?.[1]?.body));
+  const entryOf = (body: { context: { existingNodes: Record<string, unknown>[] } }, id: string) =>
+    body.context.existingNodes[buildAIGraphContextNodes(dagStoreApi.getState().nodes, pageId).findIndex((n) => n.nodeId === id)];
+
+  it("does not re-render the panel when the selection changes, open or hidden", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
+    const { rerender } = render(
+      <>
+        <Selector onReady={grab} />
+        <AIPanel onApplyPlan={vi.fn(async () => [])} />
+      </>,
+    );
+    send("Hola");
+    await screen.findByText("Listo");
+    for (const open of [true, false]) {
+      rerender(
+        <>
+          <Selector onReady={grab} />
+          <AIPanel onApplyPlan={vi.fn(async () => [])} open={open} />
+        </>,
+      );
+      vi.mocked(useAssistantSettings).mockClear();
+      act(() => select("a"));
+      act(() => select("b"));
+      act(() => select(null));
+      expect(vi.mocked(useAssistantSettings)).not.toHaveBeenCalled();
+    }
+  });
+
+  it("puts the code on the selected step, with the selection made while the panel was hidden", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
+    const view = (open: boolean) => (
+      <>
+        <Selector onReady={grab} />
+        <AIPanel onApplyPlan={vi.fn(async () => [])} open={open} />
+      </>
+    );
+    const { rerender } = render(view(true));
+    act(() => select("a"));
+    send("Hola");
+    await screen.findByText("Listo");
+    expect(entryOf(lastBody(), "a")).toMatchObject({ code: "return Plot.plot({ marks: [] }) // A" });
+    expect(entryOf(lastBody(), "b")).not.toHaveProperty("code");
+
+    rerender(view(false));
+    act(() => select("b"));
+    rerender(view(true));
+    send("Otra");
+    await waitFor(() => expect(vi.mocked(apiFetch)).toHaveBeenCalledTimes(2));
+    expect(entryOf(lastBody(), "b")).toMatchObject({ code: "return d3.create('svg').node() // B" });
+    expect(entryOf(lastBody(), "a")).not.toHaveProperty("code");
+  });
+
+  it("sends the drawState of the real registry, with row values masked", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
+    reportCodeChartState(
+      "a",
+      { phase: "error", error: { kind: "runtime", message: "Cannot read properties of undefined (reading 'María López')", line: 3 }, hasDrawing: false },
+      "return Plot.plot({ marks: [] }) // A",
+    );
+    reportCodeChartState("b", { phase: "drawn", warnings: [] }, "return d3.create('svg').node() // B");
+    render(
+      <>
+        <Selector onReady={grab} />
+        <AIPanel onApplyPlan={vi.fn(async () => [])} />
+      </>,
+    );
+    send("Hola");
+    await screen.findByText("Listo");
+    const body = lastBody();
+    expect(entryOf(body, "a")).toMatchObject({
+      kind: "code-chart",
+      drawState: "error runtime: Cannot read properties of undefined (reading '…') (line 3)",
+      code: "return Plot.plot({ marks: [] }) // A",
+    });
+    expect(entryOf(body, "b")).toMatchObject({ kind: "code-chart", drawState: "drawn" });
+    expect(JSON.stringify(body)).not.toMatch(/María|López/);
+  });
+
+  it("sends at most 6,000 characters of code", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
+    dagStoreApi.setState({ nodes: { a: codeChart("a", `${"q".repeat(99)}\n`.repeat(70)) } });
+    render(<AIPanel onApplyPlan={vi.fn(async () => [])} />);
+    send("Hola");
+    await screen.findByText("Listo");
+    const code = String(entryOf(lastBody(), "a").code);
+    expect(code).toHaveLength(5930);
+    expect(code.endsWith("\n// … cut: 1100 more characters")).toBe(true);
+  });
+});
+
+describe("AIPanel and the current input of a code chart", () => {
+  const pageId = "pagina-1";
+  const feeder: DAGNode = {
+    id: "feeder",
+    type: "sql",
+    config: { query: "SELECT 1" } as DAGNode["config"],
+    inputIds: [],
+    result: null,
+    status: "success",
+    pageId,
+  };
+  const chart: DAGNode = {
+    id: "grafica-1",
+    type: "chart",
+    config: { variant: "code", customCode: "return Plot.plot({})" } as DAGNode["config"],
+    inputIds: ["feeder"],
+    result: null,
+    status: "idle",
+    pageId,
+  };
+
+  function withFedChart(run: () => Promise<void>) {
+    return async () => {
+      const originalEdges = dagStoreApi.getState().edges;
+      dataStoreApi.setState({ tables: [ventas] });
+      dagStoreApi.setState({
+        nodes: { feeder, "grafica-1": chart },
+        edges: [{ id: "e1", fromNodeId: "feeder", toNodeId: "grafica-1", toInputIndex: 0 }],
+      });
+      canvasStoreApi.setState({ currentPageId: pageId });
+      try {
+        await run();
+      } finally {
+        dagStoreApi.setState({ edges: originalEdges });
+      }
+    };
+  }
+
+  it(
+    "does not send inputNodeId in the payload",
+    withFedChart(async () => {
+      vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo" }));
+      render(<AIPanel onApplyPlan={vi.fn()} />);
+      send("Hola");
+      await screen.findByText("Listo");
+      const body = String(vi.mocked(apiFetch).mock.calls[0][1]?.body);
+      expect(body).not.toContain("inputNodeId");
+    }),
+  );
+
+  it(
+    "applies a replacement whose plan restates the chart's current input",
+    withFedChart(async () => {
+      const refs = buildAIGraphContextNodes({ feeder, "grafica-1": chart }, pageId);
+      const feederRef = refs.find((n) => n.nodeId === "feeder")?.ref;
+      const chartRef = refs.find((n) => n.nodeId === "grafica-1")?.ref;
+      vi.mocked(apiFetch).mockResolvedValue(
+        json({
+          reply: "Listo",
+          plan: {
+            nodes: [{ id: "g", type: "chart", replaces: chartRef, config: { variant: "code", customCode: "return 2;" } }],
+            edges: [{ from: feederRef, to: "grafica-1" }],
+          },
+        }),
+      );
+      const onApplyPlan = vi.fn().mockResolvedValue([]);
+      render(<AIPanel onApplyPlan={onApplyPlan} />);
+      send("Cambia el código");
+      await waitFor(() => expect(onApplyPlan).toHaveBeenCalledTimes(1));
+      expect(onApplyPlan.mock.calls[0][0].nodes.map((n: { id: string; replaces?: string }) => [n.id, n.replaces])).toEqual([
+        ["g", "grafica-1"],
+      ]);
+      expect(onApplyPlan.mock.calls[0][0].warnings).toEqual([]);
+    }),
+  );
 });

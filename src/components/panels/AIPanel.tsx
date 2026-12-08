@@ -2,10 +2,12 @@
 
 import { apiFetch } from "@/lib/session";
 
-import React, { memo, useId, useState, useRef, useEffect, useLayoutEffect } from "react";
+import React, { memo, useId, useState, useRef, useEffect, useLayoutEffect, type RefObject } from "react";
 import { t, tp } from "@/i18n";
 import { humanizeError } from "@/lib/errorMessages";
 import { buildAIGraphContextNodes, normalizeAIGraphPlan, AIGraphPlan } from "@/lib/aiGraph";
+import { buildCodeChartContext } from "@/lib/aiCodeChartContext";
+import { getCodeChartReport } from "@/components/nodes/chart/sandbox/codeChartReports";
 import { APP_ICONS } from "@/lib/iconography";
 import { canvasStoreApi } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -57,12 +59,23 @@ const SendIcon = APP_ICONS.send;
 const ModelIcon = APP_ICONS.assistantModel;
 const ChevronDownIcon = APP_ICONS.chevronDown;
 
+/** Keeps the selected step in `targetRef` without re-rendering the panel when the selection changes; renders nothing. */
+function SelectedStepTracker({ targetRef }: { targetRef: RefObject<string | null> }) {
+  const selectedNodeId = useUIStore((s) => s.selectedNodeId);
+  useLayoutEffect(() => {
+    targetRef.current = selectedNodeId;
+  }, [targetRef, selectedNodeId]);
+  return null;
+}
+
 /**
  * The conversation lives here and only here: it survives minimizing, closing and focus / presentation mode
  * because CanvasApp keeps this component mounted. It is never stored (shared computers).
  */
 function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChange, onClose, onStatusChange }: Props) {
   const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);
+  // Read when a message is sent; kept by SelectedStepTracker so a selection change does not re-render the panel.
+  const selectedNodeIdRef = useRef<string | null>(null);
   const tables = useDataStore((s) => s.tables);
   // Only the number of steps: the panel stays mounted while hidden and must not re-render on every step change.
   const nodeCount = useDagStore((s) => Object.keys(s.nodes).length);
@@ -164,8 +177,15 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
     setLoading(true);
 
     try {
-      const nodes = dagStoreApi.getState().nodes;
-      const existingNodeContext = buildAIGraphContextNodes(nodes, canvasStoreApi.getState().currentPageId);
+      const { nodes, edges } = dagStoreApi.getState();
+      const existingNodeContext = buildAIGraphContextNodes(nodes, canvasStoreApi.getState().currentPageId, edges);
+      const codeContext = buildCodeChartContext({
+        nodes,
+        edges,
+        contextNodes: existingNodeContext,
+        selectedNodeId: selectedNodeIdRef.current,
+        getReport: getCodeChartReport,
+      });
       const payload = JSON.stringify({
         messages: updatedMessages,
         context: {
@@ -174,13 +194,17 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
             columns: table.columns.map((c) => ({ name: c.name, type: c.type })),
           })),
           nodeCount: Object.keys(nodes).length,
-          existingNodes: existingNodeContext.map((node) => ({
-            ref: node.ref,
-            type: node.type,
-            status: node.status,
-            summary: node.summary,
-            columns: node.columns,
-          })),
+          existingNodes: existingNodeContext.map((node) => {
+            const extra = codeContext.extras.get(node.nodeId);
+            return {
+              ref: node.ref,
+              type: node.type,
+              status: node.status,
+              summary: node.summary,
+              columns: codeContext.feederColumns.get(node.nodeId) ?? node.columns,
+              ...(extra ? { kind: extra.kind, drawState: extra.drawState, ...(extra.code !== undefined ? { code: extra.code } : {}) } : {}),
+            };
+          }),
         },
       });
 
@@ -323,6 +347,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
 
   return (
     <>
+      <SelectedStepTracker targetRef={selectedNodeIdRef} />
       <VisuallyHidden role="status" aria-live="polite">
         {announcement ? <span key={announcement.token}>{announcement.text}</span> : null}
       </VisuallyHidden>
