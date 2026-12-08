@@ -75,6 +75,7 @@ la rama base: es lo esperado.
 | 2026-11-22 | Repositorio `vistrace-server`: solo `src/modules/ai/**` | Una configuración del asistente por cuenta en lugar de una para toda la instalación: cada cuenta guarda su propio proveedor, modelo y clave cifrada, solo las peticiones de esa cuenta la usan y el consumo se cobra en su cuenta del proveedor. Ya no interviene ningún rol de administración: las rutas sirven a cualquier cuenta con sesión, y las cuentas de visitante no pueden guardar, probar ni quitar una configuración (403 con `code: "visitor_account"`). Una cuenta sin configuración propia usa el modelo del `.env` del servidor solo si el servidor tiene `AI_USE_SERVER_KEY=true`. Autorizado por el dueño con «la idea es que cada usuario ponga su clave y a él se le cobran». Detalle: sección «Configuración desde la aplicación» de `src/modules/ai/README.md` del backend | `c068b21` (en `vistrace-server`) |
 | 2026-11-25 | Repositorio `vistrace-server`: `src/modules/duckdb/**`, `src/modules/query/dto/execute-query.dto.ts`, `test/duckdb-memory-service.ts` y `docs/SEGURIDAD-SQL.md` | Cierre de los huecos de seguridad del SQL que encontró la evaluación de ese día. Una consulta solo puede leer tablas de la cuenta o nombres de `WITH` que estén en alcance (antes pasaban rutas de archivo, vistas internas de DuckDB y un `WITH` con el nombre de una tabla ajena); se rechazan doce funciones que revelan rutas o ajustes del servidor; importar una tabla vacía ya no puede ejecutar instrucciones; no se crean tablas con nombres de vistas internas; los nombres de tabla se comparan como lo hace DuckDB (otra cuenta ya no puede reemplazar `ventas` importando `Ventas`); `/query/execute` devuelve como máximo 10 000 filas; el servidor no arranca sin el candado de DuckDB; los errores ya no muestran carpetas del servidor. Un commit por arreglo. No resuelve que una consulta pesada congele el SQL de todas las cuentas. Autorizado por el dueño con «Venga cierra los huecos de seguridad» y, para los tres hallazgos extra de la auditoría, «Sí, también». Detalle: `docs/SEGURIDAD-SQL.md` del backend. En el frontend solo cambió `src/lib/errorMessages.ts`, que muestra tal cual los mensajes nuevos (`5a7042f`) | `d764060` a `917beeb` (en `vistrace-server`) |
 | 2026-12-07 | `src/stores/dagStore.ts` (y sus pruebas) | Las consultas de los pasos encadenados se arman como una sola lista `WITH` en lugar de anidarse. Antes cada paso envolvía la consulta completa del anterior y DuckDB 1.4 tardaba unas 3.5 veces más por cada nivel: en la app, una cadena de 12 pasos tardaba 60 s (43 s el último paso) y, como todas las cuentas comparten un DuckDB, dejaba sin SQL a todos mientras tanto; ahora tarda 4 s en total y 25 pasos tardan 5 s. Cada paso recuerda cómo se armó su consulta (fuera del estado del almacén, sin guardarse) y los pasos siguientes declaran cada ancestro una sola vez; lo recordado solo vale mientras su texto sea igual al `result.sql` del paso, así que tras «deshacer», al cargar un análisis o con un paso JavaScript se arma como antes. `result.sql` sigue siendo la consulta completa. Una «Consulta SQL» con entrada que empieza con `WITH`, que antes fallaba siempre, ahora se envuelve en una subconsulta. Autorizado por el dueño con «Sí, autorizo» a la pregunta «¿Autorizas cambiar dagStore.ts para que las cadenas largas de pasos no congelen la app?» | `c677bfc` |
+| 2026-12-08 | Repositorio `vistrace-server`: solo `src/modules/ai/**` (código, pruebas, `knowledge/` y `README.md` del módulo) | Para que el asistente pueda crear el paso «Crear gráfica desde código» y cambiar su código en el mismo paso. El módulo agrega a las instrucciones una guía de esas gráficas y un ejemplo de la casa, solo cuando el mensaje habla de gráficas o en la página ya hay una; extiende la herramienta del plan con `variant: "code"` y `replaces`; imprime el estado de dibujo y el código que manda la app; sube el límite de respuesta por defecto de Anthropic de 1400 a 4096 tokens; y una respuesta cortada por ese límite es un error cuando no se puede leer el plan o cuando el proveedor es Anthropic (con otro proveedor, un plan completo se acepta aunque la respuesta se haya cortado). Un mensaje ordinario lleva 406 caracteres más de instrucciones fijas y la misma herramienta de antes. No se tocaron el controlador, la guarda JWT, DuckDB ni otro módulo. Autorizado por el dueño el 2026-12-08 para este propósito. Detalle: sección «Gráficas desde código» de `src/modules/ai/README.md` del backend | `401f0a4`, `63d8c9a`, `9b35cd2` (en `vistrace-server`) |
 
 > **Cuidado al editar `src/stores/**` o `src/engine/**` con la app abierta.** Mientras corre `npm run dev`,
 > cualquier cambio que haga reevaluar `dagStore.ts` (el propio archivo, el motor o algo que importen) recrea
@@ -513,6 +514,88 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   **nunca** se guarda en el navegador ni en el servidor, y se pierde al recargar, cerrar sesión o cambiar de
   espacio de trabajo. Guardarla es decisión del dueño del producto (hay computadoras compartidas). «Cerrar» y
   «Minimizar» la conservan; solo «Nueva conversación» la borra.
+- **El asistente y «Crear gráfica desde código».** El asistente puede poner ese paso y cambiar el código de uno que ya
+  está, en el mismo paso, y debajo de su respuesta dice si la gráfica se dibujó. Cómo funciona, en el orden en que
+  pasa:
+  1. **Cómo llega en el plan** (`src/lib/aiGraph.ts`, `normalizeAIGraphPlan`). Un nodo del plan es una gráfica desde
+     código cuando su configuración trae `variant: "code"` o `chartVariant: "code"`, o trae `customCode`. La
+     configuración que sale es siempre `CODE_CHART_CONFIG` más, si los hay, `customCode` (se acepta también `code`;
+     se le quitan las líneas en blanco del principio y del final, el resto queda como venía) y `title`. Sin código
+     útil el paso se crea con su código inicial y avisa `codeChartNoCode`. Sobre el código el normalizador **solo
+     avisa, nunca lo corrige**: más de 20 000 caracteres (`codeChartLong`), un `T.serie` leído sin `??` ni `||` detrás
+     (`codeChartBareSerie`) y asignaciones a la paleta `T`, métodos que la cambian en su lugar o `Object.assign(T…`
+     (`codeChartAssignsPalette`). Esas búsquedas ignoran comentarios, cadenas, plantillas y expresiones regulares.
+     Un paso de consulta SQL que propone el asistente se limpia al final: se quitan los `;`, los espacios y los
+     comentarios `--` del final (el paso envuelve la consulta en una subconsulta); si la consulta termina dentro de una
+     cadena o de un comentario `/* */` no se toca, y si queda vacía se usa `SELECT * FROM input`.
+  2. **Reemplazos.** Un nodo con `replaces` no crea un paso: cambia el código de una gráfica desde código que ya
+     existe. `replaces` se resuelve contra el contexto de la petición, solo contra gráficas desde código, por su `ref`
+     o su `nodeId` y sin importar mayúsculas (nada de coincidencias aproximadas). Si no se encuentra, o si dos nodos
+     apuntan a la misma gráfica, el segundo se agrega como gráfica nueva y avisa `replaceNotFound`. Un reemplazo sin
+     código se descarta entero (`replaceNoCode`). Si una conexión del plan termina EN un paso que otro nodo del plan reemplaza, ese reemplazo se cancela entero:
+     el nodo de reemplazo se descarta, los nodos nuevos que solo servían para alimentar ese paso (todas sus conexiones
+     de salida terminaban en él, directa o por otros nodos descartados) se descartan con sus conexiones, y se agrega
+     un solo aviso `replaceNeedsNewChart` («…no cambié nada. Pídele que la haga como gráfica nueva.»). Una conexión que
+     sale de un paso reemplazado hacia un nodo nuevo se conserva, como cualquier conexión desde un paso existente.
+     El resumen del plan dice «Propuse un cambio al código de la gráfica.» cuando solo hubo reemplazos.
+  3. **Qué hace el orquestador** (`src/hooks/useAIPlanOrchestration.ts`), en este orden: crea los pasos nuevos
+     (sin los reemplazos), los coloca y los conecta (incluida la conexión automática al paso elegido); aplica cada
+     reemplazo con `updateNodeConfig(id, { customCode, customEnabled: true, title? })` y pide con
+     `requestCodeChartRerun` un sandbox limpio (el paso lo hace solo si su gráfica estaba detenida; si no, se redibuja
+     por el cambio de código); corre `executeAll`; **da el foco** al paso que el plan marca (o al último) y lo muestra
+     con `onRevealNode`, sin esperar los dibujos; completa los valores de las gráficas del catálogo; junta los pasos
+     que fallaron; y por último espera el dibujo de cada gráfica desde código que recibió código, todas a la vez. Un
+     reemplazo cuyo destino ya no existe, no es de esta página, no es gráfica desde código o llegó sin código se omite
+     y avisa `replaceSkipped`. Si una gráfica no dibujó por un fallo que el código puede arreglar, **ese paso toma el
+     foco**, para que la persona lo vea y el siguiente mensaje lleve su código (ver «Qué viaja al proveedor»).
+  4. **Las notas** que se ven bajo la respuesta (`ai.plan` en `src/i18n/es/ai.ts`), en el orden en que se generan:
+     - Del normalizador: `codeChartNoCode`, `codeChartLong`, `codeChartBareSerie`, `codeChartAssignsPalette`,
+       `replaceNotFound`, `replaceNoCode`, `replaceNeedsNewChart` (lo que significan está arriba).
+     - `replaceSkipped`: el reemplazo no se aplicó, el código quedó como estaba.
+     - `codeChartReplaced`: «Cambié el código en el mismo paso. Para deshacerlo, haz clic en el lienzo y pulsa
+       Ctrl+Z (⌘Z en Mac)», con la combinación según la plataforma. Es un solo `updateNodeConfig`, así que deshacer
+       lo revierte; ver los límites abajo.
+     - El veredicto del dibujo, una nota por gráfica con código, en el orden del plan: `codeChartDrawn` («La gráfica
+       se dibujó»); `codeChartFailed` («La gráfica no se dibujó…» con el título del error, el mensaje del motor entre
+       «», con los valores de las filas tapados y de hasta 300 caracteres, y la línea; invita a escribir «arréglala»);
+       `codeChartFrameFailed` (lo mismo sin la invitación, para los errores `environment` y `data`, que reescribir el
+       código no arregla); `codeChartPending` (no terminó de dibujarse en el plazo; hay que mirar el paso);
+       `codeChartNoData` (el paso anterior no dio resultados, así que ni se espera el dibujo); `codeChartNotShown` (el
+       paso no está a la vista: plegado o fuera del marco de la presentación).
+  5. **Por qué la respuesta puede tardar unos segundos más.** El veredicto sale de
+     `waitForCodeChartVerdict` (`chart/sandbox/codeChartReports.ts`). `CodeChartStep` avisa cada cambio de estado de su
+     dibujo con `reportCodeChartState`, junto con el código con que se dibujó, y al desmontarse lo olvida. Un aviso
+     cuenta cuando es de ese mismo código, es «dibujada» o «error» y sigue siendo el último durante 400 ms (si el
+     paso anterior sigue ejecutándose, vuelve a esperar 400 ms cada vez hasta que termine o venzan los 9 s). Los plazos: **9 s en total**, el mismo para todas las
+     gráficas del plan, y **1.5 s** si el paso no ha avisado nada (no está montado): entonces la nota es
+     `codeChartNotShown`. Al vencer los 9 s, `codeChartPending`. Los avisos viven solo en memoria, por paso: no se
+     guardan, no sobreviven a recargar y no pasan por ningún almacén.
+- **Qué viaja al proveedor.** Con cada mensaje, la app manda al servidor (que lo reenvía al proveedor que eligió la
+  cuenta) esto, y nada más: la conversación (con las notas del asistente); los nombres de las tablas y de sus
+  columnas con su tipo; el número de pasos; y, de cada paso de la página, su `ref`, tipo, estado, un resumen de una
+  línea y los nombres de hasta 10 columnas de su resultado. **No viajan las filas de los datos.** Lo que se agrega
+  cuando en la página hay gráficas desde código (`src/lib/aiCodeChartContext.ts`, armado en `AIPanel.tsx` al enviar)
+  es el estado de dibujo de cada una y el código de una sola (abajo); ese código lleva lo que la persona o el modelo
+  escribieron en él, incluidos los datos que haya pegado ahí:
+  - En cada gráfica desde código: `kind: "code-chart"` y `drawState`, una línea: `drawn`, `drawn with warnings: …`
+    (el primer aviso, hasta 200 caracteres), `pending` (sin aviso, o el aviso es de otro código que el guardado) o
+    `error <tipo>: <mensaje> (line N)` con el mensaje de hasta 300 caracteres. Los mensajes del motor pueden citar un
+    valor de una fila, así que `maskEngineMessage` cambia por «…» toda parte que no esté en el código de la gráfica ni
+    en el vocabulario del motor, y todo número. Una palabra con un dígito siempre se tapa, aunque el código la tenga,
+    y si un fragmento entre comillas (`'…'`, `"…"` o `` `…` ``) contiene una palabra tapada, el fragmento entero entre
+    las comillas pasa a «…». Los errores del marco usan un texto fijo.
+  - Su resumen es `code chart: <título>` o, sin título, su primera línea de código, de hasta 80 caracteres.
+  - **El código guardado de una sola gráfica**, hasta 6 000 caracteres; si se corta, termina con
+    `// … cut: <n> more characters`. Cuál: la que está seleccionada si es gráfica con código; si no, la última que
+    falló al dibujar; si no, la última de la página. Por eso la gráfica que falló toma el foco (arriba).
+  - Del paso que alimenta una gráfica desde código, hasta 40 nombres de columna en lugar de 10.
+  
+  Un mensaje ordinario, sin gráficas desde código en la página, no lleva nada nuevo de la página: los mismos datos
+  de antes. Lo que cambió en el servidor es el texto fijo de instrucciones (406 caracteres más, la misma herramienta)
+  y, cuando se habla de gráficas, una guía (ver «¿Dónde cambio…?»); eso no son datos de la persona. `AIPanel` sabe qué paso está seleccionado sin volver a
+  dibujarse: un componente que no pinta nada (`SelectedStepTracker`) se suscribe a la selección y la deja en una
+  referencia que se lee al enviar; el panel sigue sin suscribirse a ella. El aviso de privacidad de «Configurar
+  asistente» (`ai.settings.privacy`) ya menciona el código de la gráfica.
 - **Modelo del asistente y «Configurar asistente».** Cada cuenta conecta su propio modelo: el proveedor, el modelo y la
   clave que guarda solo los usa esa cuenta, y el consumo se cobra en su cuenta del proveedor. Las cuentas de visitante
   no pueden conectar uno. Bajo la cabecera del panel hay una fila con el modelo en uso («modelo · proveedor»; con el
@@ -581,6 +664,7 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 | Un **atajo de teclado** | El comportamiento, en `src/hooks/useCanvasShortcuts.ts`; la lista que se muestra a las personas, en `src/lib/shortcutsCatalog.ts` (es la única fuente: la ayuda la lee). Cambia las dos juntas | Prueba el atajo a mano, fuera de campos de texto |
 | El **contenido de la ayuda** | Los textos, en el área `help` de `src/i18n/es/help.ts`; el orden y la estructura, en `src/lib/helpContent.ts` | `npx vitest run src/components/help src/lib/helpContent.test.ts src/lib/shortcutsCatalog.test.ts` |
 | Un **control del paso de filtros** (o agregar uno nuevo) | El aspecto, en `src/components/nodes/controls/widgets/`; qué columnas lo admiten, en `src/lib/filterControls/columnKinds.ts`; cómo se guarda, en `encoding.ts`; su texto de solo lectura, en `describe.ts` y `controls/describeText.ts`. Solo puede guardar lo que el ejecutor entiende (`src/engine/executors/controls.ts`, protegido) | `npx vitest run src/lib/filterControls src/components/nodes/controls` y prueba en el navegador con datos reales |
+| Lo que el asistente **sabe de las gráficas desde código** (la guía, el ejemplo de la casa, cuándo se activa) | En el servidor, no en el frontend: `src/modules/ai/knowledge/` de `vistrace-server` (`chart-mode.ts` decide cuándo se activa, por palabras; `recipes/` guarda las recetas; el texto de la guía y de la herramienta están en el módulo). Es zona del dueño del backend: solo se cambia con su autorización, y el frontend solo arma el plan y el contexto (`src/lib/aiGraph.ts`, `src/lib/aiCodeChartContext.ts`) | `npx jest` en el backend; en el frontend, `npx vitest run src/lib/aiGraph.test.ts src/lib/aiCodeChartContext.test.ts src/hooks/useAIPlanOrchestration.test.ts` |
 | Un **radio, sombra, capa o medida** | `src/styles/tokens.css` (`--vt-radius-*`, `--vt-shadow-*`, `--vt-z-*`) | |
 | Agregar un **tipo de gráfica nuevo** | Revisa [`catalogo_chart.md`](../catalogo_chart.md) (galería de Observable Plot con el ejemplo de cada gráfica); define la entrada en `src/lib/chartCatalog.ts` y sus campos en `chartFields.ts`; implementa el render en la familia correspondiente de `chartTypes/`; agrega su ícono en el selector y sus textos en el área `charts` | `npm run test` y revisión en el navegador |
 
@@ -716,6 +800,20 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   aplicación no se ha probado. <!-- TODO orquestador: probar el sandbox y «Crear gráfica desde código» en Safari --> Un
   navegador incrustado en otra herramienta que bloquee las peticiones de marcos con origen opaco muestra «No se
   pudo cargar el entorno de gráficas».
+- **El asistente y las gráficas desde código: lo que todavía no hace.** (1) **El veredicto necesita el paso montado.**
+  Solo un paso que está en pantalla avisa si dibujó; uno plegado o fuera del marco de la presentación da
+  `codeChartNotShown` tras 1.5 s, y uno que no termina en 9 s da `codeChartPending`: en los dos casos la gráfica puede
+  haber salido bien o mal. (2) **Una sola gráfica con código por petición:** la app manda el código de una (la
+  seleccionada, la última que falló o la última), así que el asistente no ve el de las demás y no puede compararlas;
+  las demás llevan solo su estado de dibujo. (3) **La activación es por palabras:** el servidor agrega la guía solo
+  si los dos últimos mensajes de la persona traen ciertas palabras (o ya hay una gráfica con código en la página),
+  y esas palabras incluyen algunas corrientes; una petición de gráfica con otras palabras recibe solo las reglas de
+  siempre. (4) **Deshacer un cambio de código con Ctrl/⌘ + Z solo funciona con el foco fuera de los campos de texto:**
+  al contestar el asistente el foco queda en su cuadro de mensaje, donde el atajo no actúa sobre el lienzo; la nota
+  `codeChartReplaced` pide hacer clic en el lienzo primero, y el atajo sigue sin servir con el cursor en un editor de
+  código. (5) El asistente solo cambia el **código** de una gráfica existente, no sus datos ni sus conexiones, y no
+  lee los datos: no puede comprobar que lo que dibuja sea correcto, solo que dibuje. (6) Los avisos del dibujo
+  viven en memoria: tras recargar, la gráfica cuenta como `pending` hasta que se dibuje otra vez.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar. «Crear gráfica» no lo avisa (está como antes); «Crear gráfica
   desde código» muestra junto al editor cuántas filas recibe el código y cuántas tiene el paso anterior.
