@@ -1,0 +1,381 @@
+[
+  {
+    "fixture": "vertical-bar.js",
+    "goldenCaseId": "vertical-bar.ventas5.x-producto.y-ventas.400x220",
+    "datasetId": "ventas5",
+    "chartType": "bar",
+    "chartCatalogId": "vertical-bar",
+    "fields": {
+      "xColumn": "producto",
+      "yColumn": "ventas"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "horizontal-bar.js",
+    "goldenCaseId": "horizontal-bar.ventas5.x-ventas.y-producto.400x220",
+    "datasetId": "ventas5",
+    "chartType": "barX",
+    "chartCatalogId": "horizontal-bar",
+    "fields": {
+      "xColumn": "ventas",
+      "yColumn": "producto"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "grouped-bar.js",
+    "goldenCaseId": "grouped-bar.ventas5.y-ventas.color-producto.facet-region.400x220",
+    "datasetId": "ventas5",
+    "chartType": "bar",
+    "chartCatalogId": "grouped-bar",
+    "fields": {
+      "yColumn": "ventas",
+      "colorColumn": "producto",
+      "facetColumn": "region"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "stacked-bar.js",
+    "goldenCaseId": "stacked-bar.stackHi.x-periodo.y-monto.color-segmento.400x220",
+    "datasetId": "stackHi",
+    "chartType": "stackedBar",
+    "chartCatalogId": "stacked-bar",
+    "fields": {
+      "xColumn": "periodo",
+      "yColumn": "monto",
+      "colorColumn": "segmento"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "histogram.js",
+    "goldenCaseId": "histogram.ventas5.x-ventas.400x220",
+    "datasetId": "ventas5",
+    "chartType": "histogram",
+    "chartCatalogId": "histogram",
+    "fields": {
+      "xColumn": "ventas"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "temporal-histogram.js",
+    "goldenCaseId": "temporal-histogram.fecha90.x-fecha.400x220",
+    "datasetId": "fecha90",
+    "chartType": "histogram",
+    "chartCatalogId": "temporal-histogram",
+    "fields": {
+      "xColumn": "fecha"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "line-chart.js",
+    "goldenCaseId": "line-chart.fecha90.x-fecha.y-valor.400x220",
+    "datasetId": "fecha90",
+    "chartType": "line",
+    "chartCatalogId": "line-chart",
+    "fields": {
+      "xColumn": "fecha",
+      "yColumn": "valor"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "multi-series-line.js",
+    "goldenCaseId": "multi-series-line.fecha90.x-fecha.y-valor.color-serie.400x220",
+    "datasetId": "fecha90",
+    "chartType": "line",
+    "chartCatalogId": "multi-series-line",
+    "fields": {
+      "xColumn": "fecha",
+      "yColumn": "valor",
+      "colorColumn": "serie"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "area-chart.js",
+    "goldenCaseId": "area-chart.fecha90.x-fecha.y-valor.400x220",
+    "datasetId": "fecha90",
+    "chartType": "area",
+    "chartCatalogId": "area-chart",
+    "fields": {
+      "xColumn": "fecha",
+      "yColumn": "valor"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "scatterplot.js",
+    "goldenCaseId": "scatterplot.dispersion.x-x_valor.y-y_valor.400x220",
+    "datasetId": "dispersion",
+    "chartType": "scatter",
+    "chartCatalogId": "scatterplot",
+    "fields": {
+      "xColumn": "x_valor",
+      "yColumn": "y_valor"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "bubble-chart.js",
+    "goldenCaseId": "bubble-chart.dispersion.x-x_valor.y-y_valor.size-tam.400x220",
+    "datasetId": "dispersion",
+    "chartType": "scatter",
+    "chartCatalogId": "bubble-chart",
+    "fields": {
+      "xColumn": "x_valor",
+      "yColumn": "y_valor",
+      "sizeColumn": "tam"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "dot-comparison.js",
+    "goldenCaseId": "dot-comparison.ventas5.x-producto.y-ventas.400x220",
+    "datasetId": "ventas5",
+    "chartType": "dot",
+    "chartCatalogId": "dot-comparison",
+    "fields": {
+      "xColumn": "producto",
+      "yColumn": "ventas"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "beeswarm.js",
+    "goldenCaseId": "beeswarm.enjambre.x-salario.middle.400x220",
+    "datasetId": "enjambre",
+    "chartType": "dot",
+    "chartCatalogId": "beeswarm",
+    "fields": {
+      "xColumn": "salario"
+    },
+    "beeswarmAnchor": "middle",
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "box-plot.js",
+    "goldenCaseId": "box-plot.cajas.x-lote.y-peso.400x220",
+    "datasetId": "cajas",
+    "chartType": "box",
+    "chartCatalogId": "box-plot",
+    "fields": {
+      "xColumn": "lote",
+      "yColumn": "peso"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "faceted-dodge.js",
+    "goldenCaseId": "faceted-dodge.facetas.x-edad.facet-ciudad.400x220",
+    "datasetId": "facetas",
+    "chartType": "dot",
+    "chartCatalogId": "faceted-dodge",
+    "fields": {
+      "xColumn": "edad",
+      "facetColumn": "ciudad"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "barcode-strip-plot.js",
+    "goldenCaseId": "barcode-strip-plot.soloValores.x-lectura.400x220",
+    "datasetId": "soloValores",
+    "chartType": "dot",
+    "chartCatalogId": "barcode-strip-plot",
+    "fields": {
+      "xColumn": "lectura"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "heatmap.js",
+    "goldenCaseId": "heatmap.calor.x-dia.y-franja.400x220",
+    "datasetId": "calor",
+    "chartType": "heatmap",
+    "chartCatalogId": "heatmap",
+    "fields": {
+      "xColumn": "dia",
+      "yColumn": "franja"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "grid-cartogram.js",
+    "goldenCaseId": "grid-cartogram.cartRatioSin.x-columna.y-fila.color-indice.400x220",
+    "datasetId": "cartRatioSin",
+    "chartType": "grid",
+    "chartCatalogId": "grid-cartogram",
+    "fields": {
+      "xColumn": "columna",
+      "yColumn": "fila",
+      "colorColumn": "indice"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "link-chart.js",
+    "goldenCaseId": "link-chart.enlaces.x-antes_x.y-antes_y.x2-despues_x.y2-despues_y.400x220",
+    "datasetId": "enlaces",
+    "chartType": "link",
+    "chartCatalogId": "link-chart",
+    "fields": {
+      "xColumn": "antes_x",
+      "yColumn": "antes_y",
+      "x2Column": "despues_x",
+      "y2Column": "despues_y"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "fechaCat.js",
+    "goldenCaseId": "vertical-bar.fechaCat.x-fecha.y-ingresos.400x220",
+    "datasetId": "fechaCat",
+    "chartType": "bar",
+    "chartCatalogId": "vertical-bar",
+    "fields": {
+      "xColumn": "fecha",
+      "yColumn": "ingresos"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "isoTxt.js",
+    "goldenCaseId": "line-chart.isoTxt.x-marca.y-carga.400x220",
+    "datasetId": "isoTxt",
+    "chartType": "line",
+    "chartCatalogId": "line-chart",
+    "fields": {
+      "xColumn": "marca",
+      "yColumn": "carga"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": null,
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  },
+  {
+    "fixture": "cats16-order-desc.js",
+    "goldenCaseId": "vertical-bar.cats16.x-categoria.y-valor.400x220",
+    "datasetId": "cats16",
+    "chartType": "bar",
+    "chartCatalogId": "vertical-bar",
+    "fields": {
+      "xColumn": "categoria",
+      "yColumn": "valor"
+    },
+    "beeswarmAnchor": null,
+    "chartSettings": {
+      "order": "desc"
+    },
+    "size": {
+      "width": 400,
+      "height": 220
+    }
+  }
+]
