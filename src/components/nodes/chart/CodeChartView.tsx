@@ -14,7 +14,7 @@ interface Props {
   code: string;
   rows: Record<string, unknown>[];
   columns: ColumnInfo[];
-  /** Ver PrepareRowsOptions: el paso del catálogo pide "canonical" solo para el código que generó el catálogo (temporalTextForSavedCode); el paso de código usa el valor por defecto. */
+  /** Ver PrepareRowsOptions: el paso del catálogo pide "canonical" solo para el código guardado en la forma larga de antes (temporalTextForSavedCode); el código limpio de hoy y el paso de código usan el valor por defecto. */
   temporalText?: PrepareRowsOptions["temporalText"];
   totalRows: number;
   /** Accessible name of the chart. */

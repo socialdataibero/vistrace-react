@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { Callee, ChartProgram, Expr } from "./ast";
 import { arr, call, cond, lit, obj, ref, section, spread, stmt, sub } from "./build";
 import { runChartProgram, type ProgramEnv } from "./interpret";
-import { printChartProgram } from "./print";
+import { printCleanChart } from "./clean/printClean";
+import { resolveChartProgram } from "./clean/resolve";
+import { tidyChart } from "./clean/tidy";
 
 const DATOS = [
   { categoria: "norte", valor: 1500, grupo: "a" },
@@ -16,7 +18,7 @@ const DATOS = [
 const ENV: ProgramEnv = { Plot, datos: DATOS, width: 400, height: 220 };
 
 function program(statements: [string, Expr][], plot: Expr): ChartProgram {
-  return { header: [], sections: [section([], statements.map(([n, v]) => stmt(n, v)))], plot };
+  return { sections: [section(statements.map(([n, v]) => stmt(n, v)))], plot };
 }
 
 function emptyPlot(): Expr {
@@ -26,21 +28,17 @@ function emptyPlot(): Expr {
 /** A program that draws a bar chart with a few helpers and the size of the environment. */
 function barProgram(): ChartProgram {
   return {
-    header: [],
     sections: [
-      section([], [stmt("categoria", lit("categoria")), stmt("valor", lit("valor"))]),
-      section(
-        [],
-        [
-          stmt("anchoGrafica", call.math("max", lit(340), ref("width"))),
-          stmt("altoGrafica", call.math("max", lit(220), ref("height"))),
-          stmt("categorias", call.helper("columna", ref("datos"), ref("categoria"))),
-          stmt("valores", call.helper("columna", ref("datos"), ref("valor"))),
-          stmt("margenIzquierdo", call.helper("margenParaCifras", ref("valores"))),
-          stmt("anchoDelEje", sub(ref("anchoGrafica"), ref("margenIzquierdo"))),
-          stmt("giro", call.helper("giroAutomatico", ref("categorias"))),
-        ],
-      ),
+      section([stmt("categoria", lit("categoria")), stmt("valor", lit("valor"))]),
+      section([
+        stmt("anchoGrafica", call.math("max", lit(340), ref("width"))),
+        stmt("altoGrafica", call.math("max", lit(220), ref("height"))),
+        stmt("categorias", call.helper("columna", ref("datos"), ref("categoria"))),
+        stmt("valores", call.helper("columna", ref("datos"), ref("valor"))),
+        stmt("margenIzquierdo", call.helper("margenParaCifras", ref("valores"))),
+        stmt("anchoDelEje", sub(ref("anchoGrafica"), ref("margenIzquierdo"))),
+        stmt("giro", call.helper("giroAutomatico", ref("categorias"))),
+      ]),
     ],
     plot: call.plot(
       "plot",
@@ -88,14 +86,15 @@ describe("runChartProgram", () => {
     expect(element.outerHTML).toBe(direct.outerHTML);
   });
 
-  it("draws what the printed code draws in the sandbox's body form", () => {
+  it("draws what the clean code printed for it draws, run as the frame runs a body", () => {
     const interpreted = runChartProgram(barProgram(), ENV);
-    const code = printChartProgram(barProgram());
-    const run = new Function("Plot", "d3", "datos", "width", "height", `return (function () {\n${code}\n}).call(this)`);
+    const code = printCleanChart(tidyChart(resolveChartProgram(barProgram(), { datos: DATOS, lenient: DATOS })));
+    expect(code.startsWith("Plot.plot({\n  width,\n  height,\n")).toBe(true);
+    const run = new Function("Plot", "d3", "datos", "width", "height", `return (${code})`);
     const printed = run(Plot, d3, DATOS, 400, 220) as SVGSVGElement;
-    // The printed twin also sets the text colour and the background; the page does not (the one asymmetry).
-    expect(printed.style.color).not.toBe("");
-    printed.style.removeProperty("color");
+    // The clean code leaves out `background: transparent`, which draws nothing.
+    expect(interpreted.style.background).toBe("transparent");
+    expect(printed.style.background).toBe("");
     printed.style.background = "transparent";
     expect(printed.outerHTML).toBe(interpreted.outerHTML);
   });

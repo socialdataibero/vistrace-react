@@ -166,8 +166,8 @@ function isDateValue(value: unknown): value is Date {
   return value instanceof Date && !Number.isNaN(value.getTime());
 }
 
-/** Etiqueta de marca de fecha en es-MX; el formato depende de cuánto tiempo abarcan los datos. */
-export function buildDateTickFormat(values: unknown[]): ((value: Date) => string) | undefined {
+/** Opciones de `Intl.DateTimeFormat` (sin la zona horaria) que usa `buildDateTickFormat`; undefined si no hay fechas válidas. */
+export function dateTickFormatOptions(values: unknown[]): Intl.DateTimeFormatOptions | undefined {
   let min = Infinity;
   let max = -Infinity;
   let hasTimeOfDay = false;
@@ -180,12 +180,17 @@ export function buildDateTickFormat(values: unknown[]): ((value: Date) => string
   }
   if (!Number.isFinite(min) || !Number.isFinite(max)) return undefined;
   const spanDays = (max - min) / 86_400_000;
-  const options: Intl.DateTimeFormatOptions =
-    spanDays >= 6 * 365 ? { year: "numeric" }
+  return spanDays >= 6 * 365 ? { year: "numeric" }
     : spanDays >= 60 ? { month: "short", year: "numeric" }
     : spanDays >= 2 ? { day: "numeric", month: "short" }
     : hasTimeOfDay ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
     : { day: "numeric", month: "short" };
+}
+
+/** Etiqueta de marca de fecha en es-MX; el formato depende de cuánto tiempo abarcan los datos. */
+export function buildDateTickFormat(values: unknown[]): ((value: Date) => string) | undefined {
+  const options = dateTickFormatOptions(values);
+  if (!options) return undefined;
   const formatter = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", ...options });
   return (value: Date) => formatter.format(value);
 }

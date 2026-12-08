@@ -49,3 +49,42 @@ export function restoreRootStyle(sandboxMarkup: string, pageMarkup: string): str
   else root.setAttribute("style", pageStyle);
   return container.innerHTML;
 }
+
+// ── Normalisations for the clean code. They apply to the clean-code equivalence only; the goldens and the
+// legacy long-form test keep the normalisation above, with no exemption. ──
+
+/**
+ * Removes the declaration `background: transparent` from the `style` attribute of every svg. Plot sets no
+ * background on its svg, so the declaration draws nothing. Applied to both sides.
+ */
+export function stripSvgBackground(markup: string): string {
+  const container = parse(markup);
+  container.querySelectorAll("svg[style]").forEach((svg) => {
+    const next = (svg.getAttribute("style") ?? "").replace(/\s*background:\s*transparent\s*;?/g, "").trim();
+    if (next) svg.setAttribute("style", next);
+    else svg.removeAttribute("style");
+  });
+  return container.innerHTML;
+}
+
+const COMPACT_LEGEND = /<style>\n:where\(\.plot-d6a7b5-swatches\) \{ font-size: 9px[\s\S]*?<\/style>/;
+
+/**
+ * Removes from the page's markup the one `<style>` of the compact swatch legend that the page inserts. Clean code
+ * run in the frame shows Plot's standard legend: the accepted difference «tamaño de la leyenda» of the frontend guide.
+ * Only the page side has it.
+ */
+export function stripCompactLegend(pageMarkup: string): string {
+  return pageMarkup.replace(COMPACT_LEGEND, "");
+}
+
+/**
+ * Both sides of the clean-code equivalence, normalised. The roots' styles are compared as drawn: the frame puts its
+ * paper and ink on the container, not on the chart, so a wrong style printed in the code shows as a difference.
+ */
+export function normalizeCleanPair(frameMarkup: string, pageMarkup: string): { frame: string; page: string } {
+  return {
+    frame: normalizeForEquivalence(stripSvgBackground(frameMarkup)),
+    page: normalizeForEquivalence(stripSvgBackground(stripCompactLegend(pageMarkup))),
+  };
+}

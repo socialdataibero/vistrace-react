@@ -1,8 +1,7 @@
 import type { ChartConfig, ColumnInfo } from "@/types/nodes";
-import { t } from "@/i18n";
-import { CHART_CATALOG, getChartCatalogEntry } from "@/lib/chartCatalog";
+import { getChartCatalogEntry } from "@/lib/chartCatalog";
 import type { PlotScaleColumns } from "@/lib/chartWarnings";
-import { isChartReady, isNumericType } from "../chartUtils";
+import { ChartSetupError, isChartReady, isNumericType } from "../chartUtils";
 import {
   resolveDirectChart,
   resolveSettings,
@@ -13,7 +12,9 @@ import type { ChartProgram, Expr, ObjEntry, Section } from "./ast";
 import { arr, call, lit, obj, ref, section, stmt } from "./build";
 import { HELPER_NAMES } from "./helpers/catalog";
 import { FIELD_NAMES, REQUIRED_ROLES, ROLE_CONFIG_KEY, ROLE_ORDER, type FieldRole } from "./fieldNames";
-import { printChartProgram } from "./print";
+import { resolveChartProgram } from "./clean/resolve";
+import { tidyChart } from "./clean/tidy";
+import { printCleanChart } from "./clean/printClean";
 import {
   anchorOf,
   barcodeMode,
@@ -38,11 +39,9 @@ import { emitGridCartogram, emitHeatmap, emitLinkChart } from "./emit/grids";
 export interface ChartCodeInput {
   /** The node's config as ChartNode reads it. */
   config: ChartConfig;
-  /** Names and SQL types only, never rows. */
+  /** Names and SQL types (the program reads no rows; `generateChartCode` takes them separately). */
   columns: ColumnInfo[];
   settings: ChartSettings;
-  /** Default: the type's header and `charts.codeStep.starterLine2`. */
-  header?: [string, string];
 }
 
 export type ChartProgramResult =
@@ -51,8 +50,19 @@ export type ChartProgramResult =
   | { kind: "not-convertible" }
   | { kind: "empty" };
 
+export interface ChartCodeInputWithRows extends ChartCodeInput {
+  /** The step's rows, prepared twice: as the page draws them and as the frame receives them. */
+  rows: { canonical: Record<string, unknown>[]; lenient: Record<string, unknown>[] };
+  /** Comment lines above the code; absent in «Crear gráfica». */
+  header?: readonly string[];
+}
+
 export type ChartCodeResult =
   | { kind: "code"; code: string }
+  /** ChartSetupError on these rows (the same text as the page). */
+  | { kind: "setup"; message: string }
+  /** Any other error while writing the text (the page's helpers can overflow on very large inputs). */
+  | { kind: "failed" }
   | { kind: "not-ready" }
   | { kind: "not-convertible" }
   | { kind: "empty" };
@@ -79,7 +89,7 @@ const EMITTERS: Record<DirectChartId, (ctx: EmitCtx) => PlotParts> = {
   "link-chart": emitLinkChart,
 };
 
-/** Names the runtime injects, which a top-level constant must never take (contract F2). */
+/** Names the runtime injects, which a top-level constant must never take. */
 const RUNTIME_NAMES = new Set([
   "Plot", "d3", "topojson", "datos", "data", "width", "ancho", "height", "alto", "columnas", "totalFilas",
   "TEMAS", "T", "ESTILO", "TIPO", "HALO", "GLOBO", "FUENTE", "punto", "formatear", "diferencia", "poblacion",
@@ -112,11 +122,6 @@ function assertStatementNames(sections: Section[]): void {
 function typeOfColumn(columns: ColumnInfo[], name: string | undefined): string | undefined {
   if (name === undefined) return undefined;
   return columns.find((info) => info.name === name)?.type;
-}
-
-function entryLabel(chart: DirectChartId, config: ChartConfig): string {
-  const entry = getChartCatalogEntry(config.chartCatalogId, config.chartType);
-  return entry?.label ?? CHART_CATALOG.find((candidate) => candidate.id === chart)?.label ?? chart;
 }
 
 /** The roles the program reads: the ones of the type that have a column (the barcode only reads its colour at run time). */
@@ -153,7 +158,7 @@ export function generateChartProgram(input: ChartCodeInput): ChartProgramResult 
     columnOf[role] = config[ROLE_CONFIG_KEY[role]] as string;
   }
 
-  // Data preparation (contract 2.4).
+  // Data preparation.
   const temporal = isTemporalChart(chart);
   const xType = typeOfColumn(columns, columnOf.x);
   // A DATE/TIMESTAMP-typed X is parsed too: the catalog only turns canonical Date.toJSON() text into Dates, so
@@ -184,34 +189,21 @@ export function generateChartProgram(input: ChartCodeInput): ChartProgramResult 
   const parts = EMITTERS[chart](ctx);
 
   const sections: Section[] = [
-    section(
-      [t("charts.codegen.columns")],
-      roles.map((role) => stmt(names[role] as string, lit(columnOf[role] as string))),
-    ),
+    section(roles.map((role) => stmt(names[role] as string, lit(columnOf[role] as string)))),
   ];
   if (prepared) {
-    const comments: string[] = [];
     let rows: Expr = ref("datos");
-    if (asText.length > 0) {
-      comments.push(t("charts.codegen.datesAsText"));
-      rows = call.helper("fechasComoTexto", rows, arr(asText.map((name) => ref(name))));
-    }
-    if (parseDates) {
-      comments.push(t("charts.codegen.datesParse"));
-      rows = call.helper("conFechas", rows, ref(names.x as string));
-    }
-    sections.push(section(comments, [stmt("filas", rows)]));
+    if (asText.length > 0) rows = call.helper("fechasComoTexto", rows, arr(asText.map((name) => ref(name))));
+    if (parseDates) rows = call.helper("conFechas", rows, ref(names.x as string));
+    sections.push(section([stmt("filas", rows)]));
   }
   sections.push(
-    section(
-      [t("charts.codegen.size")],
-      [
-        stmt("anchoGrafica", call.math("max", lit(340), ref("width"))),
-        stmt("altoGrafica", call.math("max", lit(220), ref("height"))),
-      ],
-    ),
+    section([
+      stmt("anchoGrafica", call.math("max", lit(340), ref("width"))),
+      stmt("altoGrafica", call.math("max", lit(220), ref("height"))),
+    ]),
   );
-  if (parts.auto.length > 0) sections.push(section([t("charts.codegen.auto")], parts.auto));
+  if (parts.auto.length > 0) sections.push(section(parts.auto));
   assertStatementNames(sections);
 
   const entries: ObjEntry[] = [
@@ -229,10 +221,6 @@ export function generateChartProgram(input: ChartCodeInput): ChartProgramResult 
   if (parts.color) entries.push({ key: "color", value: parts.color });
   entries.push({ key: "marks", value: arr(parts.marks) });
 
-  const header = input.header ?? [
-    t("charts.codegen.header", { type: entryLabel(chart, config) }),
-    t("charts.codeStep.starterLine2"),
-  ];
   const plot = call.plot("plot", obj(entries));
   const scaleColumns: PlotScaleColumns = {
     x: chart === "grouped-bar" ? config.colorColumn : config.xColumn,
@@ -241,11 +229,23 @@ export function generateChartProgram(input: ChartCodeInput): ChartProgramResult 
     color: config.colorColumn,
     r: config.sizeColumn,
   };
-  return { kind: "program", chart, program: { header: [...header], sections, plot }, scaleColumns };
+  return { kind: "program", chart, program: { sections, plot }, scaleColumns };
 }
 
-export function generateChartCode(input: ChartCodeInput): ChartCodeResult {
-  const result = generateChartProgram(input);
-  if (result.kind !== "program") return { kind: result.kind };
-  return { kind: "code", code: printChartProgram(result.program) };
+/**
+ * The clean code of the chart: today's program, resolved on the rows the caller already prepared
+ * (canonical for the numbers, lenient for the data lines), tidied and printed. It prepares no rows itself.
+ */
+export function generateChartCode(input: ChartCodeInputWithRows): ChartCodeResult {
+  const { rows, header, ...programInput } = input;
+  // It runs during a render: an error here must become a result, never reach React (that would take the page down).
+  try {
+    const result = generateChartProgram(programInput);
+    if (result.kind !== "program") return { kind: result.kind };
+    const chart = tidyChart(resolveChartProgram(result.program, { datos: rows.canonical, lenient: rows.lenient }));
+    return { kind: "code", code: printCleanChart(chart, header ?? []) };
+  } catch (error) {
+    if (error instanceof ChartSetupError) return { kind: "setup", message: error.message };
+    return { kind: "failed" };
+  }
 }

@@ -47,14 +47,11 @@ export interface Stmt {
   value: Expr;
 }
 
-/** Comments are already translated. */
 export interface Section {
-  comments: string[];
   statements: Stmt[];
 }
 
 export interface ChartProgram {
-  header: string[];
   sections: Section[];
   /** The `Plot.plot` call. */
   plot: Expr;

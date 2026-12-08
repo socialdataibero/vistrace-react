@@ -38,6 +38,31 @@ vi.mock("@/stores/dagStore", () => {
   return { useDagStore: (selector: (s: typeof state) => unknown) => selector(state) };
 });
 
+// Pass-through wrappers: they behave as the real modules and let a test count the generations or make them fail.
+const generation = vi.hoisted(() => ({ calls: 0, failure: null as Error | null }));
+
+vi.mock("./program/generate", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./program/generate")>();
+  return {
+    ...actual,
+    generateChartCode: (...args: Parameters<typeof actual.generateChartCode>) => {
+      generation.calls += 1;
+      return actual.generateChartCode(...args);
+    },
+  };
+});
+
+vi.mock("./program/clean/resolve", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./program/clean/resolve")>();
+  return {
+    ...actual,
+    resolveChartProgram: (...args: Parameters<typeof actual.resolveChartProgram>) => {
+      if (generation.failure) throw generation.failure;
+      return actual.resolveChartProgram(...args);
+    },
+  };
+});
+
 import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, buildCodeStepStarter } from "./CodeChartStep";
 import ChartNodeBody from "./ChartNode";
 
@@ -55,6 +80,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   updateNodeConfig.mockClear();
   surface.props = null;
+  generation.calls = 0;
+  generation.failure = null;
   window.localStorage.clear();
   Object.assign(upstream.result, DEFAULT_RESULT);
 });
@@ -65,42 +92,208 @@ afterEach(() => {
 
 const header = () => [`// ${t("charts.codeStep.starterLine1")}`, `// ${t("charts.codeStep.starterLine2")}`].join("\n");
 
+/** The acceptance dataset: 16 products, 48 rows, prices below 1000. */
+const PRODUCTS = ["Laptop", "Monitor", "Teclado", "Mouse", "Audífonos", "Cámara web", "Bocina", "Micrófono", "Router", "Disco SSD", "Memoria USB", "Tableta", "Impresora", "Escáner", "Proyector", "Cargador"];
+const ACCEPTANCE_ROWS = PRODUCTS.flatMap((product, i) => [0, 1, 2].map((k) => ({ product, price: Math.round((40 + ((i * 53 + k * 31) % 900)) * 100) / 100, region: ["Norte", "Centro", "Sur"][(i + k) % 3] })));
+const ACCEPTANCE_COLUMNS: ColumnInfo[] = [{ name: "product", type: "VARCHAR", nullable: true }, { name: "price", type: "DOUBLE", nullable: true }, { name: "region", type: "VARCHAR", nullable: true }];
+
+const STARTER_WITH_ROWS = `${header()}
+Plot.plot({
+  width,
+  height,
+  marginBottom: 59,
+  marginLeft: 44,
+  style: { fontSize: "10px" },
+  grid: true,
+  x: { tickRotate: -45, label: null },
+  y: { label: "price" },
+  marks: [
+    Plot.barY(datos, Plot.groupX({ y: "mean" }, {
+      x: "product",
+      y: "price",
+      fill: "#14b8a6"
+    })),
+    Plot.tip(datos, Plot.pointerX(Plot.groupX({ y: "mean" }, {
+      x: "product",
+      y: "price"
+    }))),
+    Plot.ruleY([0], { stroke: "#94a3b8" })
+  ]
+})`;
+
+const STARTER_WITHOUT_ROWS = `${header()}
+Plot.plot({
+  width,
+  height,
+  marginBottom: 36,
+  marginLeft: 36,
+  style: { fontSize: "10px" },
+  grid: true,
+  x: { label: null },
+  y: { label: "valor" },
+  marks: [
+    Plot.barY(datos, Plot.groupX({ y: "sum" }, {
+      x: "categoria",
+      y: "valor",
+      fill: "#14b8a6"
+    })),
+    Plot.tip(datos, Plot.pointerX(Plot.groupX({ y: "sum" }, {
+      x: "categoria",
+      y: "valor"
+    }))),
+    Plot.ruleY([0], { stroke: "#94a3b8" })
+  ]
+})`;
+
 describe("CodeChartStep starter", () => {
-  it("is the generated vertical bar code over the upstream columns, JSON-escaped, and draws without writing", () => {
+  it("is the clean vertical bar code over the upstream columns and rows, JSON-escaped, and draws without writing", () => {
     upstream.result.columns = [{ name: 'a"b', type: "VARCHAR" }, { name: "x", type: "VARCHAR" }, { name: "avg_price", type: "DOUBLE" }];
+    upstream.result.rows = [{ 'a"b': "uno", x: "p", avg_price: 1.5 }, { 'a"b': "dos", x: "q", avg_price: 2.5 }];
     render(<CodeChartStep node={node({})} />);
     const value = editor().value;
-    expect(value.startsWith(header())).toBe(true);
-    expect(value).toContain('const categoria = "a\\"b";');
-    expect(value).toContain('const valor = "avg_price";');
+    expect(value.startsWith(`${header()}\nPlot.plot({`)).toBe(true);
+    expect(value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[], upstream.result.rows));
+    expect(value).toContain('x: "a\\"b"');
+    expect(value).toContain('y: "avg_price"');
     expect(value).toContain('{ y: "mean" }');
     expect(value).toContain("Plot.barY(");
+    expect(value).not.toContain("function");
     expect(surface.props?.code).toBe(value);
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
-  it("uses the second column when none is numeric, and placeholders without columns", () => {
-    const text = buildCodeStepStarter([{ name: "a", type: "VARCHAR", nullable: true }, { name: "b", type: "VARCHAR", nullable: true }]);
-    expect(text).toContain('const categoria = "a";');
-    expect(text).toContain('const valor = "b";');
+  it("with rows: margins, rotation and formats come from the rows (acceptance dataset)", () => {
+    expect(buildCodeStepStarter(ACCEPTANCE_COLUMNS, ACCEPTANCE_ROWS)).toBe(STARTER_WITH_ROWS);
+  });
+
+  it("without rows: the generic text, and the fallback names without columns", () => {
+    expect(buildCodeStepStarter([], [])).toBe(STARTER_WITHOUT_ROWS);
+    // The rows decide the numbers: the same columns without rows give the generic margins.
+    const generic = buildCodeStepStarter(ACCEPTANCE_COLUMNS, []);
+    expect(generic).toContain("marginBottom: 36,");
+    expect(generic).toContain("marginLeft: 36,");
+    expect(generic).not.toContain("tickRotate");
+  });
+
+  it("uses the second column when none is numeric", () => {
+    const text = buildCodeStepStarter([{ name: "a", type: "VARCHAR", nullable: true }, { name: "b", type: "VARCHAR", nullable: true }], []);
+    expect(text).toContain('x: "a"');
+    expect(text).toContain('y: "b"');
     expect(text).toContain('{ y: "sum" }');
-    const empty = buildCodeStepStarter([]);
-    expect(empty).toContain('const categoria = "categoria";');
-    expect(empty).toContain('const valor = "valor";');
+  });
+
+  it("the step shows the starter for its rows", () => {
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = ACCEPTANCE_ROWS;
+    render(<CodeChartStep node={node({})} />);
+    expect(editor().value).toBe(STARTER_WITH_ROWS);
   });
 
   it("the starter follows the columns until the person edits it", () => {
     const { rerender } = render(<CodeChartStep node={node({})} />);
     upstream.result.columns = [{ name: "pais", type: "VARCHAR" }, { name: "total", type: "DOUBLE" }];
     rerender(<CodeChartStep node={node({})} />);
-    expect(editor().value).toContain('const categoria = "pais";');
-    expect(editor().value).toContain('const valor = "total";');
-    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[]));
+    expect(editor().value).toContain('x: "pais"');
+    expect(editor().value).toContain('y: "total"');
+    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[], upstream.result.rows));
     type("mío");
     upstream.result.columns = [{ name: "otra", type: "VARCHAR" }];
     rerender(<CodeChartStep node={node({})} />);
     expect(editor().value).toBe("mío");
     expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("the starter follows the rows until the person edits it", () => {
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = [];
+    const { rerender } = render(<CodeChartStep node={node({})} />);
+    expect(editor().value).toBe(buildCodeStepStarter(ACCEPTANCE_COLUMNS, []));
+    upstream.result.rows = ACCEPTANCE_ROWS;
+    rerender(<CodeChartStep node={node({})} />);
+    expect(editor().value).toBe(STARTER_WITH_ROWS);
+    type("mío");
+    upstream.result.rows = ACCEPTANCE_ROWS.slice(0, 3);
+    rerender(<CodeChartStep node={node({})} />);
+    expect(editor().value).toBe("mío");
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("once code is saved the starter is no longer used, whatever the rows", () => {
+    const { rerender } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = ACCEPTANCE_ROWS;
+    rerender(<CodeChartStep node={node({ customCode: "x()" })} />);
+    expect(editor().value).toBe("x()");
+    expect(surface.props?.code).toBe("x()");
+  });
+});
+
+describe("CodeChartStep starter only while nothing is saved", () => {
+  it("with saved code the starter is never built: on mount, a data refresh or a column change", () => {
+    const { rerender } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    upstream.result.rows = ACCEPTANCE_ROWS;
+    rerender(<CodeChartStep node={node({ customCode: "x()" })} />);
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    rerender(<CodeChartStep node={node({ customCode: "x()" })} />);
+    expect(generation.calls).toBe(0);
+    expect(editor().value).toBe("x()");
+    expect(surface.props?.code).toBe("x()");
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("saved blank code builds no starter either, and shows the empty pill", () => {
+    render(<CodeChartStep node={node({ customCode: " " })} />);
+    expect(generation.calls).toBe(0);
+    expect(screen.getByText(t("charts.codeStep.empty"))).toBeTruthy();
+  });
+
+  it("when the saved code goes away (undo) the editor shows the starter for today's rows", () => {
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = ACCEPTANCE_ROWS;
+    const { rerender } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    rerender(<CodeChartStep node={node({})} />);
+    expect(editor().value).toBe(STARTER_WITH_ROWS);
+    expect(surface.props?.code).toBe(STARTER_WITH_ROWS);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("our own first save keeps the draft and stops building the starter", () => {
+    const { rerender } = render(<CodeChartStep node={node({})} />);
+    const starter = editor().value;
+    type(`${starter} `);
+    advance(CODE_STEP_LIVE_DELAY_MS);
+    expect(patches()).toEqual([{ customCode: `${starter} `, customEnabled: true }]);
+    generation.calls = 0;
+    rerender(<CodeChartStep node={node({ customCode: `${starter} ` })} />);
+    upstream.result.rows = ACCEPTANCE_ROWS;
+    rerender(<CodeChartStep node={node({ customCode: `${starter} ` })} />);
+    expect(editor().value).toBe(`${starter} `);
+    expect(generation.calls).toBe(0);
+  });
+});
+
+describe("CodeChartStep when the starter cannot be generated", () => {
+  const overflow = () => new RangeError("Maximum call stack size exceeded");
+
+  it("without saved code the step renders with an empty starter and writes nothing", () => {
+    generation.failure = overflow();
+    expect(() => render(<CodeChartStep node={node({})} />)).not.toThrow();
+    expect(editor().value).toBe("");
+    advance(5000);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("with saved code the step draws it as always", () => {
+    generation.failure = overflow();
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    expect(editor().value).toBe("x()");
+    expect(surface.props?.code).toBe("x()");
+  });
+
+  it("presentation mode renders", () => {
+    generation.failure = overflow();
+    expect(() => render(<CodeChartStep presentationMode node={node({})} />)).not.toThrow();
+    expect(() => render(<CodeChartStep presentationMode node={node({ customCode: "x()" })} />)).not.toThrow();
   });
 });
 
@@ -267,7 +460,7 @@ describe("CodeChartStep live update", () => {
     expect(patches()).toEqual([{ customCode: "a", customEnabled: true }]);
     // Undo back to a step without code: the starter comes back.
     rerender(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[]));
+    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[], upstream.result.rows));
   });
 
   it("undo of the assistant back to our last write replaces the draft", () => {

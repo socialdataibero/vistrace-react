@@ -158,9 +158,11 @@ export interface PrepareRowsOptions {
 }
 
 /**
- * Qué texto de fechas recibe el código guardado de un paso del catálogo. El código que genera el catálogo (termina
- * con `comoEnCrearGrafica`) espera los datos como los dibuja la página ("canonical"); cualquier otro código
- * guardado se escribió contra la conversión de siempre ("lenient").
+ * Qué texto de fechas recibe el código guardado de un paso del catálogo. Solo reconoce el código guardado en la forma
+ * larga de antes (el que llama a `comoEnCrearGrafica(`): ese espera los datos como los dibuja la página
+ * ("canonical"). El código limpio de hoy se escribe para la preparación de siempre del marco ("lenient") y no lleva
+ * ninguna marca, así que corre con ella, igual que cualquier otro código guardado. Nada reemplaza esta función para
+ * el código nuevo.
  */
 export function temporalTextForSavedCode(code: string): NonNullable<PrepareRowsOptions["temporalText"]> {
   return /\bcomoEnCrearGrafica\s*\(/.test(code) ? "canonical" : "lenient";

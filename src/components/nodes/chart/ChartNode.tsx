@@ -61,7 +61,7 @@ import CodeChartStep from "./CodeChartStep";
 import ChartCodePanel, { type ChartCodePanelView } from "./ChartCodePanel";
 import ChartSettingsFields from "./ChartSettingsFields";
 import { readChartSettings, type ChartConfigWithSettings, type ChartSettings } from "./chartSettings";
-import { generateChartCode, generateChartProgram } from "./program/generate";
+import { generateChartCode, generateChartProgram, type ChartCodeResult } from "./program/generate";
 import { renderDirectChart } from "./program/renderDirectChart";
 import { prepareRows, temporalTextForSavedCode } from "./sandbox/sandboxProtocol";
 import { isCodeChartNode } from "@/lib/nodeKinds";
@@ -136,6 +136,9 @@ export default function ChartNodeBody({ node, presentationMode = false }: Props)
   return <CatalogChartBody node={node} presentationMode={presentationMode} />;
 }
 
+/** The «Código» text while its tab is closed: nothing is generated. */
+const CODE_NOT_GENERATED: ChartCodeResult = { kind: "not-ready" };
+
 function CatalogChartBody({ node, presentationMode = false }: Props) {
   const config = node.config as ChartConfig;
   const { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, customCode, customEnabled, customBaseChartId } = config;
@@ -175,19 +178,33 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     }),
     [chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, settingsKey, columns]
   );
-  const codeResult = useMemo(
-    () => generateChartCode({
+  const preparedRows = useMemo(() => prepareRows(data as Record<string, unknown>[], columns, { temporalText: "canonical" }), [data, columns]);
+  // The «Código» text is needed only while its tab is open (the draft, «Ejecutar» and the panel all live there): with
+  // the tab closed, or in presentation mode, neither the text nor its copy of the rows is made.
+  const codeWanted = activeTab === "customs" && !presentationMode;
+  // The rows as the sandbox gives them to every code chart: the printed code is written for these.
+  const lenientRows = useMemo(() => (codeWanted ? prepareRows(data as Record<string, unknown>[], columns) : null), [codeWanted, data, columns]);
+  // The «Código» text: its numbers come from the rows the page draws, never from the size, so resizing does not change it.
+  const codeResult = useMemo<ChartCodeResult>(
+    () => lenientRows === null ? CODE_NOT_GENERATED : generateChartCode({
       config: { chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor } as ChartConfig,
       columns,
       settings: JSON.parse(settingsKey) as ChartSettings,
+      rows: { canonical: preparedRows, lenient: lenientRows },
     }),
-    [chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, settingsKey, columns]
+    [chartType, chartCatalogId, xColumn, yColumn, x2Column, y2Column, colorColumn, sizeColumn, lengthColumn, labelColumn, facetColumn, beeswarmAnchor, settingsKey, columns, preparedRows, lenientRows]
   );
-  const preparedRows = useMemo(() => prepareRows(data as Record<string, unknown>[], columns, { temporalText: "canonical" }), [data, columns]);
   const codeMode = customEnabled ? "code" : "catalog";
   const generatedCode = codeResult.kind === "code" ? codeResult.code : "";
   const baseCode = codeMode === "code" ? (savedCode ?? generatedCode) : generatedCode;
   const [customDraft, setCustomDraft] = useState(baseCode);
+  // While the tab is closed an untouched draft is blank (its base is ""). Opening the tab fills it in this same render,
+  // so the editor never paints empty first; an edited draft is kept, as the effect below would do one commit later.
+  const [draftShown, setDraftShown] = useState(codeWanted);
+  if (draftShown !== codeWanted) {
+    setDraftShown(codeWanted);
+    if (codeWanted && !customDraft.trim()) setCustomDraft(baseCode);
+  }
   const [runToken, setRunToken] = useState(0);
   const [codeState, setCodeState] = useState<CodeChartState>({ phase: "loading", hasDrawing: false });
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied">("idle");
@@ -469,8 +486,11 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
   const rerunCodeChart = () => setRunToken((token) => token + 1);
 
   // «Ejecutar» saves the code, turns code mode on and draws in a clean sandbox; it never goes back to the catalog.
+  // Outside code mode, the untouched generated text is what the catalog already draws: «Ejecutar» does nothing, so
+  // the chart keeps following the data, the size and the settings.
   const applyCustomDraft = () => {
     if (!customDraft.trim()) return;
+    if (codeMode === "catalog" && customDraft === generatedCode) return;
     clearChartRunMarker(node.id);
     updateNodeConfig(node.id, { customCode: customDraft, customEnabled: true, customBaseChartId: selectedCatalogEntry?.id ?? customBaseChartId ?? chartCatalogId } as Partial<ChartConfig>);
     rerunCodeChart();
@@ -491,6 +511,8 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
       }
     : codeResult.kind === "not-ready" ? { kind: "message", text: getChartSetupMessage(config, selectedCatalogEntry) }
     : codeResult.kind === "empty" ? { kind: "message", text: t("charts.states.noMarks") }
+    : codeResult.kind === "setup" ? { kind: "message", text: codeResult.message }
+    : codeResult.kind === "failed" ? { kind: "message", text: t("charts.code.generationFailed") }
     : { kind: "not-convertible" };
 
   const updateChartField = (field: keyof Pick<ChartConfig, "xColumn" | "yColumn" | "x2Column" | "y2Column" | "colorColumn" | "sizeColumn" | "lengthColumn" | "labelColumn" | "facetColumn">, value: string) => {

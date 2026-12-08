@@ -63,6 +63,6 @@ export function stmt(name: string, value: Expr): Stmt {
   return { name, value };
 }
 
-export function section(comments: string[], statements: Stmt[]): Section {
-  return { comments, statements };
+export function section(statements: Stmt[]): Section {
+  return { statements };
 }

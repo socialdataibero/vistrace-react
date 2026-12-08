@@ -6,7 +6,9 @@ import { DIRECT_CHART_IDS, type ChartSettings, type DirectChartId } from "../cha
 import type { Expr } from "./ast";
 import { FIELD_NAMES, REQUIRED_ROLES, ROLE_CONFIG_KEY } from "./fieldNames";
 import { HELPER_NAMES } from "./helpers/catalog";
-import { generateChartCode, generateChartProgram, type ChartCodeInput } from "./generate";
+import { prepareRows } from "../sandbox/sandboxProtocol";
+import { ChartSetupError } from "../chartUtils";
+import { generateChartCode, generateChartProgram, type ChartCodeInput, type ChartCodeResult } from "./generate";
 
 const col = (name: string, type: string): ColumnInfo => ({ name, type, nullable: true });
 
@@ -44,15 +46,63 @@ const FIELDS: Record<DirectChartId, Partial<ChartConfig>> = {
   "link-chart": { xColumn: "lat", yColumn: "lon", x2Column: "anio", y2Column: "ventas", colorColumn: "region", labelColumn: "estado" },
 };
 
+/** Rows as the server sends them over COLUMNS: DATE and TIMESTAMP as Date.toJSON() text. */
+const ROWS: Record<string, unknown>[] = Array.from({ length: 10 }, (_, i) => ({
+  estado: ["Norte", "Sur", "Este", "Oeste", "Centro"][i % 5],
+  ventas: 100 + i * 37,
+  region: ["a", "b"][i % 2],
+  fecha: new Date(Date.UTC(2024, i, 1)).toJSON(),
+  marca: new Date(Date.UTC(2024, 0, 1, i)).toJSON(),
+  anio: 2020 + (i % 4),
+  lat: i % 3,
+  lon: Math.floor(i / 3),
+}));
+
+/** The same rows with the dates written as text without a zone (a JavaScript step, a VARCHAR column). */
+const TEXT_DATES = ROWS.map((row) => ({ ...row, fecha: String(row.fecha).slice(0, 19), marca: String(row.marca).slice(0, 16) }));
+
 function input(chart: string, fields: Partial<ChartConfig>, columns: ColumnInfo[] = COLUMNS, settings: ChartSettings = {}): ChartCodeInput {
   const entry = CHART_CATALOG.find((candidate) => candidate.id === chart);
   return { config: { chartType: entry?.chartType ?? "bar", chartCatalogId: chart, ...fields }, columns, settings };
 }
 
-function codeOf(chart: string, fields: Partial<ChartConfig>, columns?: ColumnInfo[], settings?: ChartSettings): string {
-  const result = generateChartCode(input(chart, fields, columns, settings));
+function rowsFor(raw: Record<string, unknown>[], columns: ColumnInfo[]) {
+  return { canonical: prepareRows(raw, columns, { temporalText: "canonical" }), lenient: prepareRows(raw, columns) };
+}
+
+function resultOf(
+  chart: string,
+  fields: Partial<ChartConfig>,
+  columns: ColumnInfo[] = COLUMNS,
+  settings: ChartSettings = {},
+  raw: Record<string, unknown>[] = ROWS,
+): ChartCodeResult {
+  return generateChartCode({ ...input(chart, fields, columns, settings), rows: rowsFor(raw, columns) });
+}
+
+function codeOf(
+  chart: string,
+  fields: Partial<ChartConfig>,
+  columns?: ColumnInfo[],
+  settings?: ChartSettings,
+  raw?: Record<string, unknown>[],
+): string {
+  const result = resultOf(chart, fields, columns, settings, raw);
   if (result.kind !== "code") throw new Error(`No code: ${result.kind}`);
-  return result.code.split(`\n\n// ${t("charts.codegen.rules")}\n`)[0];
+  return result.code;
+}
+
+/** Words and helper names the clean code must never contain. */
+function expectClean(code: string): void {
+  for (const word of ["function", "return", "=> {", "background", "Math.max(", "anchoGrafica", "altoGrafica"]) {
+    expect(code).not.toContain(word);
+  }
+  for (const name of HELPER_NAMES) expect(code).not.toContain(`${name}(`);
+  const lines = code.split("\n");
+  const consts = lines.filter((line) => line.startsWith("const "));
+  expect(consts.length).toBeLessThanOrEqual(2);
+  for (const line of consts) expect(line).toMatch(/^const (filas|puntos|celdas|orden) = /);
+  expect(lines[lines.length - 1]).toBe("})");
 }
 
 function walk(expr: Expr, visit: (expr: Expr, parent: Expr | null) => void, parent: Expr | null = null): void {
@@ -120,7 +170,7 @@ describe("generateChartProgram: result kinds", () => {
 });
 
 describe("generateChartProgram: every type", () => {
-  it.each(DIRECT_CHART_IDS)("%s gives a program, valid code and valid names", (chart) => {
+  it.each(DIRECT_CHART_IDS)("%s gives a program, valid clean code and valid names", (chart) => {
     const result = generateChartProgram(input(chart, FIELDS[chart]));
     expect(result.kind).toBe("program");
     if (result.kind !== "program") return;
@@ -131,32 +181,27 @@ describe("generateChartProgram: every type", () => {
       expect(name).toMatch(/^[a-z][A-Za-z]*$/);
       expect((HELPER_NAMES as readonly string[]).includes(name)).toBe(false);
     }
-    const code = generateChartCode(input(chart, FIELDS[chart]));
-    expect(code.kind).toBe("code");
-    if (code.kind === "code") {
-      // The runtime wraps the body in an async function, so a top-level return is legal there.
-      expect(() => new Function("Plot", "d3", "datos", "width", "height", `return (async function () {\n${code.code}\n}).call(this)`)).not.toThrow();
-    }
+    const code = codeOf(chart, FIELDS[chart]);
+    expectClean(code);
+    // The frame compiles code with const lines as a body; one expression is a body too.
+    expect(() => new Function("Plot", "d3", "datos", "width", "height", code)).not.toThrow();
   });
 
-  it.each(DIRECT_CHART_IDS)("%s starts with the two header lines and the columns", (chart) => {
+  it.each(DIRECT_CHART_IDS)("%s has no header by default and starts with Plot.plot or a const line", (chart) => {
     const code = codeOf(chart, FIELDS[chart]);
-    const lines = code.split("\n");
-    expect(lines[0]).toMatch(/^\/\/ Gráfica «.+» hecha con Observable Plot\.$/);
-    expect(lines[1]).toBe(`// ${t("charts.codeStep.starterLine2")}`);
-    expect(lines[2]).toBe("");
-    expect(lines[3]).toBe(`// ${t("charts.codegen.columns")}`);
+    expect(code.startsWith("Plot.plot({\n") || code.startsWith("const ")).toBe(true);
+    expect(code).not.toContain("//");
   });
 
-  it.each(DIRECT_CHART_IDS)("%s names the columns with the constants of the table", (chart) => {
+  it.each(DIRECT_CHART_IDS)("%s names every column it reads in the code, never a constant", (chart) => {
     const code = codeOf(chart, FIELDS[chart]);
-    const names = FIELD_NAMES[chart];
-    for (const [role, constName] of Object.entries(names)) {
+    for (const [role, constName] of Object.entries(FIELD_NAMES[chart])) {
       const column = FIELDS[chart][ROLE_CONFIG_KEY[role as keyof typeof ROLE_CONFIG_KEY]];
       if (!column) continue;
       // The barcode reads its colour only at run time, and may not need every constant.
       if (chart === "barcode-strip-plot" && role === "color") continue;
-      expect(code).toContain(`const ${constName} = ${JSON.stringify(column)};`);
+      expect(code.includes(JSON.stringify(column)) || code.includes(`d.${column}`)).toBe(true);
+      expect(code).not.toContain(`const ${constName} =`);
     }
   });
 
@@ -173,7 +218,7 @@ describe("generateChartProgram: every type", () => {
     walk(result.program.plot, visit);
   });
 
-  it.each(DIRECT_CHART_IDS)("%s puts the Plot.plot keys in the contract order", (chart) => {
+  it.each(DIRECT_CHART_IDS)("%s puts the Plot.plot keys of the program in a fixed order", (chart) => {
     const result = generateChartProgram(input(chart, FIELDS[chart]));
     if (result.kind !== "program") throw new Error("no program");
     const plot = result.program.plot;
@@ -189,6 +234,19 @@ describe("generateChartProgram: every type", () => {
     expect(keys[keys.length - 1]).toBe("marks");
   });
 
+  it.each(DIRECT_CHART_IDS)("%s prints the Plot.plot keys in a fixed order", (chart) => {
+    const code = codeOf(chart, FIELDS[chart]);
+    const body = code.slice(code.indexOf("Plot.plot({\n"));
+    const keys = [...body.matchAll(/^  ([A-Za-z]+)[:,]/gm)].map((match) => match[1]);
+    const order = ["width", "height", "margin", "marginTop", "marginRight", "marginBottom", "marginLeft", "style", "grid", "fx", "x", "y", "color", "marks"];
+    const positions = keys.map((key) => order.indexOf(key));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(keys.slice(0, 2)).toEqual(["width", "height"]);
+    expect(keys[keys.length - 1]).toBe("marks");
+    expect(body.startsWith("Plot.plot({\n  width,\n  height,\n")).toBe(true);
+  });
+
   it("the text does not change between two generations of the same input", () => {
     for (const chart of DIRECT_CHART_IDS) {
       expect(codeOf(chart, FIELDS[chart])).toBe(codeOf(chart, FIELDS[chart]));
@@ -201,26 +259,70 @@ describe("generateChartProgram: every type", () => {
   });
 });
 
-describe("generateChartProgram: header, size and scale columns", () => {
-  it("uses the type's label in the header, and a custom header when given", () => {
-    const def = generateChartProgram(input("vertical-bar", FIELDS["vertical-bar"]));
-    if (def.kind !== "program") throw new Error("no program");
-    expect(def.program.header).toEqual([t("charts.codegen.header", { type: "Columnas" }), t("charts.codeStep.starterLine2")]);
-    const custom = generateChartProgram({ ...input("vertical-bar", FIELDS["vertical-bar"]), header: [t("charts.codeStep.starterLine1"), t("charts.codeStep.starterLine2")] });
-    if (custom.kind !== "program") throw new Error("no program");
-    expect(custom.program.header[0]).toBe(t("charts.codeStep.starterLine1"));
+describe("generateChartCode: result kinds, header and rows", () => {
+  it("passes on the kinds that have no program", () => {
+    const rows = rowsFor(ROWS, COLUMNS);
+    expect(generateChartCode({ ...input("vertical-bar", { xColumn: "estado" }), rows }).kind).toBe("not-ready");
+    expect(generateChartCode({ ...input("treemap", { xColumn: "estado", yColumn: "ventas" }), rows }).kind).toBe("not-convertible");
+    expect(generateChartCode({ config: { chartType: "dot", chartCatalogId: "unknown", xColumn: "estado" }, columns: COLUMNS, settings: {}, rows }).kind).toBe("empty");
   });
 
-  it("uses the label of the catalog for an alias with no entry", () => {
+  it("a setup error on these rows is a message, the same text the page shows", () => {
+    const noCell = ROWS.map((row) => ({ ...row, ventas: "sin dato" }));
+    const result = resultOf("grid-cartogram", FIELDS["grid-cartogram"], COLUMNS, {}, noCell);
+    expect(result).toEqual({ kind: "setup", message: new ChartSetupError("grid-columns-invalid").message });
+  });
+
+  it("a cartogram with no rows yet gives its generic text, not the page's error", () => {
+    const result = resultOf("grid-cartogram", FIELDS["grid-cartogram"], COLUMNS, {}, []);
+    if (result.kind !== "code") throw new Error(result.kind);
+    expect(result.code).not.toContain("const celdas");
+    expect(result.code).toContain('scheme: "blues"');
+  });
+
+  it("a header becomes comment lines on top, without line breaks inside", () => {
+    const header = [t("charts.codeStep.starterLine1"), `${t("charts.codeStep.starterLine2")}\nPlot.plot()`];
+    const result = generateChartCode({ ...input("vertical-bar", FIELDS["vertical-bar"]), rows: rowsFor(ROWS, COLUMNS), header });
+    if (result.kind !== "code") throw new Error(result.kind);
+    const lines = result.code.split("\n");
+    expect(lines[0]).toBe(`// ${t("charts.codeStep.starterLine1")}`);
+    expect(lines[1]).toBe(`// ${t("charts.codeStep.starterLine2")}Plot.plot()`);
+    expect(lines.slice(2).join("\n")).toBe(codeOf("vertical-bar", FIELDS["vertical-bar"]));
+  });
+
+  it("without rows the text is the generic one: default margins, no rotation, no formats, no lines", () => {
+    const code = codeOf("vertical-bar", { xColumn: "estado", yColumn: "ventas" }, COLUMNS, {}, []);
+    expect(code.startsWith("Plot.plot({\n  width,\n  height,\n  marginBottom: 36,\n  marginLeft: 36,\n")).toBe(true);
+    expect(code).not.toContain("tickRotate");
+    expect(code).not.toContain("tickFormat");
+    expect(code).not.toContain("ticks:");
+  });
+
+  it("the numbers are computed on the canonical rows and the rows are never changed", () => {
+    const rows = rowsFor(ROWS, COLUMNS);
+    const before = JSON.stringify(rows);
+    const code = generateChartCode({ ...input("vertical-bar", { xColumn: "estado", yColumn: "ventas" }), rows });
+    expect(JSON.stringify(rows)).toBe(before);
+    // Values of 10,000 and more widen the left margin of the same chart.
+    const big = generateChartCode({
+      ...input("vertical-bar", { xColumn: "estado", yColumn: "ventas" }),
+      rows: rowsFor(ROWS.map((row) => ({ ...row, ventas: Number(row.ventas) * 1000 })), COLUMNS),
+    });
+    expect(code.kind === "code" && big.kind === "code" && code.code !== big.code).toBe(true);
+  });
+});
+
+describe("generateChartProgram: size and scale columns", () => {
+  it("reads a chart type alias whose catalog id has no entry", () => {
     const result = generateChartProgram({ config: { chartType: "bar", chartCatalogId: "unknown", xColumn: "estado", yColumn: "ventas" }, columns: COLUMNS, settings: {} });
     if (result.kind !== "program") throw new Error("no program");
-    expect(result.program.header[0]).toBe(t("charts.codegen.header", { type: "Columnas" }));
+    expect(result.chart).toBe("vertical-bar");
   });
 
-  it("declares the size with the minimums of «Crear gráfica»", () => {
+  it("prints the size as width and height, with no minimum", () => {
     const code = codeOf("vertical-bar", FIELDS["vertical-bar"]);
-    expect(code).toContain("const anchoGrafica = Math.max(340, width);");
-    expect(code).toContain("const altoGrafica = Math.max(220, height);");
+    expect(code).toContain("Plot.plot({\n  width,\n  height,\n");
+    expect(code).not.toContain("Math.max");
   });
 
   it("computes scaleColumns as ChartNode does", () => {
@@ -234,74 +336,78 @@ describe("generateChartProgram: header, size and scale columns", () => {
   });
 });
 
-describe("generateChartProgram: data preparation (contract 2.4)", () => {
+describe("generateChartCode: data lines", () => {
   const line = { xColumn: "fecha", yColumn: "ventas" };
+  const textColumns = [col("fecha", "VARCHAR"), col("ventas", "DOUBLE")];
 
   it("a numeric temporal X needs nothing", () => {
     expect(codeOf("line-chart", { xColumn: "anio", yColumn: "ventas" })).not.toContain("filas");
   });
 
-  it("a DATE or TIMESTAMP temporal X is parsed too: the catalog keeps text of another shape as it arrived", () => {
-    expect(codeOf("line-chart", line)).toContain("const filas = conFechas(datos, tiempo);");
-    expect(codeOf("line-chart", line, [col("fecha", "TIMESTAMP"), col("ventas", "DOUBLE")])).toContain("const filas = conFechas(datos, tiempo);");
+  it("a DATE or TIMESTAMP X needs no line: the frame already reads the server's text as dates", () => {
+    const dated = codeOf("line-chart", line);
+    expect(dated).not.toContain("filas");
+    expect(dated).toContain('Plot.line(datos, { x: "fecha", y: "ventas", stroke: "#14b8a6" })');
+    expect(codeOf("line-chart", { xColumn: "marca", yColumn: "ventas" })).not.toContain("filas");
   });
 
-  it("a text or unknown temporal X is parsed, and every later read uses filas", () => {
-    for (const columns of [[col("fecha", "VARCHAR"), col("ventas", "DOUBLE")], [col("ventas", "DOUBLE")]]) {
-      const code = codeOf("line-chart", line, columns);
-      expect(code).toContain(`// ${t("charts.codegen.datesParse")}`);
-      expect(code).toContain("const filas = conFechas(datos, tiempo);");
-      expect(code).toContain("const tiempos = columna(filas, tiempo);");
-      expect(code.split("const filas = conFechas(datos, tiempo);")[1].includes("datos")).toBe(false);
-      expect(code).toContain("ticks: etiquetasQueCaben(tiempos, anchoDelEje, 0)");
-      expect(code).toContain("const anchoDelEje = anchoGrafica - margenIzquierdo;");
+  it("a text or unknown temporal X is converted in filas, guarded, and every mark reads filas", () => {
+    for (const columns of [textColumns, [col("ventas", "DOUBLE")]]) {
+      const code = codeOf("line-chart", line, columns, {}, TEXT_DATES);
+      const filas = 'const filas = datos.map((d) => ({ ...d, fecha: d.fecha == null ? d.fecha : new Date(d.fecha + "Z") }));';
+      expect(code.startsWith(`${filas}\nPlot.plot({`)).toBe(true);
+      expect(code.split(filas)[1].includes("datos")).toBe(false);
+      expect(code).toContain('Plot.line(filas, { x: "fecha", y: "ventas", stroke: "#14b8a6" })');
     }
   });
 
-  it("a DATE column used as a category becomes text", () => {
+  it("the parse form follows the text: with a zone, date only, or with a space", () => {
+    const zoned = codeOf("line-chart", line, textColumns, {}, ROWS);
+    expect(zoned).toContain("fecha: d.fecha == null ? d.fecha : new Date(d.fecha) }));");
+    const dateOnly = codeOf("line-chart", line, textColumns, {}, ROWS.map((row) => ({ ...row, fecha: String(row.fecha).slice(0, 10) })));
+    expect(dateOnly).toContain("fecha: d.fecha == null ? d.fecha : new Date(d.fecha) }));");
+    const spaced = codeOf("line-chart", line, textColumns, {}, TEXT_DATES.map((row) => ({ ...row, fecha: String(row.fecha).replace("T", " ") })));
+    expect(spaced).toContain('fecha: d.fecha == null ? d.fecha : new Date(d.fecha.replace(" ", "T") + "Z") }));');
+  });
+
+  it("a DATE column used as a category becomes text, guarded", () => {
     const code = codeOf("vertical-bar", { xColumn: "fecha", yColumn: "ventas" });
-    expect(code).toContain(`// ${t("charts.codegen.datesAsText")}`);
-    expect(code).toContain("const filas = fechasComoTexto(datos, [categoria]);");
-    expect(code).not.toContain("conFechas");
+    expect(code).toContain("const filas = datos.map((d) => ({ ...d, fecha: d.fecha instanceof Date ? d.fecha.toISOString() : d.fecha }));");
+    expect(code).toContain("Plot.barY(filas,");
   });
 
   it("every used DATE column except the temporal X becomes text", () => {
     const code = codeOf("line-chart", { xColumn: "fecha", yColumn: "ventas", colorColumn: "marca" });
-    expect(code).toContain("const filas = conFechas(\n  fechasComoTexto(datos, [color]),\n  tiempo\n);");
-    // The same column as X and as colour is read as dates, as today; only the legend decision reads the raw text.
-    const same = codeOf("line-chart", { xColumn: "fecha", yColumn: "ventas", colorColumn: "fecha" });
-    expect(same).toContain("const filas = conFechas(datos, tiempo);");
-    expect(same).toContain("const colores = columna(fechasComoTexto(datos, [color]), color);");
-    expect(same).toContain("legend: mostrarLeyenda(colores)");
-    // Y that is the X column: its margin and labels read the raw text too.
-    const both = codeOf("line-chart", { xColumn: "fecha", yColumn: "fecha" });
-    expect(both).toMatch(/margenParaCifras\(valores\)/);
+    expect(code).toContain("const filas = datos.map((d) => ({ ...d, marca: d.marca instanceof Date ? d.marca.toISOString() : d.marca }));");
+    expect(code).toContain('Plot.line(filas, { x: "fecha", y: "ventas", stroke: "marca" })');
   });
 
-  it("needing both composes them", () => {
-    const code = codeOf("line-chart", { xColumn: "marca", yColumn: "ventas", colorColumn: "fecha" }, [col("marca", "VARCHAR"), col("ventas", "DOUBLE"), col("fecha", "DATE")]);
-    expect(code).toContain("const filas = conFechas(\n  fechasComoTexto(datos, [color]),\n  tiempo\n);");
-    expect(code).toContain(`// ${t("charts.codegen.datesAsText")}\n// ${t("charts.codegen.datesParse")}`);
+  it("needing both makes one line: text first, then the parse", () => {
+    const columns = [col("marca", "VARCHAR"), col("ventas", "DOUBLE"), col("fecha", "DATE")];
+    const code = codeOf("line-chart", { xColumn: "marca", yColumn: "ventas", colorColumn: "fecha" }, columns, {}, TEXT_DATES.map((row) => ({ ...row, fecha: ROWS[0].fecha })));
+    expect(code).toContain(
+      'const filas = datos.map((d) => ({ ...d, fecha: d.fecha instanceof Date ? d.fecha.toISOString() : d.fecha, marca: d.marca == null ? d.marca : new Date(d.marca + "Z") }));',
+    );
   });
 
   it("a column missing from the columns counts as unknown: never text, parsed as X", () => {
-    const code = codeOf("vertical-bar", { xColumn: "fecha", yColumn: "ventas" }, [col("ventas", "DOUBLE")]);
-    expect(code).not.toContain("filas");
-    const scatter = codeOf("scatterplot", { xColumn: "fecha", yColumn: "ventas" }, [col("ventas", "DOUBLE")]);
-    expect(scatter).toContain("conFechas(datos, ejeX)");
+    expect(codeOf("vertical-bar", { xColumn: "fecha", yColumn: "ventas" }, [col("ventas", "DOUBLE")])).not.toContain("filas");
+    const scatter = codeOf("scatterplot", { xColumn: "fecha", yColumn: "ventas" }, [col("ventas", "DOUBLE")], {}, TEXT_DATES);
+    expect(scatter).toContain('const filas = datos.map((d) => ({ ...d, fecha: d.fecha == null ? d.fecha : new Date(d.fecha + "Z") }));');
+    expect(scatter).toContain("Plot.dot(filas,");
   });
 
   it("the types that are not temporal never parse dates", () => {
-    expect(codeOf("vertical-bar", { xColumn: "estado", yColumn: "ventas" }, [col("estado", "VARCHAR"), col("ventas", "DOUBLE")])).not.toContain("conFechas");
-    expect(codeOf("histogram", { xColumn: "estado" }, [col("estado", "VARCHAR")])).not.toContain("conFechas");
+    expect(codeOf("vertical-bar", { xColumn: "estado", yColumn: "ventas" }, [col("estado", "VARCHAR"), col("ventas", "DOUBLE")])).not.toContain("filas");
+    expect(codeOf("histogram", { xColumn: "estado" }, [col("estado", "VARCHAR")])).not.toContain("filas");
   });
 });
 
-describe("generateChartProgram: settings", () => {
+describe("generateChartCode: settings", () => {
   it("passes the resolved settings to the emitters", () => {
     const code = codeOf("vertical-bar", { xColumn: "estado", yColumn: "ventas" }, COLUMNS, { xLabels: "vertical", grid: "off", aggregate: "mean" });
-    expect(code).toContain("const giro = -90;");
-    expect(code).toContain("grid: false,");
+    expect(code).toContain("tickRotate: -90");
+    expect(code).not.toContain("grid:");
     expect(code).toContain('groupX({ y: "mean" }');
   });
 

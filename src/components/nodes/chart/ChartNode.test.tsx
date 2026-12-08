@@ -1,10 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
 import React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { t } from "@/i18n";
-import { generateChartCode } from "./program/generate";
+import { generateChartCode, type ChartCodeResult } from "./program/generate";
+import { prepareRows } from "./sandbox/sandboxProtocol";
+import type { ChartSettings } from "./chartSettings";
 import { getChartSetupMessage } from "./chartUtils";
 import { getChartCatalogEntry } from "@/lib/chartCatalog";
+import { computePlotSize } from "@/lib/chartBarUtils";
 import type { ChartConfig, ColumnInfo } from "@/types/nodes";
 import type { DAGNode } from "@/engine/types";
 import { CHART_RUN_MARKER_PREFIX } from "./sandbox/CodeChartSurface";
@@ -27,12 +32,70 @@ vi.mock("@/stores/dagStore", () => {
   return { useDagStore: (selector: (s: typeof state) => unknown) => selector(state) };
 });
 
+// Pass-through wrappers: they behave as the real modules and let a test count the calls or make the resolver fail.
+const spies = vi.hoisted(() => ({
+  generateCalls: 0,
+  lenientPreparations: 0,
+  resolveFailure: null as Error | null,
+  /** The editor's value at every commit that shows it. */
+  committedEditorValues: [] as string[],
+}));
+
+vi.mock("./ChartCodeCard", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./ChartCodeCard")>();
+  const Card = actual.default;
+  function RecordedCard(props: React.ComponentProps<typeof Card>) {
+    React.useLayoutEffect(() => {
+      spies.committedEditorValues.push(props.value);
+    });
+    return <Card {...props} />;
+  }
+  return { ...actual, default: RecordedCard };
+});
+
+vi.mock("./program/generate", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./program/generate")>();
+  return {
+    ...actual,
+    generateChartCode: (...args: Parameters<typeof actual.generateChartCode>) => {
+      spies.generateCalls += 1;
+      return actual.generateChartCode(...args);
+    },
+  };
+});
+
+vi.mock("./program/clean/resolve", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./program/clean/resolve")>();
+  return {
+    ...actual,
+    resolveChartProgram: (...args: Parameters<typeof actual.resolveChartProgram>) => {
+      if (spies.resolveFailure) throw spies.resolveFailure;
+      return actual.resolveChartProgram(...args);
+    },
+  };
+});
+
+vi.mock("./sandbox/sandboxProtocol", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./sandbox/sandboxProtocol")>();
+  return {
+    ...actual,
+    prepareRows: (...args: Parameters<typeof actual.prepareRows>) => {
+      if (args[2]?.temporalText !== "canonical") spies.lenientPreparations += 1;
+      return actual.prepareRows(...args);
+    },
+  };
+});
+
 import ChartNodeBody from "./ChartNode";
 
 const node = (config: Record<string, unknown>) => ({ id: "c1", type: "chart", config } as unknown as DAGNode);
 
 beforeEach(() => {
   updateNodeConfig.mockClear();
+  spies.generateCalls = 0;
+  spies.lenientPreparations = 0;
+  spies.resolveFailure = null;
+  spies.committedEditorValues = [];
   window.localStorage.clear();
   window.sessionStorage.clear();
   // Timeouts start the page-wide sandbox quarantine: module state shared by every test of this file.
@@ -76,6 +139,29 @@ function openCodeTab() {
 }
 
 const patches = () => updateNodeConfig.mock.calls.map((call) => call[1] as Record<string, unknown>);
+
+/** What the «Código» tab must show for a catalog config: the clean code over the rows the step draws. */
+function codeResultFor(
+  config: Record<string, unknown>,
+  columns: ColumnInfo[] = upstream.result.columns as ColumnInfo[],
+  rows: Record<string, unknown>[] = upstream.result.rows as Record<string, unknown>[],
+  settings: ChartSettings = {},
+): ChartCodeResult {
+  return generateChartCode({
+    config: config as ChartConfig,
+    columns,
+    settings,
+    rows: { canonical: prepareRows(rows, columns, { temporalText: "canonical" }), lenient: prepareRows(rows, columns) },
+  });
+}
+
+function codeFor(...args: Parameters<typeof codeResultFor>): string {
+  const result = codeResultFor(...args);
+  expect(result.kind).toBe("code");
+  return result.kind === "code" ? result.code : "";
+}
+
+const editorValue = () => (screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value;
 
 describe("ChartNode", () => {
   it("draws ISO dates on a line chart without any warning notice", async () => {
@@ -202,10 +288,15 @@ describe("ChartNode code tab", () => {
     expect(updateNodeConfig).toHaveBeenCalledWith("c1", { customCode: barCode, customEnabled: true, customBaseChartId: catalogId });
   });
 
-  it("runs with Ctrl+Enter and ⌘+Enter, and does nothing with a blank draft", () => {
+  it("runs with Ctrl+Enter and ⌘+Enter once the text is edited, and does nothing with a blank draft", () => {
     render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" })} />);
     const editor = openCodeTab();
     updateNodeConfig.mockClear();
+    // The untouched generated text: the shortcut does nothing, like «Ejecutar», so the step never saves a copy of it.
+    fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+    fireEvent.change(editor, { target: { value: `${editor.value} ` } });
     fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
     fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
     fireEvent.keyDown(editor, { key: "Enter" });
@@ -240,13 +331,6 @@ describe("ChartNode code tab", () => {
     expect(patches()[0]).not.toHaveProperty("customCode");
   });
 
-  /** The generated code for a catalog config, as the tab must show it. */
-  const generatedFor = (config: Record<string, unknown>, columns: ColumnInfo[] = upstream.result.columns as ColumnInfo[]) => {
-    const result = generateChartCode({ config: config as ChartConfig, columns, settings: {} });
-    expect(result.kind).toBe("code");
-    return result.kind === "code" ? result.code : "";
-  };
-
   it("the starter code is the generated code naming the step's columns, JSON-escaped", () => {
     const original = upstream.result.columns;
     upstream.result.columns = [{ name: 'a"b', type: "VARCHAR" }, { name: "v", type: "DOUBLE" }];
@@ -254,8 +338,8 @@ describe("ChartNode code tab", () => {
       const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: 'a"b', yColumn: "v" };
       render(<ChartNodeBody node={node(config)} />);
       const editor = openCodeTab();
-      expect(editor.value).toBe(generatedFor(config, upstream.result.columns as ColumnInfo[]));
-      expect(editor.value).toContain('const categoria = "a\\"b";');
+      expect(editor.value).toBe(codeFor(config));
+      expect(editor.value).toContain('x: "a\\"b"');
     } finally {
       upstream.result.columns = original;
     }
@@ -268,8 +352,9 @@ describe("ChartNode code tab", () => {
       const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "region", yColumn: "rate" };
       render(<ChartNodeBody node={node(config)} />);
       const editor = openCodeTab();
-      expect(editor.value).toBe(generatedFor(config, upstream.result.columns as ColumnInfo[]));
-      expect(editor.value).toContain('const categoria = "region";');
+      expect(editor.value).toBe(codeFor(config));
+      expect(editor.value).toContain('x: "region"');
+      expect(editor.value).toContain('y: "rate"');
       expect(editor.value).toContain('{ y: "mean" }');
     } finally {
       upstream.result.columns = original;
@@ -278,7 +363,7 @@ describe("ChartNode code tab", () => {
 
   it("with code mode off the generated code is shown; «Recuperar el código guardado» brings the saved code back without writing", () => {
     const config = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v", customCode: "mi código" };
-    const generated = generatedFor(config);
+    const generated = codeFor(config);
     const { rerender } = render(<ChartNodeBody node={node(config)} />);
     expect(openCodeTab().value).toBe(generated);
     updateNodeConfig.mockClear();
@@ -762,18 +847,59 @@ describe("ChartNode settings", () => {
 });
 
 describe("ChartNode generated code tab", () => {
-  const columns = upstream.result.columns as ColumnInfo[];
   const bar = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" };
-  const generated = (config: Record<string, unknown>, settings = {}) => {
-    const result = generateChartCode({ config: config as ChartConfig, columns, settings });
-    return result.kind === "code" ? result.code : "";
+  const run = () => fireEvent.click(screen.getByRole("button", { name: t("charts.code.run") }));
+  /** Rows whose labels and values change the margins, the rotation and the number format of the text. */
+  const BIG_ROWS = [
+    { fecha: "una etiqueta bastante larga número uno", v: 4_000_000 },
+    { fecha: "una etiqueta bastante larga número dos", v: 5_000_000 },
+    { fecha: "una etiqueta bastante larga número tres", v: 3_500_000 },
+  ];
+
+  /** Runs `body` with other rows upstream, then puts the default rows back. */
+  const withRows = async (rows: Record<string, unknown>[], body: () => void | Promise<void>) => {
+    const original = upstream.result.rows;
+    upstream.result.rows = rows as typeof original;
+    try {
+      await body();
+    } finally {
+      upstream.result.rows = original;
+    }
   };
+
+  it("the tab text is the clean code for the rows the step draws", async () => {
+    await withRows(BIG_ROWS, () => {
+      render(<ChartNodeBody node={node(bar)} />);
+      const value = openCodeTab().value;
+      expect(value).toBe(codeFor(bar, undefined, BIG_ROWS));
+      expect(value.startsWith("Plot.plot({")).toBe(true);
+      expect(value).toContain('x: "fecha"');
+      expect(value).not.toContain("function");
+      expect(value).not.toContain("comoEnCrearGrafica");
+      // The rows count: without them the text is the generic one, a different text for these rows.
+      expect(value).not.toBe(codeFor(bar, undefined, []));
+    });
+  });
 
   it("shows the setup message, without an editor, when the chart is not ready", () => {
     const config = { chartType: "bar", chartCatalogId: "vertical-bar" };
     render(<ChartNodeBody node={node(config)} />);
     fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.customs") }));
     expect(screen.getByRole("tabpanel").textContent).toContain(getChartSetupMessage(config as ChartConfig, getChartCatalogEntry("vertical-bar", "bar")));
+    expect(screen.queryByLabelText(t("charts.code.editorLabel"))).toBeNull();
+  });
+
+  it("a setup error on the rows shows its message in the tab, the same text the page shows, without an editor", async () => {
+    const config = { chartType: "grid", chartCatalogId: "grid-cartogram", xColumn: "fecha", yColumn: "fecha", colorColumn: "v" };
+    const result = codeResultFor(config);
+    expect(result.kind).toBe("setup");
+    if (result.kind !== "setup") return;
+    render(<ChartNodeBody node={node(config)} />);
+    expect((await screen.findByRole("alert")).textContent).toContain(result.message);
+    fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.customs") }));
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.textContent).toBe(result.message);
+    expect(panel.querySelector("p")?.className).toBe("text-[11px] text-ink-muted");
     expect(screen.queryByLabelText(t("charts.code.editorLabel"))).toBeNull();
   });
 
@@ -788,22 +914,129 @@ describe("ChartNode generated code tab", () => {
 
   it("an untouched draft follows a settings change and an edited draft is kept", () => {
     const { rerender } = render(<ChartNodeBody node={node(bar)} />);
-    expect(openCodeTab().value).toBe(generated(bar));
+    expect(openCodeTab().value).toBe(codeFor(bar));
     rerender(<ChartNodeBody node={node({ ...bar, chartSettings: { order: "desc" } })} />);
-    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe(generated(bar, { order: "desc" }));
+    expect(editorValue()).toBe(codeFor(bar, undefined, undefined, { order: "desc" }));
 
     fireEvent.change(screen.getByLabelText(t("charts.code.editorLabel")), { target: { value: "mi edición" } });
     rerender(<ChartNodeBody node={node({ ...bar, chartSettings: { order: "asc" } })} />);
-    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe("mi edición");
+    expect(editorValue()).toBe("mi edición");
   });
 
-  it("«Ejecutar» on untouched code sends customCode equal to the generated code", () => {
-    render(<ChartNodeBody node={node(bar)} />);
-    openCodeTab();
+  it("an untouched draft follows a data refresh and an edited draft is kept", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    const before = openCodeTab().value;
+    expect(before).toBe(codeFor(bar));
+    await withRows(BIG_ROWS, () => {
+      rerender(<ChartNodeBody node={node(bar)} />);
+      expect(editorValue()).toBe(codeFor(bar, undefined, BIG_ROWS));
+      expect(editorValue()).not.toBe(before);
+      fireEvent.change(screen.getByLabelText(t("charts.code.editorLabel")), { target: { value: "mi edición" } });
+    });
+    rerender(<ChartNodeBody node={node(bar)} />);
+    expect(editorValue()).toBe("mi edición");
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("the text is generated even without rows (the generic text) and follows the rows when they arrive", async () => {
+    let rerenderNode: ((ui: React.ReactElement) => void) | undefined;
+    await withRows([], () => {
+      const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+      rerenderNode = rerender;
+      expect(openCodeTab().value).toBe(codeFor(bar, undefined, []));
+    });
+    rerenderNode!(<ChartNodeBody node={node(bar)} />);
+    expect(editorValue()).toBe(codeFor(bar));
+  });
+
+  it("resizing the chart never changes the text", async () => {
+    let size = { width: 0, height: 0 };
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { callbacks.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    const widthSpy = vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => size.width);
+    const heightSpy = vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(() => size.height);
+    try {
+      render(<ChartNodeBody node={node(bar)} />);
+      const svgWidth = () => screen.getByRole("img").querySelector("svg")?.getAttribute("width");
+      await waitFor(() => expect(svgWidth()).toBe(String(computePlotSize(0, 0).width)));
+      const before = openCodeTab().value;
+      expect(before).toBe(codeFor(bar));
+      for (const next of [{ width: 1200, height: 700 }, { width: 500, height: 260 }]) {
+        size = next;
+        act(() => { for (const callback of callbacks) callback(); });
+        // The page draws at the new size: the resize really happened.
+        await waitFor(() => expect(svgWidth()).toBe(String(computePlotSize(next.width, next.height).width)));
+        expect(editorValue()).toBe(before);
+      }
+    } finally {
+      widthSpy.mockRestore();
+      heightSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("«Ejecutar» on the untouched generated text does nothing: no write, and the chart keeps following the data", async () => {
+    const { container, rerender } = render(<ChartNodeBody node={node(bar)} />);
+    const editor = openCodeTab();
     updateNodeConfig.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: t("charts.code.run") }));
+    run();
+    fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+    // The button is still there and looks the same.
+    expect(screen.getByRole("button", { name: t("charts.code.run") }).className).toContain("text-sky-700");
+    expect(container.querySelector("iframe")).toBeNull();
+    await withRows(BIG_ROWS, async () => {
+      rerender(<ChartNodeBody node={node(bar)} />);
+      expect(editorValue()).toBe(codeFor(bar, undefined, BIG_ROWS));
+      await waitFor(() => expect(screen.getByRole("img").innerHTML).toContain("una etiqueta bastante larga"));
+    });
+  });
+
+  it("«Ejecutar» after adding one character saves the text and turns code mode on", () => {
+    render(<ChartNodeBody node={node(bar)} />);
+    const editor = openCodeTab();
+    const edited = `${editor.value}\n`;
+    fireEvent.change(editor, { target: { value: edited } });
+    updateNodeConfig.mockClear();
+    run();
     expect(updateNodeConfig).toHaveBeenCalledTimes(1);
-    expect(updateNodeConfig).toHaveBeenCalledWith("c1", { customCode: generated(bar), customEnabled: true, customBaseChartId: "vertical-bar" });
+    expect(updateNodeConfig).toHaveBeenCalledWith("c1", { customCode: edited, customEnabled: true, customBaseChartId: "vertical-bar" });
+  });
+
+  it.each([
+    ["the saved text equals the generated one", () => codeFor(bar)],
+    ["any saved text", () => "x()"],
+  ])("in code mode «Ejecutar» and the shortcut always save (%s)", (_name, saved) => {
+    const code = saved();
+    render(<ChartNodeBody node={node({ ...bar, customEnabled: true, customCode: code })} />);
+    const editor = openCodeTab();
+    expect(editor.value).toBe(code);
+    updateNodeConfig.mockClear();
+    run();
+    fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    expect(patches()).toEqual([1, 2, 3].map(() => ({ customCode: code, customEnabled: true, customBaseChartId: "vertical-bar" })));
+  });
+
+  it("«Ejecutar» saves exactly the editor text, and from then on the tab shows the saved text, even after a data refresh", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    const edited = `${openCodeTab().value} `;
+    fireEvent.change(screen.getByLabelText(t("charts.code.editorLabel")), { target: { value: edited } });
+    run();
+    expect(patches()).toEqual([{ customCode: edited, customEnabled: true, customBaseChartId: "vertical-bar" }]);
+    // The store applies the patch.
+    const saved = { ...bar, customCode: edited, customEnabled: true, customBaseChartId: "vertical-bar" };
+    rerender(<ChartNodeBody node={node(saved)} />);
+    expect(editorValue()).toBe(edited);
+    await withRows(BIG_ROWS, () => {
+      rerender(<ChartNodeBody node={node(saved)} />);
+      expect(editorValue()).toBe(edited);
+    });
   });
 
   it("choosing a type in code mode shows the new type's generated code", () => {
@@ -811,6 +1044,221 @@ describe("ChartNode generated code tab", () => {
     expect(openCodeTab().value).toBe("x()");
     const line = { chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" };
     rerender(<ChartNodeBody node={node({ ...line, customEnabled: false, customCode: "x()" })} />);
-    expect((screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement).value).toBe(generated(line));
+    expect(editorValue()).toBe(codeFor(line));
+  });
+});
+
+describe("ChartNode «Código» text only while the tab is open", () => {
+  const bar = { chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" };
+  const run = () => fireEvent.click(screen.getByRole("button", { name: t("charts.code.run") }));
+  const openTab = (name: "type" | "data" | "options" | "customs") => fireEvent.click(screen.getByRole("tab", { name: t(`charts.tabs.${name}`) }));
+  const REFRESHED = [{ fecha: "otra etiqueta", v: 7_000_000 }, { fecha: "una más", v: 9 }];
+  const chartDrawn = () => waitFor(() => expect(screen.getByRole("img").innerHTML).toContain("<svg"));
+
+  /** Runs `body` with other rows upstream (a data refresh), then puts the default rows back. */
+  const withRows = async (rows: Record<string, unknown>[], body: () => void | Promise<void>) => {
+    const original = upstream.result.rows;
+    upstream.result.rows = rows as typeof original;
+    try {
+      await body();
+    } finally {
+      upstream.result.rows = original;
+    }
+  };
+
+  it("with the tab closed the text is not generated and no second copy of the rows is made; the chart and the other tabs are as always", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    await chartDrawn();
+    await withRows(REFRESHED, async () => {
+      rerender(<ChartNodeBody node={node(bar)} />);
+      await waitFor(() => expect(screen.getByRole("img").innerHTML).toContain("otra etiqueta"));
+    });
+    rerender(<ChartNodeBody node={node({ ...bar, chartSettings: { order: "desc" } })} />);
+    openTab("data");
+    expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0);
+    openTab("options");
+    expect(screen.getByLabelText(t("charts.settings.order"))).toBeTruthy();
+    openTab("type");
+    expect(spies.generateCalls).toBe(0);
+    expect(spies.lenientPreparations).toBe(0);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("presentation mode never generates the text, even with the tab left open", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    openTab("customs");
+    spies.generateCalls = 0;
+    spies.lenientPreparations = 0;
+    rerender(<ChartNodeBody presentationMode node={node(bar)} />);
+    await chartDrawn();
+    await withRows(REFRESHED, () => {
+      rerender(<ChartNodeBody presentationMode node={node(bar)} />);
+    });
+    expect(spies.generateCalls).toBe(0);
+    expect(spies.lenientPreparations).toBe(0);
+    // Back in the editor the tab shows the text at once.
+    spies.committedEditorValues = [];
+    rerender(<ChartNodeBody node={node(bar)} />);
+    expect(editorValue()).toBe(codeFor(bar));
+    expect(spies.committedEditorValues.every((value) => value === codeFor(bar))).toBe(true);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("code mode with saved code: the frame draws it with the tab closed, without generating the text", () => {
+    const { container } = render(<ChartNodeBody node={node({ ...bar, customEnabled: true, customCode: "x()" })} />);
+    const iframe = sandboxFrame(container);
+    const id = handshake(iframe);
+    expect((posted.get(iframe.contentWindow as Window) ?? []).find((message) => message.id === id)).toMatchObject({ codigo: "x()" });
+    expect(spies.generateCalls).toBe(0);
+    expect(openCodeTab().value).toBe("x()");
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("code mode with no saved code: nothing drawn in a frame with the tab closed; opening it shows the text and «Ejecutar» saves it", () => {
+    const config = { ...bar, customEnabled: true };
+    const { container } = render(<ChartNodeBody node={node(config)} />);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(spies.generateCalls).toBe(0);
+    const editor = openCodeTab();
+    expect(editor.value).toBe(codeFor(bar));
+    expect(spies.committedEditorValues).toEqual(spies.committedEditorValues.map(() => codeFor(bar)));
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+    run();
+    expect(patches()).toEqual([{ customCode: codeFor(bar), customEnabled: true, customBaseChartId: "vertical-bar" }]);
+  });
+
+  it("when the tab opens the editor shows the text in the same commit, never an empty editor first", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    openCodeTab();
+    expect(spies.committedEditorValues.length).toBeGreaterThan(0);
+    expect(spies.committedEditorValues).toEqual(spies.committedEditorValues.map(() => codeFor(bar)));
+    // Closed during a data refresh, then opened again: the fresh text from the first commit.
+    openTab("type");
+    await withRows(REFRESHED, () => {
+      rerender(<ChartNodeBody node={node(bar)} />);
+      spies.committedEditorValues = [];
+      openCodeTab();
+      const fresh = codeFor(bar, undefined, REFRESHED);
+      expect(spies.committedEditorValues.length).toBeGreaterThan(0);
+      expect(spies.committedEditorValues).toEqual(spies.committedEditorValues.map(() => fresh));
+    });
+  });
+
+  it("an edited draft survives closing and reopening the tab, and a data refresh meanwhile", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    fireEvent.change(openCodeTab(), { target: { value: "mi edición" } });
+    openTab("type");
+    await withRows(REFRESHED, () => {
+      rerender(<ChartNodeBody node={node(bar)} />);
+      expect(openCodeTab().value).toBe("mi edición");
+    });
+    openTab("data");
+    expect(openCodeTab().value).toBe("mi edición");
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("the saved code brought back with «Recuperar» survives closing and reopening the tab", () => {
+    const config = { ...bar, customCode: "mi código" };
+    render(<ChartNodeBody node={node(config)} />);
+    expect(openCodeTab().value).toBe(codeFor(bar));
+    fireEvent.click(screen.getByRole("button", { name: t("charts.code.restoreSaved") }));
+    openTab("type");
+    expect(openCodeTab().value).toBe("mi código");
+    expect(screen.queryByRole("button", { name: t("charts.code.restoreSaved") })).toBeNull();
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("an untouched draft shows the fresh text when the tab is opened again, and «Ejecutar» on it still does nothing", async () => {
+    const { rerender } = render(<ChartNodeBody node={node(bar)} />);
+    expect(openCodeTab().value).toBe(codeFor(bar));
+    openTab("type");
+    await withRows(REFRESHED, () => {
+      rerender(<ChartNodeBody node={node(bar)} />);
+      const editor = openCodeTab();
+      expect(editor.value).toBe(codeFor(bar, undefined, REFRESHED));
+      run();
+      fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+    });
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  describe("when the text cannot be generated", () => {
+    const overflow = () => new RangeError("Maximum call stack size exceeded");
+
+    it("the tab shows one message from the catalog, without an editor, and the chart is still drawn", async () => {
+      spies.resolveFailure = overflow();
+      render(<ChartNodeBody node={node(bar)} />);
+      await chartDrawn();
+      fireEvent.click(screen.getByRole("tab", { name: t("charts.tabs.customs") }));
+      const panel = screen.getByRole("tabpanel");
+      expect(panel.textContent).toBe(t("charts.code.generationFailed"));
+      expect(panel.querySelectorAll("p")).toHaveLength(1);
+      expect(screen.queryByLabelText(t("charts.code.editorLabel"))).toBeNull();
+      expect(screen.getByRole("img").innerHTML).toContain("<svg");
+      expect(updateNodeConfig).not.toHaveBeenCalled();
+    });
+
+    it("the message is the agreed text", () => {
+      expect(t("charts.code.generationFailed")).toBe("No se pudo generar el código de esta gráfica con estos datos.");
+    });
+
+    it("in code mode the tab still shows the saved code, and the frame draws it", () => {
+      spies.resolveFailure = overflow();
+      const { container } = render(<ChartNodeBody node={node({ ...bar, customEnabled: true, customCode: "x()" })} />);
+      const iframe = sandboxFrame(container);
+      handshake(iframe);
+      expect(openCodeTab().value).toBe("x()");
+    });
+
+    it("presentation mode draws the chart", async () => {
+      spies.resolveFailure = overflow();
+      render(<ChartNodeBody presentationMode node={node(bar)} />);
+      await chartDrawn();
+    });
+  });
+
+  it("the frame gets the page's rows for saved code in the old long form and the code-chart rows for any other text", () => {
+    const legacy = fs.readFileSync(path.resolve(__dirname, "program/equivalence/__fixtures__/legacy/vertical-bar.js"), "utf8");
+    const original = upstream.result.columns;
+    upstream.result.columns = [{ name: "fecha", type: "DATE" }, { name: "v", type: "DOUBLE" }];
+    try {
+      const columns = upstream.result.columns as ColumnInfo[];
+      const rows = upstream.result.rows as Record<string, unknown>[];
+      // ISO text in a DATE column: the two preparations differ, so the test sees which one reached the frame.
+      expect(prepareRows(rows, columns, { temporalText: "canonical" })).not.toEqual(prepareRows(rows, columns));
+      for (const [code, expected] of [
+        [legacy, prepareRows(rows, columns, { temporalText: "canonical" })],
+        ["Plot.plot({ marks: [] })", prepareRows(rows, columns)],
+        [codeFor(bar, columns, rows), prepareRows(rows, columns)],
+      ] as const) {
+        const { container, unmount } = render(<ChartNodeBody node={node({ ...bar, customEnabled: true, customCode: code })} />);
+        const iframe = sandboxFrame(container);
+        const id = handshake(iframe);
+        const draw = (posted.get(iframe.contentWindow as Window) ?? []).find((message) => message.id === id);
+        expect(draw?.codigo).toBe(code);
+        expect(draw?.datos).toEqual(expected);
+        unmount();
+      }
+    } finally {
+      upstream.result.columns = original;
+    }
+  });
+
+  it("grid cartogram on numeric columns with no rows: the editor with the generic text and «Recuperar el código guardado»", async () => {
+    const originalColumns = upstream.result.columns;
+    upstream.result.columns = [{ name: "gx", type: "INTEGER" }, { name: "gy", type: "INTEGER" }, { name: "v", type: "DOUBLE" }];
+    try {
+      await withRows([], () => {
+        const config = { chartType: "grid", chartCatalogId: "grid-cartogram", xColumn: "gx", yColumn: "gy", colorColumn: "v", customCode: "mi código" };
+        const generic = codeFor(config, upstream.result.columns as ColumnInfo[], []);
+        render(<ChartNodeBody node={node(config)} />);
+        expect(openCodeTab().value).toBe(generic);
+        fireEvent.click(screen.getByRole("button", { name: t("charts.code.restoreSaved") }));
+        expect(editorValue()).toBe("mi código");
+        expect(updateNodeConfig).not.toHaveBeenCalled();
+      });
+    } finally {
+      upstream.result.columns = originalColumns;
+    }
   });
 });

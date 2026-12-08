@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { t } from "@/i18n";
 import ChartCodePanel from "./ChartCodePanel";
+import { ChartSetupError } from "./chartUtils";
 
 const editor = () => screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement;
 
@@ -37,6 +38,26 @@ describe("ChartCodePanel", () => {
     expect(p.tagName).toBe("P");
     expect(p.className).toBe("text-[11px] text-ink-muted");
     expect(container.querySelector("textarea")).toBeNull();
+  });
+
+  it("message: a setup error on the rows shows the page's own text, with no editor and no button", () => {
+    const text = new ChartSetupError("grid-columns-invalid").message;
+    const { container } = render(<ChartCodePanel view={{ kind: "message", text }} />);
+    const ps = container.querySelectorAll("p");
+    expect(ps).toHaveLength(1);
+    expect(ps[0].textContent).toBe(text);
+    expect(ps[0].className).toBe("text-[11px] text-ink-muted");
+    expect(container.querySelector("textarea")).toBeNull();
+    expect(container.querySelector("button")).toBeNull();
+  });
+
+  it("message: a text that cannot be generated shows the catalog's one sentence, with no editor and no button", () => {
+    const { container } = render(<ChartCodePanel view={{ kind: "message", text: t("charts.code.generationFailed") }} />);
+    const ps = container.querySelectorAll("p");
+    expect(ps).toHaveLength(1);
+    expect(ps[0].textContent).toBe("No se pudo generar el código de esta gráfica con estos datos.");
+    expect(container.querySelector("textarea")).toBeNull();
+    expect(container.querySelector("button")).toBeNull();
   });
 
   it("not convertible: both notices and no editor", () => {

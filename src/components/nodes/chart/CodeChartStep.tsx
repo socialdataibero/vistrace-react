@@ -12,6 +12,7 @@ import { describePlotWarnings } from "@/lib/chartWarnings";
 import { isNumericType } from "./chartUtils";
 import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import { generateChartCode } from "./program/generate";
+import { prepareRows } from "./sandbox/sandboxProtocol";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
@@ -27,8 +28,11 @@ interface Props {
 /** Pause after the last keystroke before the draft is saved and drawn. */
 export const CODE_STEP_LIVE_DELAY_MS = 700;
 
-/** Starter code: the exact code of a vertical bar chart over the step's columns (the generator writes it). */
-export function buildCodeStepStarter(columns: ColumnInfo[]): string {
+/**
+ * Starter code: the clean code of a vertical bar chart over the step's columns and rows (the generator writes it).
+ * Its margins, rotation and formats come from the rows; without rows it is the generic text.
+ */
+export function buildCodeStepStarter(columns: ColumnInfo[], rows: Record<string, unknown>[]): string {
   const inferred = inferChartConfigDefaults({ chartType: "bar", chartCatalogId: "vertical-bar" } as ChartConfig, columns);
   const xColumn = inferred.xColumn ?? columns[0]?.name ?? "categoria";
   const yColumn = inferred.yColumn
@@ -38,6 +42,7 @@ export function buildCodeStepStarter(columns: ColumnInfo[]): string {
     config: { chartType: "bar", chartCatalogId: "vertical-bar", xColumn, yColumn } as ChartConfig,
     columns,
     settings: {},
+    rows: { canonical: prepareRows(rows, columns, { temporalText: "canonical" }), lenient: prepareRows(rows, columns) },
     header: [t("charts.codeStep.starterLine1"), t("charts.codeStep.starterLine2")],
   });
   return result.kind === "code" ? result.code : "";
@@ -60,7 +65,9 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const upstreamTotalRows = upstreamNode?.result?.totalRows;
 
   const savedCode = typeof config.customCode === "string" ? config.customCode : undefined;
-  const starter = useMemo(() => buildCodeStepStarter(columns), [columns]);
+  // Once anything is saved the starter is never shown, so it is not built (it prepares the rows twice).
+  const needsStarter = savedCode === undefined;
+  const starter = useMemo(() => (needsStarter ? buildCodeStepStarter(columns, data) : ""), [needsStarter, columns, data]);
   const effectiveCode = savedCode ?? starter;
 
   const [draft, setDraft] = useState(effectiveCode);
