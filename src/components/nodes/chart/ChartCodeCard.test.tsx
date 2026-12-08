@@ -31,7 +31,14 @@ describe("ChartCodeCard markup", () => {
     render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} />);
     expect(editor().value).toBe("x()");
     expect(editor().getAttribute("spellcheck")).toBe("false");
-    expect(editor().className).toBe("min-h-[260px] w-full resize-none overflow-hidden bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary");
+    expect(editor().className).toBe("subtle-scrollbar min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary");
+  });
+});
+
+describe("ChartCodeCard no wrapping", () => {
+  it("the editor does not wrap long lines", () => {
+    render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} />);
+    expect(editor().getAttribute("wrap")).toBe("off");
   });
 });
 
@@ -76,6 +83,35 @@ describe("ChartCodeCard height", () => {
   it("is never below 260 px", () => {
     withScrollHeight(100);
     render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} />);
+    expect(editor().style.height).toBe("260px");
+  });
+
+  it("includes the horizontal scrollbar, which scrollHeight leaves out, and stays above 260 px", () => {
+    const scroll = withScrollHeight(500);
+    const offset = vi.spyOn(HTMLTextAreaElement.prototype, "offsetHeight", "get").mockReturnValue(520);
+    const client = vi.spyOn(HTMLTextAreaElement.prototype, "clientHeight", "get").mockReturnValue(505);
+    const { rerender } = render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} />);
+    expect(editor().style.height).toBe("515px");
+    scroll.mockReturnValue(100);
+    offset.mockReturnValue(260);
+    client.mockReturnValue(245);
+    rerender(<ChartCodeCard value="y()" onChange={() => {}} onRun={() => {}} />);
+    expect(editor().style.height).toBe("260px");
+  });
+
+  it("with no scrollbar the height equals scrollHeight, and is never below 260 px", () => {
+    const scroll = withScrollHeight(500);
+    const offset = vi.spyOn(HTMLTextAreaElement.prototype, "offsetHeight", "get").mockReturnValue(260);
+    const client = vi.spyOn(HTMLTextAreaElement.prototype, "clientHeight", "get").mockReturnValue(260);
+    const { rerender } = render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} />);
+    expect(editor().style.height).toBe("500px");
+    scroll.mockReturnValue(100);
+    rerender(<ChartCodeCard value="y()" onChange={() => {}} onRun={() => {}} />);
+    expect(editor().style.height).toBe("260px");
+    offset.mockReturnValue(100);
+    client.mockReturnValue(100);
+    scroll.mockReturnValue(80);
+    rerender(<ChartCodeCard value="z()" onChange={() => {}} onRun={() => {}} />);
     expect(editor().style.height).toBe("260px");
   });
 

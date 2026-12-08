@@ -393,7 +393,7 @@ describe("ChartNode code tab", () => {
     const panel = screen.getByRole("tabpanel");
     expect(panel.textContent).toContain(t("charts.code.heading"));
     expect(editor.getAttribute("aria-label")).toBe("Código de la gráfica (Observable Plot o d3)");
-    expect(editor.className).toBe("min-h-[260px] w-full resize-none overflow-hidden bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary");
+    expect(editor.className).toBe("subtle-scrollbar min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary");
     expect(editor.hasAttribute("aria-describedby")).toBe(false);
     const run = screen.getByRole("button", { name: t("charts.code.run") });
     expect(run.className).toContain("text-sky-700");

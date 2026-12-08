@@ -19,8 +19,9 @@ const MIN_EDITOR_HEIGHT = 260;
 export default function ChartCodeCard({ value, onChange, onRun, onBlur }: Props) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
-  // The editor grows with its content (never below the minimum) and never scrolls by itself. Shrinking it to measure
-  // makes the scrolling ancestors clamp their position, so their offsets are put back afterwards.
+  // The editor grows with its content (never below the minimum) and never scrolls vertically by itself; long lines
+  // scroll horizontally instead of wrapping. Shrinking it to measure makes the scrolling ancestors clamp their
+  // position, so their offsets are put back afterwards.
   const syncHeight = useCallback(() => {
     const editor = editorRef.current;
     if (!editor) return;
@@ -29,7 +30,9 @@ export default function ChartCodeCard({ value, onChange, onRun, onBlur }: Props)
       if (el.scrollTop > 0) scrolled.push([el, el.scrollTop]);
     }
     editor.style.height = `${MIN_EDITOR_HEIGHT}px`;
-    editor.style.height = `${Math.max(MIN_EDITOR_HEIGHT, editor.scrollHeight)}px`;
+    // scrollHeight leaves out a classic horizontal scrollbar, which sits inside the box and would cover the last line.
+    const scrollbar = editor.offsetHeight - editor.clientHeight;
+    editor.style.height = `${Math.max(MIN_EDITOR_HEIGHT, editor.scrollHeight + scrollbar)}px`;
     for (const [el, top] of scrolled) el.scrollTop = top;
   }, []);
 
@@ -37,7 +40,8 @@ export default function ChartCodeCard({ value, onChange, onRun, onBlur }: Props)
     syncHeight();
   }, [value, syncHeight]);
 
-  // The text wraps differently when the editor's width changes (for example while its column is still opening).
+  // The horizontal scrollbar appears or disappears when the editor's width changes (for example while its column is
+  // still opening), and that changes the height the text needs.
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || typeof ResizeObserver === "undefined") return;
@@ -57,7 +61,7 @@ export default function ChartCodeCard({ value, onChange, onRun, onBlur }: Props)
         <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
         <button type="button" onClick={onRun} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">{t("charts.code.run")} <FiPlay className="h-3 w-3" aria-hidden="true" /></button>
       </div>
-      <textarea ref={editorRef} aria-label={t("charts.code.editorLabel")} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); onRun(); } }} spellCheck={false} className="min-h-[260px] w-full resize-none overflow-hidden bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary" />
+      <textarea ref={editorRef} aria-label={t("charts.code.editorLabel")} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); onRun(); } }} spellCheck={false} wrap="off" className="subtle-scrollbar min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary" />
     </div>
   );
 }
