@@ -225,8 +225,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   gráfica», y «Código»). Su pestaña «Código» usa la tarjeta (ahora la dibuja `chart/ChartCodeCard.tsx`,
   que comparte con «Crear gráfica desde código»; el marcado no cambia), pero el código ya no corre en la
   página: una gráfica con `customEnabled` y código guardado la dibuja el sandbox (ver abajo) en el editor y en
-  presentación. «Ejecutar» (o Ctrl/⌘ + Intro) guarda el código, activa el modo código y dibuja en un sandbox
-  limpio; nunca convierte el código en una gráfica del catálogo. Elegir un tipo en «Tipo» apaga el modo código sin
+  presentación. «Ejecutar» (o Ctrl/⌘ + Intro) con el texto cambiado guarda el código, activa el modo código y dibuja en un sandbox
+  limpio (con el modo código apagado y el texto sin tocar no hace nada); nunca convierte el código en una gráfica del catálogo. Elegir un tipo en «Tipo» apaga el modo código sin
   borrar el código; cambiar tipo, columnas o textos nunca reescribe `customCode`.
 - **«Ajustes de la gráfica» (`chart/ChartSettingsFields.tsx`, en «Opciones», entre «Pie de la gráfica» y «← Datos»).**
   Solo aparecen con el modo código apagado, con un tipo directo listo para dibujar y si al tipo le aplica al menos
@@ -246,34 +246,101 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `chartSettings` es una lista blanca (`readChartSettings` descarta lo desconocido), sobrevive a guardar, copiar
   y compartir, y sobrevive a cambiar de tipo: un ajuste que el nuevo tipo no usa se ignora y se oculta, pero no se borra.
 - **Pestaña «Código»: el código exacto de la gráfica (`chart/ChartCodePanel.tsx`).** Con el modo código apagado
-  muestra, para los 19 tipos directos, el código de la gráfica con las columnas y los ajustes del momento. **Es el
-  mismo programa dos veces:** `generateChartProgram` lo construye una vez, `printChartProgram` lo escribe como
-  texto (lo que se ve y se edita) y `runChartProgram` lo interpreta en la página (lo que dibuja el catálogo), de modo
-  que el código mostrado es, por construcción, el que dibuja. El texto no depende de las filas ni del tamaño, así
-  que no cambia al redimensionar ni al refrescar los datos. Va en este orden: encabezado, columnas
-  (`const categoria = "estado";`), preparación de fechas si hace falta, tamaño, ajustes automáticos, `Plot.plot({…})`,
-  `return comoEnCrearGrafica(grafica);` y, **al final, las funciones auxiliares** con una línea de explicación cada
-  una (`columna`, `giroAutomatico`, `formatoDeNumeros`…, en el orden de `HELPER_ORDER`). **El borrador sigue a los
-  ajustes mientras nadie lo edite:** si el texto es el que se generó (o está en blanco), un cambio de ajuste,
-  columna o tipo lo reemplaza por el código nuevo; un borrador editado nunca se reemplaza en silencio. Al cambiar
-  de modo, o cuando `customCode` cambia desde fuera (deshacer, rehacer), el borrador se vuelve la base. «Ejecutar»
-  (o Ctrl/⌘ + Intro) hace lo de siempre, también con el código sin tocar: guarda `customCode`, activa el modo
-  código y dibuja en el sandbox. Si hay código guardado distinto del borrador, aparece «Recuperar el código
-  guardado»: pone el código guardado en el editor, **no escribe nada** (hay que pulsar «Ejecutar») y pasa el foco
-  al editor. Mientras el modo código está encendido los ajustes están ocultos y la pestaña muestra el código guardado.
-  Si el paso no está listo muestra el mensaje de «faltan columnas»; sin marcas, «no hay marcas».
+  muestra, para los 19 tipos directos, el código limpio de la gráfica con las columnas, los ajustes y las filas del
+  momento. **Es una sola expresión `Plot.plot({…})`**, el estándar aprobado: `generateChartCode` toma el programa
+  (`generateChartProgram`), evalúa cada ajuste automático con las funciones de la página sobre las filas y lo escribe
+  como texto (`clean/`). **Orden de las claves del objeto**, cada una solo si aplica: `width`, `height` (escritas como
+  `width,` y `height,`, sin `Math.max`), `margin` o los cuatro márgenes, `style` (`{ fontSize: "10px" }`), `grid`,
+  `fx`, `x`, `y`, `color` y `marks`; sin `title`, `subtitle` ni `caption`, porque el nodo dibuja su título y su pie
+  fuera de la gráfica. Dentro de cada una, el orden de siempre de `emit/*.ts`; las marcas van en el orden de siempre
+  (la principal, las etiquetas, el tip y la línea base). **Los valores están a la vista:** el nombre de cada columna es
+  una cadena (`x: "producto"`), los márgenes, el giro y la leyenda son números o booleanos, y lo que es el valor por
+  defecto de Plot o no tiene efecto no se imprime. No quedan funciones auxiliares ni llamadas a ellas: cada una se
+  volvió un literal, una clave ausente o una expresión corta elegida al generar (formato de números o fechas, `orden`,
+  etiquetas del eje en función de `width`). **A lo más dos líneas `const` antes de `Plot.plot`**, con estos nombres y en
+  este orden: `filas` (la conversión de fechas o la de categorías a texto), `puntos` (los puntos de la comparación de
+  puntos), `celdas` (las celdas del cartograma, solo cuando no se limita a renombrar columnas) y `orden` (el orden
+  `d3.groupSort` de la categoría). Sin ninguna es una sola expresión. **El texto se genera con las filas y nunca
+  depende del tamaño:** si con las filas del momento las etiquetas del eje X no caben todas a 340 px, su espaciado se
+  imprime como una línea `ticks` que depende de `width` y de las categorías que llegan; si caben todas, no se imprime
+  ninguna línea `ticks` y Plot pone una etiqueta por categoría. Así el mismo texto vale de 340 px en adelante y no
+  cambia al redimensionar. Los datos nunca aparecen en el código. Si la configuración no es válida con esas filas (por
+  ejemplo, un cartograma cuya columna de valor no trae números), la pestaña muestra el mensaje de la página en lugar
+  del código; sin filas todavía, el cartograma muestra su texto genérico. **Generar el texto nunca rompe el paso:**
+  `generateChartCode` no lanza errores; si algo falla al generar (que no sea el mensaje de la página), la pestaña
+  muestra «No se pudo generar el código de esta gráfica con estos datos.» (`charts.code.generationFailed`) y la gráfica
+  se sigue dibujando. **El texto solo se genera mientras «Código» está abierta** y el paso no está en presentación: con
+  la pestaña cerrada no se llama a `generateChartCode` ni se prepara la segunda copia de las filas. Al abrir la
+  pestaña el editor ya trae el texto, nunca aparece vacío primero. **El borrador sigue a los datos y a los ajustes
+  mientras nadie lo edite:** si el texto es el que se generó (o está en blanco), un cambio de ajuste, columna, tipo o
+  de filas lo reemplaza por el código nuevo; un cambio de tamaño nunca lo toca y un borrador editado nunca se
+  reemplaza en silencio. Un borrador editado sobrevive a cerrar y abrir la pestaña; uno sin tocar muestra al volver el
+  texto de ese momento. Al cambiar de modo, o cuando `customCode` cambia desde fuera (deshacer, rehacer), el borrador
+  se vuelve la base. Nada de esto escribe en la configuración: montar el paso, abrir o cerrar la pestaña y refrescar
+  los datos nunca llaman a `updateNodeConfig`. **«Ejecutar» (o Ctrl/⌘ + Intro)
+  con el modo código apagado y el texto idéntico al generado no hace nada:** no escribe en la configuración, la gráfica
+  sigue siendo la del catálogo y sigue a los datos, al tamaño y a los ajustes. Si el texto difiere en un solo carácter,
+  guarda `customCode`, activa el modo código y dibuja en el sandbox; con el modo código encendido «Ejecutar» siempre
+  guarda. El botón se ve y se activa igual en todos los casos. Si hay código guardado distinto del borrador, aparece
+  «Recuperar el código guardado»: pone el código guardado en el editor, **no escribe nada** (hay que pulsar
+  «Ejecutar») y pasa el foco al editor. Mientras el modo código está encendido los ajustes están ocultos y la pestaña
+  muestra el código guardado (que ya no se regenera). **El editor no parte las líneas** (`wrap="off"`): cada línea
+  queda entera y las largas se desplazan a lo ancho con la barra delgada de la app (`subtle-scrollbar`); la altura
+  sigue al texto (nunca menos de 260 px) y le suma el grosor de esa barra, para que no tape la última línea. El
+  impresor escribe a 80 columnas y, si una línea pasaría de 120 caracteres, la parte solo en los puntos que marca
+  `specialise.ts` (las dos ramas de un ternario, antes de `.format` o `.filter(` de una cadena, los elementos de
+  `orden` y las propiedades de `puntos`); fuera de esos puntos no la toca, así que alguna línea queda entre 121 y 161
+  caracteres. Si el paso no está listo muestra el mensaje de «faltan columnas»; sin marcas, «no hay marcas».
+  **Código guardado con la forma larga antigua:** no se convierte (ver «Fechas y rarezas aceptadas»).
 - **Fechas y rarezas aceptadas.** El catálogo usa los datos tal como los manda el servidor: solo el texto exacto de
   `Date.toJSON()` en una columna DATE o TIMESTAMP pasa a `Date`, y no se toca ninguna columna numérica
   (`prepareRows(filas, columnas, { temporalText: "canonical" })`); cualquier otro texto, número o `bigint` se queda
-  como llegó, que es lo que dibujaba el catálogo antes. Los tipos temporales (y el mapa de calor) siguen pidiendo etiquetas del eje X
-  espaciadas sea cual sea el tipo de la columna: DATE o TIMESTAMP con texto que no es de `Date.toJSON()`, o un tipo que
-  parece numérico (UNION, ENUM, escrito a mano) con texto; con números o fechas reales no hacen nada. Y
-  cuando su X también es el color o el eje Y, la leyenda, el margen y las etiquetas de Y se deciden con el texto que
-  llegó, no con las fechas. El código guardado de un paso del catálogo con el modo código encendido recibe los datos
-  según de dónde viene: si termina con `comoEnCrearGrafica` (lo generó el catálogo) los recibe como la página
-  ("canonical"); cualquier otro código recibe la conversión de siempre ("lenient", fechas ISO como `Date` y números
-  como número; `temporalTextForSavedCode`). «Crear gráfica desde código» recibe siempre la conversión de siempre (su
-  contrato de datos). Rarezas aceptadas, cada una fijada por una prueba en `goldens/jsStepShapes.test.tsx`: una
+  como llegó, que es lo que dibujaba el catálogo antes. Esa es la página y no cambió. **El código limpio está escrito
+  para las filas que recibe todo código en el marco** («lenient»: fechas ISO como `Date` y números como número), y sus
+  cifras (márgenes, giro, formatos) se calculan con las filas de la página («canonical»), así que son las que dibujó el
+  catálogo. Las líneas de datos (la conversión de fechas) se deciden con las filas «lenient». Por eso el mismo texto es
+  exacto tras «Ejecutar» y al pegarlo en «Crear gráfica desde código», sin marca alguna. «Crear gráfica desde código»
+  recibe siempre la conversión de siempre (su contrato de datos). **Código guardado con la forma larga antigua:** no se
+  convierte; sigue siendo texto guardado, con sus auxiliares, y el marco lo corre igual. Si termina con
+  `comoEnCrearGrafica` (lo generó el catálogo) recibe los datos como la página («canonical»); cualquier otro código
+  recibe la conversión de siempre (`temporalTextForSavedCode`, que solo existe para esto). Con el modo código apagado, la
+  pestaña muestra el texto limpio nuevo, y «Recuperar el código guardado» trae de vuelta el largo.
+  **Diferencias aceptadas del código limpio en el marco** (solo se ven ahí; la página no cambia y los goldens no se
+  regraban por ellas):
+  - **E1, tamaño de la leyenda.** Una leyenda de muestras de color sale con la leyenda estándar de Plot (etiquetas de
+    10 px en lugar de 9, cuadros de 15 px en lugar de 10), porque las reglas compactas las inserta
+    `comoEnCrearGrafica` y Plot no tiene opción para ellas. Afecta a 136 de los 356 casos de la matriz.
+  - **E2, papel y tinta.** En el marco la gráfica va sobre el papel del marco (`#fafaf9`) y su color de texto, no sobre
+    blanco con `#1a1a2e`. Todo código y todas las recetas de la casa ya se ven así. El papel y la tinta los pone el
+    marco en su propio documento, no en la gráfica, así que la suite compara el estilo de la raíz de la gráfica tal
+    como sale (un estilo equivocado en el código se ve como diferencia) y no toca `public/chart-sandbox/**`.
+  - **E3, filas que no son como las del servidor.** Si una columna que usa la gráfica guarda números escritos como texto
+    (UNION, ENUM, un paso de JavaScript), o texto de fecha que no es de `Date.toJSON()` y se usa como categoría, el marco
+    la lee como números o fechas y la página la dibuja como llegó. Son 14 de los 43 casos con forma de paso de
+    JavaScript; sus ids están listados como diferencias esperadas en la prueba, así que una diferencia nueva la hace
+    fallar.
+  - **E4, marcos menores de 340 × 220: no ocurre en la app.** La página nunca dibuja por debajo de 340 × 220 y el texto
+    imprime `width,` y `height,` sin `Math.max`, así que en un marco más chico dibujaría con el tamaño del marco. Pero un
+    paso de gráfica mide al menos 640 × 420 (`MIN_NODE_WIDTH.chart` en `InfiniteCanvas.tsx`,
+    `getBaseCanvasNodeHeight("chart")` en `canvasLayout.ts`), así que el código recibe como mínimo 338 × 342 (medido en
+    Chrome con la fase `codigo` de `graficas.mjs`). Las pruebas por debajo del mínimo quedan como registro del
+    comportamiento.
+  - **E5, el texto editado conserva sus cifras.** Cuando el texto se edita o se pega en otro lado ya es de la persona. Se
+    quedan como se generaron los márgenes, el giro, la elección de formato de números o fechas, la leyenda, la escala
+    logarítmica, la escala de color del cartograma, el espaciado de las etiquetas por texto, la forma de las líneas de
+    datos (qué filtros se imprimen y la forma de convertir fechas) y si hay o no línea `ticks`. Siguen solas a los
+    datos el orden de las categorías y los datos. Qué etiquetas del eje X se aclaran sigue a los datos y al ancho solo
+    cuando el texto tiene línea `ticks`: un texto generado cuando todas las etiquetas cabían no la tiene y, si después
+    llegan muchas más categorías, las dibuja todas (como los márgenes y el giro, se queda como se generó). Las dos
+    conversiones de fechas siempre llevan guarda, para que un vacío que llegue después no rompa la gráfica.
+  - Además, **«Ejecutar» sin cambiar el texto no hace nada** (ver «Pestaña «Código»»), así que estas cifras fijas solo
+    aplican al texto editado o pegado.
+
+  Rarezas aceptadas, cada una fijada por una prueba en `goldens/jsStepShapes.test.tsx`: los tipos temporales (y el mapa
+  de calor) siguen pidiendo etiquetas del eje X espaciadas sea cual sea el tipo de la columna: DATE o TIMESTAMP con
+  texto que no es de `Date.toJSON()`, o un tipo que parece numérico (UNION, ENUM, escrito a mano) con texto; con
+  números o fechas reales no hacen nada. Y cuando su X también es el color o el eje Y, la leyenda, el margen y las
+  etiquetas de Y se deciden con el texto que llegó, no con las fechas. Una
   comparación de puntos sin puntos titula su leyenda «grupo»; un objeto `Date` (o un número) en una columna tipada DATE o
   TIMESTAMP, en cualquier papel (categoría, color, etiqueta, grupo…), se dibuja como texto `Date.toJSON()` en lugar de
   como fecha, y esa columna activa el aviso «date-column-categories» (no se puede distinguir de una fecha hecha a partir
@@ -281,7 +348,7 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   así que solo una columna tipada a mano lo produce; con mezclas de `Date`, texto o fechas inválidas el dibujo puede
   cambiar o dejar de fallar como fallaba); y una leyenda de muestras de color en un enjambre cuya columna
   de color tiene un tipo que parece numérico pero guarda texto o booleanos recibe también las reglas compactas de la
-  leyenda (solo cambia ese `<style>`), porque la última línea del código siempre las agrega.
+  leyenda en la página (solo cambia ese `<style>`), porque la última línea del código de la página siempre las agrega.
 - **Los 7 tipos que calculan antes de dibujar** (cascada, waffle, mapa de árbol, sankey, coropleta mundial, mapa
   de puntos y mapa de picos), más `pie`, `arc-map` y la rama por defecto, **no se convierten en código**: su
   pestaña «Código» muestra el aviso «Este tipo de gráfica todavía no se puede convertir en código.» y la pista de
@@ -303,10 +370,18 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   (`CODE_STEP_LIVE_DELAY_MS`) guarda el borrador (`customCode`, una sola escritura, nunca `variant`) y el sandbox
   redibuja en el mismo documento; si la gráfica estaba detenida (en pausa, tiempo agotado o entorno), además pide
   un sandbox limpio. «Ejecutar» y Ctrl/⌘ + Intro guardan al momento y siempre piden un sandbox limpio; salir del
-  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra como inicio el código completo de una barra vertical, el mismo que genera el catálogo
-  (`buildCodeStepStarter` llama a `generateChartCode`; elige columnas como una barra nueva del catálogo y solo cambia
-  el encabezado), con las columnas del paso anterior (sin escribirlo); el borrador sigue al almacén cuando el código cambia desde fuera (deshacer,
-  rehacer, el asistente). Con código guardado también dibuja sin filas, con `datos = []`, por si el código trae sus
+  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra como inicio el código limpio de una barra
+  vertical hecha con las filas del paso anterior (`buildCodeStepStarter(columnas, filas)` prepara las dos versiones de
+  las filas y llama a `generateChartCode` con las filas y un encabezado de dos líneas de comentario, «Gráfica con
+  Observable Plot o con d3.» y «Usa datos, width y height.»; elige columnas como una barra nueva del catálogo y devuelve
+  `""` si el resultado no es código, también si la generación falla). Es una sola expresión `Plot.plot({…})` con
+  márgenes, giro y formatos calculados con esas filas; sin filas usa las columnas del paso anterior con márgenes y
+  formatos genéricos. Los nombres de respaldo solo cubren la columna que falta: `categoria` para X cuando no hay
+  columnas (sin paso anterior o un paso sin columnas), y `valor` para Y cuando no hay otra columna además de la de X,
+  así que un paso anterior con una sola columna la usa en X y recibe `valor` en Y. El borrador sigue
+  al inicio mientras no haya nada guardado y no lo hayas editado; en cuanto se guarda algo, el inicio deja de usarse y
+  ya no se calcula (con código guardado no se llama a `buildCodeStepStarter`). Con
+  código guardado también dibuja sin filas, con `datos = []`, por si el código trae sus
   propios datos; sin código guardado y sin filas muestra «Conecta este paso…» en lugar de la gráfica.
   No hay claves de almacenamiento nuevas: usa las mismas `vt-ui:chart-run:<id>` y `vt-ui:chart-sandbox-quarantine`.
 - **Vista compartida de una gráfica con código (`chart/CodeChartView.tsx`).** La usan la pestaña «Código» y el paso
@@ -369,24 +444,68 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   a mano. Tras cualquiera de los dos, regenera `index.html` (ver arriba).
 - **Gráficas: módulos y red de seguridad.** `chart/chartSettings.ts` (ajustes: tipos, lista blanca,
   `applicableSettings`, `withSetting`, `resolveSettings`). `chart/program/`: `ast.ts` y `build.ts` (el árbol del
-  programa), `fieldNames.ts` (los nombres de las columnas), `generate.ts` (`generateChartProgram` y
-  `generateChartCode`), `emit/{common,bars,series,points,grids}.ts` (las marcas de cada tipo; aquí se cambia el
-  aspecto), `print.ts` (lo escribe como texto), `interpret.ts` (lo corre en la página con una lista cerrada de
-  funciones de Plot, `Math.max` y las auxiliares; nunca analiza texto), `renderDirectChart.ts` (la ruta de la
-  página) y `helpers/` (`catalog.ts`, `sources.ts` con el JavaScript impreso de cada auxiliar e `intrinsics.ts` con
-  su gemela en TypeScript). **Cada auxiliar existe dos veces** y se copia operación por operación; la prueba
-  `helpers/parity.test.ts` las compara. Un nombre de columna solo aparece como la cadena de su constante, y
-  ninguna prueba ni archivo de `chart/` puede contener `eval`, `new Function` ni `AsyncFunction` (lo revisa
-  `noInPageCode.test.ts`; también aplica a los comentarios y a los textos de las auxiliares).
+  programa), `fieldNames.ts` (los nombres de las columnas), `generate.ts` (`generateChartProgram`, que arma el
+  programa, y `generateChartCode`, que da el texto limpio), `emit/{common,bars,series,points,grids}.ts` (las marcas de
+  cada tipo; aquí se cambia el aspecto), `interpret.ts` (lo corre en la página con una lista cerrada de funciones de
+  Plot, `Math.max` y las auxiliares; nunca analiza texto), `renderDirectChart.ts` (la ruta de la página) y
+  `helpers/` (`catalog.ts`, solo la lista de nombres `HELPER_NAMES`, e `intrinsics.ts`, las auxiliares en TypeScript
+  que usa la página; ninguna llega al texto impreso). **El texto limpio vive en `chart/program/clean/`:**
+  `cleanAst.ts` (el árbol del texto y sus constructores, con los puntos donde una línea larga puede partirse),
+  `resolve.ts` (`resolveChartProgram`: toma el programa y evalúa cada ajuste automático con las mismas funciones de
+  la página sobre las filas, sin tamaño), `specialise.ts` (las expresiones cortas que reemplazan a cada auxiliar:
+  formatos, fechas, orden, puntos, celdas, etiquetas del eje), `tidy.ts` (reglas que quitan los valores por defecto de
+  Plot y las claves sin efecto, como `strokeWidth: 1` en las marcas que no tienen grosor propio, y fijan el orden de
+  las claves de `Plot.plot` y de los ejes `fx`, `x` e `y`) y `printClean.ts` (lo escribe como texto a 80 columnas y parte las líneas de
+  más de 120 en los puntos marcados). `generateChartCode` es `resolveChartProgram` → `tidyChart` → `printCleanChart`,
+  dentro de un `try`: el mensaje de la página da `setup` y cualquier otro error da `failed`. El programa ya no lleva
+  encabezado ni comentarios por sección, y no queda ningún texto `charts.codegen.*` en el catálogo. **Se borraron** el
+  impresor largo (`print.ts` y su prueba), el JavaScript de las auxiliares (`helpers/sources.ts`), la prueba que
+  comparaba las dos versiones de cada auxiliar (`helpers/parity.test.ts`) y `program/examples.test.ts`; **se quedan**
+  `temporalTextForSavedCode` y el código largo para las gráficas guardadas con el código antiguo (ver «Pestaña
+  «Código»»). Ningún archivo que no sea prueba bajo `chart/` puede contener `eval`, `new Function` ni
+  `AsyncFunction` (lo revisa `sandbox/noInPageCode.test.ts`); solo las pruebas compilan texto, por ejemplo
+  `clean/specialise.test.ts`, que compila cada expresión impresa para compararla con la función que reemplaza.
   **Red de seguridad, para que ningún tipo cambie de aspecto sin querer:** (1) los *goldens*, el marcado de cada
   tipo grabado con el dibujo anterior (`chart/goldens/`, `__goldens__/<tipo>.json`; la prueba `catalogGoldens.test.tsx`
-  compara y nunca escribe). Volver a grabarlos solo se hace con `VT_RECORD_GOLDENS=1` y **con la aprobación del
-  dueño o de quien coordina el cambio**, revisando el diff (por ejemplo, tras actualizar Plot); nunca para que una
-  prueba pase. (2) La suite de equivalencia (`program/equivalence/*.equivalence.test.ts`): corre el código impreso
-  por el `runtime.js` real y exige el mismo marcado y los mismos avisos que la ruta de la página, también con cada
-  ajuste. (3) `dev-local/verificacion-chrome/graficas.mjs`: lo mismo en un Chrome real (píxeles de los 19 tipos a
-  dos tamaños y «Ejecutar» sobre el código sin tocar). Usa un Chrome sin interfaz porque el navegador integrado no carga los
-  iframes aislados del sandbox; necesita el frontend y el backend locales en marcha.
+  compara y nunca escribe). El texto limpio no cambia lo que dibuja la página: la página sigue dibujando con el
+  programa, así que el código de «Código» nunca obliga a regrabarlos. Volver a grabarlos solo se hace con `VT_RECORD_GOLDENS=1` y **con la aprobación del dueño o de
+  quien coordina el cambio**, revisando el diff (por ejemplo, tras actualizar Plot); nunca para que una prueba pase.
+  (2) La suite de equivalencia (`program/equivalence/*.equivalence.test.ts`): corre el **texto limpio** por el
+  `runtime.js` real, con las filas de «Crear gráfica desde código», y lo compara con la ruta de la página (también con
+  cada ajuste). Antes de comparar, `normalizeCleanPair` (`goldens/normalizeMarkup.ts`) quita del lado de la página el
+  `<style>` de la leyenda compacta (E1, `stripCompactLegend`) y de los dos lados `background: transparent`, que no
+  dibuja nada (`stripSvgBackground`); el estilo de la raíz se compara tal como sale (ver E2 en «Fechas y rarezas
+  aceptadas»). Pide el mismo texto a 340, 400 y 900 px, dibuja el caso de 60 etiquetas a 340, 400, 600, 900 y 1600 px
+  y el de 60 etiquetas largas con vacíos (con y sin orden) a esos anchos y al ancho justo ±1. Incluye casos extra
+  (orden con empates y vacíos, fechas como categoría, cartogramas cuya columna de valor se llama como un color o con
+  celdas de exactamente 1000 y 10, filas sin la clave de la categoría, una columna DATE llamada `__proto__`, color con
+  promedio y orden, y los 43 casos de pasos de JavaScript con los 14 de E3 como diferencias esperadas), la matriz de
+  estrés (`stress.equivalence.test.ts`: datos con vacíos, nombres de columna raros, 60 categorías largas, fechas de 1
+  a 4000 días; cada configuración también sin filas) y los datos que llegan después de generar el texto, entre ellos
+  más categorías que las que se aclaraban al generar. (3) Textos exactos (`clean/examples.test.ts`, con `toBe`): el
+  ejemplo de aceptación, un caso por tipo y los casos extra, entre ellos el inicio de «Crear gráfica desde código» con
+  filas y sin paso anterior. (4) Forma y contenido prohibido (`clean/forbidden.test.ts`, con `cleanFormProblems` de
+  `matrix.ts`): ningún texto lleva `function`, `return`, `=> {`, `background`, `Math.max(` ni el nombre de una
+  auxiliar como palabra del código (se lee sin el interior de las cadenas, porque una columna puede llamarse así);
+  hay una sola `Plot.plot(`, antes de ella solo hasta dos líneas `const filas|puntos|celdas|orden`, después nada, y
+  comentarios solo arriba. Además ninguna línea pasa de 160 caracteres; la única excepción que admite la prueba es
+  una línea de 161, siempre la misma y a lo más 12 veces, en textos de la matriz de estrés sin filas (la etiqueta de
+  un porcentaje, cuyo formato no tiene dónde partirse). (5) Paridad de valores
+  (`clean/specialise.test.ts`): cada expresión impresa (formatos, textos de celda, orden, etiquetas del eje, fechas)
+  se compila y se compara con la función que reemplaza. (6) Código antiguo
+  (`program/equivalence/legacy.equivalence.test.ts`): 22 textos largos guardados en `__fixtures__/legacy/` se dibujan
+  en el marco y deben seguir siendo exactos, sin excepciones. (7) Pestaña y paso
+  (`chart/ChartNode.test.tsx`, `chart/CodeChartStep.test.tsx`): el texto solo se genera con «Código» abierta y sin
+  código guardado en el paso nuevo, un error al generar muestra el mensaje y no rompe el paso, el editor nunca se ve
+  vacío al abrir, y nada escribe en la configuración sin una acción de la persona. (8)
+  `dev-local/verificacion-chrome/graficas.mjs`, en un Chrome real sobre 24 pasos «Crear gráfica» de 760 × 520:
+  `capturar` y `comparar` comparan la imagen y el marcado de cada gráfica entre dos versiones de la app; la fase
+  `codigo` revisa la forma del texto de «Código» y que el editor no parta las líneas, comprueba que «Ejecutar» con el
+  texto sin tocar no hace nada, agrega un salto de línea, pulsa «Ejecutar» y compara el marco con el marcado del
+  catálogo con solo las diferencias aceptadas (E1, `background: transparent`, y en la raíz solo `color` y
+  `background`); una vez mide el tamaño mínimo del paso. La fase `paso-codigo` revisa el inicio de «Crear gráfica
+  desde código». Usa un Chrome sin interfaz porque el navegador integrado no carga los iframes aislados del sandbox;
+  necesita el frontend y el backend locales en marcha.
   Las gráficas son zona segura: no hay entrada en la tabla de zonas protegidas.
 - **Asistente de IA.** `AIPanel.tsx` se queda montado mientras el análisis está abierto (también oculto, minimizado
   o en modo enfoque o presentación); `CanvasApp.tsx` solo decide qué se ve (`open`, `minimized`) y la barra inferior
