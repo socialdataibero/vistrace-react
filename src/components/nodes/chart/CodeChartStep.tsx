@@ -17,6 +17,8 @@ import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSur
 import { forgetCodeChartReport, onCodeChartRerunRequest, reportCodeChartState } from "./sandbox/codeChartReports";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
+import { buildStarterHeader, checkCodeHeader, describeCodeHeaderNote, visibleCodeHeaderNotes, type CodeHeaderNote } from "./codeHeader";
+import CodeStructureHelp, { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
 
 // «Crear gráfica desde código»: a chart node with `variant: "code"` (src/lib/nodeKinds.ts). The code is on the left,
 // the chart on the right; the chart follows the code while the person writes. The code runs only in the sandbox.
@@ -49,6 +51,15 @@ export function buildCodeStepStarter(columns: ColumnInfo[], rows: Record<string,
   return result.kind === "code" ? result.code : "";
 }
 
+/**
+ * The starter the step shows: the header of the code standard (docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md), built
+ * from the columns of the previous step, above the unchanged text of `buildCodeStepStarter`. "" when that is "".
+ */
+export function buildCodeStepStarterWithHeader(columns: ColumnInfo[], rows: Record<string, unknown>[]): string {
+  const body = buildCodeStepStarter(columns, rows);
+  return body === "" ? "" : `${buildStarterHeader(columns)}\n${body}`;
+}
+
 const NO_WARNINGS: string[] = [];
 
 /** The chart cannot draw again by itself in these states: the next saved change asks for a clean sandbox. */
@@ -68,7 +79,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const savedCode = typeof config.customCode === "string" ? config.customCode : undefined;
   // Once anything is saved the starter is never shown, so it is not built (it prepares the rows twice).
   const needsStarter = savedCode === undefined;
-  const starter = useMemo(() => (needsStarter ? buildCodeStepStarter(columns, data) : ""), [needsStarter, columns, data]);
+  const starter = useMemo(() => (needsStarter ? buildCodeStepStarterWithHeader(columns, data) : ""), [needsStarter, columns, data]);
   const effectiveCode = savedCode ?? starter;
   // The code of the latest render: the surface may report from its effects before this component's effects run.
   const effectiveCodeRef = useRef(effectiveCode);
@@ -197,6 +208,13 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     ? (savedCode.trim() ? null : t("charts.codeStep.empty"))
     : (data.length === 0 ? t("charts.codeStep.connectOrWrite") : null);
 
+  // Notes of the code standard (codeHeader.ts): quiet, never block the drawing; they follow the saved code.
+  const showHeaderNotes = !presentationMode && emptyMessage === null;
+  const headerNotes = useMemo<CodeHeaderNote[]>(
+    () => (showHeaderNotes ? visibleCodeHeaderNotes(checkCodeHeader(effectiveCode, columns)) : []),
+    [showHeaderNotes, effectiveCode, columns],
+  );
+
   const codeChartView = (surfaceClassName: string, variant: "editor" | "presentation") => (
     <CodeChartView
       nodeId={node.id}
@@ -238,7 +256,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
         <div className="flex min-h-0 w-64 flex-shrink-0 flex-col overflow-hidden border-r border-gray-100 pr-2">
           <div className="subtle-scrollbar min-h-0 flex-1 overflow-y-auto pr-1 pt-2">
             <div className="space-y-2 px-1 pb-1">
-              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} />
+              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} titleAddon={SHOW_CODE_STRUCTURE_HELP ? <CodeStructureHelp /> : undefined} />
               {inputTruncated && (
                 <p className="text-[10px] text-warning-ink">
                   {t("charts.codeStep.truncatedInput", { shown: formatInteger(data.length), total: formatInteger(upstreamTotalRows) })}
@@ -250,6 +268,15 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
                   {syntaxNote.message && <p className="max-w-full whitespace-pre-wrap break-words font-mono">{syntaxNote.message}</p>}
                   {syntaxNote.line !== undefined && <p>{t("charts.errors.codeLine", { line: syntaxNote.line })}</p>}
                 </div>
+              )}
+              {headerNotes.length > 0 && (
+                <ul aria-label={t("charts.codeStep.header.notesLabel")} className="list-none space-y-1 text-[10px] leading-snug text-ink-muted">
+                  {headerNotes.map((note) => (
+                    <li key={`${note.kind}:${"column" in note ? note.column : ""}`} className="break-words">
+                      {describeCodeHeaderNote(note)}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </div>

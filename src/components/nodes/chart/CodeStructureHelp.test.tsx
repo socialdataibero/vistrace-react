@@ -1,0 +1,60 @@
+import React from "react";
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { t } from "@/i18n";
+import CodeStructureHelp, { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
+
+const button = () => screen.getByRole("button", { name: "Estructura del código" });
+const RULES = ["ruleFilas", "rulePlot", "ruleOrder", "ruleData", "ruleInput"] as const;
+
+describe("CodeStructureHelp", () => {
+  it("is a constant the owner can switch", () => {
+    expect(typeof SHOW_CODE_STRUCTURE_HELP).toBe("boolean");
+  });
+
+  it("the button is named «Estructura del código» and announces a dialog", () => {
+    render(<CodeStructureHelp />);
+    expect(button().getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button().getAttribute("type")).toBe("button");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is the 24 px icon button pulled into the title row (-my-1), so the card header keeps its height", () => {
+    render(<CodeStructureHelp />);
+    const classes = button().className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["h-6", "w-6", "-my-1"]));
+    expect(classes).not.toContain("h-8");
+  });
+
+  it("opens a dialog with the template and the five rules", () => {
+    render(<CodeStructureHelp />);
+    fireEvent.click(button());
+    const dialog = screen.getByRole("dialog", { name: "Estructura del código de la gráfica" });
+    expect(dialog.textContent).toContain("// Filas: <columna> (<tipo>), …; una fila por <unidad>");
+    expect(dialog.textContent).toContain(
+      "// Filas: <columna> (<tipo>), …; una fila por <unidad>\n// Tablas: <de qué tabla o tablas salen las filas; si son dos, cómo se unen>\n// SQL: ",
+    );
+    const template = dialog.querySelector("pre");
+    expect(template?.textContent).toBe(t("charts.codeStep.help.template"));
+    expect(dialog.textContent).toContain(t("charts.codeStep.help.intro"));
+    const items = within(dialog).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(RULES.map((rule) => t(`charts.codeStep.help.${rule}`)));
+  });
+
+  it("«Cerrar» closes it and focus returns to the button", () => {
+    render(<CodeStructureHelp />);
+    fireEvent.click(button());
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: t("common.actions.close") }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it("Escape closes it and focus returns to the button", () => {
+    render(<CodeStructureHelp />);
+    fireEvent.click(button());
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button());
+  });
+});

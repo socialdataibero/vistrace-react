@@ -73,7 +73,22 @@ vi.mock("./program/clean/resolve", async (importOriginal) => {
   };
 });
 
-import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, buildCodeStepStarter } from "./CodeChartStep";
+// Pass-through wrapper: the real filter of the notes, unless a test asks to see every note (then the guarantees of
+// the step that the hidden missing-filas note would otherwise cover are tested whatever SHOW_MISSING_FILAS_NOTE is).
+const notesFilter = vi.hoisted(() => ({ showAll: false }));
+
+vi.mock("./codeHeader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./codeHeader")>();
+  return {
+    ...actual,
+    visibleCodeHeaderNotes: (...args: Parameters<typeof actual.visibleCodeHeaderNotes>) =>
+      notesFilter.showAll ? args[0] : actual.visibleCodeHeaderNotes(...args),
+  };
+});
+
+import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, buildCodeStepStarter, buildCodeStepStarterWithHeader } from "./CodeChartStep";
+import { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
+import { buildStarterHeader, SHOW_MISSING_FILAS_NOTE } from "./codeHeader";
 import ChartNodeBody from "./ChartNode";
 
 const DEFAULT_RESULT = { ...upstream.result };
@@ -92,6 +107,7 @@ beforeEach(() => {
   surface.props = null;
   generation.calls = 0;
   generation.failure = null;
+  notesFilter.showAll = false;
   window.localStorage.clear();
   Object.assign(upstream.result, DEFAULT_RESULT);
 });
@@ -155,14 +171,16 @@ Plot.plot({
   ]
 })`;
 
+const withHeader = (columns: ColumnInfo[], body: string) => `${buildStarterHeader(columns)}\n${body}`;
+
 describe("CodeChartStep starter", () => {
   it("is the clean vertical bar code over the upstream columns and rows, JSON-escaped, and draws without writing", () => {
     upstream.result.columns = [{ name: 'a"b', type: "VARCHAR" }, { name: "x", type: "VARCHAR" }, { name: "avg_price", type: "DOUBLE" }];
     upstream.result.rows = [{ 'a"b': "uno", x: "p", avg_price: 1.5 }, { 'a"b': "dos", x: "q", avg_price: 2.5 }];
     render(<CodeChartStep node={node({})} />);
     const value = editor().value;
-    expect(value.startsWith(`${header()}\nPlot.plot({`)).toBe(true);
-    expect(value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[], upstream.result.rows));
+    expect(value.startsWith(`${buildStarterHeader(upstream.result.columns as ColumnInfo[])}\n${header()}\nPlot.plot({`)).toBe(true);
+    expect(value).toBe(buildCodeStepStarterWithHeader(upstream.result.columns as ColumnInfo[], upstream.result.rows));
     expect(value).toContain('x: "a\\"b"');
     expect(value).toContain('y: "avg_price"');
     expect(value).toContain('{ y: "mean" }');
@@ -196,7 +214,7 @@ describe("CodeChartStep starter", () => {
     upstream.result.columns = ACCEPTANCE_COLUMNS;
     upstream.result.rows = ACCEPTANCE_ROWS;
     render(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(STARTER_WITH_ROWS);
+    expect(editor().value).toBe(withHeader(ACCEPTANCE_COLUMNS, STARTER_WITH_ROWS));
   });
 
   it("the starter follows the columns until the person edits it", () => {
@@ -205,7 +223,7 @@ describe("CodeChartStep starter", () => {
     rerender(<CodeChartStep node={node({})} />);
     expect(editor().value).toContain('x: "pais"');
     expect(editor().value).toContain('y: "total"');
-    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[], upstream.result.rows));
+    expect(editor().value).toBe(buildCodeStepStarterWithHeader(upstream.result.columns as ColumnInfo[], upstream.result.rows));
     type("mío");
     upstream.result.columns = [{ name: "otra", type: "VARCHAR" }];
     rerender(<CodeChartStep node={node({})} />);
@@ -217,10 +235,10 @@ describe("CodeChartStep starter", () => {
     upstream.result.columns = ACCEPTANCE_COLUMNS;
     upstream.result.rows = [];
     const { rerender } = render(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(buildCodeStepStarter(ACCEPTANCE_COLUMNS, []));
+    expect(editor().value).toBe(buildCodeStepStarterWithHeader(ACCEPTANCE_COLUMNS, []));
     upstream.result.rows = ACCEPTANCE_ROWS;
     rerender(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(STARTER_WITH_ROWS);
+    expect(editor().value).toBe(withHeader(ACCEPTANCE_COLUMNS, STARTER_WITH_ROWS));
     type("mío");
     upstream.result.rows = ACCEPTANCE_ROWS.slice(0, 3);
     rerender(<CodeChartStep node={node({})} />);
@@ -262,8 +280,8 @@ describe("CodeChartStep starter only while nothing is saved", () => {
     upstream.result.rows = ACCEPTANCE_ROWS;
     const { rerender } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
     rerender(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(STARTER_WITH_ROWS);
-    expect(surface.props?.code).toBe(STARTER_WITH_ROWS);
+    expect(editor().value).toBe(withHeader(ACCEPTANCE_COLUMNS, STARTER_WITH_ROWS));
+    expect(surface.props?.code).toBe(withHeader(ACCEPTANCE_COLUMNS, STARTER_WITH_ROWS));
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
@@ -470,7 +488,7 @@ describe("CodeChartStep live update", () => {
     expect(patches()).toEqual([{ customCode: "a", customEnabled: true }]);
     // Undo back to a step without code: the starter comes back.
     rerender(<CodeChartStep node={node({})} />);
-    expect(editor().value).toBe(buildCodeStepStarter(upstream.result.columns as ColumnInfo[], upstream.result.rows));
+    expect(editor().value).toBe(buildCodeStepStarterWithHeader(upstream.result.columns as ColumnInfo[], upstream.result.rows));
   });
 
   it("undo of the assistant back to our last write replaces the draft", () => {
@@ -567,7 +585,7 @@ describe("CodeChartStep errors", () => {
 
 describe("CodeChartStep layout", () => {
   it("the left side is a w-64 column whose only content is the card", () => {
-    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    const { container } = render(<CodeChartStep node={node({ customCode: "// Filas: region (texto)\nx()" })} />);
     const column = leftSide(container);
     expect(column.className).toContain("w-64");
     expect(column.className).toContain("border-r");
@@ -579,13 +597,33 @@ describe("CodeChartStep layout", () => {
     expect(column.querySelector("p")).toBeNull();
   });
 
+  it("code without a header: the card and then the notes list with the missing-filas note (while SHOW_MISSING_FILAS_NOTE)", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    const items = leftSide(container).querySelector(".space-y-2") as HTMLElement;
+    if (SHOW_MISSING_FILAS_NOTE) {
+      expect(items.children).toHaveLength(2);
+      expect(items.firstElementChild?.contains(editor())).toBe(true);
+      const list = items.children[1] as HTMLElement;
+      expect(list).toBe(screen.getByRole("list", { name: t("charts.codeStep.header.notesLabel") }));
+      const notes = list.querySelectorAll("li");
+      expect(notes).toHaveLength(1);
+      expect(notes[0].textContent).toBe(t("charts.codeStep.header.missingFilas"));
+    } else {
+      expect(items.children).toHaveLength(1);
+      expect(items.firstElementChild?.contains(editor())).toBe(true);
+      expect(screen.queryByRole("list", { name: t("charts.codeStep.header.notesLabel") })).toBeNull();
+    }
+  });
+
   it("«Ejecutar» is a link inside the card header, with no accent button and no shortcut hint", () => {
     const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
     const run = screen.getByRole("button", { name: t("charts.code.run") });
     expect(run.className).toContain("text-sky-700");
     expect(run.className).not.toContain("bg-accent-strong");
     expect(run.parentElement?.textContent).toContain(t("charts.code.heading"));
-    expect(leftSide(container).querySelectorAll("button")).toHaveLength(1);
+    const buttons = leftSide(container).querySelectorAll("button");
+    expect(buttons).toHaveLength(SHOW_CODE_STRUCTURE_HELP ? 2 : 1);
+    if (SHOW_CODE_STRUCTURE_HELP) expect([...buttons].find((button) => button !== run)?.getAttribute("aria-label")).toBe(t("charts.codeStep.help.button"));
   });
 
   it("no uppercase label and no collapse button", () => {
@@ -619,6 +657,191 @@ describe("CodeChartStep layout", () => {
     upstream.result.totalRows = 2;
     const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
     expect(container.textContent).not.toContain("El código recibe solo");
+  });
+});
+
+describe("CodeChartStep starter with the header of the code standard", () => {
+  it("with rows: the two header lines above the unchanged starter", () => {
+    expect(buildCodeStepStarterWithHeader(ACCEPTANCE_COLUMNS, ACCEPTANCE_ROWS)).toBe(
+      "// Forma: Columnas\n// Filas: product (texto), price (número), region (texto); una fila por …\n" + STARTER_WITH_ROWS,
+    );
+  });
+
+  it("without rows: the same two header lines above the generic starter", () => {
+    expect(buildCodeStepStarterWithHeader(ACCEPTANCE_COLUMNS, [])).toBe(
+      "// Forma: Columnas\n// Filas: product (texto), price (número), region (texto); una fila por …\n" + buildCodeStepStarter(ACCEPTANCE_COLUMNS, []),
+    );
+  });
+
+  it("no columns and no rows: the body's fallback names", () => {
+    expect(buildCodeStepStarterWithHeader([], [])).toBe(
+      "// Forma: Columnas\n// Filas: categoria (texto), valor (número); una fila por …\n" + STARTER_WITHOUT_ROWS,
+    );
+  });
+
+  it("when generation fails: \"\" (no header alone)", () => {
+    generation.failure = new RangeError("Maximum call stack size exceeded");
+    expect(buildCodeStepStarterWithHeader(ACCEPTANCE_COLUMNS, ACCEPTANCE_ROWS)).toBe("");
+    expect(buildCodeStepStarterWithHeader([], [])).toBe("");
+  });
+});
+
+describe("CodeChartStep notes of the code standard", () => {
+  const notesList = () => screen.queryByRole("list", { name: t("charts.codeStep.header.notesLabel") });
+  const UNKNOWN = "// Filas: product (texto), inexistente (texto)\nPlot.plot({})";
+  const useAcceptance = () => {
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = ACCEPTANCE_ROWS;
+  };
+
+  it("the untouched starter shows no notes", () => {
+    render(<CodeChartStep node={node({})} />);
+    expect(notesList()).toBeNull();
+    useAcceptance();
+    render(<CodeChartStep node={node({})} />);
+    expect(notesList()).toBeNull();
+  });
+
+  it("an unknown column of «// Filas:» shows exactly one quiet note, not a live region", () => {
+    useAcceptance();
+    render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    const list = screen.getByRole("list", { name: t("charts.codeStep.header.notesLabel") });
+    const items = list.querySelectorAll("li");
+    expect(items).toHaveLength(1);
+    expect(items[0].textContent).toBe(t("charts.codeStep.header.unknownColumn", { column: "inexistente" }));
+    expect(list.className).toContain("text-ink-muted");
+    expect(list.getAttribute("role")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("code without a header shows the missing-filas note only while SHOW_MISSING_FILAS_NOTE is on", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    if (SHOW_MISSING_FILAS_NOTE) {
+      const items = notesList()!.querySelectorAll("li");
+      expect(items).toHaveLength(1);
+      expect(items[0].textContent).toBe(t("charts.codeStep.header.missingFilas"));
+    } else {
+      expect(notesList()).toBeNull();
+      expect(screen.queryByText(t("charts.codeStep.header.missingFilas"))).toBeNull();
+    }
+  });
+
+  it("seven unknown columns show three notes", () => {
+    useAcceptance();
+    render(<CodeChartStep node={node({ customCode: "// Filas: a1 (texto), a2 (texto), a3 (texto), a4 (texto), a5 (texto), a6 (texto), a7 (texto)\nx()" })} />);
+    const items = notesList()!.querySelectorAll("li");
+    expect(items).toHaveLength(3);
+    expect([...items].map((item) => item.textContent)).toEqual(["a1", "a2", "a3"].map((column) => t("charts.codeStep.header.unknownColumn", { column })));
+  });
+
+  it("presentation mode shows no notes and no help button", () => {
+    useAcceptance();
+    render(<CodeChartStep presentationMode node={node({ customCode: UNKNOWN })} />);
+    expect(notesList()).toBeNull();
+    expect(screen.queryByText(t("charts.codeStep.header.unknownColumn", { column: "inexistente" }))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("charts.codeStep.help.button") })).toBeNull();
+  });
+
+  it("blank saved code (the empty pill) shows no notes", () => {
+    render(<CodeChartStep node={node({ customCode: "  " })} />);
+    expect(screen.getByText(t("charts.codeStep.empty"))).toBeTruthy();
+    expect(notesList()).toBeNull();
+  });
+
+  it("the notes never write to the store nor change the code that is drawn", () => {
+    useAcceptance();
+    render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    expect(notesList()).not.toBeNull();
+    expect(surface.props?.code).toBe(UNKNOWN);
+    emit({ phase: "drawn", warnings: [] });
+    advance(5000);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+    expect(surface.props?.code).toBe(UNKNOWN);
+    expect(surface.props?.runToken).toBe(0);
+  });
+
+  it("the help button «Estructura del código» is in the card header", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    const help = screen.queryByRole("button", { name: t("charts.codeStep.help.button") });
+    if (SHOW_CODE_STRUCTURE_HELP) {
+      const run = screen.getByRole("button", { name: t("charts.code.run") });
+      expect(help).not.toBeNull();
+      expect(run.parentElement?.contains(help)).toBe(true);
+      expect(run.parentElement?.lastElementChild).toBe(run);
+    } else {
+      expect(help).toBeNull();
+    }
+  });
+
+  it("upstream with columns but no rows and no saved code (connect or write) shows no notes", () => {
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = [];
+    render(<CodeChartStep node={node({})} />);
+    expect(screen.getByText(t("charts.codeStep.connectOrWrite"))).toBeTruthy();
+    expect(notesList()).toBeNull();
+  });
+
+  it("upstream without columns and saved code with a header shows no notes", () => {
+    upstream.result.columns = [];
+    render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    expect(notesList()).toBeNull();
+  });
+
+  it("the notes follow the saved code, not each key: none before the live delay, one after the save and its echo", () => {
+    const matching = "// Filas: region (texto)\nx()";
+    const edited = "// Filas: region (texto), inexistente (texto)\nx()";
+    const { rerender } = render(<CodeChartStep node={node({ customCode: matching })} />);
+    expect(notesList()).toBeNull();
+    type(edited);
+    expect(notesList()).toBeNull();
+    advance(CODE_STEP_LIVE_DELAY_MS - 1);
+    expect(notesList()).toBeNull();
+    advance(1);
+    expect(patches()).toEqual([{ customCode: edited, customEnabled: true }]);
+    // The store echoes the write: now the saved code has the unknown column.
+    rerender(<CodeChartStep node={node({ customCode: edited })} />);
+    const items = notesList()!.querySelectorAll("li");
+    expect(items).toHaveLength(1);
+    expect(items[0].textContent).toBe(t("charts.codeStep.header.unknownColumn", { column: "inexistente" }));
+  });
+
+  it("with every note visible (whatever SHOW_MISSING_FILAS_NOTE is), the empty states and presentation still show none", () => {
+    notesFilter.showAll = true;
+    // The forced filter works: code without a header shows the invitation.
+    const first = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    expect(notesList()!.querySelectorAll("li")[0].textContent).toBe(t("charts.codeStep.header.missingFilas"));
+    first.unmount();
+    // Blank saved code: the empty pill, no notes (its code "" would give the invitation).
+    const blank = render(<CodeChartStep node={node({ customCode: "  " })} />);
+    expect(screen.getByText(t("charts.codeStep.empty"))).toBeTruthy();
+    expect(notesList()).toBeNull();
+    blank.unmount();
+    // Columns, no rows, no saved code and a starter that cannot be generated (""): «connect or write», no notes.
+    upstream.result.columns = ACCEPTANCE_COLUMNS;
+    upstream.result.rows = [];
+    generation.failure = new RangeError("Maximum call stack size exceeded");
+    const connect = render(<CodeChartStep node={node({})} />);
+    expect(screen.getByText(t("charts.codeStep.connectOrWrite"))).toBeTruthy();
+    expect(notesList()).toBeNull();
+    connect.unmount();
+    // Presentation mode.
+    render(<CodeChartStep presentationMode node={node({ customCode: "x()" })} />);
+    expect(notesList()).toBeNull();
+    expect(screen.queryByText(t("charts.codeStep.header.missingFilas"))).toBeNull();
+  });
+
+  it("order under the card: truncated rows, syntax error, then the notes", () => {
+    upstream.result.totalRows = 1200;
+    const { container } = render(<CodeChartStep node={node({ customCode: "// Filas: region (texto), inexistente (texto)\nx()" })} />);
+    emit({ phase: "error", error: { kind: "syntax", message: "Unexpected token" }, hasDrawing: true });
+    const truncated = screen.getByText(t("charts.codeStep.truncatedInput", { shown: formatInteger(2), total: formatInteger(1200) }));
+    const syntax = screen.getByRole("alert");
+    const list = notesList()!;
+    expect(truncated.previousElementSibling?.contains(editor())).toBe(true);
+    expect(syntax.previousElementSibling).toBe(truncated);
+    expect(list.previousElementSibling).toBe(syntax);
+    expect(list.nextElementSibling).toBeNull();
+    expect(leftSide(container).contains(list)).toBe(true);
   });
 });
 

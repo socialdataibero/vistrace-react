@@ -180,3 +180,19 @@ describe("ChartCodeCard height", () => {
     }
   });
 });
+
+describe("ChartCodeCard title addon", () => {
+  it("with titleAddon the header's first child holds the title and the addon, and «Ejecutar» is still last", () => {
+    const { container } = render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} titleAddon={<span data-testid="addon">x</span>} />);
+    const header = (container.firstElementChild as HTMLElement).firstElementChild as HTMLElement;
+    expect(header.className).toBe("flex items-center justify-between border-b border-gray-100 px-3 py-2");
+    const first = header.firstElementChild as HTMLElement;
+    expect(first.matches("div.flex.min-w-0.items-center.gap-1\\.5")).toBe(true);
+    expect(first.children).toHaveLength(2);
+    expect(first.firstElementChild?.className).toBe("text-[11px] font-medium text-ink-muted");
+    expect(first.firstElementChild?.textContent).toBe(t("charts.code.heading"));
+    expect(first.lastElementChild).toBe(screen.getByTestId("addon"));
+    expect(header.lastElementChild).toBe(runLink());
+    expect(header.children).toHaveLength(2);
+  });
+});
