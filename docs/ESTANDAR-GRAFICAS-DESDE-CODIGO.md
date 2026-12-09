@@ -27,9 +27,11 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
   coma di qué es cada fila: «una fila por entidad».
 - Si el nombre de una columna tiene espacios o signos, escríbelo entre comillas: `"mes de venta" (fecha)`.
 - En `Tablas` di de qué tabla o tablas salen las filas y, si son dos, cómo se unen. Se recomienda siempre que las
-  filas salgan de más de una tabla.
+  filas salgan de más de una tabla. Si las filas necesitan dos consultas, una antes de «Unir tablas» y otra después,
+  cuenta en `Tablas` todo el camino y escribe ahí completa la consulta que no va en `SQL`.
 - `Forma` y `SQL` se recomiendan. En `SQL` copia la consulta del paso «Consulta SQL» que prepara las filas (ese paso
-  puede ir antes de un «Unir tablas»).
+  puede ir antes de un «Unir tablas»). Si hay dos consultas, una antes de «Unir tablas» y otra después, en `SQL` va la
+  que filtra y agrupa los datos; la otra va completa en `Tablas`.
 - `Pregunta`, `Ajustar` y `No` son opcionales en una gráfica propia y obligatorias en una receta de la casa.
 - Otros comentarios pueden ir en el encabezado o en el cuerpo; solo cuentan los renglones que empiezan con una
   de las siete claves.

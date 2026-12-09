@@ -289,6 +289,19 @@ describe("the standard and the help describe what the canvas and the frame reall
     expect(DOC.replace(/\s+/g, " ")).toContain("de las siete claves");
   });
 
+  it("§1 says which query goes in «SQL» and which in «Tablas» when the rows need one query before «Unir tablas» and one after it", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      "Si las filas necesitan dos consultas, una antes de «Unir tablas» y otra después, cuenta en `Tablas` todo el camino y escribe ahí completa la consulta que no va en `SQL`.",
+    );
+    expect(flat).toContain(
+      "Si hay dos consultas, una antes de «Unir tablas» y otra después, en `SQL` va la que filtra y agrupa los datos; la otra va completa en `Tablas`.",
+    );
+    const section = flat.slice(flat.indexOf("## 1. Encabezado"), flat.indexOf("## 2. Los datos"));
+    expect(section).toContain("escribe ahí completa la consulta que no va en `SQL`");
+    expect(section).toContain("en `SQL` va la que filtra y agrupa los datos");
+  });
+
   it("the queries of the bar and d3 examples leave out empty values (a null would be drawn as 0)", () => {
     expect(readCodeHeader(BLOCKS[0] ?? "").keys.SQL).toContain("AND pct IS NOT NULL");
     expect(readCodeHeader(BLOCKS[2] ?? "").keys.SQL).toContain("AND pct IS NOT NULL");
