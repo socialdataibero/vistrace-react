@@ -381,7 +381,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `w-64` con la misma tarjeta de la pestaña «Código» (`ChartCodeCard`: «Código de la gráfica», el enlace «Ejecutar» y
   el editor, que crece con el contenido); debajo, solo cuando aplican, el aviso de filas recortadas, el de error de
   sintaxis y hasta tres notas del estándar del código (`chart/codeHeader.ts`; el estándar está en
-  `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): nunca detienen el dibujo. El código sin encabezado (sin el renglón
+  `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): nunca detienen el dibujo. Cuando hay notas, el título de la tarjeta
+  dice cuántas («2 notas») y ese botón baja la columna hasta ellas. El código sin encabezado (sin el renglón
   «// Filas:») no muestra ninguna nota mientras `SHOW_MISSING_FILAS_NOTE` (en `chart/codeHeader.ts`) sea `false`.
   Junto al título de la tarjeta, el botón «Estructura del código» (`chart/CodeStructureHelp.tsx`; se quita con
   `SHOW_CODE_STRUCTURE_HELP = false`) abre una ayuda de una pantalla; la pestaña «Código» de «Crear gráfica» no lo

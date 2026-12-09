@@ -54,6 +54,9 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
 - Orden de las claves de `Plot.plot`: textos (`title`, `subtitle`, `caption`); tamaño (`width` y `height` tal
   cual, después los márgenes como números); `style`; `projection` si es un mapa; ejes y color (`fx`, `fy`, `x`,
   `y`, `color`); `marks` (la marca principal, luego las etiquetas, la línea base al final).
+- Con una barra o un renglón por fila, `height` tal cual deja unos 9 px por barra con 32 filas y los textos se
+  enciman: escribe `height: Math.max(height, 18 * datos.length + 40)` (18 px por fila). Si la gráfica queda más alta
+  que el paso, se reduce entera para caber, sin que los textos se encimen; agranda el paso para verla a su tamaño.
 - Columnas por nombre y entre comillas (`x: "pct"`); valores a la vista: márgenes, giros y dominios como números.
 - Textos con `titulo()`, `subtitulo()` y `pie()`: el título dice qué se mide; el subtítulo, población, periodo y
   unidad; el pie, la fuente y qué representa cada marca. Este paso no dibuja ningún título por su cuenta.
@@ -82,7 +85,7 @@ Plot.plot({
   subtitle: subtitulo("Total de la población · 2020"),
   caption: pie("Datos de muestra (sintéticos) · cada barra es el porcentaje de la entidad."),
   width,
-  height,
+  height: Math.max(height, 18 * datos.length + 40),
   marginLeft: 150,
   marginRight: 48,
   style: ESTILO,

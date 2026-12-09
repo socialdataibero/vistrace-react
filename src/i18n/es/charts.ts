@@ -157,6 +157,7 @@ export const charts = {
     starterLine2: "Usa datos, width y height.",
     header: {
       notesLabel: "Notas sobre el encabezado del código",
+      notesJump: { one: "{count} nota", other: "{count} notas" },
       missingFilas: "Puedes escribir al inicio del código la línea «// Filas:» con las columnas que usa la gráfica y su tipo, por ejemplo: // Filas: entidad (texto), valor (número)",
       unknownColumn: "La columna «{column}» de «// Filas:» no está en el paso anterior.",
       unknownColumnSuggestion: "La columna «{column}» de «// Filas:» no está en el paso anterior; ahí se llama «{suggestion}».",

@@ -91,6 +91,40 @@ describe("the examples of the published standard", () => {
   });
 });
 
+describe("example 1 (bars) stays legible with one bar per entity", () => {
+  let sandbox: ChartSandbox;
+  beforeAll(() => {
+    sandbox = installChartSandbox();
+  });
+  afterAll(() => sandbox.dispose());
+
+  it("with the 32 entities and the step's default height, each bar gets at least 18 px", async () => {
+    const size = { width: 640, height: 279 };
+    const rows = Array.from({ length: 32 }, (_, i) => ({ entidad: `Entidad ${i + 1}`, pct: 90 - i * 2 }));
+    const restore = installJsdomStubs(size);
+    try {
+      const { answer, html } = await sandbox.draw({
+        codigo: BLOCKS[0] ?? "",
+        datos: rows,
+        columnas: TABLE_COLUMNS.map(({ name, type }) => ({ name, type })),
+        totalFilas: rows.length,
+        size,
+      });
+      expect(answer).toMatchObject({ tipo: "dibujada" });
+      const svgHeight = Number(/<svg[^>]*\sheight="(\d+(?:\.\d+)?)"/.exec(html)?.[1]);
+      expect(svgHeight).toBeGreaterThanOrEqual(18 * rows.length);
+    } finally {
+      restore();
+    }
+  });
+
+  it("§3 states the exception to «height tal cual» that the example uses", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("`height: Math.max(height, 18 * datos.length + 40)`");
+    expect(BLOCKS[0]).toContain("height: Math.max(height, 18 * datos.length + 40),");
+  });
+});
+
 /**
  * What the standard and the help say about the steps must be something a person can do on the canvas and true of
  * the frame (review of 2026-12-08: H1, H3, H4 of the step's review).

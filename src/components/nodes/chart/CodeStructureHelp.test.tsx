@@ -41,6 +41,15 @@ describe("CodeStructureHelp", () => {
     expect(items.map((item) => item.textContent)).toEqual(RULES.map((rule) => t(`charts.codeStep.help.${rule}`)));
   });
 
+  it("the template wraps its long lines instead of hiding them behind a sideways scroll («// Tablas:» is wider than the dialog)", () => {
+    render(<CodeStructureHelp />);
+    fireEvent.click(button());
+    const classes = (screen.getByRole("dialog").querySelector("pre")?.className ?? "").split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["whitespace-pre-wrap", "break-words"]));
+    expect(classes).not.toContain("whitespace-pre");
+    expect(classes).not.toContain("overflow-x-auto");
+  });
+
   it("«Cerrar» closes it and focus returns to the button", () => {
     render(<CodeStructureHelp />);
     fireEvent.click(button());

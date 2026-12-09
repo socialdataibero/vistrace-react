@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { t } from "@/i18n";
+import { t, tp } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
 import type { DAGNode } from "@/engine/types";
 import type { ColumnInfo } from "@/types/nodes";
@@ -758,6 +758,27 @@ describe("CodeChartStep notes of the code standard", () => {
     expect(updateNodeConfig).not.toHaveBeenCalled();
     expect(surface.props?.code).toBe(UNKNOWN);
     expect(surface.props?.runToken).toBe(0);
+  });
+
+  it("with notes, the card header has a «N notas» button that brings the notes list into view", () => {
+    useAcceptance();
+    const { container } = render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    const jump = screen.getByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) });
+    const run = screen.getByRole("button", { name: t("charts.code.run") });
+    expect(run.parentElement?.contains(jump)).toBe(true);
+    const list = notesList()!;
+    const scroller = leftSide(container).querySelector(".overflow-y-auto") as HTMLElement;
+    Object.defineProperty(list, "offsetTop", { configurable: true, value: 601 });
+    let scrolledTo = -1;
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, get: () => 0, set: (value: number) => { scrolledTo = value; } });
+    fireEvent.click(jump);
+    expect(scrolledTo).toBe(593);
+  });
+
+  it("without notes, the card header has no «N notas» button", () => {
+    render(<CodeChartStep node={node({})} />);
+    expect(screen.queryByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) })).toBeNull();
+    expect(screen.queryByRole("button", { name: /\d+ notas?$/ })).toBeNull();
   });
 
   it("the help button «Estructura del código» is in the card header", () => {

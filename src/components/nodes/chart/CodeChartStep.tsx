@@ -6,7 +6,7 @@ import { LuChartColumnBig } from "react-icons/lu";
 import { DAGNode } from "@/engine/types";
 import { ChartConfig, ColumnInfo } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
-import { t } from "@/i18n";
+import { t, tp } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
 import { describePlotWarnings } from "@/lib/chartWarnings";
 import { isNumericType } from "./chartUtils";
@@ -215,6 +215,20 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     [showHeaderNotes, effectiveCode, columns],
   );
 
+  // The notes sit under the editor, which grows with the code: the card header says how many there are and its
+  // button scrolls the code column down to them (the column is `relative`, so offsetTop is measured from it).
+  const codeColumnRef = useRef<HTMLDivElement>(null);
+  const notesRef = useRef<HTMLUListElement>(null);
+  const showNotes = () => {
+    if (codeColumnRef.current && notesRef.current) codeColumnRef.current.scrollTop = Math.max(0, notesRef.current.offsetTop - 8);
+  };
+  const notesJump = headerNotes.length > 0 ? (
+    <button type="button" onClick={showNotes} className="flex-shrink-0 text-[10px] text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+      {tp("charts.codeStep.header.notesJump", headerNotes.length)}
+    </button>
+  ) : null;
+  const titleAddon = SHOW_CODE_STRUCTURE_HELP || notesJump ? (<>{SHOW_CODE_STRUCTURE_HELP && <CodeStructureHelp />}{notesJump}</>) : undefined;
+
   const codeChartView = (surfaceClassName: string, variant: "editor" | "presentation") => (
     <CodeChartView
       nodeId={node.id}
@@ -254,9 +268,9 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
       <div className="flex flex-1 min-h-0 gap-2 overflow-hidden">
         {/* Code: the card of the «Código» tab, in the column the catalog sidebar uses */}
         <div className="flex min-h-0 w-64 flex-shrink-0 flex-col overflow-hidden border-r border-gray-100 pr-2">
-          <div className="subtle-scrollbar min-h-0 flex-1 overflow-y-auto pr-1 pt-2">
+          <div ref={codeColumnRef} className="subtle-scrollbar relative min-h-0 flex-1 overflow-y-auto pr-1 pt-2">
             <div className="space-y-2 px-1 pb-1">
-              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} titleAddon={SHOW_CODE_STRUCTURE_HELP ? <CodeStructureHelp /> : undefined} />
+              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} titleAddon={titleAddon} />
               {inputTruncated && (
                 <p className="text-[10px] text-warning-ink">
                   {t("charts.codeStep.truncatedInput", { shown: formatInteger(data.length), total: formatInteger(upstreamTotalRows) })}
@@ -270,7 +284,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
                 </div>
               )}
               {headerNotes.length > 0 && (
-                <ul aria-label={t("charts.codeStep.header.notesLabel")} className="list-none space-y-1 text-[10px] leading-snug text-ink-muted">
+                <ul ref={notesRef} aria-label={t("charts.codeStep.header.notesLabel")} className="list-none space-y-1 text-[10px] leading-snug text-ink-muted">
                   {headerNotes.map((note) => (
                     <li key={`${note.kind}:${"column" in note ? note.column : ""}`} className="break-words">
                       {describeCodeHeaderNote(note)}
