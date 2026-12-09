@@ -94,7 +94,10 @@ export default function CatalogSection({ onAddFromNode, defaultOpen, search }: P
       >
         <div className="flex items-center gap-1.5">
           <Icon className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{entry.nombre}</span>
+          <span className="min-w-0 flex-1 break-words text-xs font-medium text-ink">{entry.nombre}</span>
+        </div>
+        {/* The badges go on their own line: next to the name they left it a few letters wide. */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {entry.geometria && (
             <span data-catalogo-geo="" className={CATALOG_GEO_BADGE_CLASS}>
               {t("sidebar.data.row.geoBadge")}

@@ -343,6 +343,24 @@ describe("DataPanel catalog", () => {
     );
   });
 
+  it("puts the catalog name on a second line, so the real name keeps the whole first line", () => {
+    dataStoreApi.setState({ tables: [table("estados", { columns: catalogColumns("estados") })] });
+    renderPanel();
+    const row = screen.getByRole("button", { name: /^estados / });
+    const real = within(row).getByText("estados");
+    const catalogName = within(row).getByText("Estados de México (geometría)");
+    const firstLine = real.parentElement as HTMLElement;
+    expect(firstLine.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-col", "min-w-0", "flex-1"]));
+    expect(firstLine.firstElementChild).toBe(real);
+    // The catalog name, the badge and the column count share the second line, not the real name's.
+    const secondLine = catalogName.parentElement as HTMLElement;
+    expect(secondLine.parentElement).toBe(firstLine);
+    expect(secondLine).not.toBe(firstLine);
+    expect(secondLine.contains(within(row).getByText(t("sidebar.data.row.geoBadge")))).toBe(true);
+    expect(secondLine.contains(within(row).getByText(tp("sidebar.data.row.columns", 10)))).toBe(true);
+    expect(catalogName.className).not.toContain("max-w-[45%]");
+  });
+
   it("shows the plain catalog name next to a catalog table's real name", () => {
     dataStoreApi.setState({
       tables: [table("estados_2", { columns: catalogColumns("estados") }), table("ventas")],

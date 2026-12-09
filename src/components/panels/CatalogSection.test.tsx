@@ -346,6 +346,19 @@ describe("CatalogSection", () => {
     expect(uploadFile).toHaveBeenCalledTimes(2);
   });
 
+  it("writes each entry's whole name, wrapping it instead of cutting it next to the badges", () => {
+    const { container } = renderSection();
+    for (const entry of FIXTURE.entradas) {
+      const item = container.querySelector(`li[data-catalogo-id="${entry.id}"]`) as HTMLElement;
+      const name = within(item).getByText(entry.nombre);
+      expect(name.className.split(/\s+/)).not.toContain("truncate");
+      expect(name.className.split(/\s+/)).toContain("break-words");
+      // The tag (and the GEO badge) are not on the name's line.
+      const tag = item.querySelector("[data-catalogo-etiqueta]") as HTMLElement;
+      expect(name.parentElement?.contains(tag)).toBe(false);
+    }
+  });
+
   it("has no title attributes", () => {
     dataStoreApi.setState({ tables: [catalogTable("estados_3", "estados")] });
     const { container } = renderSection();

@@ -330,6 +330,18 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                   const topMapSuggestion = table.suggestedMapFlows?.[0] ?? null;
                   const canCreateMap = isGeospatialTable && Boolean(topMapSuggestion);
                   const columnsId = `${uid}-cols-${index}`;
+                  const rowBadges = (
+                    <>
+                      {isGeospatialTable && (
+                        <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
+                          {t("sidebar.data.row.geoBadge")}
+                        </span>
+                      )}{" "}
+                      <span className="flex-shrink-0 text-[10px] text-ink-muted">
+                        {tp("sidebar.data.row.columns", table.columns.length)}
+                      </span>
+                    </>
+                  );
                   const isDeleting = deleting === table.name;
                   const candidateTableCount = tables.filter(
                     (candidate) => candidate.name !== table.name && !hasGeometryColumn(candidate.columns),
@@ -355,16 +367,22 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                             <LuChevronRight className="h-3 w-3 flex-shrink-0 text-ink-muted" />
                           )}
                           <LuTable2 className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
-                          <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{table.name}</span>{" "}
-                          {catalogEntry && (<><span className="min-w-0 max-w-[45%] truncate text-[10px] text-ink-muted">{catalogEntry.nombre}</span>{" "}</>)}
-                          {isGeospatialTable && (
-                            <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
-                              {t("sidebar.data.row.geoBadge")}
+                          {catalogEntry ? (
+                            // Two lines: the real name (the one SQL needs) has the whole first line; the catalog
+                            // name, the badge and the column count go on the second.
+                            <span className="flex min-w-0 flex-1 flex-col">
+                              <span className="truncate text-xs font-medium text-ink">{table.name}</span>{" "}
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <span className="min-w-0 truncate text-[10px] text-ink-muted">{catalogEntry.nombre}</span>{" "}
+                                {rowBadges}
+                              </span>
                             </span>
-                          )}{" "}
-                          <span className="flex-shrink-0 text-[10px] text-ink-muted">
-                            {tp("sidebar.data.row.columns", table.columns.length)}
-                          </span>
+                          ) : (
+                            <>
+                              <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{table.name}</span>{" "}
+                              {rowBadges}
+                            </>
+                          )}
                         </button>
                         {canCreateMap && (
                           <Tooltip label={t("sidebar.data.row.createMap", { table: table.name })}>
