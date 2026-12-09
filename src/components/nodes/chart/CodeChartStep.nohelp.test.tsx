@@ -1,11 +1,11 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { t } from "@/i18n";
+import { t, tp } from "@/i18n";
 import type { DAGNode } from "@/engine/types";
 
-// «Crear gráfica desde código» with SHOW_CODE_STRUCTURE_HELP = false: no help button, and the card header is the
-// one of the «Código» tab. The mocked help still renders a button, so a step that ignored the constant would fail.
+// «Crear gráfica desde código» with SHOW_CODE_STRUCTURE_HELP = false: no help button, the card header is the one of
+// the «Código» tab, and without notes there is no row above the card. The mocked help still renders a button, so a step that ignored the constant would fail.
 
 vi.mock("./CodeStructureHelp", () => ({
   SHOW_CODE_STRUCTURE_HELP: false,
@@ -32,7 +32,8 @@ vi.mock("@/stores/dagStore", () => {
 
 import CodeChartStep from "./CodeChartStep";
 
-const node = { id: "c1", type: "chart", config: { variant: "code", customEnabled: true, customCode: "x()" } } as unknown as DAGNode;
+const withCode = (customCode: string) => ({ id: "c1", type: "chart", config: { variant: "code", customEnabled: true, customCode } } as unknown as DAGNode);
+const node = withCode("x()");
 
 describe("CodeChartStep without the «Estructura» help", () => {
   it("shows no help button and the card header is unchanged", () => {
@@ -44,5 +45,26 @@ describe("CodeChartStep without the «Estructura» help", () => {
     expect(header.firstElementChild?.className).toBe("text-[11px] font-medium text-ink-muted");
     expect(header.firstElementChild?.textContent).toBe(t("charts.code.heading"));
     expect(container.querySelector(".w-64.flex-shrink-0")?.querySelectorAll("button")).toHaveLength(1);
+  });
+
+  it("without notes there is no row above the card: the column's only content is the card", () => {
+    const { container } = render(<CodeChartStep node={withCode("// Filas: region (texto)\nx()")} />);
+    const scroller = container.querySelector(".w-64.flex-shrink-0 .overflow-y-auto") as HTMLElement;
+    expect(scroller.children).toHaveLength(1);
+    const items = scroller.firstElementChild as HTMLElement;
+    expect(items.className).toContain("space-y-2");
+    expect(items.children).toHaveLength(1);
+    expect(items.firstElementChild?.contains(screen.getByLabelText(t("charts.code.editorLabel")))).toBe(true);
+  });
+
+  it("with notes the row above the card holds only «N notas»", () => {
+    const { container } = render(<CodeChartStep node={withCode("// Filas: region (texto), inexistente (texto)\nx()")} />);
+    const scroller = container.querySelector(".w-64.flex-shrink-0 .overflow-y-auto") as HTMLElement;
+    expect(scroller.children).toHaveLength(2);
+    const row = scroller.firstElementChild as HTMLElement;
+    const buttons = row.querySelectorAll("button");
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toBe(screen.getByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) }));
+    expect(screen.queryByRole("button", { name: t("charts.codeStep.help.button") })).toBeNull();
   });
 });

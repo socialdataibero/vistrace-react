@@ -215,19 +215,24 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     [showHeaderNotes, effectiveCode, columns],
   );
 
-  // The notes sit under the editor, which grows with the code: the card header says how many there are and its
-  // button scrolls the code column down to them (the column is `relative`, so offsetTop is measured from it).
+  // The notes sit under the editor, which grows with the code: a slim row above the card says how many there are and
+  // its button scrolls the code column down to them (the column is `relative`, so offsetTop is measured from it).
+  // The same row holds the «Estructura» help on the right; the card itself stays as in the «Código» tab.
   const codeColumnRef = useRef<HTMLDivElement>(null);
   const notesRef = useRef<HTMLUListElement>(null);
   const showNotes = () => {
     if (codeColumnRef.current && notesRef.current) codeColumnRef.current.scrollTop = Math.max(0, notesRef.current.offsetTop - 8);
   };
-  const notesJump = headerNotes.length > 0 ? (
-    <button type="button" onClick={showNotes} className="flex-shrink-0 text-[10px] text-ink-muted underline-offset-2 hover:text-ink hover:underline">
-      {tp("charts.codeStep.header.notesJump", headerNotes.length)}
-    </button>
+  const controlsRow = headerNotes.length > 0 || SHOW_CODE_STRUCTURE_HELP ? (
+    <div className="mb-1 flex min-h-6 items-center gap-2 whitespace-nowrap px-1 text-[11px]">
+      {headerNotes.length > 0 && (
+        <button type="button" onClick={showNotes} className="min-h-6 flex-shrink-0 text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+          {tp("charts.codeStep.header.notesJump", headerNotes.length)}
+        </button>
+      )}
+      {SHOW_CODE_STRUCTURE_HELP && <div className="ml-auto flex-shrink-0"><CodeStructureHelp /></div>}
+    </div>
   ) : null;
-  const titleAddon = SHOW_CODE_STRUCTURE_HELP || notesJump ? (<>{SHOW_CODE_STRUCTURE_HELP && <CodeStructureHelp />}{notesJump}</>) : undefined;
 
   const codeChartView = (surfaceClassName: string, variant: "editor" | "presentation") => (
     <CodeChartView
@@ -269,8 +274,9 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
         {/* Code: the card of the «Código» tab, in the column the catalog sidebar uses */}
         <div className="flex min-h-0 w-64 flex-shrink-0 flex-col overflow-hidden border-r border-gray-100 pr-2">
           <div ref={codeColumnRef} className="subtle-scrollbar relative min-h-0 flex-1 overflow-y-auto pr-1 pt-2">
+            {controlsRow}
             <div className="space-y-2 px-1 pb-1">
-              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} titleAddon={titleAddon} />
+              <ChartCodeCard value={draft} onChange={handleChange} onRun={run} onBlur={handleBlur} />
               {inputTruncated && (
                 <p className="text-[10px] text-warning-ink">
                   {t("charts.codeStep.truncatedInput", { shown: formatInteger(data.length), total: formatInteger(upstreamTotalRows) })}

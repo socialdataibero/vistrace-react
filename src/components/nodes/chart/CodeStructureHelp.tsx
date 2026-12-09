@@ -2,7 +2,6 @@
 
 import React, { useId, useRef, useState } from "react";
 import { LuCircleHelp } from "react-icons/lu";
-import IconButton from "@/components/ui/IconButton";
 import ModalShell from "@/components/ui/ModalShell";
 import { t } from "@/i18n";
 
@@ -15,7 +14,10 @@ export default function CodeStructureHelp() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <IconButton ref={buttonRef} icon={LuCircleHelp} size="sm" className="-my-1" label={t("charts.codeStep.help.button")} aria-haspopup="dialog" onClick={() => setOpen(true)} />
+      {/* A text link with the look of «Ejecutar» in the same column; its name is its visible text. */}
+      <button ref={buttonRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">
+        <LuCircleHelp className="h-3 w-3" aria-hidden="true" />{t("charts.codeStep.help.button")}
+      </button>
       <ModalShell open={open} onClose={() => setOpen(false)} labelledBy={titleId} returnFocusRef={buttonRef} className="w-full max-w-lg">
         <div className="space-y-3 p-5 text-[12px] leading-relaxed text-ink-secondary">
           <h2 id={titleId} className="text-sm font-semibold text-ink">{t("charts.codeStep.help.title")}</h2>

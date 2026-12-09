@@ -90,6 +90,7 @@ import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, buildCodeStepStarter, buildCode
 import { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
 import { buildStarterHeader, SHOW_MISSING_FILAS_NOTE } from "./codeHeader";
 import ChartNodeBody from "./ChartNode";
+import ChartCodeCard from "./ChartCodeCard";
 
 const DEFAULT_RESULT = { ...upstream.result };
 const node = (config: Record<string, unknown>) => ({ id: "c1", type: "chart", config: { variant: "code", customEnabled: true, ...config } } as unknown as DAGNode);
@@ -623,7 +624,22 @@ describe("CodeChartStep layout", () => {
     expect(run.parentElement?.textContent).toContain(t("charts.code.heading"));
     const buttons = leftSide(container).querySelectorAll("button");
     expect(buttons).toHaveLength(SHOW_CODE_STRUCTURE_HELP ? 2 : 1);
-    if (SHOW_CODE_STRUCTURE_HELP) expect([...buttons].find((button) => button !== run)?.getAttribute("aria-label")).toBe(t("charts.codeStep.help.button"));
+    if (SHOW_CODE_STRUCTURE_HELP) expect([...buttons].find((button) => button !== run)?.textContent).toBe(t("charts.codeStep.help.button"));
+  });
+
+  it("the card header is the one of the «Código» tab: the title and «Ejecutar», nothing else", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "// Filas: product (texto), inexistente (texto)\nx()" })} />);
+    const run = screen.getByRole("button", { name: t("charts.code.run") });
+    const header = run.parentElement as HTMLElement;
+    expect(header.querySelectorAll("button")).toHaveLength(1);
+    expect(header.children).toHaveLength(2);
+    expect(header.firstElementChild?.className).toBe("text-[11px] font-medium text-ink-muted");
+    expect(header.firstElementChild?.textContent).toBe(t("charts.code.heading"));
+    // Same markup as the card alone (ChartCodeCard.tsx is the file of development).
+    const alone = render(<ChartCodeCard value="x()" onChange={() => {}} onRun={() => {}} />);
+    const aloneHeader = (alone.container.firstElementChild as HTMLElement).firstElementChild as HTMLElement;
+    expect(header.outerHTML).toBe(aloneHeader.outerHTML);
+    expect(leftSide(container).contains(header)).toBe(true);
   });
 
   it("no uppercase label and no collapse button", () => {
@@ -760,12 +776,23 @@ describe("CodeChartStep notes of the code standard", () => {
     expect(surface.props?.runToken).toBe(0);
   });
 
-  it("with notes, the card header has a «N notas» button that brings the notes list into view", () => {
+  // The slim row above the card: «N notas» on the left, the help on the right; the card stays as on development.
+  const controlsRow = (container: HTMLElement) => {
+    const scroller = leftSide(container).querySelector(".overflow-y-auto") as HTMLElement;
+    return scroller.children.length > 1 ? (scroller.firstElementChild as HTMLElement) : null;
+  };
+
+  it("with notes, a «N notas» button in the row above the card brings the notes list into view", () => {
     useAcceptance();
     const { container } = render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
     const jump = screen.getByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) });
     const run = screen.getByRole("button", { name: t("charts.code.run") });
-    expect(run.parentElement?.contains(jump)).toBe(true);
+    expect(run.parentElement?.contains(jump)).toBe(false);
+    const row = controlsRow(container)!;
+    expect(row).not.toBeNull();
+    expect(row.contains(jump)).toBe(true);
+    expect(row.firstElementChild).toBe(jump);
+    expect(row.nextElementSibling?.firstElementChild?.contains(editor())).toBe(true);
     const list = notesList()!;
     const scroller = leftSide(container).querySelector(".overflow-y-auto") as HTMLElement;
     Object.defineProperty(list, "offsetTop", { configurable: true, value: 601 });
@@ -775,22 +802,37 @@ describe("CodeChartStep notes of the code standard", () => {
     expect(scrolledTo).toBe(593);
   });
 
-  it("without notes, the card header has no «N notas» button", () => {
+  it("the row above the card is one line of 11 px text with no border or background", () => {
+    useAcceptance();
+    const { container } = render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    const row = controlsRow(container)!;
+    const classes = row.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["flex", "items-center", "text-[11px]", "whitespace-nowrap"]));
+    expect(classes.some((name) => /^(border|bg-|shadow|rounded)/.test(name))).toBe(false);
+    expect(classes).not.toContain("flex-wrap");
+  });
+
+  it("without notes, there is no «N notas» button", () => {
     render(<CodeChartStep node={node({})} />);
     expect(screen.queryByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) })).toBeNull();
     expect(screen.queryByRole("button", { name: /\d+ notas?$/ })).toBeNull();
   });
 
-  it("the help button «Estructura del código» is in the card header", () => {
-    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+  it("the help «Estructura del código» is in the row above the card, on the right, not in the card header", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "// Filas: region (texto)\nx()" })} />);
     const help = screen.queryByRole("button", { name: t("charts.codeStep.help.button") });
+    const run = screen.getByRole("button", { name: t("charts.code.run") });
     if (SHOW_CODE_STRUCTURE_HELP) {
-      const run = screen.getByRole("button", { name: t("charts.code.run") });
       expect(help).not.toBeNull();
-      expect(run.parentElement?.contains(help)).toBe(true);
-      expect(run.parentElement?.lastElementChild).toBe(run);
+      expect(run.parentElement?.contains(help)).toBe(false);
+      const row = controlsRow(container)!;
+      expect(row).not.toBeNull();
+      expect(row.contains(help)).toBe(true);
+      expect(row.lastElementChild?.contains(help)).toBe(true);
+      expect(row.querySelectorAll("button")).toHaveLength(1);
     } else {
       expect(help).toBeNull();
+      expect(controlsRow(container)).toBeNull();
     }
   });
 

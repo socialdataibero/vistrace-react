@@ -19,11 +19,18 @@ describe("CodeStructureHelp", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("is the 24 px icon button pulled into the title row (-my-1), so the card header keeps its height", () => {
+  it("is a small text link with its icon: its name is its visible text, with the look of «Ejecutar» and a 24 px target", () => {
     render(<CodeStructureHelp />);
-    const classes = button().className.split(/\s+/);
-    expect(classes).toEqual(expect.arrayContaining(["h-6", "w-6", "-my-1"]));
-    expect(classes).not.toContain("h-8");
+    const trigger = button();
+    expect(trigger.textContent).toBe(t("charts.codeStep.help.button"));
+    expect(trigger.hasAttribute("aria-label")).toBe(false);
+    const icon = trigger.querySelector("svg");
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    const classes = trigger.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["inline-flex", "items-center", "gap-1", "text-[11px]", "font-semibold", "text-sky-700", "hover:text-sky-800", "min-h-6", "whitespace-nowrap"]));
+    expect(classes).not.toContain("-my-1");
+    expect(classes).not.toContain("w-6");
   });
 
   it("opens a dialog with the template and the five rules", () => {

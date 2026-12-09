@@ -12,13 +12,11 @@ interface Props {
   onChange: (value: string) => void;
   onRun: () => void;
   onBlur?: () => void;
-  /** Shown right after the title; only «Crear gráfica desde código» passes it. */
-  titleAddon?: React.ReactNode;
 }
 
 const MIN_EDITOR_HEIGHT = 260;
 
-export default function ChartCodeCard({ value, onChange, onRun, onBlur, titleAddon }: Props) {
+export default function ChartCodeCard({ value, onChange, onRun, onBlur }: Props) {
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
   // The editor grows with its content (never below the minimum) and never scrolls vertically by itself; long lines
@@ -60,14 +58,7 @@ export default function ChartCodeCard({ value, onChange, onRun, onBlur, titleAdd
   return (
     <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
-        {titleAddon ? (
-          <div className="flex min-w-0 items-center gap-1.5">
-            <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
-            {titleAddon}
-          </div>
-        ) : (
-          <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
-        )}
+        <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
         <button type="button" onClick={onRun} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">{t("charts.code.run")} <FiPlay className="h-3 w-3" aria-hidden="true" /></button>
       </div>
       <textarea ref={editorRef} aria-label={t("charts.code.editorLabel")} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); onRun(); } }} spellCheck={false} wrap="off" className="subtle-scrollbar min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary" />
