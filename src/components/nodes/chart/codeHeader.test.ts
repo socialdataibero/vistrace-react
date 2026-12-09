@@ -1,0 +1,650 @@
+import { describe, expect, it } from "vitest";
+import { t } from "@/i18n";
+import type { ColumnInfo } from "@/types/nodes";
+import { buildCodeStepStarter } from "./CodeChartStep";
+import {
+  HEADER_KEYS,
+  MAX_HEADER_NOTES,
+  MAX_READ_SCAN_CHARS,
+  SHOW_MISSING_FILAS_NOTE,
+  buildStarterHeader,
+  checkCodeHeader,
+  codeTypeOf,
+  describeCodeHeaderNote,
+  findColumnReads,
+  formatHeaderColumnName,
+  parseFilas,
+  readCodeHeader,
+  visibleCodeHeaderNotes,
+  type CodeHeaderNote,
+  type CodeType,
+  type HeaderColumn,
+} from "./codeHeader";
+
+const col = (name: string, type: string, extra: Partial<ColumnInfo> = {}): ColumnInfo => ({ name, type, nullable: true, ...extra });
+const T = (name: string, declaredType: CodeType | null): HeaderColumn => ({ name, declaredType });
+
+describe("HEADER_KEYS", () => {
+  it("lists the seven keys in the standard's order", () => {
+    expect(HEADER_KEYS).toEqual(["Forma", "Pregunta", "Filas", "Tablas", "SQL", "Ajustar", "No"]);
+  });
+});
+
+describe("readCodeHeader — the 29 lines of the contract (§2.4)", () => {
+  const rows: Array<[number, string, HeaderColumn[] | null]> = [
+    [1, "// Filas: entidad (texto), valor (número); una fila por entidad", [T("entidad", "texto"), T("valor", "número")]],
+    [2, "// Filas: grupo (texto), min, q1, mediana, q3, max (horas); una fila por grupo", [T("grupo", "texto"), T("min", null), T("q1", null), T("mediana", null), T("q3", null), T("max", null)]],
+    [3, "// Filas: grupo (texto), categoria (Estudia, Trabaja o Ninguna), valor (% del grupo; cada grupo suma 100)", [T("grupo", "texto"), T("categoria", null), T("valor", null)]],
+    [4, "// Filas: grupo (texto, en el orden en que se dibuja), valor (número), num (población), fragil (verdadero si el dato es poco preciso)", [T("grupo", "texto"), T("valor", "número"), T("num", null), T("fragil", null)]],
+    [5, '// Filas: paso (texto, en orden), tipo ("total" o "paso"), inicio y fin (pesos; en un paso, dónde empieza y acaba la barra; en un total solo cuenta fin)', [T("paso", "texto"), T("tipo", null), T("inicio", null), T("fin", null)]],
+    [6, "// Filas: anio (número; dos ediciones), serie (texto: Mujeres u Hombres), valor (porcentaje); una fila por serie y año", [T("anio", "número"), T("serie", "texto"), T("valor", null)]],
+    [7, "// Filas: id (clave de la entidad), nombre (texto), valor (porcentaje o null), geometry (GeoJSON como texto); una fila por entidad", [T("id", null), T("nombre", "texto"), T("valor", null), T("geometry", "GeoJSON como texto")]],
+    [8, "// Filas: fila (texto: la categoría), serie (uno de los dos grupos), valor (porcentaje); dos filas por categoría", [T("fila", "texto"), T("serie", null), T("valor", null)]],
+    [9, "// Filas: origen (texto), destino (texto), personas (número, o null en la diagonal); una fila por par origen-destino", [T("origen", "texto"), T("destino", "texto"), T("personas", "número")]],
+    [10, "// Filas: entidad (texto), anio (número), lugar (1 = primer lugar); una fila por entidad y año", [T("entidad", "texto"), T("anio", "número"), T("lugar", null)]],
+    [11, "// Filas: entidad (texto), region (texto), x (hogares con internet, %), y (años de escolaridad); una fila por entidad", [T("entidad", "texto"), T("region", "texto"), T("x", null), T("y", null)]],
+    [12, "// Filas: nombre (entidad), valor (porcentaje estimado), ee (error estándar, en puntos), num (población)", [T("nombre", null), T("valor", null), T("ee", null), T("num", null)]],
+    [13, "// Filas: product (texto), price (número), region (texto); una fila por …", [T("product", "texto"), T("price", "número"), T("region", "texto")]],
+    [14, '// Filas: "mes de venta" (fecha), "ventas, netas" (número); una fila por mes', [T("mes de venta", "fecha"), T("ventas, netas", "número")]],
+    [15, "// Filas: cve_ent, entidad, valor", [T("cve_ent", null), T("entidad", null), T("valor", null)]],
+    [16, "// Filas: activo (si/no), monto (numero), alta (Fecha)", [T("activo", "sí/no"), T("monto", "número"), T("alta", "fecha")]],
+    [17, "//filas:entidad(TEXTO)", [T("entidad", "texto")]],
+    [18, "// Filas:", []],
+    [19, "// Filas: una fila por entidad", []],
+    [20, "// Filas esperadas: 32", null],
+    [21, "// Filas: cve (texto, clave de 2 dígitos), geometry (texto, GeoJSON)", [T("cve", "texto"), T("geometry", "texto")]],
+    [22, "// Filas: punto (STRUCT(x DOUBLE, y DOUBLE)), etiqueta (texto)", [T("punto", null), T("etiqueta", "texto")]],
+    [23, "// Filas: a (texto), a (número)", [T("a", "texto")]],
+    [24, "// Filas: a (texto, b (número)", [T("a", "texto")]],
+    [25, "const x = 1\n// Filas: a (texto)", null],
+    [26, "// Filas: a (texto) y b (número)", [T("a", "texto"), T("b", "número")]],
+    [27, "// Filas: x (número) // comentario", [T("x", "número")]],
+    [28, "// Filas: d (date), p (DOUBLE), n (VARCHAR), dur (INTERVAL), q (real)", [T("d", "fecha"), T("p", "número"), T("n", "texto"), T("dur", null), T("q", "número")]],
+    [29, "// Filas: inicio y fin", [T("inicio", null), T("fin", null)]],
+  ];
+
+  it.each(rows)("row %i", (_n, code, expected) => {
+    expect(readCodeHeader(code).filas).toEqual(expected);
+  });
+});
+
+describe("readCodeHeader — extra header cases", () => {
+  it("reads a key after a one-line block comment", () => {
+    expect(readCodeHeader("/* nota */\n// Filas: a (texto)").filas).toEqual([T("a", "texto")]);
+  });
+
+  it("does not read a key inside a block comment", () => {
+    expect(readCodeHeader("/*\n// Filas: a (texto)\n*/").filas).toBeNull();
+  });
+
+  it("skips blank lines before the header", () => {
+    expect(readCodeHeader("\n\n   \n// Filas: a (texto)\nPlot.plot({})").filas).toEqual([T("a", "texto")]);
+  });
+
+  it("keeps the first Filas line", () => {
+    expect(readCodeHeader("// Filas: a (texto)\n// Filas: b (texto)").filas).toEqual([T("a", "texto")]);
+  });
+
+  it("parses \\r\\n line ends like \\n", () => {
+    const lf = "// Forma: Barras\n// Filas: a (texto), b (número)\nPlot.plot({})";
+    expect(readCodeHeader(lf.replace(/\n/g, "\r\n"))).toEqual(readCodeHeader(lf));
+    expect(readCodeHeader(lf.replace(/\n/g, "\r\n")).filas).toEqual([T("a", "texto"), T("b", "número")]);
+  });
+
+  it("recognises keys case-insensitively and stores them canonically", () => {
+    expect(readCodeHeader("// FORMA: Barras").keys.Forma).toBe("Barras");
+  });
+
+  it("keeps the SQL value whole (a :: cast is not a key separator)", () => {
+    expect(readCodeHeader("// SQL: SELECT a::INT FROM input").keys.SQL).toBe("SELECT a::INT FROM input");
+  });
+
+  it("reads all seven keys, first line wins", () => {
+    const code = [
+      "// Forma: Barras",
+      "// Pregunta: ¿Cuál?",
+      "// Filas: a (texto)",
+      "// Tablas: estados + indicador",
+      "// SQL: SELECT a FROM input",
+      "// Ajustar: el dominio",
+      "// No: conteos",
+      "// Forma: Otra",
+      "Plot.plot({})",
+    ].join("\n");
+    expect(readCodeHeader(code).keys).toEqual({ Forma: "Barras", Pregunta: "¿Cuál?", Filas: "a (texto)", Tablas: "estados + indicador", SQL: "SELECT a FROM input", Ajustar: "el dominio", No: "conteos" });
+  });
+
+  it("reads the seven keys in any order (lead's amendment: «Tablas»)", () => {
+    const code = [
+      "// No: conteos",
+      "// Tablas: estados + indicador, unidas por cve_ent con «Unir tablas»",
+      "// SQL: SELECT a FROM input",
+      "// Filas: a (texto)",
+      "// Ajustar: el dominio",
+      "// Pregunta: ¿Cuál?",
+      "// Forma: Barras",
+      "Plot.plot({})",
+    ].join("\n");
+    expect(readCodeHeader(code)).toEqual({
+      keys: {
+        Forma: "Barras",
+        Pregunta: "¿Cuál?",
+        Filas: "a (texto)",
+        Tablas: "estados + indicador, unidas por cve_ent con «Unir tablas»",
+        SQL: "SELECT a FROM input",
+        Ajustar: "el dominio",
+        No: "conteos",
+      },
+      filas: [T("a", "texto")],
+    });
+  });
+
+  it("recognises «tablas» in lower case and stores it as «Tablas», value kept as free text", () => {
+    expect(readCodeHeader("//tablas:  indicador (una sola) ; sin unir\nx()").keys).toEqual({ Tablas: "indicador (una sola) ; sin unir" });
+  });
+
+  it("keeps the first «Tablas» line and ignores a second one", () => {
+    expect(readCodeHeader("// Tablas: indicador\n// Filas: a (texto)\n// Tablas: estados\nx()").keys.Tablas).toBe("indicador");
+  });
+
+  it("does not read «Tablas» as part of another key nor a longer word as «Tablas»", () => {
+    expect(readCodeHeader("// Tablas esperadas: 2\nx()").keys).toEqual({});
+    expect(readCodeHeader("// Tablasx: a\nx()").keys).toEqual({});
+  });
+
+  it("does not read lines that are not keys", () => {
+    expect(readCodeHeader("/// Filas: a (texto)").filas).toBeNull();
+    expect(readCodeHeader("// Nota: algo\n// Filas: a (texto)").filas).toEqual([T("a", "texto")]);
+    expect(readCodeHeader("/*\n * Filas: a (texto)\n */").filas).toBeNull();
+  });
+
+  it("returns no keys and filas null for empty code", () => {
+    expect(readCodeHeader("")).toEqual({ keys: {}, filas: null });
+  });
+});
+
+describe("parseFilas", () => {
+  it("keeps a quoted name that contains //", () => {
+    expect(parseFilas('"a // b" (texto)')).toEqual([T("a // b", "texto")]);
+  });
+
+  it("keeps a // that follows a colon inside the description", () => {
+    expect(parseFilas("x (ver http://x)")).toEqual([T("x", null)]);
+  });
+
+  it("ignores an item whose quoted name is not valid JSON", () => {
+    expect(parseFilas('"a\\q" (texto), b (texto)')).toEqual([T("b", "texto")]);
+  });
+});
+
+describe("codeTypeOf", () => {
+  it.each(["INTEGER", "BIGINT", "HUGEINT", "UINTEGER", "DOUBLE", "DOUBLE PRECISION", "DECIMAL(10,2)", "double"])("%s → número", (type) => {
+    expect(codeTypeOf({ name: "v", type })).toBe("número");
+  });
+
+  it.each(["VARCHAR", "VARCHAR(20)", "TEXT", "UUID", "varchar"])("%s → texto", (type) => {
+    expect(codeTypeOf({ name: "v", type })).toBe("texto");
+  });
+
+  it("text named geometry or GeoJSON (any case), or with role geometry → GeoJSON como texto", () => {
+    expect(codeTypeOf({ name: "geometry", type: "VARCHAR" })).toBe("GeoJSON como texto");
+    expect(codeTypeOf({ name: "GeoJSON", type: "VARCHAR" })).toBe("GeoJSON como texto");
+    expect(codeTypeOf({ name: "geojson", type: "VARCHAR" })).toBe("GeoJSON como texto");
+    expect(codeTypeOf({ name: "shape", type: "VARCHAR", role: "geometry" })).toBe("GeoJSON como texto");
+  });
+
+  it.each(["DATE", "TIMESTAMP", "TIMESTAMP WITH TIME ZONE", "date"])("%s → fecha", (type) => {
+    expect(codeTypeOf({ name: "v", type })).toBe("fecha");
+  });
+
+  it("BOOLEAN → sí/no", () => {
+    expect(codeTypeOf({ name: "v", type: "BOOLEAN" })).toBe("sí/no");
+  });
+
+  it.each(["INTERVAL", "TIME", "BLOB", "VARCHAR[]", "STRUCT(a INTEGER)", ""])("%j → null", (type) => {
+    expect(codeTypeOf({ name: "v", type })).toBeNull();
+  });
+});
+
+describe("formatHeaderColumnName", () => {
+  it("leaves plain identifiers as they are", () => {
+    expect(formatHeaderColumnName("entidad")).toBe("entidad");
+    expect(formatHeaderColumnName("año")).toBe("año");
+  });
+
+  it("quotes names with spaces or signs", () => {
+    expect(formatHeaderColumnName("mes de venta")).toBe('"mes de venta"');
+    expect(formatHeaderColumnName('a"b')).toBe('"a\\"b"');
+  });
+
+  it("writes U+2028 as the six-character escape", () => {
+    const out = formatHeaderColumnName("a\u2028b");
+    expect(out).toContain("\\u2028");
+    expect(out).not.toContain("\u2028");
+    expect(formatHeaderColumnName("a\u2029b")).toContain("\\u2029");
+    expect(formatHeaderColumnName("a\u2029b")).not.toContain("\u2029");
+  });
+
+  it.each(["entidad", "año", "mes de venta", 'a"b', "a\u2028b", "a\u2029b"])("round trip %j", (name) => {
+    expect(parseFilas(`${formatHeaderColumnName(name)} (texto)`)[0].name).toBe(name);
+  });
+});
+
+describe("buildStarterHeader", () => {
+  const forma = `// Forma: ${t("charts.catalog.verticalBar.label")}`;
+  const grain = t("charts.codeStep.header.starterGrain");
+
+  it("acceptance columns", () => {
+    expect(buildStarterHeader([col("product", "VARCHAR"), col("price", "DOUBLE"), col("region", "VARCHAR")])).toBe(
+      `${forma}\n// Filas: product (texto), price (número), region (texto); ${grain}`,
+    );
+  });
+
+  it("no columns: the body's fallback names", () => {
+    expect(buildStarterHeader([])).toBe(`${forma}\n// Filas: categoria (texto), valor (número); ${grain}`);
+  });
+
+  it("quotes names that need it", () => {
+    expect(buildStarterHeader([col('a"b', "VARCHAR"), col("x", "VARCHAR"), col("avg_price", "DOUBLE")])).toBe(
+      `${forma}\n// Filas: "a\\"b" (texto), x (texto), avg_price (número); ${grain}`,
+    );
+  });
+
+  it("maps every type and keeps unmapped raw names", () => {
+    const columns = [col("cve_ent", "INTEGER"), col("entidad", "VARCHAR"), col("geometry", "VARCHAR"), col("creado", "TIMESTAMP"), col("activo", "BOOLEAN"), col("dur", "INTERVAL")];
+    expect(buildStarterHeader(columns)).toBe(
+      `${forma}\n// Filas: cve_ent (número), entidad (texto), geometry (GeoJSON como texto), creado (fecha), activo (sí/no), dur (INTERVAL); ${grain}`,
+    );
+  });
+
+  it("prints only Forma and Filas, never «Tablas» nor the other keys (lead's amendment)", () => {
+    const header = buildStarterHeader([col("entidad", "VARCHAR"), col("pct", "DOUBLE")]);
+    expect(header.split("\n")).toHaveLength(2);
+    expect(Object.keys(readCodeHeader(header).keys)).toEqual(["Forma", "Filas"]);
+    expect(header).not.toMatch(/tablas/i);
+  });
+
+  it("the texts are the catalog's", () => {
+    expect(forma).toBe("// Forma: Columnas");
+    expect(grain).toBe("una fila por …");
+  });
+});
+
+describe("findColumnReads", () => {
+  const names = (code: string) => findColumnReads(code).map((read) => read.name);
+
+  it("reads properties of arrow and function parameters", () => {
+    expect(names("(d) => d.pct")).toEqual(["pct"]);
+    expect(names("d => d.pct")).toEqual(["pct"]);
+    expect(names("function (d) { return d.pct }")).toEqual(["pct"]);
+    expect(names("(d, i) => d.pct + i")).toEqual(["pct"]);
+    expect(names("(d) => d?.pct")).toEqual(["pct"]);
+    expect(names("(d) => d.pct.toFixed(1)")).toEqual(["pct"]);
+  });
+
+  it("does not read method calls", () => {
+    expect(names("(d) => d.toFixed(1)")).toEqual([]);
+  });
+
+  it("reads only the first property after a parameter", () => {
+    expect(names("(f) => f.properties.pct")).toEqual(["properties"]);
+  });
+
+  it("reads channel strings", () => {
+    expect(names('x: "pct"')).toEqual(["pct"]);
+    expect(names("x: 'pct'")).toEqual(["pct"]);
+  });
+
+  it("skips a channel string with an escape", () => {
+    expect(names('x: "a\\"b"')).toEqual([]);
+  });
+
+  it("never reads inside comments, strings or template literals", () => {
+    expect(names("// (d) => d.pct\n/* x: \"pct\" */")).toEqual([]);
+    expect(names("const s = \"(d) => d.pct\"; const u = 'x: \"pct\"';")).toEqual([]);
+    expect(names("const s = `(d) => ${d.pct} x: \"pct\"`;")).toEqual([]);
+  });
+
+  it("reads the parameter inside a call of another object", () => {
+    expect(names("(d) => Math.max(d.v)")).toEqual(["v"]);
+  });
+
+  it("skips reducer and channel names", () => {
+    expect(names('Plot.groupX({ y: "count" }, { x: "region" })')).toEqual(["region"]);
+    expect(names('sort: { x: "-y" }')).toEqual([]);
+    expect(names('Plot.binX({ y: "sum" }, { x: "p25" })')).toEqual([]);
+  });
+
+  it("returns reads in code order with their index, first read of each name only", () => {
+    const code = 'Plot.dot(datos, { x: "b", y: (d) => d.a, fill: (d) => d.b })';
+    const reads = findColumnReads(code);
+    expect(reads.map((r) => r.name)).toEqual(["b", "a"]);
+    expect(reads[0].index).toBe(code.indexOf('x: "b"'));
+    expect(reads[1].index).toBe(code.indexOf("d.a"));
+  });
+
+  it("is fast on long code with many parameters (one pass, not one scan per parameter)", () => {
+    const parts: string[] = [];
+    for (let i = 0; i < 3000; i += 1) parts.push(`(p${i}) => p${i}.v${i % 50};`);
+    const code = parts.join("\n").padEnd(90000, " ");
+    expect(code.length).toBeGreaterThanOrEqual(90000);
+    const start = performance.now();
+    const reads = findColumnReads(code);
+    const elapsed = performance.now() - start;
+    expect(reads.length).toBe(50);
+    expect(elapsed).toBeLessThan(500);
+  });
+});
+
+describe("checkCodeHeader — what it must never flag (§3.5)", () => {
+  const MISSING: CodeHeaderNote[] = [{ kind: "missing-filas" }];
+
+  it("F1 code without header → exactly one missing-filas note", () => {
+    expect(checkCodeHeader('Plot.plot({ marks: [Plot.barY(datos, { x: "a", y: "b" })] })', [col("a", "VARCHAR"), col("b", "DOUBLE")])).toEqual(MISSING);
+  });
+
+  it("F2 the old starter text → exactly one missing-filas note", () => {
+    const old = buildCodeStepStarter([col("product", "VARCHAR"), col("price", "DOUBLE"), col("region", "VARCHAR")], [{ product: "Laptop", price: 10, region: "Norte" }, { product: "Mouse", price: 20, region: "Sur" }]);
+    expect(old.startsWith(`// ${t("charts.codeStep.starterLine1")}\n// ${t("charts.codeStep.starterLine2")}\n`)).toBe(true);
+    expect(checkCodeHeader(old, [col("product", "VARCHAR"), col("price", "DOUBLE"), col("region", "VARCHAR")])).toEqual(MISSING);
+  });
+
+  it("F3 bracket reads and quoted names", () => {
+    expect(checkCodeHeader('// Filas: "mes de venta" (fecha)\ndatos.map((d) => d["mes de venta"])', [col("mes de venta", "DATE")])).toEqual([]);
+  });
+
+  it("F4 destructuring and nested properties are not reads", () => {
+    const code = [
+      "// Filas: entidad (texto), geometry (GeoJSON como texto)",
+      "const zonas = datos.map(({ geometry, ...d }) => ({ properties: d, geometry: JSON.parse(geometry) }));",
+      "Plot.plot({ marks: [Plot.geo(zonas, { title: (f) => f.properties.entidad })] })",
+    ].join("\n");
+    expect(checkCodeHeader(code, [col("entidad", "VARCHAR"), col("geometry", "VARCHAR"), col("cve_ent", "INTEGER")])).toEqual([]);
+  });
+
+  it("F5 computed names are not columns", () => {
+    const code = '// Filas: pct (número)\nconst filas = datos.map((d) => ({ ...d, tasa: d.pct / 100 }));\nPlot.barY(filas, { y: "tasa" })';
+    expect(checkCodeHeader(code, [col("pct", "DOUBLE")])).toEqual([]);
+  });
+
+  it("F6 method calls and non-parameter objects are not reads", () => {
+    const code = "// Filas: a (texto)\nconst f = (d) => d.toFixed(1);\nconst m = Math.max(1, 2);\nconst c = T.rojo;\nconst n = datos.length;";
+    const columns = [col("a", "VARCHAR"), col("toFixed", "DOUBLE"), col("max", "DOUBLE"), col("rojo", "VARCHAR"), col("length", "DOUBLE")];
+    expect(checkCodeHeader(code, columns)).toEqual([]);
+  });
+
+  it("F7 fill colours, label and title are not column reads", () => {
+    const code = '// Filas: a (texto)\nPlot.plot({ title: "price", y: { label: "price" }, marks: [Plot.barY(datos, { x: "a", fill: "#14b8a6" })] })';
+    expect(checkCodeHeader(code, [col("a", "VARCHAR"), col("price", "DOUBLE")])).toEqual([]);
+  });
+
+  it("F8 strings and comments that mention a column", () => {
+    const code = "// Filas: a (texto)\nconst s = \"(d) => d.price\";\n// x: \"price\" and (d) => d.price\nconst u = 'x: \"price\"';\nPlot.plot({})";
+    expect(checkCodeHeader(code, [col("a", "VARCHAR"), col("price", "DOUBLE")])).toEqual([]);
+  });
+
+  describe("F10 the new starter with its own columns", () => {
+    const cases: Array<[string, ColumnInfo[], Record<string, unknown>[]]> = [
+      ["acceptance columns with rows", [col("product", "VARCHAR"), col("price", "DOUBLE"), col("region", "VARCHAR")], [{ product: "Laptop", price: 10, region: "Norte" }, { product: "Mouse", price: 20, region: "Sur" }]],
+      ["acceptance columns without rows", [col("product", "VARCHAR"), col("price", "DOUBLE"), col("region", "VARCHAR")], []],
+      ["no columns and no rows", [], []],
+      ["quoted names", [col('a"b', "VARCHAR"), col("x", "VARCHAR"), col("avg_price", "DOUBLE")], []],
+      ["every type", [col("cve_ent", "INTEGER"), col("entidad", "VARCHAR"), col("geometry", "VARCHAR"), col("creado", "TIMESTAMP"), col("activo", "BOOLEAN"), col("dur", "INTERVAL")], []],
+    ];
+    it.each(cases)("%s", (_label, columns, rows) => {
+      const body = buildCodeStepStarter(columns, rows);
+      expect(body).not.toBe("");
+      expect(checkCodeHeader(`${buildStarterHeader(columns)}\n${body}`, columns)).toEqual([]);
+    });
+  });
+
+  it("F11 recipe Filas lines (rows 2-12) against matching DuckDB types → no type-mismatch", () => {
+    const lines = [
+      "// Filas: grupo (texto), min, q1, mediana, q3, max (horas); una fila por grupo",
+      "// Filas: grupo (texto), categoria (Estudia, Trabaja o Ninguna), valor (% del grupo; cada grupo suma 100)",
+      "// Filas: grupo (texto, en el orden en que se dibuja), valor (número), num (población), fragil (verdadero si el dato es poco preciso)",
+      '// Filas: paso (texto, en orden), tipo ("total" o "paso"), inicio y fin (pesos; en un paso, dónde empieza y acaba la barra; en un total solo cuenta fin)',
+      "// Filas: anio (número; dos ediciones), serie (texto: Mujeres u Hombres), valor (porcentaje); una fila por serie y año",
+      "// Filas: id (clave de la entidad), nombre (texto), valor (porcentaje o null), geometry (GeoJSON como texto); una fila por entidad",
+      "// Filas: fila (texto: la categoría), serie (uno de los dos grupos), valor (porcentaje); dos filas por categoría",
+      "// Filas: origen (texto), destino (texto), personas (número, o null en la diagonal); una fila por par origen-destino",
+      "// Filas: entidad (texto), anio (número), lugar (1 = primer lugar); una fila por entidad y año",
+      "// Filas: entidad (texto), region (texto), x (hogares con internet, %), y (años de escolaridad); una fila por entidad",
+      "// Filas: nombre (entidad), valor (porcentaje estimado), ee (error estándar, en puntos), num (población)",
+    ];
+    const duck: Record<string, string> = { texto: "VARCHAR", número: "DOUBLE", fecha: "DATE", "sí/no": "BOOLEAN", "GeoJSON como texto": "VARCHAR" };
+    for (const line of lines) {
+      const filas = readCodeHeader(line).filas ?? [];
+      expect(filas.length).toBeGreaterThan(0);
+      const columns = filas.map((f) => col(f.name, f.declaredType ? duck[f.declaredType] : f.name === "fragil" ? "BOOLEAN" : "DOUBLE"));
+      const notes = checkCodeHeader(`${line}\nPlot.plot({})`, columns);
+      expect(notes.filter((n) => n.kind === "type-mismatch")).toEqual([]);
+    }
+  });
+
+  it("F12 texto and GeoJSON como texto are compatible both ways", () => {
+    expect(checkCodeHeader("// Filas: geometry (texto)\nPlot.plot({})", [col("geometry", "VARCHAR")])).toEqual([]);
+    expect(checkCodeHeader("// Filas: shape (GeoJSON como texto)\nPlot.plot({})", [col("shape", "VARCHAR")])).toEqual([]);
+  });
+
+  it("F13 no columns to compare with → no notes", () => {
+    expect(checkCodeHeader("// Filas: a (texto)\n(d) => d.b", [])).toEqual([]);
+  });
+
+  it("F14 reducer and channel names are never columns", () => {
+    const code = '// Filas: region (texto)\nPlot.plot({ marks: [Plot.barY(datos, Plot.groupX({ y: "count" }, { x: "region", sort: { x: "-y" } }))] })';
+    expect(checkCodeHeader(code, [col("count", "BIGINT"), col("region", "VARCHAR")])).toEqual([]);
+  });
+
+  it("F15 a trailing comment is not part of the list", () => {
+    expect(checkCodeHeader("// Filas: x (número) // comentario\nPlot.plot({})", [col("x", "DOUBLE")])).toEqual([]);
+  });
+
+  it("F16 the read heuristic is skipped above MAX_READ_SCAN_CHARS", () => {
+    const base = "// Filas: a (texto)\n(d) => d.b\n// ";
+    const padded = (length: number) => base + "x".repeat(length - base.length);
+    const columns = [col("a", "VARCHAR"), col("b", "VARCHAR")];
+    expect(MAX_READ_SCAN_CHARS).toBe(20000);
+    expect(padded(20001)).toHaveLength(20001);
+    expect(checkCodeHeader(padded(20001), columns)).toEqual([]);
+    expect(padded(20000)).toHaveLength(20000);
+    expect(checkCodeHeader(padded(20000), columns)).toEqual([{ kind: "undeclared-column", column: "b" }]);
+  });
+});
+
+describe("checkCodeHeader — «Tablas» is never checked (lead's amendment)", () => {
+  const columns = [col("entidad", "VARCHAR"), col("pct", "DOUBLE")];
+
+  it("a «Tablas» line that names tables or columns not in the step gives no note", () => {
+    const code = '// Tablas: estados + indicador, unidas por cve_ent con «Unir tablas»\n// Filas: entidad (texto), pct (número)\nPlot.plot({ marks: [Plot.barX(datos, { x: "pct", y: "entidad" })] })';
+    expect(checkCodeHeader(code, columns)).toEqual([]);
+  });
+
+  it("a «Tablas» line does not stand in for «Filas»: still only the missing-filas note", () => {
+    expect(checkCodeHeader("// Tablas: indicador\nPlot.plot({})", columns)).toEqual([{ kind: "missing-filas" }]);
+  });
+});
+
+describe("checkCodeHeader — true positives", () => {
+  it("unknown column without suggestion", () => {
+    expect(checkCodeHeader("// Filas: entidad (texto), valro (número)\nPlot.plot({})", [col("entidad", "VARCHAR"), col("valor", "DOUBLE")])).toEqual([{ kind: "unknown-column", column: "valro" }]);
+  });
+
+  it("unknown column with a case-insensitive suggestion", () => {
+    expect(checkCodeHeader("// Filas: Entidad (texto)\nPlot.plot({})", [col("entidad", "VARCHAR")])).toEqual([{ kind: "unknown-column", column: "Entidad", suggestion: "entidad" }]);
+  });
+
+  it("type mismatch: texto declared, número actual", () => {
+    expect(checkCodeHeader("// Filas: price (texto)\nPlot.plot({})", [col("price", "DOUBLE")])).toEqual([{ kind: "type-mismatch", column: "price", declared: "texto", actual: "número" }]);
+  });
+
+  it("type mismatch: fecha declared, texto actual", () => {
+    expect(checkCodeHeader("// Filas: fecha (fecha)\nPlot.plot({})", [col("fecha", "VARCHAR")])).toEqual([{ kind: "type-mismatch", column: "fecha", declared: "fecha", actual: "texto" }]);
+  });
+
+  it("undeclared column read through a channel string", () => {
+    expect(checkCodeHeader('// Filas: product (texto)\nPlot.barY(datos, { x: "product", y: "price" })', [col("product", "VARCHAR"), col("price", "DOUBLE")])).toEqual([{ kind: "undeclared-column", column: "price" }]);
+  });
+
+  it("undeclared column read through a parameter", () => {
+    expect(checkCodeHeader("// Filas: a (texto)\nconst f = (d) => d.region;", [col("a", "VARCHAR"), col("region", "VARCHAR")])).toEqual([{ kind: "undeclared-column", column: "region" }]);
+  });
+
+  it("caps at three notes, the first three in header order", () => {
+    const notes = checkCodeHeader("// Filas: u1 (texto), u2 (texto), u3 (texto), u4 (texto), u5 (texto)\nPlot.plot({})", [col("a", "VARCHAR")]);
+    expect(MAX_HEADER_NOTES).toBe(3);
+    expect(notes).toEqual([
+      { kind: "unknown-column", column: "u1" },
+      { kind: "unknown-column", column: "u2" },
+      { kind: "unknown-column", column: "u3" },
+    ]);
+  });
+
+  it("orders unknown, then mismatch, then undeclared", () => {
+    const code = "// Filas: b (texto), zz (texto)\nconst f = (d) => d.c + d.b;";
+    expect(checkCodeHeader(code, [col("b", "DOUBLE"), col("c", "VARCHAR")])).toEqual([
+      { kind: "unknown-column", column: "zz" },
+      { kind: "type-mismatch", column: "b", declared: "texto", actual: "número" },
+      { kind: "undeclared-column", column: "c" },
+    ]);
+  });
+
+  it.each(["// Filas:", "// Filas: una fila por entidad"])("Filas with no column (%j) → exactly missing-filas", (line) => {
+    expect(checkCodeHeader(`${line}\n(d) => d.zz`, [col("zz", "VARCHAR")])).toEqual([{ kind: "missing-filas" }]);
+  });
+
+  it("a (texto) y b (número) against two VARCHAR columns → mismatch on b", () => {
+    expect(checkCodeHeader("// Filas: a (texto) y b (número)\nPlot.plot({})", [col("a", "VARCHAR"), col("b", "VARCHAR")])).toEqual([{ kind: "type-mismatch", column: "b", declared: "número", actual: "texto" }]);
+  });
+
+  it("DuckDB name declared: d (DOUBLE) against DATE → mismatch", () => {
+    expect(checkCodeHeader("// Filas: d (DOUBLE)\nPlot.plot({})", [col("d", "DATE")])).toEqual([{ kind: "type-mismatch", column: "d", declared: "número", actual: "fecha" }]);
+  });
+});
+
+describe("describeCodeHeaderNote", () => {
+  it("missing-filas", () => {
+    expect(describeCodeHeaderNote({ kind: "missing-filas" })).toBe(
+      "Puedes escribir al inicio del código la línea «// Filas:» con las columnas que usa la gráfica y su tipo, por ejemplo: // Filas: entidad (texto), valor (número)",
+    );
+  });
+
+  it("unknown-column without suggestion", () => {
+    expect(describeCodeHeaderNote({ kind: "unknown-column", column: "valro" })).toBe("La columna «valro» de «// Filas:» no está en el paso anterior.");
+  });
+
+  it("unknown-column with suggestion", () => {
+    expect(describeCodeHeaderNote({ kind: "unknown-column", column: "Entidad", suggestion: "entidad" })).toBe(
+      "La columna «Entidad» de «// Filas:» no está en el paso anterior; ahí se llama «entidad».",
+    );
+  });
+
+  it("type-mismatch", () => {
+    expect(describeCodeHeaderNote({ kind: "type-mismatch", column: "price", declared: "texto", actual: "número" })).toBe("«price» llega como número, pero «// Filas:» dice texto.");
+    expect(describeCodeHeaderNote({ kind: "type-mismatch", column: "g", declared: "número", actual: "GeoJSON como texto" })).toBe("«g» llega como GeoJSON como texto, pero «// Filas:» dice número.");
+  });
+
+  it("undeclared-column", () => {
+    expect(describeCodeHeaderNote({ kind: "undeclared-column", column: "price" })).toBe("El código lee la columna «price», que no está en «// Filas:».");
+  });
+});
+
+describe("visibleCodeHeaderNotes (lead's amendment)", () => {
+  const notes: CodeHeaderNote[] = [
+    { kind: "missing-filas" },
+    { kind: "unknown-column", column: "a" },
+    { kind: "type-mismatch", column: "b", declared: "texto", actual: "número" },
+    { kind: "undeclared-column", column: "c" },
+  ];
+
+  it("drops only the missing-filas note when showMissingFilas is false", () => {
+    expect(visibleCodeHeaderNotes(notes, false)).toEqual(notes.slice(1));
+    expect(visibleCodeHeaderNotes([{ kind: "missing-filas" }], false)).toEqual([]);
+  });
+
+  it("returns the notes unchanged when showMissingFilas is true", () => {
+    expect(visibleCodeHeaderNotes(notes, true)).toEqual(notes);
+  });
+
+  it("defaults to SHOW_MISSING_FILAS_NOTE", () => {
+    expect(typeof SHOW_MISSING_FILAS_NOTE).toBe("boolean");
+    expect(visibleCodeHeaderNotes(notes)).toEqual(visibleCodeHeaderNotes(notes, SHOW_MISSING_FILAS_NOTE));
+  });
+
+  it("does not change its input", () => {
+    const copy = notes.slice();
+    visibleCodeHeaderNotes(notes, false);
+    expect(notes).toEqual(copy);
+  });
+});
+
+describe("review fixes: cost on hostile lines and hand-written NFD names", () => {
+  it("a key line with a long run of spaces is read in linear time (review H1)", () => {
+    const code = `// Filas: a${" ".repeat(200000)}b (texto)\nx()`;
+    const start = performance.now();
+    const header = readCodeHeader(code);
+    const elapsed = performance.now() - start;
+    expect(header.keys.Filas?.startsWith("a ")).toBe(true);
+    expect(header.keys.Filas?.endsWith("b (texto)")).toBe(true);
+    expect(elapsed).toBeLessThan(200);
+  });
+
+  it("a «Tablas» line with a long run of spaces is read in linear time (the new key in the key expression)", () => {
+    const code = `// Tablas: a${" ".repeat(200000)}b\n// Filas: x (texto)\nx()`;
+    const start = performance.now();
+    const header = readCodeHeader(code);
+    const elapsed = performance.now() - start;
+    expect(header.keys.Tablas?.startsWith("a ")).toBe(true);
+    expect(header.keys.Tablas?.endsWith("b")).toBe(true);
+    expect(header.filas).toEqual([T("x", "texto")]);
+    expect(elapsed).toBeLessThan(200);
+  });
+
+  it("a long run of spaces before the colon of «Tablas» is read in linear time", () => {
+    const code = `// tablas${" ".repeat(200000)}: indicador\nx()`;
+    const start = performance.now();
+    expect(readCodeHeader(code).keys.Tablas).toBe("indicador");
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
+  it("a key value keeps exactly what follows the colon (the trimmed line already has no trailing blanks)", () => {
+    expect(readCodeHeader("// Forma:   Barras  \t\nx()").keys.Forma).toBe("Barras");
+    expect(readCodeHeader("// Forma:\t\nx()").keys.Forma).toBe("");
+    expect(readCodeHeader("// SQL: SELECT a ,  b FROM input").keys.SQL).toBe("SELECT a ,  b FROM input");
+  });
+
+  it("`function` followed by a long run of blanks is scanned in linear time (review H2)", () => {
+    const code = `function${" ".repeat(MAX_READ_SCAN_CHARS)}x`;
+    const start = performance.now();
+    expect(findColumnReads(code)).toEqual([]);
+    const elapsed = performance.now() - start;
+    expect(elapsed).toBeLessThan(50);
+  });
+
+  it("function parameters are still collected, with or without a name", () => {
+    expect(findColumnReads("function (d) { return d.pct }").map((r) => r.name)).toEqual(["pct"]);
+    expect(findColumnReads("function valor(d) { return d.pct }").map((r) => r.name)).toEqual(["pct"]);
+    expect(findColumnReads("function\n  valor\n  (d, i) { return d.pct + i }").map((r) => r.name)).toEqual(["pct"]);
+  });
+
+  it("a name written in NFD (letter + combining mark) is read as a column (review H3)", () => {
+    const nfd = "año"; // «año» typed as n + combining tilde
+    expect(readCodeHeader(`// Filas: ${nfd} (número)`).filas).toEqual([{ name: nfd, declaredType: "número" }]);
+    expect(parseFilas(`${nfd} (texto) y valor (número)`)).toEqual([
+      { name: nfd, declaredType: "texto" },
+      { name: "valor", declaredType: "número" },
+    ]);
+    expect(checkCodeHeader(`// Filas: ${nfd} (número)\nx()`, [{ name: nfd, type: "DOUBLE", nullable: true }])).toEqual([]);
+    expect(formatHeaderColumnName(nfd)).toBe(nfd);
+    expect(parseFilas(`${formatHeaderColumnName(nfd)} (texto)`)[0].name).toBe(nfd);
+  });
+
+  it("the code's reads of an NFD column and NFD row parameters are found (review H3)", () => {
+    const nfd = "año";
+    expect(findColumnReads(`(d) => d.${nfd}`).map((r) => r.name)).toEqual([nfd]);
+    expect(findColumnReads(`(filá) => filá.pct`).map((r) => r.name)).toEqual(["pct"]);
+    expect(checkCodeHeader(`// Filas: pct (número)\n(d) => d.${nfd}`, [{ name: "pct", type: "DOUBLE", nullable: true }, { name: nfd, type: "DOUBLE", nullable: true }])).toEqual([
+      { kind: "undeclared-column", column: nfd },
+    ]);
+  });
+});
