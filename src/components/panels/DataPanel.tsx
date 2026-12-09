@@ -22,6 +22,9 @@ import { humanizeError } from "@/lib/errorMessages";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import Tooltip from "@/components/ui/Tooltip";
+import CatalogSection from "./CatalogSection";
+import { useCatalogManifest } from "@/hooks/useCatalogManifest";
+import { findCatalogEntryForTable } from "@/lib/catalogoDatos";
 import {
   JoinSuggestion,
   SuggestedMapFlow,
@@ -103,6 +106,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const catalog = useCatalogManifest();
   const [dialog, setDialog] = useState<DialogState | null>(null);
   // Where focus goes once a deleted row is gone: a table name (the neighbour) or null (the heading).
   const [focusAfterDelete, setFocusAfterDelete] = useState<{ table: string | null } | null>(null);
@@ -315,12 +319,14 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                     <span>{uploading ? t("sidebar.data.empty.loadingSample") : t("sidebar.data.empty.loadSample")}</span>
                   </span>
                 </button>
+                <p className="text-xs text-ink-muted">{t("sidebar.data.empty.catalogHint")}</p>
               </div>
             ) : (
               <div className="space-y-0.5 px-2">
                 {filteredTables.map((table, index) => {
                   const isExpanded = expandedTable === table.name;
                   const isGeospatialTable = hasGeometryColumn(table.columns);
+                  const catalogEntry = catalog.status === "ready" ? findCatalogEntryForTable(catalog.manifest, table) : null;
                   const topMapSuggestion = table.suggestedMapFlows?.[0] ?? null;
                   const canCreateMap = isGeospatialTable && Boolean(topMapSuggestion);
                   const columnsId = `${uid}-cols-${index}`;
@@ -350,6 +356,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                           )}
                           <LuTable2 className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
                           <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{table.name}</span>{" "}
+                          {catalogEntry && (<><span className="min-w-0 max-w-[45%] truncate text-[10px] text-ink-muted">{catalogEntry.nombre}</span>{" "}</>)}
                           {isGeospatialTable && (
                             <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
                               {t("sidebar.data.row.geoBadge")}
@@ -481,6 +488,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
               </div>
             )}
           </div>
+          <CatalogSection onAddFromNode={onAddFromNode} defaultOpen={tables.length === 0} search={search} />
         </div>
       )}
       {dialog && (
