@@ -7,6 +7,7 @@ import {
   CATALOG_BASE_URL,
   CatalogDownloadError,
   catalogEntriesNotLoaded,
+  catalogEntryKind,
   fetchCatalogManifest,
   filterCatalogEntries,
   findCatalogEntryForTable,
@@ -347,6 +348,78 @@ describe("loadCatalogEntry", () => {
   });
 });
 
+/** Table names are unique across the whole server: when two accounts upload the same file at once, the upload's own
+ *  response can carry the other account's name. The loader confirms the name against the account's refreshed tables. */
+describe("loadCatalogEntry confirms the uploaded name", () => {
+  function confirmDeps(uploaded: DataTable, refreshed: DataTable[] | Error) {
+    let tables: DataTable[] = [];
+    const refreshTables = vi.fn(async () => {
+      if (refreshed instanceof Error) throw refreshed;
+      tables = refreshed;
+    });
+    const uploadFile = vi.fn(async () => {
+      tables = [uploaded];
+      return uploaded;
+    });
+    const fetchImpl = vi.fn(async () => okResponse());
+    return {
+      deps: { getTables: () => tables, uploadFile, refreshTables, fetchImpl: fetchImpl as unknown as typeof fetch },
+      refreshTables,
+      fetchImpl,
+    };
+  }
+
+  it("returns «estados_1» when the upload said «estados» but the account's table is «estados_1»", async () => {
+    const { deps, refreshTables, fetchImpl } = confirmDeps(table("estados", ESTADOS_COLS), [
+      table("estados_1", ESTADOS_COLS),
+    ]);
+    const r = await loadCatalogEntry(estados(), deps);
+    expect(r.reused).toBe(false);
+    expect(r.table.name).toBe("estados_1");
+    expect(refreshTables).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the name when the refreshed tables hold the same one", async () => {
+    const { deps, refreshTables } = confirmDeps(table("estados", ESTADOS_COLS), [table("estados", ESTADOS_COLS)]);
+    const r = await loadCatalogEntry(estados(), deps);
+    expect(r).toMatchObject({ table: { name: "estados" }, reused: false });
+    expect(refreshTables).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the upload's table when the refresh rejects", async () => {
+    const uploaded = table("estados", ESTADOS_COLS);
+    const { deps, refreshTables } = confirmDeps(uploaded, new Error("refresh failed"));
+    const r = await loadCatalogEntry(estados(), deps);
+    expect(r).toEqual({ table: uploaded, reused: false });
+    expect(refreshTables).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the upload's table when the refreshed tables hold none of the entry", async () => {
+    const uploaded = table("estados", ESTADOS_COLS);
+    const { deps } = confirmDeps(uploaded, [table("ventas", ["a"])]);
+    expect(await loadCatalogEntry(estados(), deps)).toEqual({ table: uploaded, reused: false });
+  });
+
+  it("skips a same-named table with other columns: «estados_2» has the entry's columns", async () => {
+    const { deps } = confirmDeps(table("estados", ESTADOS_COLS), [
+      table("estados", INDICADOR_COLS),
+      table("estados_2", ESTADOS_COLS),
+    ]);
+    const r = await loadCatalogEntry(estados(), deps);
+    expect(r).toMatchObject({ table: { name: "estados_2" }, reused: false });
+  });
+
+  it("loadCatalogEntryOnce shares one load and one refresh, and both callers get the confirmed name", async () => {
+    const { deps, refreshTables } = confirmDeps(table("estados", ESTADOS_COLS), [table("estados_1", ESTADOS_COLS)]);
+    const [r1, r2] = await Promise.all([loadCatalogEntryOnce(estados(), deps), loadCatalogEntryOnce(estados(), deps)]);
+    expect(r1).toBe(r2);
+    expect(r1.table.name).toBe("estados_1");
+    expect(deps.uploadFile).toHaveBeenCalledTimes(1);
+    expect(refreshTables).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("loadCatalogEntryOnce", () => {
   it("shares one pending load per entry id and starts a new one after it settles", async () => {
     const created = table("estados", ESTADOS_COLS);
@@ -418,5 +491,18 @@ describe("filterCatalogEntries", () => {
     ]);
     expect(filterCatalogEntries(m.entradas, "geometría").map((e) => e.id)).toEqual(["estados", "paises"]);
     expect(filterCatalogEntries(m.entradas, "zzz")).toEqual([]);
+  });
+});
+
+describe("catalogEntryKind", () => {
+  const base = { geometria: false, procedencia: "" } as CatalogEntry;
+  it("is «geometria» for a geometry entry, whatever its provenance", () => {
+    expect(catalogEntryKind({ ...base, geometria: true, procedencia: "Datos de muestra (sintéticos); x." })).toBe("geometria");
+  });
+  it("is «muestra» when the provenance starts with «Datos de muestra»", () => {
+    expect(catalogEntryKind({ ...base, procedencia: "Datos de muestra (sintéticos); archivo: a.csv." })).toBe("muestra");
+  });
+  it("is «concepto» for any other non-geometry entry", () => {
+    expect(catalogEntryKind({ ...base, procedencia: "Diagrama de concepto tomado de la página de la galería." })).toBe("concepto");
   });
 });

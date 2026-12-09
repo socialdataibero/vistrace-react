@@ -31,6 +31,7 @@ export const sidebar = {
       intro: "Tablas listas para probar gráficas y mapas. Las tablas son datos de muestra: no describen a ninguna población real. Las geometrías son límites reales de referencia.",
       sampleTag: "Datos de muestra",
       referenceTag: "Geometría de referencia",
+      conceptTag: "Diagrama de concepto",
       meta: { one: "Clave: {clave} · {count} fila", other: "Clave: {clave} · {count} filas" },
       geometryOrigin: "Origen de la geometría: {origin}",
       loadedAs: "Ya está en tus datos como {table}.",

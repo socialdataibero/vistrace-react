@@ -12,6 +12,15 @@ export interface CatalogEntry {
 }
 export interface CatalogManifest { version: 1; origen: string; entradas: CatalogEntry[] }
 
+/**
+ * Classifies a catalog entry for its list tag: «geometria» when it is geometry, «muestra» when its provenance
+ * starts with «Datos de muestra», and «concepto» otherwise (a table that describes a concept diagram).
+ */
+export function catalogEntryKind(entry: Pick<CatalogEntry, "geometria" | "procedencia">): "geometria" | "muestra" | "concepto" {
+  if (entry.geometria) return "geometria";
+  return entry.procedencia.startsWith("Datos de muestra") ? "muestra" : "concepto";
+}
+
 /** Thrown when a catalog file cannot be downloaded (status 0 = network failure). */
 export class CatalogDownloadError extends Error {
   constructor(readonly status: number, readonly file: string) { super(`catalog download failed: ${file} (${status})`); this.name = "CatalogDownloadError"; }
@@ -175,7 +184,8 @@ export interface CatalogLoadDeps {
   /** Read at call time (never a render-time snapshot): callers pass `() => dataStoreApi.getState().tables`. */
   getTables: () => ReadonlyArray<DataTable>;
   uploadFile: (file: File) => Promise<DataTable>;
-  /** The store's refreshTables; called after a failed upload (the server may have created the table anyway). */
+  /** The store's refreshTables; called after a failed upload (the server may have created the table anyway) and after
+   *  a successful one (to confirm the table's name against this account's own tables). */
   refreshTables?: () => Promise<void>;
   fetchImpl?: typeof fetch;
 }
@@ -184,7 +194,11 @@ export interface CatalogLoadResult { table: DataTable; reused: boolean }
 /** 1) findLoadedCatalogTable(entry, deps.getTables()) → { table, reused: true } without any request.
  *  2) fetchImpl(`${CATALOG_BASE_URL}/${entry.archivo}`); !ok → CatalogDownloadError(status, archivo); rejected → (0, archivo).
  *  3) uploadFile(new File([await res.blob()], entry.archivo, { type: entry.formato === "csv" ? "text/csv" : "application/geo+json" }))
- *     — the SAME store action the sample button uses — and return { table: <resolved DataTable>, reused: false }.
+ *     — the SAME store action the sample button uses.
+ *  4) Confirm the name (table names are unique across the server, and the upload's response can carry another
+ *     account's name when two accounts upload the same file at once): `await deps.refreshTables()`, then
+ *     findLoadedCatalogTable(entry, deps.getTables()) → { table: <that>, reused: false }. Without refreshTables, when it
+ *     rejects, or when it finds none → { table: <the upload's resolved DataTable>, reused: false }.
  *  When uploadFile rejects: `await deps.refreshTables?.()` (its own error swallowed), then rethrow the upload error
  *  unchanged — so a table the server created before the response was lost is seen as «already loaded» next time. */
 export async function loadCatalogEntry(entry: CatalogEntry, deps: CatalogLoadDeps): Promise<CatalogLoadResult> {
@@ -204,9 +218,9 @@ export async function loadCatalogEntry(entry: CatalogEntry, deps: CatalogLoadDep
     type: entry.formato === "csv" ? "text/csv" : "application/geo+json",
   });
 
+  let uploaded: DataTable;
   try {
-    const table = await deps.uploadFile(file);
-    return { table, reused: false };
+    uploaded = await deps.uploadFile(file);
   } catch (uploadError) {
     try {
       await deps.refreshTables?.();
@@ -215,6 +229,16 @@ export async function loadCatalogEntry(entry: CatalogEntry, deps: CatalogLoadDep
     }
     throw uploadError;
   }
+
+  // Table names are unique across the whole server: when two accounts upload the same file at once, the upload's own
+  // response can carry the other account's name. Confirm it against this account's tables.
+  if (!deps.refreshTables) return { table: uploaded, reused: false };
+  try {
+    await deps.refreshTables();
+  } catch {
+    return { table: uploaded, reused: false };
+  }
+  return { table: findLoadedCatalogTable(entry, deps.getTables()) ?? uploaded, reused: false };
 }
 
 const pendingLoads = new Map<string, Promise<CatalogLoadResult>>();

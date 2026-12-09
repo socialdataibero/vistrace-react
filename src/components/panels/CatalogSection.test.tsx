@@ -213,6 +213,23 @@ describe("CatalogSection", () => {
     expect(clicked).not.toHaveAttribute("aria-disabled");
   });
 
+  it("opens the step with the name confirmed against the account's tables, not the upload's own", async () => {
+    // Table names are unique across the server: two accounts uploading at once can both be told «estados».
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn(async () => okResponse()));
+    const uploadFile = vi.fn(async () => catalogTable("estados", "estados"));
+    const refreshTables = vi.fn(async () => {
+      dataStoreApi.setState({ tables: [catalogTable("estados_1", "estados")] });
+    });
+    dataStoreApi.setState({ tables: [], uploadFile, refreshTables });
+
+    const { onAddFromNode } = renderSection();
+    await user.click(addButton(ESTADOS_NAME));
+    await waitFor(() => expect(onAddFromNode).toHaveBeenCalledWith("estados_1"));
+    expect(onAddFromNode).toHaveBeenCalledTimes(1);
+    expect(refreshTables).toHaveBeenCalledTimes(1);
+  });
+
   it("reuses a catalog table that is already loaded", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async () => okResponse());
@@ -357,6 +374,22 @@ describe("CatalogSection", () => {
       const tag = item.querySelector("[data-catalogo-etiqueta]") as HTMLElement;
       expect(name.parentElement?.contains(tag)).toBe(false);
     }
+  });
+
+  it("tags a concept diagram table as «Diagrama de concepto», not as sample data", () => {
+    const indicador = FIXTURE.entradas[1];
+    const concepto = {
+      ...indicador,
+      id: "diagrama_pobreza",
+      archivo: "diagrama_pobreza.csv",
+      nombre: "Diagrama de pobreza",
+      procedencia: "Diagrama de concepto tomado de la página de la galería src/galeria/conceptos.md; no describe a ninguna población.",
+    };
+    hoisted.state.current = { status: "ready", manifest: { ...FIXTURE, entradas: [concepto] } };
+    const { container } = renderSection();
+    const item = container.querySelector('li[data-catalogo-id="diagrama_pobreza"]') as HTMLElement;
+    expect(item.querySelector('[data-catalogo-etiqueta="concepto"]')).toHaveTextContent("Diagrama de concepto");
+    expect(within(item).queryByText("Datos de muestra")).toBeNull();
   });
 
   it("has no title attributes", () => {

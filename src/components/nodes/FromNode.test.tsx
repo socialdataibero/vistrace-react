@@ -145,7 +145,7 @@ describe("FromNode catalog", () => {
   beforeEach(() => {
     hoisted.updateNodeConfig.mockReset();
     hoisted.uploadFile.mockReset();
-    hoisted.refreshTables.mockClear();
+    hoisted.refreshTables.mockReset(); // also drops an unused mockImplementationOnce (Vitest 4 keeps the vi.fn body)
     hoisted.store.tables = [{ name: "juegos", columns: [], rowCount: 0 }];
     vi.stubGlobal("fetch", vi.fn(async () => okResponse()));
   });
@@ -237,6 +237,26 @@ describe("FromNode catalog", () => {
     );
     await waitFor(() => expect(loadButton()).toBeNull());
     expect(document.activeElement).toBe(select());
+  });
+
+  it("uses the name confirmed against the account's tables, not the upload's own", async () => {
+    // Table names are unique across the server: two accounts uploading at once can both be told «indicador».
+    const user = userEvent.setup();
+    hoisted.uploadFile.mockResolvedValue({ name: "indicador", columns: catalogColumns("indicador"), rowCount: 465 });
+    hoisted.refreshTables.mockImplementationOnce(async () => {
+      hoisted.store.tables = [
+        { name: "juegos", columns: [], rowCount: 0 },
+        { name: "indicador_1", columns: catalogColumns("indicador"), rowCount: 465 },
+      ];
+    });
+    render(<FromNodeBody node={node} />);
+    await user.selectOptions(select(), "catalogo:indicador");
+    await user.click(loadButton()!);
+    await waitFor(() =>
+      expect(hoisted.updateNodeConfig).toHaveBeenCalledWith("n1", { tableName: "indicador_1", filters: [] }),
+    );
+    expect(hoisted.updateNodeConfig).toHaveBeenCalledTimes(1);
+    expect(hoisted.refreshTables).toHaveBeenCalledTimes(1);
   });
 
   it("still shows the alert when the upload fails but the refresh brings the table in", async () => {

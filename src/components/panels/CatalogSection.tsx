@@ -6,6 +6,7 @@ import { dataStoreApi, useDataStore } from "@/stores/dataStore";
 import { useCatalogManifest } from "@/hooks/useCatalogManifest";
 import {
   CatalogDownloadError,
+  catalogEntryKind,
   filterCatalogEntries,
   findLoadedCatalogTable,
   loadCatalogEntryOnce,
@@ -85,6 +86,7 @@ export default function CatalogSection({ onAddFromNode, defaultOpen, search }: P
   const renderEntry = (entry: CatalogEntry) => {
     const loaded = findLoadedCatalogTable(entry, tables);
     const busy = busyId === entry.id;
+    const kind = catalogEntryKind(entry);
     const Icon = entry.geometria ? LuMap : LuTable2;
     return (
       <li
@@ -104,10 +106,10 @@ export default function CatalogSection({ onAddFromNode, defaultOpen, search }: P
             </span>
           )}
           <span
-            data-catalogo-etiqueta={entry.geometria ? "geometria" : "muestra"}
+            data-catalogo-etiqueta={kind}
             className="flex-shrink-0 rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] text-ink-muted"
           >
-            {entry.geometria ? t("sidebar.data.catalog.referenceTag") : t("sidebar.data.catalog.sampleTag")}
+            {t(`sidebar.data.catalog.${kind === "geometria" ? "referenceTag" : kind === "concepto" ? "conceptTag" : "sampleTag"}`)}
           </span>
         </div>
         <p className="line-clamp-2 text-[11px] leading-4 text-ink-muted">{entry.descripcion}</p>

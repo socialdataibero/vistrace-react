@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseCatalogManifest, type CatalogEntry, type CatalogManifest } from "./catalogoDatos";
+import { catalogEntryKind, parseCatalogManifest, type CatalogEntry, type CatalogManifest } from "./catalogoDatos";
 
 // The shared setup (src/test/setup.ts) clears `document.body` and `localStorage` after every test, which do not
 // exist in the node environment. Minimal stand-ins, only when absent, so that its afterEach runs here too.
@@ -174,6 +174,13 @@ describe("public/catalogo files", () => {
     }
   });
 
+  it("classifies the real manifest as 2 geometry, 2 concept and 19 sample entries", () => {
+    const ids = (kind: string) => manifest.entradas.filter((e) => catalogEntryKind(e) === kind).map((e) => e.id);
+    expect(ids("geometria")).toEqual(["estados", "paises"]);
+    expect(ids("concepto")).toEqual(["diagrama_pobreza", "fuentes_rasgos"]);
+    expect(ids("muestra")).toHaveLength(19);
+  });
+
   it("keeps nacimientos_diarios.fecha as an ISO date of type «fecha»", () => {
     expect(entry("nacimientos_diarios").columnas[0]).toMatchObject({ nombre: "fecha", tipo: "fecha" });
     const fechas = rowsById.get("nacimientos_diarios")!.map((r) => String(r.fecha));
@@ -188,7 +195,8 @@ describe("public/catalogo files", () => {
         expect(e.procedencia.startsWith("Geometría real de referencia"), e.id).toBe(true);
         expect(e.geometria, e.id).toBe(true);
       } else {
-        expect(e.procedencia.startsWith("Datos de muestra (sintéticos)"), e.id).toBe(true);
+        // The two concept tables are the stated exception: they describe a diagram, not sample data.
+        expect(e.procedencia.startsWith("Datos de muestra"), e.id).toBe(!CONCEPT_IDS.includes(e.id));
         expect(e.geometria, e.id).toBe(false);
       }
       expect(e.descripcion.includes(". "), e.id).toBe(false);
@@ -196,11 +204,19 @@ describe("public/catalogo files", () => {
     // The panel prints it after «Origen de la geometría:», so the value does not repeat «Origen».
     expect(entry("estados").origenGeometria).toBe("No declarado en la plantilla.");
     expect(manifest.entradas.filter((e) => e.geometria).map((e) => e.id)).toEqual(GEOMETRY_IDS);
-    expect(manifest.entradas.filter((e) => e.procedencia.startsWith("Datos de muestra (sintéticos)")).map((e) => e.id)).toEqual(SAMPLE_IDS);
+    expect(manifest.entradas.filter((e) => e.procedencia.startsWith("Datos de muestra (sintéticos)")).map((e) => e.id)).toEqual(
+      SAMPLE_IDS.filter((id) => !CONCEPT_IDS.includes(id)),
+    );
     for (const id of CONCEPT_IDS) {
       expect(entry(id).fuentes, id).toEqual(["src/galeria/conceptos.md"]);
-      expect(entry(id).procedencia, id).toContain("no una población");
+      expect(entry(id).procedencia, id).toContain("de concepto tomad");
+      expect(entry(id).procedencia, id).toContain("página de la galería src/galeria/conceptos.md");
+      expect(entry(id).procedencia.endsWith("no describe a ninguna población."), id).toBe(true);
     }
+    // «la pregunta» could be read as a noun: the note says the source asks about the trait.
+    const estado = entry("fuentes_rasgos").notas.find((n) => n.startsWith("estado:"))!;
+    expect(estado).toContain("la fuente lo pregunta y lo cuenta en el indicador");
+    expect(/\bla pregunta\b/.test(estado)).toBe(false);
     expect(entry("pisa").filas).toBe(164);
     expect(entry("pisa").columnas.map((c) => c.nombre)).toEqual([
       "iso3",

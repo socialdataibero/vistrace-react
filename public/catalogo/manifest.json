@@ -1458,7 +1458,7 @@
       "formato": "csv",
       "nombre": "Diagrama de la pobreza multidimensional (concepto)",
       "descripcion": "Flechas del esquema que va de las carencias a la pobreza multidimensional, con el texto y el tipo de sus dos cajas.",
-      "procedencia": "Datos de muestra (sintéticos): describe un diagrama conceptual, no una población; no es un archivo de datos sino la constante POBREZA_D escrita en la página src/galeria/conceptos.md de la plantilla.",
+      "procedencia": "Diagrama de concepto tomado de la página de la galería src/galeria/conceptos.md de la plantilla (la constante POBREZA_D): es el esquema de cómo un método mide la pobreza, no son datos, y no describe a ninguna población.",
       "clave": "de, a",
       "filas": 27,
       "bytes": 2899,
@@ -1531,7 +1531,7 @@
       "formato": "csv",
       "nombre": "Qué pregunta cada fuente (concepto)",
       "descripcion": "Matriz de cinco fuentes de muestra y los rasgos de su cuestionario, en dos vistas: qué preguntan y quién responde.",
-      "procedencia": "Datos de muestra (sintéticos): describe una matriz conceptual (qué pregunta cada fuente), no una población; no es un archivo de datos sino las constantes FUENTES_M, VISTAS_M y ESTADOS_M escritas en la página src/galeria/conceptos.md de la plantilla.",
+      "procedencia": "Matriz de concepto tomada de la página de la galería src/galeria/conceptos.md de la plantilla (las constantes FUENTES_M, VISTAS_M y ESTADOS_M): compara qué preguntan cinco fuentes de muestra, no son datos, y no describe a ninguna población.",
       "clave": "vista, columna, fila",
       "filas": 35,
       "bytes": 5116,
@@ -1605,7 +1605,7 @@
       ],
       "notas": [
         "No tiene cifras: compara definiciones de cuestionarios de muestra, no describe a ninguna población.",
-        "estado: «cuenta» = la pregunta y entra en el indicador; «aparte» = la pregunta sin sumarla; «no» = no la pregunta."
+        "estado: «cuenta» = la fuente lo pregunta y lo cuenta en el indicador; «aparte» = la fuente lo pregunta pero no lo suma; «no» = la fuente no lo pregunta."
       ]
     }
   ]
