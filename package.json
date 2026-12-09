@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "test:scripts": "node --test scripts/check-zones.test.mjs scripts/read-port.test.mjs",
+    "test:scripts": "node --test scripts/build-chart-sandbox.test.mjs scripts/check-zones.test.mjs scripts/read-port.test.mjs",
     "check:quick": "npm run test && npm run test:scripts && npm run typecheck",
     "check": "npm run check:quick && npm run build",
     "lint": "eslint",
