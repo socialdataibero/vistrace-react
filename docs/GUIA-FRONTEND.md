@@ -187,6 +187,19 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
   área `nodeTypes` del catálogo.
+- **Catálogo de datos (`public/catalogo/`).** Catorce tablas listas para agregar a un análisis y su
+  `manifest.json` (nombre, descripción, columnas con tipo y unidad, filas, clave, procedencia y huella de cada
+  archivo). Dos traen geometría (`estados` y `paises`); las otras doce son datos de muestra sintéticos de la
+  plantilla de la casa. Todas las tablas por estado usan la misma clave, `cve_ent` como número del 1 al 32 (0 es
+  «Nacional»), y el mismo nombre en `entidad`, así que se cruzan con «Unir tablas» sin conversiones.
+  `src/lib/catalogoDatos.ts` lee el manifiesto, sabe si la cuenta ya tiene una entrada (el servidor puede guardarla
+  como `<id>_<n>`: la reconoce por el nombre y por sus columnas) y la carga por la misma subida que usa «Cargar
+  datos de ejemplo»; `src/hooks/useCatalogManifest.ts` pide el manifiesto una sola vez. La sección «Catálogo de
+  datos» del panel es `panels/CatalogSection.tsx`. El paso «Fuente de datos» (`nodes/FromNode.tsx`) ofrece las
+  entradas que la cuenta todavía no tiene y solo sube una al pulsar «Cargar del catálogo». Los archivos no se
+  editan a mano: salen de la plantilla con `dev-local/catalogo-datos/construir.mjs` (una herramienta fuera del
+  repositorio; su `--comprobar` los reconstruye en memoria y los compara byte a byte), y
+  `src/lib/catalogoArchivos.test.ts` falla si un archivo no coincide con su manifiesto.
 - **Cajas de introducción (`shared/NodeIntroHeader.tsx`).** Las usan «Agrupar y resumir», «Unir tablas», «Quitar
   duplicados» y «Filtro interactivo». Son una superficie neutra con borde gris y sin barra de color a la izquierda
   (no recibe `nodeType`); el color de cada paso (`nodeColors.ts`) ya no se usa ahí.
@@ -757,6 +770,14 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   autorización del dueño.
 - **Dependencias.** `@anthropic-ai/sdk` y `copy-webpack-plugin` parecen no usarse; quitarlas requiere
   confirmación.
+- **Catálogo de datos.** La geometría de los estados (`public/catalogo/estados.geojson`) viene de la plantilla
+  de la casa, que no declara su fuente ni su licencia: hay que decidir su origen antes de un despliegue público
+  (la de los países sí lo declara: world-atlas, licencia ISC). Las doce tablas son datos de muestra sintéticos y el
+  panel lo dice en cada una. Los nombres de tabla son globales en el servidor: la segunda cuenta que agrega
+  `estados` recibe `estados_1`; la interfaz muestra el nombre del catálogo junto al real. Cada tabla agregada se
+  guarda en la cuenta (las catorce suman unos 3 MB de archivos) y no hay cuota. Un catálogo de solo lectura con
+  nombres fijos tendría que vivir en el servidor (zona protegida). El asistente todavía no sabe que el catálogo
+  existe (también es del servidor).
 - **Paso de filtros: lo que el motor todavía no sabe hacer.** Buscar en todas las columnas a la vez; ignorar
   acentos (hoy «mexico» no encuentra «México»); tratar `%` y `_` como texto en vez de comodines; excluir
   valores o filtrar los vacíos; rangos con un solo extremo sin usar un tope artificial; y límites exactos por
