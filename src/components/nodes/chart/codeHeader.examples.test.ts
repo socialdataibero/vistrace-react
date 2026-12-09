@@ -1,0 +1,182 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { t } from "@/i18n";
+import { getInputPortCount, getInputPortOffsetPercent, resolveTargetInputIndex } from "@/lib/inputPorts";
+import { getUpstreamNodes } from "@/engine/dag";
+import type { ColumnInfo } from "@/types/nodes";
+import { installChartSandbox, type ChartSandbox } from "@/test/chartSandboxRuntime";
+import { installJsdomStubs } from "./goldens/jsdomStubs";
+import { checkCodeHeader, readCodeHeader } from "./codeHeader";
+
+/**
+ * The three examples of the published standard (docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md, section 4) follow the
+ * standard themselves: each has a «Filas» line, the checker gives no note against the columns it declares, and each
+ * draws in the chart sandbox runtime the equivalence suites use.
+ */
+const DOC = fs.readFileSync(path.resolve(process.cwd(), "docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md"), "utf8");
+const BLOCKS = Array.from(DOC.matchAll(/```js\n([\s\S]*?)\n```/g), (match) => match[1]);
+
+const SIZE = { width: 640, height: 400 };
+
+const column = (name: string, type: string): ColumnInfo => ({ name, type, nullable: true });
+
+const TABLE_COLUMNS: ColumnInfo[] = [column("entidad", "VARCHAR"), column("pct", "DOUBLE")];
+const TABLE_ROWS: Record<string, unknown>[] = [
+  { entidad: "Aguascalientes", pct: 45.1 },
+  { entidad: "Morelos", pct: 24.9 },
+  { entidad: "Zacatecas", pct: 61.3 },
+];
+
+const square = (shift: number) =>
+  JSON.stringify({
+    type: "Polygon",
+    coordinates: [[[-100 + shift, 20], [-100 + shift, 21], [-99 + shift, 21], [-99 + shift, 20], [-100 + shift, 20]]],
+  });
+const MAP_COLUMNS: ColumnInfo[] = [
+  column("cve_ent", "INTEGER"),
+  column("entidad", "VARCHAR"),
+  column("pct", "DOUBLE"),
+  column("geometry", "VARCHAR"),
+];
+const MAP_ROWS: Record<string, unknown>[] = [
+  { cve_ent: 1, entidad: "Aguascalientes", pct: 45.1, geometry: square(0) },
+  { cve_ent: 2, entidad: "Baja California", pct: null, geometry: square(2) },
+];
+
+const EXAMPLES = [
+  { name: "barras con Plot", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Porcentaje por entidad" },
+  { name: "coropleta", columns: MAP_COLUMNS, rows: MAP_ROWS, title: "Porcentaje por entidad" },
+  { name: "figura con d3", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Las diez entidades con el porcentaje más alto" },
+];
+
+describe("the examples of the published standard", () => {
+  let sandbox: ChartSandbox;
+  beforeAll(() => {
+    sandbox = installChartSandbox();
+  });
+  afterAll(() => sandbox.dispose());
+
+  it("the document has exactly three js blocks", () => {
+    expect(BLOCKS).toHaveLength(3);
+  });
+
+  describe.each(EXAMPLES.map((example, index) => ({ ...example, index })))("example $index: $name", ({ index, columns, rows, title }) => {
+    it("has a «Filas» line in its header", () => {
+      expect(readCodeHeader(BLOCKS[index] ?? "").filas).not.toBeNull();
+    });
+
+    it("gives no note against the columns it declares", () => {
+      expect(checkCodeHeader(BLOCKS[index] ?? "", columns)).toEqual([]);
+    });
+
+    it("draws in the sandbox runtime", async () => {
+      const block = BLOCKS[index] ?? "";
+      const restore = installJsdomStubs(SIZE);
+      try {
+        const { answer, html } = await sandbox.draw({
+          codigo: block,
+          datos: rows,
+          columnas: columns.map(({ name, type }) => ({ name, type })),
+          totalFilas: rows.length,
+          size: SIZE,
+        });
+        expect(answer).toMatchObject({ tipo: "dibujada" });
+        expect(html).toContain("<svg");
+        expect(html).toContain(title);
+      } finally {
+        restore();
+      }
+    });
+  });
+});
+
+/**
+ * What the standard and the help say about the steps must be something a person can do on the canvas and true of
+ * the frame (review of 2026-12-08: H1, H3, H4 of the step's review).
+ */
+describe("the standard and the help describe what the canvas and the frame really do", () => {
+  const help = (key: "ruleInput") => t(`charts.codeStep.help.${key}`);
+
+  it("a «Consulta SQL» has one input on the canvas, so no example or rule asks for two (input1/input2)", () => {
+    expect(getInputPortCount("sql")).toBe(1);
+    expect(getInputPortCount("join")).toBe(2);
+    for (const block of BLOCKS) {
+      const sql = readCodeHeader(block).keys.SQL ?? "";
+      expect(sql).toMatch(/\binput\b/);
+      expect(sql).not.toMatch(/\binput\d/);
+    }
+    expect(DOC).not.toMatch(/input[12]/);
+    expect(DOC).not.toMatch(/conecta las dos a una «Consulta SQL»/);
+    expect(DOC).toContain("«Unir tablas»");
+    expect(help("ruleInput")).not.toMatch(/Une[^.;]*«Consulta SQL»/);
+    expect(help("ruleInput")).toContain("«Unir tablas»");
+  });
+
+  it("the row limit is stated for every step but JavaScript, not only after a query", () => {
+    expect(DOC).not.toContain("si viene de una consulta");
+    expect(DOC).toContain("como máximo **250 filas**, salvo después de un paso JavaScript");
+    expect(help("ruleInput")).not.toContain("si viene de una consulta");
+    expect(help("ruleInput")).toContain("salvo después de un paso JavaScript");
+  });
+
+  it("fetch exists in the frame but cannot connect: the standard says there is no network", () => {
+    expect(DOC).not.toMatch(/no existen[^.:]*`fetch`/);
+    expect(DOC).toContain("no hay red");
+  });
+
+  it("the left table of «Unir tablas» is the one on the upper input (input 1), whether the connection is dropped on the step or on a port", () => {
+    // The upper input is input index 0, and its tooltip says «entrada 1».
+    expect(getInputPortOffsetPercent(2, 0)).toBeLessThan(getInputPortOffsetPercent(2, 1));
+    expect(t("nodes.shell.portInputN", { n: 1 })).toContain("entrada 1");
+    // Dropped on the step: the first connection takes the free upper input, the second the lower one.
+    expect(resolveTargetInputIndex({ targetNodeId: "j", targetNodeType: "join", edges: [] })).toBe(0);
+    expect(resolveTargetInputIndex({ targetNodeId: "j", targetNodeType: "join", edges: [{ id: "e1", fromNodeId: "a", toNodeId: "j", toInputIndex: 0 }] })).toBe(1);
+    // Dropped on a port: that port decides, even when it is the first connection.
+    expect(resolveTargetInputIndex({ targetNodeId: "j", targetNodeType: "join", edges: [], explicitInputIndex: 1 })).toBe(1);
+    // «Unir tablas» takes its first upstream step as the left table; upstream steps are ordered by input index.
+    const edges = [
+      { id: "e2", fromNodeId: "consulta", toNodeId: "j", toInputIndex: 1 },
+      { id: "e1", fromNodeId: "estados", toNodeId: "j", toInputIndex: 0 },
+    ];
+    expect(getUpstreamNodes("j", edges)[0]).toBe("estados");
+    // So the standard names the upper input, not the order of connecting.
+    expect(DOC).not.toContain("la primera tabla que le conectas es la izquierda");
+    expect(DOC).not.toContain("conéctala primero");
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("la tabla izquierda es la que llega a su entrada de arriba (la entrada 1)");
+    expect(flat).toContain("`estados` a la entrada de arriba: es la tabla izquierda");
+  });
+
+  it("every example has a «Tablas» line; the choropleth says which two tables and how they are joined", () => {
+    expect(readCodeHeader(BLOCKS[0] ?? "").keys.Tablas).toBe("indicador");
+    expect(readCodeHeader(BLOCKS[1] ?? "").keys.Tablas).toBe("estados + indicador, unidas por cve_ent con «Unir tablas» (todas las filas de estados)");
+    expect(readCodeHeader(BLOCKS[2] ?? "").keys.Tablas).toBe("indicador");
+    for (const block of BLOCKS) {
+      const lines = block.split("\n");
+      const filas = lines.findIndex((line) => line.startsWith("// Filas:"));
+      expect(lines[filas + 1]).toMatch(/^\/\/ Tablas: /);
+      expect(lines[filas + 2]).toMatch(/^\/\/ SQL: /);
+    }
+  });
+
+  it("the template of the standard and of the help have the «Tablas» line between Filas and SQL, and seven keys are counted", () => {
+    const line = "// Tablas: <de qué tabla o tablas salen las filas; si son dos, cómo se unen>";
+    const docTemplate = /```text\n([\s\S]*?)\n```/.exec(DOC)?.[1] ?? "";
+    for (const template of [docTemplate, t("charts.codeStep.help.template")]) {
+      const lines = template.split("\n");
+      const index = lines.indexOf(line);
+      expect(index).toBeGreaterThan(0);
+      expect(lines[index - 1]).toMatch(/^\/\/ Filas: /);
+      expect(lines[index + 1]).toMatch(/^\/\/ SQL: /);
+      expect(lines).toHaveLength(7);
+    }
+    expect(DOC).not.toMatch(/\bseis\b/);
+    expect(DOC.replace(/\s+/g, " ")).toContain("de las siete claves");
+  });
+
+  it("the queries of the bar and d3 examples leave out empty values (a null would be drawn as 0)", () => {
+    expect(readCodeHeader(BLOCKS[0] ?? "").keys.SQL).toContain("AND pct IS NOT NULL");
+    expect(readCodeHeader(BLOCKS[2] ?? "").keys.SQL).toContain("AND pct IS NOT NULL");
+  });
+});

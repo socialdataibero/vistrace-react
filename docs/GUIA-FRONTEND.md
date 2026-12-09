@@ -366,12 +366,19 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   sola escritura. `ChartNode.tsx` solo elige el componente: `CodeChartStep` para la variante y el del catálogo para
   lo demás (sin hooks, porque deshacer puede cambiar la variante). El paso tiene a la izquierda una columna de
   `w-64` con la misma tarjeta de la pestaña «Código» (`ChartCodeCard`: «Código de la gráfica», el enlace «Ejecutar» y
-  el editor, que crece con el contenido); debajo, solo cuando aplican, el aviso de filas recortadas y el de error de
-  sintaxis. No tiene botón para ocultarla, línea de ayuda ni lista de columnas. A la derecha va la gráfica. **Se actualiza al escribir:** 700 ms después de la última tecla
+  el editor, que crece con el contenido); debajo, solo cuando aplican, el aviso de filas recortadas, el de error de
+  sintaxis y hasta tres notas del estándar del código (`chart/codeHeader.ts`; el estándar está en
+  `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): nunca detienen el dibujo. El código sin encabezado (sin el renglón
+  «// Filas:») no muestra ninguna nota mientras `SHOW_MISSING_FILAS_NOTE` (en `chart/codeHeader.ts`) sea `false`.
+  Junto al título de la tarjeta, el botón «Estructura del código» (`chart/CodeStructureHelp.tsx`; se quita con
+  `SHOW_CODE_STRUCTURE_HELP = false`) abre una ayuda de una pantalla; la pestaña «Código» de «Crear gráfica» no lo
+  tiene. No tiene botón para ocultarla ni lista de columnas. A la derecha va la gráfica. **Se actualiza al escribir:** 700 ms después de la última tecla
   (`CODE_STEP_LIVE_DELAY_MS`) guarda el borrador (`customCode`, una sola escritura, nunca `variant`) y el sandbox
   redibuja en el mismo documento; si la gráfica estaba detenida (en pausa, tiempo agotado o entorno), además pide
   un sandbox limpio. «Ejecutar» y Ctrl/⌘ + Intro guardan al momento y siempre piden un sandbox limpio; salir del
-  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra como inicio el código limpio de una barra
+  editor o cerrar el paso guarda lo pendiente. Sin código guardado muestra
+  como inicio dos renglones de encabezado del estándar (`// Forma: Columnas` y `// Filas:` con las columnas y los
+  tipos del paso anterior; `buildCodeStepStarterWithHeader`) y debajo, sin cambios, el código limpio de una barra
   vertical hecha con las filas del paso anterior (`buildCodeStepStarter(columnas, filas)` prepara las dos versiones de
   las filas y llama a `generateChartCode` con las filas y un encabezado de dos líneas de comentario, «Gráfica con
   Observable Plot o con d3.» y «Usa datos, width y height.»; elige columnas como una barra nueva del catálogo y devuelve
