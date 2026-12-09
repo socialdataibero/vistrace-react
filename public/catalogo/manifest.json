@@ -1,0 +1,957 @@
+{
+  "version": 1,
+  "origen": "Plantilla-Frameworks-main/src/data/muestra",
+  "entradas": [
+    {
+      "id": "estados",
+      "archivo": "estados.geojson",
+      "formato": "geojson",
+      "nombre": "Estados de México (geometría)",
+      "descripcion": "Polígonos de los 32 estados con clave, nombre, región, rejilla de mosaico y centroide.",
+      "procedencia": "Geometría real de referencia, no es dato de muestra; archivo de la plantilla: entidades.geojson.",
+      "clave": "cve_ent (1–32)",
+      "filas": 32,
+      "bytes": 186209,
+      "sha256": "a149307349c14ff7e5f40bcd412fd49a8e51b34ac1b0f8691dd3f910afb70428",
+      "geometria": true,
+      "fuentes": [
+        "src/data/muestra/entidades.geojson",
+        "src/components/geografia.js"
+      ],
+      "origenGeometria": "Origen no declarado en la plantilla.",
+      "columnas": [
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "iso",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "corto",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "col",
+          "tipo": "entero",
+          "unidad": "columna de la rejilla (0–11)"
+        },
+        {
+          "nombre": "fila",
+          "tipo": "entero",
+          "unidad": "fila de la rejilla (0–5)"
+        },
+        {
+          "nombre": "lon",
+          "tipo": "decimal",
+          "unidad": "grados"
+        },
+        {
+          "nombre": "lat",
+          "tipo": "decimal",
+          "unidad": "grados"
+        },
+        {
+          "nombre": "geometry",
+          "tipo": "geometria",
+          "unidad": null
+        }
+      ],
+      "notas": [
+        "La geometría es texto GeoJSON: en el código usa JSON.parse(d.geometry).",
+        "Anillos exteriores en sentido horario (convención de d3); no los inviertas.",
+        "Rejilla de mosaico mx_state_grid3 del paquete geofacet (Ryan Hafen).",
+        "El centroide es el del anillo exterior más grande."
+      ]
+    },
+    {
+      "id": "paises",
+      "archivo": "paises.geojson",
+      "formato": "geojson",
+      "nombre": "Países del mundo (geometría)",
+      "descripcion": "Polígonos de 176 países (sin la Antártida) y 5 países pequeños como puntos.",
+      "procedencia": "Geometría real de referencia, no es dato de muestra; archivo de la plantilla: mundo.json.",
+      "clave": "iso3",
+      "filas": 181,
+      "bytes": 209044,
+      "sha256": "150f2286f2d60be4e51d04a9fe9a9145c3b93b60c7f5a2213db9f6e5bc0f7281",
+      "geometria": true,
+      "fuentes": [
+        "src/data/muestra/mundo.json"
+      ],
+      "origenGeometria": "world-atlas 2.0.2 (Mike Bostock), escala 1:110 millones, derivado de Natural Earth; licencia ISC.",
+      "columnas": [
+        {
+          "nombre": "iso3",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "id_num",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "geometry",
+          "tipo": "geometria",
+          "unidad": null
+        }
+      ],
+      "notas": [
+        "La geometría es texto GeoJSON: en el código usa JSON.parse(d.geometry).",
+        "Los nombres de los polígonos están en inglés (world-atlas); los de los 5 puntos, en español.",
+        "HKG, MAC, MLT y SGP solo existen como puntos."
+      ]
+    },
+    {
+      "id": "indicador",
+      "archivo": "indicador.csv",
+      "formato": "csv",
+      "nombre": "Indicador por estado, año y sexo",
+      "descripcion": "Porcentaje con numerador, denominador, error estándar y casos; 2000 a 2020 cada cinco años.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: indicador.csv.",
+      "clave": "cve_ent, anio, sexo",
+      "filas": 465,
+      "bytes": 31635,
+      "sha256": "06927c734e1b6a78fa34572bceaf18de7585c0727c3b1645c457831a5fbf2ac3",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/indicador.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "personas (expandidas)"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "personas (expandidas)"
+        },
+        {
+          "nombre": "pct",
+          "tipo": "decimal",
+          "unidad": "% (0–100) = 100·num/den"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "puntos porcentuales (error estándar de pct)"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros de la muestra"
+        }
+      ],
+      "notas": [
+        "Faltan a propósito 2005 en Baja California Sur (3), Colima (6), Quintana Roo (23) y Tlaxcala (29), y 2015 en Campeche (4)."
+      ]
+    },
+    {
+      "id": "estados_indicadores",
+      "archivo": "estados_indicadores.csv",
+      "formato": "csv",
+      "nombre": "Internet, escolaridad e ingreso por estado",
+      "descripcion": "Una fila por estado y año (2016, 2020, 2024) con tres medidas y sus errores estándar.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gC_entidades.csv.",
+      "clave": "cve_ent, anio",
+      "filas": 96,
+      "bytes": 7790,
+      "sha256": "f0d3e88ee706ced71dbdd3a0f2c7c9b67f99ff119dd1245e73ef03667530c5de",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gC_entidades.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "internet",
+          "tipo": "decimal",
+          "unidad": "% de hogares con internet"
+        },
+        {
+          "nombre": "hogares_internet",
+          "tipo": "entero",
+          "unidad": "hogares"
+        },
+        {
+          "nombre": "hogares",
+          "tipo": "entero",
+          "unidad": "hogares"
+        },
+        {
+          "nombre": "internet_ee",
+          "tipo": "decimal",
+          "unidad": "puntos porcentuales"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros"
+        },
+        {
+          "nombre": "escolaridad",
+          "tipo": "decimal",
+          "unidad": "años promedio"
+        },
+        {
+          "nombre": "escolaridad_ee",
+          "tipo": "decimal",
+          "unidad": "años"
+        },
+        {
+          "nombre": "ingreso",
+          "tipo": "entero",
+          "unidad": "pesos mensuales de 2024 por persona"
+        },
+        {
+          "nombre": "ingreso_ee",
+          "tipo": "entero",
+          "unidad": "pesos mensuales de 2024 por persona"
+        }
+      ],
+      "notas": [
+        "Cada medida tiene su propio error estándar: internet_ee, escolaridad_ee, ingreso_ee."
+      ]
+    },
+    {
+      "id": "serie_anual",
+      "archivo": "serie_anual.csv",
+      "formato": "csv",
+      "nombre": "Informalidad e ingreso, serie anual",
+      "descripcion": "Serie de 2005 a 2024 por estado y nacional (cve_ent 0), por sexo.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: atlas_f_serie.csv.",
+      "clave": "cve_ent, indicador, sexo, anio",
+      "filas": 3960,
+      "bytes": 345199,
+      "sha256": "b6a6006bbe888270b3875a3c02de90d40d7fe7406bc82ba5dd217ad8f293f2b8",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/atlas_f_serie.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "tipo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "indicador",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "valor",
+          "tipo": "decimal",
+          "unidad": "informalidad: % de la población ocupada; ingreso: pesos mensuales de 2024"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "misma unidad que valor"
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "personas ocupadas"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "personas ocupadas"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros"
+        },
+        {
+          "nombre": "poblacion",
+          "tipo": "entero",
+          "unidad": "personas"
+        }
+      ],
+      "notas": [
+        "La fila nacional tiene cve_ent 0 y entidad «Nacional».",
+        "La unidad de valor y ee depende de indicador: porcentaje o pesos mensuales de 2024."
+      ]
+    },
+    {
+      "id": "migracion",
+      "archivo": "migracion.csv",
+      "formato": "csv",
+      "nombre": "Migración entre estados",
+      "descripcion": "Personas que cambiaron de estado por periodo, causa, grupo, edad y sexo.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: flujos_grupos.csv.",
+      "clave": "origen y destino (cve_ent)",
+      "filas": 18797,
+      "bytes": 1346424,
+      "sha256": "98837286ee5d0eef69411ef3438ae0f858c77010ab1ebc5c5e6598b08bbd4d81",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/flujos_grupos.csv",
+        "src/components/geografia.js"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "periodo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "causa",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "edad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "origen",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "origen_entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "destino",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "destino_entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "personas",
+          "tipo": "entero",
+          "unidad": "personas (expandidas)"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros"
+        }
+      ],
+      "notas": [
+        "Los grupos se enciman: «total» es su propio universo; no sumes grupos.",
+        "Baja California Sur, Campeche, Quintana Roo y Yucatán nunca aparecen como origen."
+      ]
+    },
+    {
+      "id": "poblacion_migracion",
+      "archivo": "poblacion_migracion.csv",
+      "formato": "csv",
+      "nombre": "Población para tasas de migración",
+      "descripcion": "Población por estado, periodo, grupo, edad y sexo, para dividir los flujos de migracion.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: poblacion_grupos.csv.",
+      "clave": "cve_ent, periodo, grupo, edad, sexo",
+      "filas": 1536,
+      "bytes": 85651,
+      "sha256": "92ebc5b1665d4e82baff7cd40cf9dc97136f8c2eee7e0df47f1b22c2a83c79b9",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/poblacion_grupos.csv",
+        "src/components/geografia.js"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "periodo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "edad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "poblacion",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "no_migrante",
+          "tipo": "entero",
+          "unidad": "personas"
+        }
+      ],
+      "notas": []
+    },
+    {
+      "id": "municipios",
+      "archivo": "municipios.csv",
+      "formato": "csv",
+      "nombre": "Municipios (puntos)",
+      "descripcion": "311 municipios ficticios con coordenadas, en 2020 y 2025.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: municipios.csv.",
+      "clave": "cve_mun; cve_ent",
+      "filas": 622,
+      "bytes": 61044,
+      "sha256": "e9f72c52b0d14f17d2017d5f7399ce98cf6998e0833c20d1370759a36e002f8e",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/municipios.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "cve_mun",
+          "tipo": "entero",
+          "unidad": "cve_ent·1000 + n (ficticio)"
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "lon",
+          "tipo": "decimal",
+          "unidad": "grados WGS84 (punto ficticio dentro del estado)"
+        },
+        {
+          "nombre": "lat",
+          "tipo": "decimal",
+          "unidad": "grados WGS84 (punto ficticio dentro del estado)"
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "pct",
+          "tipo": "decimal",
+          "unidad": "%"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros"
+        }
+      ],
+      "notas": [
+        "Municipios y coordenadas ficticios; cve_mun no se une con ninguna otra tabla."
+      ]
+    },
+    {
+      "id": "ocupados",
+      "archivo": "ocupados.csv",
+      "formato": "csv",
+      "nombre": "Personas ocupadas (microdatos)",
+      "descripcion": "Una fila por persona con edad, sector, horas, ingreso y factor de expansión.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gC_ocupados.csv.",
+      "clave": "sin clave de lugar",
+      "filas": 16000,
+      "bytes": 637912,
+      "sha256": "6202ab5a0b674677b0df8f05add204de47c8e270c4d5d2a55edf782847494b58",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gC_ocupados.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "edad",
+          "tipo": "entero",
+          "unidad": "años"
+        },
+        {
+          "nombre": "sector",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "horas",
+          "tipo": "entero",
+          "unidad": "horas por semana"
+        },
+        {
+          "nombre": "ingreso",
+          "tipo": "entero",
+          "unidad": "pesos mensuales de 2024"
+        },
+        {
+          "nombre": "factor",
+          "tipo": "entero",
+          "unidad": "factor de expansión: personas que representa la fila"
+        }
+      ],
+      "notas": [
+        "Para gráficas, agrega en SQL antes: un paso de gráfica recibe 250 filas."
+      ]
+    },
+    {
+      "id": "edades",
+      "archivo": "edades.csv",
+      "formato": "csv",
+      "nombre": "Población por grupo de edad",
+      "descripcion": "Personas por año, sexo y grupo quinquenal de edad.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: edades.csv.",
+      "clave": "anio, sexo, edad",
+      "filas": 160,
+      "bytes": 7228,
+      "sha256": "968934984a9a33b866d19f901367b09ca84df4fc1a88289c8315805cdfaebea3",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/edades.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "edad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "orden",
+          "tipo": "entero",
+          "unidad": "orden del grupo de edad (0–15)"
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "pct",
+          "tipo": "decimal",
+          "unidad": "%"
+        }
+      ],
+      "notas": []
+    },
+    {
+      "id": "gasto",
+      "archivo": "gasto.csv",
+      "formato": "csv",
+      "nombre": "Gasto de los hogares por rubro",
+      "descripcion": "Gasto trimestral por hogar en 9 rubros, 5 de ellos abiertos en subrubros.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: atlas_h_subrubros.csv y atlas_a_gasto.csv.",
+      "clave": "grupo, anio, rubro, subrubro",
+      "filas": 261,
+      "bytes": 24095,
+      "sha256": "cce5b43402e603249f5fcbfd48744e16a738c5175c35ef510971654dd96690ab",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/atlas_h_subrubros.csv",
+        "src/data/muestra/atlas_a_gasto.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "rubro",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "subrubro",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "monto",
+          "tipo": "entero",
+          "unidad": "pesos de 2024, gasto trimestral promedio por hogar"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "entero",
+          "unidad": "pesos"
+        },
+        {
+          "nombre": "total",
+          "tipo": "entero",
+          "unidad": "pesos, gasto total del grupo y año"
+        }
+      ],
+      "notas": [
+        "En los 4 rubros sin subrubros, subrubro repite el rubro."
+      ]
+    },
+    {
+      "id": "pisa",
+      "archivo": "pisa.csv",
+      "formato": "csv",
+      "nombre": "Puntajes PISA por país",
+      "descripcion": "Puntaje de matemáticas en 2012 y 2022 con error estándar, una fila por país y año.",
+      "procedencia": "Datos de muestra (sintéticos): los puntajes no son resultados oficiales de PISA ni describen a ningún país real. Archivo de la plantilla: atlas_h_pisa.csv.",
+      "clave": "iso3, anio",
+      "filas": 164,
+      "bytes": 6008,
+      "sha256": "176eef983931f8bf20f3e5c47982b273e300060ffc5a86b96a556146fd47a87b",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/atlas_h_pisa.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "iso3",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "pais",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "continente",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "ocde",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "latam",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "puntaje",
+          "tipo": "entero",
+          "unidad": "puntos PISA, matemáticas"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "puntos"
+        }
+      ],
+      "notas": [
+        "Sin dato en 19 países en 2012 y en 2 en 2022: puntaje y ee vacíos."
+      ]
+    },
+    {
+      "id": "transiciones",
+      "archivo": "transiciones.csv",
+      "formato": "csv",
+      "nombre": "Transiciones entre niveles",
+      "descripcion": "Personas que pasan de un nivel a otro entre 2000, 2010 y 2020.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: flujos.csv.",
+      "clave": "etapa, nivel_origen, nivel_destino",
+      "filas": 18,
+      "bytes": 804,
+      "sha256": "5be050e88579c5749d81f54afab958e87bc6820c9485431241180fc265d69136",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/flujos.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "etapa",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "anio_desde",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "anio_hasta",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "nivel_origen",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "nivel_destino",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "personas",
+          "tipo": "entero",
+          "unidad": "personas"
+        }
+      ],
+      "notas": []
+    },
+    {
+      "id": "conjuntos",
+      "archivo": "conjuntos.csv",
+      "formato": "csv",
+      "nombre": "Lengua indígena y autoadscripción",
+      "descripcion": "Personas que hablan una lengua indígena, que se consideran indígenas o ambas, por universo.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gE_euler.csv.",
+      "clave": "anio, edad, sexo, universo",
+      "filas": 24,
+      "bytes": 1770,
+      "sha256": "87ee2f90676473952c4d5a8451bafc8b167554fd50c8ea7cd0fcbdfc6abf56a8",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gE_euler.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "edad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "universo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "total",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "hli",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "auto",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "ambos",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "casos_hli",
+          "tipo": "entero",
+          "unidad": "registros"
+        },
+        {
+          "nombre": "casos_auto",
+          "tipo": "entero",
+          "unidad": "registros"
+        },
+        {
+          "nombre": "casos_ambos",
+          "tipo": "entero",
+          "unidad": "registros"
+        }
+      ],
+      "notas": []
+    }
+  ]
+}

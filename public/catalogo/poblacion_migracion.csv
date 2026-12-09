@@ -1,0 +1,1537 @@
+periodo,cve_ent,entidad,grupo,edad,sexo,poblacion,no_migrante
+2015-2020,1,Aguascalientes,total,5-17,Mujeres,170785,165600
+2015-2020,1,Aguascalientes,hli,5-17,Mujeres,547,533
+2015-2020,1,Aguascalientes,indigena,5-17,Mujeres,11357,11064
+2015-2020,1,Aguascalientes,afro,5-17,Mujeres,1691,1647
+2015-2020,1,Aguascalientes,discapacidad,5-17,Mujeres,4440,4325
+2015-2020,1,Aguascalientes,otro_pais,5-17,Mujeres,3586,3493
+2015-2020,1,Aguascalientes,total,5-17,Hombres,164529,159534
+2015-2020,1,Aguascalientes,hli,5-17,Hombres,526,512
+2015-2020,1,Aguascalientes,indigena,5-17,Hombres,10941,10659
+2015-2020,1,Aguascalientes,afro,5-17,Hombres,1629,1587
+2015-2020,1,Aguascalientes,discapacidad,5-17,Hombres,4278,4168
+2015-2020,1,Aguascalientes,otro_pais,5-17,Hombres,3455,3366
+2015-2020,1,Aguascalientes,total,18+,Mujeres,501153,485939
+2015-2020,1,Aguascalientes,hli,18+,Mujeres,2105,2051
+2015-2020,1,Aguascalientes,indigena,18+,Mujeres,35782,34859
+2015-2020,1,Aguascalientes,afro,18+,Mujeres,5678,5531
+2015-2020,1,Aguascalientes,discapacidad,18+,Mujeres,30570,29781
+2015-2020,1,Aguascalientes,otro_pais,18+,Mujeres,2756,2685
+2015-2020,1,Aguascalientes,total,18+,Hombres,477618,463118
+2015-2020,1,Aguascalientes,hli,18+,Hombres,2006,1954
+2015-2020,1,Aguascalientes,indigena,18+,Hombres,34102,33222
+2015-2020,1,Aguascalientes,afro,18+,Hombres,5411,5271
+2015-2020,1,Aguascalientes,discapacidad,18+,Hombres,29135,28383
+2015-2020,1,Aguascalientes,otro_pais,18+,Hombres,2627,2559
+2015-2020,2,Baja California,total,5-17,Mujeres,456687,439962
+2015-2020,2,Baja California,hli,5-17,Mujeres,5480,5309
+2015-2020,2,Baja California,indigena,5-17,Mujeres,43385,42034
+2015-2020,2,Baja California,afro,5-17,Mujeres,4521,4380
+2015-2020,2,Baja California,discapacidad,5-17,Mujeres,11874,11504
+2015-2020,2,Baja California,otro_pais,5-17,Mujeres,21099,20442
+2015-2020,2,Baja California,total,5-17,Hombres,432724,416877
+2015-2020,2,Baja California,hli,5-17,Hombres,5193,5031
+2015-2020,2,Baja California,indigena,5-17,Hombres,41109,39829
+2015-2020,2,Baja California,afro,5-17,Hombres,4284,4151
+2015-2020,2,Baja California,discapacidad,5-17,Hombres,11251,10901
+2015-2020,2,Baja California,otro_pais,5-17,Hombres,19992,19370
+2015-2020,2,Baja California,total,18+,Mujeres,1322487,1274055
+2015-2020,2,Baja California,hli,18+,Mujeres,20829,20181
+2015-2020,2,Baja California,indigena,18+,Mujeres,134894,130695
+2015-2020,2,Baja California,afro,18+,Mujeres,14984,14518
+2015-2020,2,Baja California,discapacidad,18+,Mujeres,80672,78161
+2015-2020,2,Baja California,otro_pais,18+,Mujeres,16002,15504
+2015-2020,2,Baja California,total,18+,Hombres,1262083,1215863
+2015-2020,2,Baja California,hli,18+,Hombres,19878,19259
+2015-2020,2,Baja California,indigena,18+,Hombres,128732,124725
+2015-2020,2,Baja California,afro,18+,Hombres,14299,13854
+2015-2020,2,Baja California,discapacidad,18+,Hombres,76987,74590
+2015-2020,2,Baja California,otro_pais,18+,Hombres,15271,14796
+2015-2020,3,Baja California Sur,total,5-17,Mujeres,94682,91369
+2015-2020,3,Baja California Sur,hli,5-17,Mujeres,1515,1470
+2015-2020,3,Baja California Sur,indigena,5-17,Mujeres,10794,10473
+2015-2020,3,Baja California Sur,afro,5-17,Mujeres,2812,2728
+2015-2020,3,Baja California Sur,discapacidad,5-17,Mujeres,2462,2389
+2015-2020,3,Baja California Sur,otro_pais,5-17,Mujeres,2982,2893
+2015-2020,3,Baja California Sur,total,5-17,Hombres,93002,89748
+2015-2020,3,Baja California Sur,hli,5-17,Hombres,1488,1444
+2015-2020,3,Baja California Sur,indigena,5-17,Hombres,10602,10287
+2015-2020,3,Baja California Sur,afro,5-17,Hombres,2762,2680
+2015-2020,3,Baja California Sur,discapacidad,5-17,Hombres,2418,2346
+2015-2020,3,Baja California Sur,otro_pais,5-17,Hombres,2930,2843
+2015-2020,3,Baja California Sur,total,18+,Mujeres,278367,268626
+2015-2020,3,Baja California Sur,hli,18+,Mujeres,5846,5672
+2015-2020,3,Baja California Sur,indigena,18+,Mujeres,34072,33059
+2015-2020,3,Baja California Sur,afro,18+,Mujeres,9462,9181
+2015-2020,3,Baja California Sur,discapacidad,18+,Mujeres,16980,16475
+2015-2020,3,Baja California Sur,otro_pais,18+,Mujeres,2297,2229
+2015-2020,3,Baja California Sur,total,18+,Hombres,269140,259722
+2015-2020,3,Baja California Sur,hli,18+,Hombres,5652,5484
+2015-2020,3,Baja California Sur,indigena,18+,Hombres,32943,31963
+2015-2020,3,Baja California Sur,afro,18+,Hombres,9148,8876
+2015-2020,3,Baja California Sur,discapacidad,18+,Hombres,16418,15930
+2015-2020,3,Baja California Sur,otro_pais,18+,Hombres,2220,2154
+2015-2020,4,Campeche,total,5-17,Mujeres,112735,109670
+2015-2020,4,Campeche,hli,5-17,Mujeres,8117,7929
+2015-2020,4,Campeche,indigena,5-17,Mujeres,50336,49173
+2015-2020,4,Campeche,afro,5-17,Mujeres,1116,1090
+2015-2020,4,Campeche,discapacidad,5-17,Mujeres,2931,2863
+2015-2020,4,Campeche,otro_pais,5-17,Mujeres,2367,2312
+2015-2020,4,Campeche,total,5-17,Hombres,107777,104847
+2015-2020,4,Campeche,hli,5-17,Hombres,7760,7581
+2015-2020,4,Campeche,indigena,5-17,Hombres,48122,47010
+2015-2020,4,Campeche,afro,5-17,Hombres,1067,1042
+2015-2020,4,Campeche,discapacidad,5-17,Hombres,2802,2737
+2015-2020,4,Campeche,otro_pais,5-17,Hombres,2263,2211
+2015-2020,4,Campeche,total,18+,Mujeres,326800,317915
+2015-2020,4,Campeche,hli,18+,Mujeres,30883,30169
+2015-2020,4,Campeche,indigena,18+,Mujeres,156668,153048
+2015-2020,4,Campeche,afro,18+,Mujeres,3703,3617
+2015-2020,4,Campeche,discapacidad,18+,Mujeres,19935,19474
+2015-2020,4,Campeche,otro_pais,18+,Mujeres,1797,1755
+2015-2020,4,Campeche,total,18+,Hombres,316439,307836
+2015-2020,4,Campeche,hli,18+,Hombres,29903,29212
+2015-2020,4,Campeche,indigena,18+,Hombres,151701,148195
+2015-2020,4,Campeche,afro,18+,Hombres,3585,3502
+2015-2020,4,Campeche,discapacidad,18+,Hombres,19303,18857
+2015-2020,4,Campeche,otro_pais,18+,Hombres,1740,1700
+2015-2020,5,Coahuila,total,5-17,Mujeres,385868,373552
+2015-2020,5,Coahuila,hli,5-17,Mujeres,1235,1201
+2015-2020,5,Coahuila,indigena,5-17,Mujeres,25660,24964
+2015-2020,5,Coahuila,afro,5-17,Mujeres,3820,3716
+2015-2020,5,Coahuila,discapacidad,5-17,Mujeres,10033,9761
+2015-2020,5,Coahuila,otro_pais,5-17,Mujeres,8103,7883
+2015-2020,5,Coahuila,total,5-17,Hombres,354253,342946
+2015-2020,5,Coahuila,hli,5-17,Hombres,1134,1103
+2015-2020,5,Coahuila,indigena,5-17,Hombres,23558,22919
+2015-2020,5,Coahuila,afro,5-17,Hombres,3507,3412
+2015-2020,5,Coahuila,discapacidad,5-17,Hombres,9211,8961
+2015-2020,5,Coahuila,otro_pais,5-17,Hombres,7439,7237
+2015-2020,5,Coahuila,total,18+,Mujeres,1091357,1056524
+2015-2020,5,Coahuila,hli,18+,Mujeres,4584,4460
+2015-2020,5,Coahuila,indigena,18+,Mujeres,77923,75809
+2015-2020,5,Coahuila,afro,18+,Mujeres,12365,12030
+2015-2020,5,Coahuila,discapacidad,18+,Mujeres,66573,64767
+2015-2020,5,Coahuila,otro_pais,18+,Mujeres,6002,5839
+2015-2020,5,Coahuila,total,18+,Hombres,1051488,1017927
+2015-2020,5,Coahuila,hli,18+,Hombres,4416,4296
+2015-2020,5,Coahuila,indigena,18+,Hombres,75076,73039
+2015-2020,5,Coahuila,afro,18+,Hombres,11913,11590
+2015-2020,5,Coahuila,discapacidad,18+,Hombres,64141,62401
+2015-2020,5,Coahuila,otro_pais,18+,Hombres,5783,5626
+2015-2020,6,Colima,total,5-17,Mujeres,89132,86933
+2015-2020,6,Colima,hli,5-17,Mujeres,285,279
+2015-2020,6,Colima,indigena,5-17,Mujeres,5927,5803
+2015-2020,6,Colima,afro,5-17,Mujeres,1444,1414
+2015-2020,6,Colima,discapacidad,5-17,Mujeres,2317,2268
+2015-2020,6,Colima,otro_pais,5-17,Mujeres,1872,1833
+2015-2020,6,Colima,total,5-17,Hombres,84279,82200
+2015-2020,6,Colima,hli,5-17,Hombres,270,264
+2015-2020,6,Colima,indigena,5-17,Hombres,5605,5487
+2015-2020,6,Colima,afro,5-17,Hombres,1365,1336
+2015-2020,6,Colima,discapacidad,5-17,Hombres,2191,2145
+2015-2020,6,Colima,otro_pais,5-17,Hombres,1770,1733
+2015-2020,6,Colima,total,18+,Mujeres,262276,255806
+2015-2020,6,Colima,hli,18+,Mujeres,1102,1079
+2015-2020,6,Colima,indigena,18+,Mujeres,18727,18334
+2015-2020,6,Colima,afro,18+,Mujeres,4863,4761
+2015-2020,6,Colima,discapacidad,18+,Mujeres,15999,15664
+2015-2020,6,Colima,otro_pais,18+,Mujeres,1443,1413
+2015-2020,6,Colima,total,18+,Hombres,249503,243348
+2015-2020,6,Colima,hli,18+,Hombres,1048,1026
+2015-2020,6,Colima,indigena,18+,Hombres,17815,17441
+2015-2020,6,Colima,afro,18+,Hombres,4626,4529
+2015-2020,6,Colima,discapacidad,18+,Hombres,15220,14901
+2015-2020,6,Colima,otro_pais,18+,Hombres,1372,1343
+2015-2020,7,Chiapas,total,5-17,Mujeres,667098,651739
+2015-2020,7,Chiapas,hli,5-17,Mujeres,149430,146506
+2015-2020,7,Chiapas,indigena,5-17,Mujeres,228147,223682
+2015-2020,7,Chiapas,afro,5-17,Mujeres,6604,6475
+2015-2020,7,Chiapas,discapacidad,5-17,Mujeres,17345,17006
+2015-2020,7,Chiapas,otro_pais,5-17,Mujeres,35023,34338
+2015-2020,7,Chiapas,total,5-17,Hombres,634175,619574
+2015-2020,7,Chiapas,hli,5-17,Hombres,142055,139275
+2015-2020,7,Chiapas,indigena,5-17,Hombres,216888,212644
+2015-2020,7,Chiapas,afro,5-17,Hombres,6278,6155
+2015-2020,7,Chiapas,discapacidad,5-17,Hombres,16489,16166
+2015-2020,7,Chiapas,otro_pais,5-17,Hombres,33294,32642
+2015-2020,7,Chiapas,total,18+,Mujeres,1946509,1901694
+2015-2020,7,Chiapas,hli,18+,Mujeres,572274,561075
+2015-2020,7,Chiapas,indigena,18+,Mujeres,714758,700770
+2015-2020,7,Chiapas,afro,18+,Mujeres,22054,21622
+2015-2020,7,Chiapas,discapacidad,18+,Mujeres,118737,116413
+2015-2020,7,Chiapas,otro_pais,18+,Mujeres,26765,26241
+2015-2020,7,Chiapas,total,18+,Hombres,1808079,1766451
+2015-2020,7,Chiapas,hli,18+,Hombres,531575,521172
+2015-2020,7,Chiapas,indigena,18+,Hombres,663927,650934
+2015-2020,7,Chiapas,afro,18+,Hombres,20486,20085
+2015-2020,7,Chiapas,discapacidad,18+,Hombres,110293,108135
+2015-2020,7,Chiapas,otro_pais,18+,Hombres,24861,24374
+2015-2020,8,Chihuahua,total,5-17,Mujeres,451520,439763
+2015-2020,8,Chihuahua,hli,5-17,Mujeres,10836,10596
+2015-2020,8,Chihuahua,indigena,5-17,Mujeres,47184,46140
+2015-2020,8,Chihuahua,afro,5-17,Mujeres,4470,4371
+2015-2020,8,Chihuahua,discapacidad,5-17,Mujeres,11740,11480
+2015-2020,8,Chihuahua,otro_pais,5-17,Mujeres,17067,16689
+2015-2020,8,Chihuahua,total,5-17,Hombres,434643,423325
+2015-2020,8,Chihuahua,hli,5-17,Hombres,10431,10200
+2015-2020,8,Chihuahua,indigena,5-17,Hombres,45420,44415
+2015-2020,8,Chihuahua,afro,5-17,Hombres,4303,4208
+2015-2020,8,Chihuahua,discapacidad,5-17,Hombres,11301,11051
+2015-2020,8,Chihuahua,otro_pais,5-17,Hombres,16430,16066
+2015-2020,8,Chihuahua,total,18+,Mujeres,1334920,1300159
+2015-2020,8,Chihuahua,hli,18+,Mujeres,42050,41119
+2015-2020,8,Chihuahua,indigena,18+,Mujeres,149778,146463
+2015-2020,8,Chihuahua,afro,18+,Mujeres,15125,14790
+2015-2020,8,Chihuahua,discapacidad,18+,Mujeres,81430,79628
+2015-2020,8,Chihuahua,otro_pais,18+,Mujeres,13216,12923
+2015-2020,8,Chihuahua,total,18+,Hombres,1263398,1230500
+2015-2020,8,Chihuahua,hli,18+,Hombres,39797,38916
+2015-2020,8,Chihuahua,indigena,18+,Hombres,141753,138616
+2015-2020,8,Chihuahua,afro,18+,Hombres,14314,13997
+2015-2020,8,Chihuahua,discapacidad,18+,Hombres,77067,75361
+2015-2020,8,Chihuahua,otro_pais,18+,Hombres,12508,12231
+2015-2020,9,Ciudad de México,total,5-17,Mujeres,1135299,1093945
+2015-2020,9,Ciudad de México,hli,5-17,Mujeres,13624,13202
+2015-2020,9,Ciudad de México,indigena,5-17,Mujeres,118639,114966
+2015-2020,9,Ciudad de México,afro,5-17,Mujeres,26566,25743
+2015-2020,9,Ciudad de México,discapacidad,5-17,Mujeres,29518,28604
+2015-2020,9,Ciudad de México,otro_pais,5-17,Mujeres,23841,23103
+2015-2020,9,Ciudad de México,total,5-17,Hombres,1087544,1047929
+2015-2020,9,Ciudad de México,hli,5-17,Hombres,13051,12647
+2015-2020,9,Ciudad de México,indigena,5-17,Hombres,113648,110129
+2015-2020,9,Ciudad de México,afro,5-17,Hombres,25449,24661
+2015-2020,9,Ciudad de México,discapacidad,5-17,Hombres,28276,27401
+2015-2020,9,Ciudad de México,otro_pais,5-17,Hombres,22838,22131
+2015-2020,9,Ciudad de México,total,18+,Mujeres,3244239,3126065
+2015-2020,9,Ciudad de México,hli,18+,Mujeres,51097,49515
+2015-2020,9,Ciudad de México,indigena,18+,Mujeres,364004,352734
+2015-2020,9,Ciudad de México,afro,18+,Mujeres,86881,84191
+2015-2020,9,Ciudad de México,discapacidad,18+,Mujeres,197899,191772
+2015-2020,9,Ciudad de México,otro_pais,18+,Mujeres,17843,17291
+2015-2020,9,Ciudad de México,total,18+,Hombres,3126570,3012682
+2015-2020,9,Ciudad de México,hli,18+,Hombres,49243,47718
+2015-2020,9,Ciudad de México,indigena,18+,Hombres,350801,339940
+2015-2020,9,Ciudad de México,afro,18+,Hombres,83730,81138
+2015-2020,9,Ciudad de México,discapacidad,18+,Hombres,190721,184816
+2015-2020,9,Ciudad de México,otro_pais,18+,Hombres,17196,16664
+2015-2020,10,Durango,total,5-17,Mujeres,218082,212962
+2015-2020,10,Durango,hli,5-17,Mujeres,3489,3419
+2015-2020,10,Durango,indigena,5-17,Mujeres,20718,20305
+2015-2020,10,Durango,afro,5-17,Mujeres,2159,2116
+2015-2020,10,Durango,discapacidad,5-17,Mujeres,5670,5557
+2015-2020,10,Durango,otro_pais,5-17,Mujeres,4580,4489
+2015-2020,10,Durango,total,5-17,Hombres,209258,204345
+2015-2020,10,Durango,hli,5-17,Hombres,3348,3281
+2015-2020,10,Durango,indigena,5-17,Hombres,19879,19482
+2015-2020,10,Durango,afro,5-17,Hombres,2072,2031
+2015-2020,10,Durango,discapacidad,5-17,Hombres,5441,5332
+2015-2020,10,Durango,otro_pais,5-17,Hombres,4394,4306
+2015-2020,10,Durango,total,18+,Mujeres,639315,624305
+2015-2020,10,Durango,hli,18+,Mujeres,13426,13158
+2015-2020,10,Durango,indigena,18+,Mujeres,65210,63909
+2015-2020,10,Durango,afro,18+,Mujeres,7243,7098
+2015-2020,10,Durango,discapacidad,18+,Mujeres,38998,38220
+2015-2020,10,Durango,otro_pais,18+,Mujeres,3516,3446
+2015-2020,10,Durango,total,18+,Hombres,617053,602565
+2015-2020,10,Durango,hli,18+,Hombres,12958,12699
+2015-2020,10,Durango,indigena,18+,Hombres,62939,61683
+2015-2020,10,Durango,afro,18+,Hombres,6991,6851
+2015-2020,10,Durango,discapacidad,18+,Hombres,37640,36889
+2015-2020,10,Durango,otro_pais,18+,Hombres,3394,3326
+2015-2020,11,Guanajuato,total,5-17,Mujeres,727790,703682
+2015-2020,11,Guanajuato,hli,5-17,Mujeres,2329,2263
+2015-2020,11,Guanajuato,indigena,5-17,Mujeres,55312,53755
+2015-2020,11,Guanajuato,afro,5-17,Mujeres,7205,7002
+2015-2020,11,Guanajuato,discapacidad,5-17,Mujeres,18923,18390
+2015-2020,11,Guanajuato,otro_pais,5-17,Mujeres,19869,19310
+2015-2020,11,Guanajuato,total,5-17,Hombres,707119,683695
+2015-2020,11,Guanajuato,hli,5-17,Hombres,2263,2199
+2015-2020,11,Guanajuato,indigena,5-17,Hombres,53741,52228
+2015-2020,11,Guanajuato,afro,5-17,Hombres,7000,6803
+2015-2020,11,Guanajuato,discapacidad,5-17,Hombres,18385,17867
+2015-2020,11,Guanajuato,otro_pais,5-17,Hombres,19304,18760
+2015-2020,11,Guanajuato,total,18+,Mujeres,2176660,2104558
+2015-2020,11,Guanajuato,hli,18+,Mujeres,9142,8885
+2015-2020,11,Guanajuato,indigena,18+,Mujeres,177615,172614
+2015-2020,11,Guanajuato,afro,18+,Mujeres,24662,23968
+2015-2020,11,Guanajuato,discapacidad,18+,Mujeres,132776,129037
+2015-2020,11,Guanajuato,otro_pais,18+,Mujeres,15563,15125
+2015-2020,11,Guanajuato,total,18+,Hombres,2059052,1990845
+2015-2020,11,Guanajuato,hli,18+,Hombres,8648,8405
+2015-2020,11,Guanajuato,indigena,18+,Hombres,168019,163288
+2015-2020,11,Guanajuato,afro,18+,Hombres,23329,22672
+2015-2020,11,Guanajuato,discapacidad,18+,Hombres,125602,122065
+2015-2020,11,Guanajuato,otro_pais,18+,Hombres,14722,14307
+2015-2020,12,Guerrero,total,5-17,Mujeres,425515,414363
+2015-2020,12,Guerrero,hli,5-17,Mujeres,51062,49924
+2015-2020,12,Guerrero,indigena,5-17,Mujeres,133399,130427
+2015-2020,12,Guerrero,afro,5-17,Mujeres,32935,32201
+2015-2020,12,Guerrero,discapacidad,5-17,Mujeres,11063,10817
+2015-2020,12,Guerrero,otro_pais,5-17,Mujeres,8936,8737
+2015-2020,12,Guerrero,total,5-17,Hombres,411302,400522
+2015-2020,12,Guerrero,hli,5-17,Hombres,49356,48256
+2015-2020,12,Guerrero,indigena,5-17,Hombres,128943,126071
+2015-2020,12,Guerrero,afro,5-17,Hombres,31835,31126
+2015-2020,12,Guerrero,discapacidad,5-17,Hombres,10694,10456
+2015-2020,12,Guerrero,otro_pais,5-17,Hombres,8637,8445
+2015-2020,12,Guerrero,total,18+,Mujeres,1246880,1214201
+2015-2020,12,Guerrero,hli,18+,Mujeres,196384,192009
+2015-2020,12,Guerrero,indigena,18+,Mujeres,419700,410350
+2015-2020,12,Guerrero,afro,18+,Mujeres,110449,107988
+2015-2020,12,Guerrero,discapacidad,18+,Mujeres,76060,74366
+2015-2020,12,Guerrero,otro_pais,18+,Mujeres,6858,6705
+2015-2020,12,Guerrero,total,18+,Hombres,1183708,1152685
+2015-2020,12,Guerrero,hli,18+,Hombres,186434,182281
+2015-2020,12,Guerrero,indigena,18+,Hombres,398436,389560
+2015-2020,12,Guerrero,afro,18+,Hombres,104853,102517
+2015-2020,12,Guerrero,discapacidad,18+,Hombres,72206,70597
+2015-2020,12,Guerrero,otro_pais,18+,Hombres,6510,6365
+2015-2020,13,Hidalgo,total,5-17,Mujeres,374832,362213
+2015-2020,13,Hidalgo,hli,5-17,Mujeres,35984,34954
+2015-2020,13,Hidalgo,indigena,5-17,Mujeres,128193,124525
+2015-2020,13,Hidalgo,afro,5-17,Mujeres,3711,3605
+2015-2020,13,Hidalgo,discapacidad,5-17,Mujeres,9746,9467
+2015-2020,13,Hidalgo,otro_pais,5-17,Mujeres,7871,7646
+2015-2020,13,Hidalgo,total,5-17,Hombres,352651,340778
+2015-2020,13,Hidalgo,hli,5-17,Hombres,33854,32885
+2015-2020,13,Hidalgo,indigena,5-17,Hombres,120607,117156
+2015-2020,13,Hidalgo,afro,5-17,Hombres,3491,3391
+2015-2020,13,Hidalgo,discapacidad,5-17,Hombres,9169,8907
+2015-2020,13,Hidalgo,otro_pais,5-17,Hombres,7406,7194
+2015-2020,13,Hidalgo,total,18+,Mujeres,1096816,1059890
+2015-2020,13,Hidalgo,hli,18+,Mujeres,138199,134244
+2015-2020,13,Hidalgo,indigena,18+,Mujeres,402751,391226
+2015-2020,13,Hidalgo,afro,18+,Mujeres,12427,12071
+2015-2020,13,Hidalgo,discapacidad,18+,Mujeres,66906,64991
+2015-2020,13,Hidalgo,otro_pais,18+,Mujeres,6032,5859
+2015-2020,13,Hidalgo,total,18+,Hombres,1040679,1005643
+2015-2020,13,Hidalgo,hli,18+,Hombres,131126,127374
+2015-2020,13,Hidalgo,indigena,18+,Hombres,382137,371202
+2015-2020,13,Hidalgo,afro,18+,Hombres,11791,11454
+2015-2020,13,Hidalgo,discapacidad,18+,Hombres,63481,61664
+2015-2020,13,Hidalgo,otro_pais,18+,Hombres,5724,5560
+2015-2020,14,Jalisco,total,5-17,Mujeres,1017429,980139
+2015-2020,14,Jalisco,hli,5-17,Mujeres,5698,5520
+2015-2020,14,Jalisco,indigena,5-17,Mujeres,96656,93645
+2015-2020,14,Jalisco,afro,5-17,Mujeres,10073,9759
+2015-2020,14,Jalisco,discapacidad,5-17,Mujeres,26453,25629
+2015-2020,14,Jalisco,otro_pais,5-17,Mujeres,29912,28980
+2015-2020,14,Jalisco,total,5-17,Hombres,982237,946237
+2015-2020,14,Jalisco,hli,5-17,Hombres,5501,5330
+2015-2020,14,Jalisco,indigena,5-17,Hombres,93312,90405
+2015-2020,14,Jalisco,afro,5-17,Hombres,9724,9421
+2015-2020,14,Jalisco,discapacidad,5-17,Hombres,25538,24742
+2015-2020,14,Jalisco,otro_pais,5-17,Hombres,28878,27978
+2015-2020,14,Jalisco,total,18+,Mujeres,2979368,2870171
+2015-2020,14,Jalisco,hli,18+,Mujeres,21898,21216
+2015-2020,14,Jalisco,indigena,18+,Mujeres,303895,294428
+2015-2020,14,Jalisco,afro,18+,Mujeres,33756,32704
+2015-2020,14,Jalisco,discapacidad,18+,Mujeres,181741,176079
+2015-2020,14,Jalisco,otro_pais,18+,Mujeres,22941,22226
+2015-2020,14,Jalisco,total,18+,Hombres,2783096,2681092
+2015-2020,14,Jalisco,hli,18+,Hombres,20456,19819
+2015-2020,14,Jalisco,indigena,18+,Hombres,283876,275032
+2015-2020,14,Jalisco,afro,18+,Hombres,31532,30550
+2015-2020,14,Jalisco,discapacidad,18+,Hombres,169769,164480
+2015-2020,14,Jalisco,otro_pais,18+,Hombres,21430,20762
+2015-2020,15,Estado de México,total,5-17,Mujeres,2063061,1957783
+2015-2020,15,Estado de México,hli,5-17,Mujeres,49513,47365
+2015-2020,15,Estado de México,indigena,5-17,Mujeres,333184,318732
+2015-2020,15,Estado de México,afro,5-17,Mujeres,53846,51510
+2015-2020,15,Estado de México,discapacidad,5-17,Mujeres,53640,51313
+2015-2020,15,Estado de México,otro_pais,5-17,Mujeres,43324,41445
+2015-2020,15,Estado de México,total,5-17,Hombres,1977186,1876290
+2015-2020,15,Estado de México,hli,5-17,Hombres,47452,45394
+2015-2020,15,Estado de México,indigena,5-17,Hombres,319315,305465
+2015-2020,15,Estado de México,afro,5-17,Hombres,51605,49367
+2015-2020,15,Estado de México,discapacidad,5-17,Hombres,51407,49177
+2015-2020,15,Estado de México,otro_pais,5-17,Hombres,41521,39720
+2015-2020,15,Estado de México,total,18+,Mujeres,6060036,5750793
+2015-2020,15,Estado de México,hli,18+,Mujeres,190891,182611
+2015-2020,15,Estado de México,indigena,18+,Mujeres,1050810,1005231
+2015-2020,15,Estado de México,afro,18+,Mujeres,181013,173161
+2015-2020,15,Estado de México,discapacidad,18+,Mujeres,369662,353628
+2015-2020,15,Estado de México,otro_pais,18+,Mujeres,33330,31884
+2015-2020,15,Estado de México,total,18+,Hombres,5694364,5403781
+2015-2020,15,Estado de México,hli,18+,Hombres,179372,171592
+2015-2020,15,Estado de México,indigena,18+,Hombres,987403,944574
+2015-2020,15,Estado de México,afro,18+,Hombres,170091,162713
+2015-2020,15,Estado de México,discapacidad,18+,Hombres,347356,332289
+2015-2020,15,Estado de México,otro_pais,18+,Hombres,31319,29961
+2015-2020,16,Michoacán,total,5-17,Mujeres,579759,563995
+2015-2020,16,Michoacán,hli,5-17,Mujeres,13914,13592
+2015-2020,16,Michoacán,indigena,5-17,Mujeres,154216,150652
+2015-2020,16,Michoacán,afro,5-17,Mujeres,5740,5607
+2015-2020,16,Michoacán,discapacidad,5-17,Mujeres,15074,14726
+2015-2020,16,Michoacán,otro_pais,5-17,Mujeres,19480,19030
+2015-2020,16,Michoacán,total,5-17,Hombres,541906,527171
+2015-2020,16,Michoacán,hli,5-17,Hombres,13006,12705
+2015-2020,16,Michoacán,indigena,5-17,Hombres,144147,140816
+2015-2020,16,Michoacán,afro,5-17,Hombres,5365,5241
+2015-2020,16,Michoacán,discapacidad,5-17,Hombres,14090,13764
+2015-2020,16,Michoacán,otro_pais,5-17,Hombres,18208,17787
+2015-2020,16,Michoacán,total,18+,Mujeres,1689729,1643785
+2015-2020,16,Michoacán,hli,18+,Mujeres,53226,51996
+2015-2020,16,Michoacán,indigena,18+,Mujeres,482586,471433
+2015-2020,16,Michoacán,afro,18+,Mujeres,19145,18703
+2015-2020,16,Michoacán,discapacidad,18+,Mujeres,103073,100691
+2015-2020,16,Michoacán,otro_pais,18+,Mujeres,14870,14526
+2015-2020,16,Michoacán,total,18+,Hombres,1605126,1561482
+2015-2020,16,Michoacán,hli,18+,Hombres,50561,49392
+2015-2020,16,Michoacán,indigena,18+,Hombres,458424,447829
+2015-2020,16,Michoacán,afro,18+,Hombres,18186,17766
+2015-2020,16,Michoacán,discapacidad,18+,Hombres,97913,95650
+2015-2020,16,Michoacán,otro_pais,18+,Hombres,14125,13799
+2015-2020,17,Morelos,total,5-17,Mujeres,240731,233158
+2015-2020,17,Morelos,hli,5-17,Mujeres,3852,3749
+2015-2020,17,Morelos,indigena,5-17,Mujeres,68608,66774
+2015-2020,17,Morelos,afro,5-17,Mujeres,2383,2319
+2015-2020,17,Morelos,discapacidad,5-17,Mujeres,6259,6092
+2015-2020,17,Morelos,otro_pais,5-17,Mujeres,5055,4920
+2015-2020,17,Morelos,total,5-17,Hombres,226958,219819
+2015-2020,17,Morelos,hli,5-17,Hombres,3631,3534
+2015-2020,17,Morelos,indigena,5-17,Hombres,64683,62953
+2015-2020,17,Morelos,afro,5-17,Hombres,2247,2187
+2015-2020,17,Morelos,discapacidad,5-17,Hombres,5901,5743
+2015-2020,17,Morelos,otro_pais,5-17,Hombres,4766,4639
+2015-2020,17,Morelos,total,18+,Mujeres,692687,670897
+2015-2020,17,Morelos,hli,18+,Mujeres,14546,14157
+2015-2020,17,Morelos,indigena,18+,Mujeres,211962,206295
+2015-2020,17,Morelos,afro,18+,Mujeres,7848,7638
+2015-2020,17,Morelos,discapacidad,18+,Mujeres,42254,41124
+2015-2020,17,Morelos,otro_pais,18+,Mujeres,3810,3708
+2015-2020,17,Morelos,total,18+,Hombres,666089,645136
+2015-2020,17,Morelos,hli,18+,Hombres,13988,13614
+2015-2020,17,Morelos,indigena,18+,Hombres,203823,198373
+2015-2020,17,Morelos,afro,18+,Hombres,7547,7345
+2015-2020,17,Morelos,discapacidad,18+,Hombres,40631,39545
+2015-2020,17,Morelos,otro_pais,18+,Hombres,3663,3565
+2015-2020,18,Nayarit,total,5-17,Mujeres,150878,146791
+2015-2020,18,Nayarit,hli,5-17,Mujeres,6035,5896
+2015-2020,18,Nayarit,indigena,5-17,Mujeres,20067,19605
+2015-2020,18,Nayarit,afro,5-17,Mujeres,1494,1460
+2015-2020,18,Nayarit,discapacidad,5-17,Mujeres,3923,3833
+2015-2020,18,Nayarit,otro_pais,5-17,Mujeres,3168,3095
+2015-2020,18,Nayarit,total,5-17,Hombres,142901,139030
+2015-2020,18,Nayarit,hli,5-17,Hombres,5716,5584
+2015-2020,18,Nayarit,indigena,5-17,Hombres,19006,18568
+2015-2020,18,Nayarit,afro,5-17,Hombres,1415,1382
+2015-2020,18,Nayarit,discapacidad,5-17,Hombres,3715,3629
+2015-2020,18,Nayarit,otro_pais,5-17,Hombres,3001,2932
+2015-2020,18,Nayarit,total,18+,Mujeres,440930,428985
+2015-2020,18,Nayarit,hli,18+,Mujeres,23149,22616
+2015-2020,18,Nayarit,indigena,18+,Mujeres,62965,61515
+2015-2020,18,Nayarit,afro,18+,Mujeres,4996,4881
+2015-2020,18,Nayarit,discapacidad,18+,Mujeres,26897,26278
+2015-2020,18,Nayarit,otro_pais,18+,Mujeres,2425,2369
+2015-2020,18,Nayarit,total,18+,Hombres,417727,406410
+2015-2020,18,Nayarit,hli,18+,Hombres,21931,21426
+2015-2020,18,Nayarit,indigena,18+,Hombres,59651,58277
+2015-2020,18,Nayarit,afro,18+,Hombres,4733,4624
+2015-2020,18,Nayarit,discapacidad,18+,Hombres,25481,24894
+2015-2020,18,Nayarit,otro_pais,18+,Hombres,2297,2244
+2015-2020,19,Nuevo León,total,5-17,Mujeres,718851,689046
+2015-2020,19,Nuevo León,hli,5-17,Mujeres,2300,2219
+2015-2020,19,Nuevo León,indigena,5-17,Mujeres,47804,46119
+2015-2020,19,Nuevo León,afro,5-17,Mujeres,12292,11859
+2015-2020,19,Nuevo León,discapacidad,5-17,Mujeres,18690,18031
+2015-2020,19,Nuevo León,otro_pais,5-17,Mujeres,15096,14564
+2015-2020,19,Nuevo León,total,5-17,Hombres,670450,642651
+2015-2020,19,Nuevo León,hli,5-17,Hombres,2145,2069
+2015-2020,19,Nuevo León,indigena,5-17,Hombres,44585,43014
+2015-2020,19,Nuevo León,afro,5-17,Hombres,11465,11061
+2015-2020,19,Nuevo León,discapacidad,5-17,Hombres,17432,16818
+2015-2020,19,Nuevo León,otro_pais,5-17,Hombres,14079,13583
+2015-2020,19,Nuevo León,total,18+,Mujeres,2079787,1993554
+2015-2020,19,Nuevo León,hli,18+,Mujeres,8735,8427
+2015-2020,19,Nuevo León,indigena,18+,Mujeres,148497,143264
+2015-2020,19,Nuevo León,afro,18+,Mujeres,40701,39267
+2015-2020,19,Nuevo León,discapacidad,18+,Mujeres,126867,122396
+2015-2020,19,Nuevo León,otro_pais,18+,Mujeres,11439,11036
+2015-2020,19,Nuevo León,total,18+,Hombres,2007161,1923939
+2015-2020,19,Nuevo León,hli,18+,Hombres,8430,8133
+2015-2020,19,Nuevo León,indigena,18+,Hombres,143311,138260
+2015-2020,19,Nuevo León,afro,18+,Hombres,39280,37896
+2015-2020,19,Nuevo León,discapacidad,18+,Hombres,122437,118122
+2015-2020,19,Nuevo León,otro_pais,18+,Hombres,11039,10650
+2015-2020,20,Oaxaca,total,5-17,Mujeres,498407,486223
+2015-2020,20,Oaxaca,hli,5-17,Mujeres,123605,121037
+2015-2020,20,Oaxaca,indigena,5-17,Mujeres,326705,319917
+2015-2020,20,Oaxaca,afro,5-17,Mujeres,21083,20645
+2015-2020,20,Oaxaca,discapacidad,5-17,Mujeres,12959,12690
+2015-2020,20,Oaxaca,otro_pais,5-17,Mujeres,13606,13323
+2015-2020,20,Oaxaca,total,5-17,Hombres,471951,460414
+2015-2020,20,Oaxaca,hli,5-17,Hombres,117044,114612
+2015-2020,20,Oaxaca,indigena,5-17,Hombres,309364,302936
+2015-2020,20,Oaxaca,afro,5-17,Hombres,19964,19549
+2015-2020,20,Oaxaca,discapacidad,5-17,Hombres,12271,12016
+2015-2020,20,Oaxaca,otro_pais,5-17,Hombres,12884,12616
+2015-2020,20,Oaxaca,total,18+,Mujeres,1462219,1426475
+2015-2020,20,Oaxaca,hli,18+,Mujeres,475952,466063
+2015-2020,20,Oaxaca,indigena,18+,Mujeres,1029110,1007727
+2015-2020,20,Oaxaca,afro,18+,Mujeres,70786,69315
+2015-2020,20,Oaxaca,discapacidad,18+,Mujeres,89195,87342
+2015-2020,20,Oaxaca,otro_pais,18+,Mujeres,10455,10238
+2015-2020,20,Oaxaca,total,18+,Hombres,1410361,1375885
+2015-2020,20,Oaxaca,hli,18+,Hombres,459073,449534
+2015-2020,20,Oaxaca,indigena,18+,Hombres,992612,971987
+2015-2020,20,Oaxaca,afro,18+,Hombres,68276,66857
+2015-2020,20,Oaxaca,discapacidad,18+,Hombres,86032,84244
+2015-2020,20,Oaxaca,otro_pais,18+,Hombres,10084,9874
+2015-2020,21,Puebla,total,5-17,Mujeres,802204,776324
+2015-2020,21,Puebla,hli,5-17,Mujeres,57759,56175
+2015-2020,21,Puebla,indigena,5-17,Mujeres,266733,259419
+2015-2020,21,Puebla,afro,5-17,Mujeres,7942,7724
+2015-2020,21,Puebla,discapacidad,5-17,Mujeres,20857,20285
+2015-2020,21,Puebla,otro_pais,5-17,Mujeres,16846,16384
+2015-2020,21,Puebla,total,5-17,Hombres,754422,730083
+2015-2020,21,Puebla,hli,5-17,Hombres,54318,52828
+2015-2020,21,Puebla,indigena,5-17,Hombres,250845,243966
+2015-2020,21,Puebla,afro,5-17,Hombres,7469,7264
+2015-2020,21,Puebla,discapacidad,5-17,Hombres,19615,19077
+2015-2020,21,Puebla,otro_pais,5-17,Hombres,15843,15409
+2015-2020,21,Puebla,total,18+,Mujeres,2339268,2263799
+2015-2020,21,Puebla,hli,18+,Mujeres,221061,214999
+2015-2020,21,Puebla,indigena,18+,Mujeres,835119,812218
+2015-2020,21,Puebla,afro,18+,Mujeres,26504,25777
+2015-2020,21,Puebla,discapacidad,18+,Mujeres,142695,138782
+2015-2020,21,Puebla,otro_pais,18+,Mujeres,12866,12513
+2015-2020,21,Puebla,total,18+,Hombres,2195530,2124699
+2015-2020,21,Puebla,hli,18+,Hombres,207478,201788
+2015-2020,21,Puebla,indigena,18+,Hombres,783804,762310
+2015-2020,21,Puebla,afro,18+,Hombres,24875,24193
+2015-2020,21,Puebla,discapacidad,18+,Hombres,133927,130254
+2015-2020,21,Puebla,otro_pais,18+,Hombres,12075,11744
+2015-2020,22,Querétaro,total,5-17,Mujeres,289767,277804
+2015-2020,22,Querétaro,hli,5-17,Mujeres,3477,3355
+2015-2020,22,Querétaro,indigena,5-17,Mujeres,33033,31874
+2015-2020,22,Querétaro,afro,5-17,Mujeres,2869,2768
+2015-2020,22,Querétaro,discapacidad,5-17,Mujeres,7534,7270
+2015-2020,22,Querétaro,otro_pais,5-17,Mujeres,6085,5871
+2015-2020,22,Querétaro,total,5-17,Hombres,275150,263791
+2015-2020,22,Querétaro,hli,5-17,Hombres,3302,3186
+2015-2020,22,Querétaro,indigena,5-17,Hombres,31367,30266
+2015-2020,22,Querétaro,afro,5-17,Hombres,2724,2628
+2015-2020,22,Querétaro,discapacidad,5-17,Hombres,7154,6903
+2015-2020,22,Querétaro,otro_pais,5-17,Hombres,5778,5575
+2015-2020,22,Querétaro,total,18+,Mujeres,840699,805992
+2015-2020,22,Querétaro,hli,18+,Mujeres,13241,12776
+2015-2020,22,Querétaro,indigena,18+,Mujeres,102902,99291
+2015-2020,22,Querétaro,afro,18+,Mujeres,9525,9191
+2015-2020,22,Querétaro,discapacidad,18+,Mujeres,51283,49483
+2015-2020,22,Querétaro,otro_pais,18+,Mujeres,4624,4462
+2015-2020,22,Querétaro,total,18+,Hombres,818866,785060
+2015-2020,22,Querétaro,hli,18+,Hombres,12897,12444
+2015-2020,22,Querétaro,indigena,18+,Hombres,100229,96712
+2015-2020,22,Querétaro,afro,18+,Hombres,9278,8952
+2015-2020,22,Querétaro,discapacidad,18+,Hombres,49951,48198
+2015-2020,22,Querétaro,otro_pais,18+,Hombres,4504,4346
+2015-2020,23,Quintana Roo,total,5-17,Mujeres,224822,215457
+2015-2020,23,Quintana Roo,hli,5-17,Mujeres,19784,19084
+2015-2020,23,Quintana Roo,indigena,5-17,Mujeres,96111,92708
+2015-2020,23,Quintana Roo,afro,5-17,Mujeres,4249,4099
+2015-2020,23,Quintana Roo,discapacidad,5-17,Mujeres,5845,5638
+2015-2020,23,Quintana Roo,otro_pais,5-17,Mujeres,7554,7287
+2015-2020,23,Quintana Roo,total,5-17,Hombres,212510,203658
+2015-2020,23,Quintana Roo,hli,5-17,Hombres,18701,18039
+2015-2020,23,Quintana Roo,indigena,5-17,Hombres,90848,87632
+2015-2020,23,Quintana Roo,afro,5-17,Hombres,4016,3874
+2015-2020,23,Quintana Roo,discapacidad,5-17,Hombres,5525,5329
+2015-2020,23,Quintana Roo,otro_pais,5-17,Hombres,7140,6887
+2015-2020,23,Quintana Roo,total,18+,Mujeres,659407,631941
+2015-2020,23,Quintana Roo,hli,18+,Mujeres,76162,73465
+2015-2020,23,Quintana Roo,indigena,18+,Mujeres,302668,291952
+2015-2020,23,Quintana Roo,afro,18+,Mujeres,14263,13758
+2015-2020,23,Quintana Roo,discapacidad,18+,Mujeres,40224,38800
+2015-2020,23,Quintana Roo,otro_pais,18+,Mujeres,5803,5598
+2015-2020,23,Quintana Roo,total,18+,Hombres,630562,604297
+2015-2020,23,Quintana Roo,hli,18+,Hombres,72830,70251
+2015-2020,23,Quintana Roo,indigena,18+,Hombres,289428,279181
+2015-2020,23,Quintana Roo,afro,18+,Hombres,13639,13156
+2015-2020,23,Quintana Roo,discapacidad,18+,Hombres,38464,37102
+2015-2020,23,Quintana Roo,otro_pais,18+,Hombres,5549,5353
+2015-2020,24,San Luis Potosí,total,5-17,Mujeres,336940,328730
+2015-2020,24,San Luis Potosí,hli,5-17,Mujeres,24260,23758
+2015-2020,24,San Luis Potosí,indigena,5-17,Mujeres,73621,72096
+2015-2020,24,San Luis Potosí,afro,5-17,Mujeres,3336,3267
+2015-2020,24,San Luis Potosí,discapacidad,5-17,Mujeres,8760,8579
+2015-2020,24,San Luis Potosí,otro_pais,5-17,Mujeres,7076,6929
+2015-2020,24,San Luis Potosí,total,5-17,Hombres,320251,312447
+2015-2020,24,San Luis Potosí,hli,5-17,Hombres,23058,22580
+2015-2020,24,San Luis Potosí,indigena,5-17,Hombres,69975,68526
+2015-2020,24,San Luis Potosí,afro,5-17,Hombres,3170,3104
+2015-2020,24,San Luis Potosí,discapacidad,5-17,Hombres,8327,8155
+2015-2020,24,San Luis Potosí,otro_pais,5-17,Hombres,6725,6586
+2015-2020,24,San Luis Potosí,total,18+,Mujeres,1002514,978085
+2015-2020,24,San Luis Potosí,hli,18+,Mujeres,94738,92776
+2015-2020,24,San Luis Potosí,indigena,18+,Mujeres,235190,230319
+2015-2020,24,San Luis Potosí,afro,18+,Mujeres,11358,11123
+2015-2020,24,San Luis Potosí,discapacidad,18+,Mujeres,61153,59886
+2015-2020,24,San Luis Potosí,otro_pais,18+,Mujeres,5514,5400
+2015-2020,24,San Luis Potosí,total,18+,Hombres,963189,939719
+2015-2020,24,San Luis Potosí,hli,18+,Hombres,91021,89136
+2015-2020,24,San Luis Potosí,indigena,18+,Hombres,225964,221284
+2015-2020,24,San Luis Potosí,afro,18+,Hombres,10913,10687
+2015-2020,24,San Luis Potosí,discapacidad,18+,Hombres,58755,57538
+2015-2020,24,San Luis Potosí,otro_pais,18+,Hombres,5298,5188
+2015-2020,25,Sinaloa,total,5-17,Mujeres,361940,352777
+2015-2020,25,Sinaloa,hli,5-17,Mujeres,2896,2834
+2015-2020,25,Sinaloa,indigena,5-17,Mujeres,30946,30280
+2015-2020,25,Sinaloa,afro,5-17,Mujeres,3583,3506
+2015-2020,25,Sinaloa,discapacidad,5-17,Mujeres,9410,9208
+2015-2020,25,Sinaloa,otro_pais,5-17,Mujeres,7601,7437
+2015-2020,25,Sinaloa,total,5-17,Hombres,348400,339580
+2015-2020,25,Sinaloa,hli,5-17,Hombres,2787,2727
+2015-2020,25,Sinaloa,indigena,5-17,Hombres,29788,29147
+2015-2020,25,Sinaloa,afro,5-17,Hombres,3449,3375
+2015-2020,25,Sinaloa,discapacidad,5-17,Hombres,9058,8863
+2015-2020,25,Sinaloa,otro_pais,5-17,Hombres,7316,7159
+2015-2020,25,Sinaloa,total,18+,Mujeres,1052566,1025919
+2015-2020,25,Sinaloa,hli,18+,Mujeres,11052,10814
+2015-2020,25,Sinaloa,indigena,18+,Mujeres,96626,94547
+2015-2020,25,Sinaloa,afro,18+,Mujeres,11926,11669
+2015-2020,25,Sinaloa,discapacidad,18+,Mujeres,64207,62825
+2015-2020,25,Sinaloa,otro_pais,18+,Mujeres,5789,5664
+2015-2020,25,Sinaloa,total,18+,Hombres,1011263,985662
+2015-2020,25,Sinaloa,hli,18+,Hombres,10618,10390
+2015-2020,25,Sinaloa,indigena,18+,Hombres,92834,90836
+2015-2020,25,Sinaloa,afro,18+,Hombres,11458,11211
+2015-2020,25,Sinaloa,discapacidad,18+,Hombres,61687,60360
+2015-2020,25,Sinaloa,otro_pais,18+,Hombres,5562,5442
+2015-2020,26,Sonora,total,5-17,Mujeres,358003,348128
+2015-2020,26,Sonora,hli,5-17,Mujeres,5728,5594
+2015-2020,26,Sonora,indigena,5-17,Mujeres,54417,53141
+2015-2020,26,Sonora,afro,5-17,Mujeres,3544,3461
+2015-2020,26,Sonora,discapacidad,5-17,Mujeres,9308,9090
+2015-2020,26,Sonora,otro_pais,5-17,Mujeres,13533,13216
+2015-2020,26,Sonora,total,5-17,Hombres,341419,332001
+2015-2020,26,Sonora,hli,5-17,Hombres,5463,5335
+2015-2020,26,Sonora,indigena,5-17,Hombres,51896,50679
+2015-2020,26,Sonora,afro,5-17,Hombres,3380,3301
+2015-2020,26,Sonora,discapacidad,5-17,Hombres,8877,8669
+2015-2020,26,Sonora,otro_pais,5-17,Hombres,12906,12603
+2015-2020,26,Sonora,total,18+,Mujeres,1031735,1003275
+2015-2020,26,Sonora,hli,18+,Mujeres,21666,21158
+2015-2020,26,Sonora,indigena,18+,Mujeres,168379,164431
+2015-2020,26,Sonora,afro,18+,Mujeres,11690,11416
+2015-2020,26,Sonora,discapacidad,18+,Mujeres,62936,61460
+2015-2020,26,Sonora,otro_pais,18+,Mujeres,10214,9975
+2015-2020,26,Sonora,total,18+,Hombres,978844,951843
+2015-2020,26,Sonora,hli,18+,Hombres,20556,20074
+2015-2020,26,Sonora,indigena,18+,Hombres,159747,156001
+2015-2020,26,Sonora,afro,18+,Hombres,11090,10830
+2015-2020,26,Sonora,discapacidad,18+,Hombres,59709,58309
+2015-2020,26,Sonora,otro_pais,18+,Hombres,9691,9464
+2015-2020,27,Tabasco,total,5-17,Mujeres,290722,283683
+2015-2020,27,Tabasco,hli,5-17,Mujeres,6977,6833
+2015-2020,27,Tabasco,indigena,5-17,Mujeres,82856,81151
+2015-2020,27,Tabasco,afro,5-17,Mujeres,2878,2819
+2015-2020,27,Tabasco,discapacidad,5-17,Mujeres,7559,7403
+2015-2020,27,Tabasco,otro_pais,5-17,Mujeres,6105,5979
+2015-2020,27,Tabasco,total,5-17,Hombres,279107,272349
+2015-2020,27,Tabasco,hli,5-17,Hombres,6699,6561
+2015-2020,27,Tabasco,indigena,5-17,Hombres,79545,77908
+2015-2020,27,Tabasco,afro,5-17,Hombres,2763,2706
+2015-2020,27,Tabasco,discapacidad,5-17,Hombres,7257,7108
+2015-2020,27,Tabasco,otro_pais,5-17,Hombres,5861,5740
+2015-2020,27,Tabasco,total,18+,Mujeres,844374,823931
+2015-2020,27,Tabasco,hli,18+,Mujeres,26598,26051
+2015-2020,27,Tabasco,indigena,18+,Mujeres,258379,253062
+2015-2020,27,Tabasco,afro,18+,Mujeres,9567,9370
+2015-2020,27,Tabasco,discapacidad,18+,Mujeres,51507,50447
+2015-2020,27,Tabasco,otro_pais,18+,Mujeres,4644,4548
+2015-2020,27,Tabasco,total,18+,Hombres,802895,783456
+2015-2020,27,Tabasco,hli,18+,Hombres,25291,24771
+2015-2020,27,Tabasco,indigena,18+,Hombres,245686,240630
+2015-2020,27,Tabasco,afro,18+,Hombres,9097,8910
+2015-2020,27,Tabasco,discapacidad,18+,Hombres,48977,47969
+2015-2020,27,Tabasco,otro_pais,18+,Hombres,4416,4325
+2015-2020,28,Tamaulipas,total,5-17,Mujeres,426375,413519
+2015-2020,28,Tamaulipas,hli,5-17,Mujeres,1364,1329
+2015-2020,28,Tamaulipas,indigena,5-17,Mujeres,28354,27627
+2015-2020,28,Tamaulipas,afro,5-17,Mujeres,6140,5983
+2015-2020,28,Tamaulipas,discapacidad,5-17,Mujeres,11086,10802
+2015-2020,28,Tamaulipas,otro_pais,5-17,Mujeres,14326,13959
+2015-2020,28,Tamaulipas,total,5-17,Hombres,406274,394024
+2015-2020,28,Tamaulipas,hli,5-17,Hombres,1300,1267
+2015-2020,28,Tamaulipas,indigena,5-17,Hombres,27017,26325
+2015-2020,28,Tamaulipas,afro,5-17,Hombres,5850,5700
+2015-2020,28,Tamaulipas,discapacidad,5-17,Hombres,10563,10292
+2015-2020,28,Tamaulipas,otro_pais,5-17,Hombres,13651,13301
+2015-2020,28,Tamaulipas,total,18+,Mujeres,1230472,1193372
+2015-2020,28,Tamaulipas,hli,18+,Mujeres,5168,5036
+2015-2020,28,Tamaulipas,indigena,18+,Mujeres,87856,85604
+2015-2020,28,Tamaulipas,afro,18+,Mujeres,20278,19758
+2015-2020,28,Tamaulipas,discapacidad,18+,Mujeres,75059,73135
+2015-2020,28,Tamaulipas,otro_pais,18+,Mujeres,10828,10550
+2015-2020,28,Tamaulipas,total,18+,Hombres,1199962,1163782
+2015-2020,28,Tamaulipas,hli,18+,Hombres,5040,4911
+2015-2020,28,Tamaulipas,indigena,18+,Hombres,85677,83481
+2015-2020,28,Tamaulipas,afro,18+,Hombres,19775,19268
+2015-2020,28,Tamaulipas,discapacidad,18+,Hombres,73198,71322
+2015-2020,28,Tamaulipas,otro_pais,18+,Hombres,10560,10289
+2015-2020,29,Tlaxcala,total,5-17,Mujeres,166483,161930
+2015-2020,29,Tlaxcala,hli,5-17,Mujeres,2664,2602
+2015-2020,29,Tlaxcala,indigena,5-17,Mujeres,36377,35531
+2015-2020,29,Tlaxcala,afro,5-17,Mujeres,1648,1610
+2015-2020,29,Tlaxcala,discapacidad,5-17,Mujeres,4329,4228
+2015-2020,29,Tlaxcala,otro_pais,5-17,Mujeres,3496,3415
+2015-2020,29,Tlaxcala,total,5-17,Hombres,155939,151674
+2015-2020,29,Tlaxcala,hli,5-17,Hombres,2495,2437
+2015-2020,29,Tlaxcala,indigena,5-17,Hombres,34073,33281
+2015-2020,29,Tlaxcala,afro,5-17,Hombres,1544,1508
+2015-2020,29,Tlaxcala,discapacidad,5-17,Hombres,4054,3960
+2015-2020,29,Tlaxcala,otro_pais,5-17,Hombres,3275,3199
+2015-2020,29,Tlaxcala,total,18+,Mujeres,477125,464077
+2015-2020,29,Tlaxcala,hli,18+,Mujeres,10020,9787
+2015-2020,29,Tlaxcala,indigena,18+,Mujeres,111934,109332
+2015-2020,29,Tlaxcala,afro,18+,Mujeres,5406,5280
+2015-2020,29,Tlaxcala,discapacidad,18+,Mujeres,29105,28428
+2015-2020,29,Tlaxcala,otro_pais,18+,Mujeres,2624,2563
+2015-2020,29,Tlaxcala,total,18+,Hombres,461329,448713
+2015-2020,29,Tlaxcala,hli,18+,Hombres,9688,9463
+2015-2020,29,Tlaxcala,indigena,18+,Hombres,108228,105712
+2015-2020,29,Tlaxcala,afro,18+,Hombres,5227,5105
+2015-2020,29,Tlaxcala,discapacidad,18+,Hombres,28141,27487
+2015-2020,29,Tlaxcala,otro_pais,18+,Hombres,2537,2478
+2015-2020,30,Veracruz,total,5-17,Mujeres,976714,947784
+2015-2020,30,Veracruz,hli,5-17,Mujeres,62510,60936
+2015-2020,30,Veracruz,indigena,5-17,Mujeres,269085,262310
+2015-2020,30,Veracruz,afro,5-17,Mujeres,25492,24850
+2015-2020,30,Veracruz,discapacidad,5-17,Mujeres,25395,24756
+2015-2020,30,Veracruz,otro_pais,5-17,Mujeres,20511,19995
+2015-2020,30,Veracruz,total,5-17,Hombres,940283,912432
+2015-2020,30,Veracruz,hli,5-17,Hombres,60178,58663
+2015-2020,30,Veracruz,indigena,5-17,Hombres,259048,252526
+2015-2020,30,Veracruz,afro,5-17,Hombres,24541,23923
+2015-2020,30,Veracruz,discapacidad,5-17,Hombres,24447,23832
+2015-2020,30,Veracruz,otro_pais,5-17,Hombres,19746,19249
+2015-2020,30,Veracruz,total,18+,Mujeres,2869829,2784825
+2015-2020,30,Veracruz,hli,18+,Mujeres,241066,234997
+2015-2020,30,Veracruz,indigena,18+,Mujeres,848896,827524
+2015-2020,30,Veracruz,afro,18+,Mujeres,85722,83564
+2015-2020,30,Veracruz,discapacidad,18+,Mujeres,175060,170653
+2015-2020,30,Veracruz,otro_pais,18+,Mujeres,15784,15387
+2015-2020,30,Veracruz,total,18+,Hombres,2706437,2626273
+2015-2020,30,Veracruz,hli,18+,Hombres,227341,221617
+2015-2020,30,Veracruz,indigena,18+,Hombres,800564,780408
+2015-2020,30,Veracruz,afro,18+,Hombres,80841,78806
+2015-2020,30,Veracruz,discapacidad,18+,Hombres,165093,160936
+2015-2020,30,Veracruz,otro_pais,18+,Hombres,14885,14510
+2015-2020,31,Yucatán,total,5-17,Mujeres,284148,274321
+2015-2020,31,Yucatán,hli,5-17,Mujeres,54556,52952
+2015-2020,31,Yucatán,indigena,5-17,Mujeres,175462,170304
+2015-2020,31,Yucatán,afro,5-17,Mujeres,2813,2730
+2015-2020,31,Yucatán,discapacidad,5-17,Mujeres,7388,7171
+2015-2020,31,Yucatán,otro_pais,5-17,Mujeres,5967,5792
+2015-2020,31,Yucatán,total,5-17,Hombres,265477,256296
+2015-2020,31,Yucatán,hli,5-17,Hombres,50972,49474
+2015-2020,31,Yucatán,indigena,5-17,Hombres,163932,159113
+2015-2020,31,Yucatán,afro,5-17,Hombres,2628,2551
+2015-2020,31,Yucatán,discapacidad,5-17,Hombres,6902,6699
+2015-2020,31,Yucatán,otro_pais,5-17,Hombres,5575,5411
+2015-2020,31,Yucatán,total,18+,Mujeres,817193,788931
+2015-2020,31,Yucatán,hli,18+,Mujeres,205933,199879
+2015-2020,31,Yucatán,indigena,18+,Mujeres,541799,525872
+2015-2020,31,Yucatán,afro,18+,Mujeres,9259,8987
+2015-2020,31,Yucatán,discapacidad,18+,Mujeres,49849,48384
+2015-2020,31,Yucatán,otro_pais,18+,Mujeres,4495,4363
+2015-2020,31,Yucatán,total,18+,Hombres,772409,745696
+2015-2020,31,Yucatán,hli,18+,Hombres,194647,188925
+2015-2020,31,Yucatán,indigena,18+,Hombres,512107,497053
+2015-2020,31,Yucatán,afro,18+,Hombres,8751,8494
+2015-2020,31,Yucatán,discapacidad,18+,Hombres,47117,45732
+2015-2020,31,Yucatán,otro_pais,18+,Hombres,4248,4123
+2015-2020,32,Zacatecas,total,5-17,Mujeres,198643,193891
+2015-2020,32,Zacatecas,hli,5-17,Mujeres,636,623
+2015-2020,32,Zacatecas,indigena,5-17,Mujeres,13210,12941
+2015-2020,32,Zacatecas,afro,5-17,Mujeres,1967,1927
+2015-2020,32,Zacatecas,discapacidad,5-17,Mujeres,5165,5060
+2015-2020,32,Zacatecas,otro_pais,5-17,Mujeres,7092,6948
+2015-2020,32,Zacatecas,total,5-17,Hombres,191961,187369
+2015-2020,32,Zacatecas,hli,5-17,Hombres,614,602
+2015-2020,32,Zacatecas,indigena,5-17,Hombres,12765,12505
+2015-2020,32,Zacatecas,afro,5-17,Hombres,1900,1861
+2015-2020,32,Zacatecas,discapacidad,5-17,Hombres,4991,4890
+2015-2020,32,Zacatecas,otro_pais,5-17,Hombres,6853,6714
+2015-2020,32,Zacatecas,total,18+,Mujeres,572526,558831
+2015-2020,32,Zacatecas,hli,18+,Mujeres,2405,2356
+2015-2020,32,Zacatecas,indigena,18+,Mujeres,40878,40047
+2015-2020,32,Zacatecas,afro,18+,Mujeres,6487,6355
+2015-2020,32,Zacatecas,discapacidad,18+,Mujeres,34924,34214
+2015-2020,32,Zacatecas,otro_pais,18+,Mujeres,5353,5244
+2015-2020,32,Zacatecas,total,18+,Hombres,550260,537097
+2015-2020,32,Zacatecas,hli,18+,Hombres,2311,2264
+2015-2020,32,Zacatecas,indigena,18+,Hombres,39289,38490
+2015-2020,32,Zacatecas,afro,18+,Hombres,6234,6107
+2015-2020,32,Zacatecas,discapacidad,18+,Hombres,33566,32884
+2015-2020,32,Zacatecas,otro_pais,18+,Hombres,5145,5040
+2020-2025,1,Aguascalientes,total,5-17,Mujeres,176878,171483
+2020-2025,1,Aguascalientes,hli,5-17,Mujeres,566,551
+2020-2025,1,Aguascalientes,indigena,5-17,Mujeres,11762,11457
+2020-2025,1,Aguascalientes,afro,5-17,Mujeres,1751,1706
+2020-2025,1,Aguascalientes,discapacidad,5-17,Mujeres,4599,4480
+2020-2025,1,Aguascalientes,otro_pais,5-17,Mujeres,3714,3618
+2020-2025,1,Aguascalientes,total,5-17,Hombres,167307,162203
+2020-2025,1,Aguascalientes,hli,5-17,Hombres,535,521
+2020-2025,1,Aguascalientes,indigena,5-17,Hombres,11126,10838
+2020-2025,1,Aguascalientes,afro,5-17,Hombres,1656,1613
+2020-2025,1,Aguascalientes,discapacidad,5-17,Hombres,4350,4237
+2020-2025,1,Aguascalientes,otro_pais,5-17,Hombres,3513,3422
+2020-2025,1,Aguascalientes,total,18+,Mujeres,529799,513638
+2020-2025,1,Aguascalientes,hli,18+,Mujeres,2225,2167
+2020-2025,1,Aguascalientes,indigena,18+,Mujeres,37828,36847
+2020-2025,1,Aguascalientes,afro,18+,Mujeres,6003,5847
+2020-2025,1,Aguascalientes,discapacidad,18+,Mujeres,32318,31480
+2020-2025,1,Aguascalientes,otro_pais,18+,Mujeres,2914,2838
+2020-2025,1,Aguascalientes,total,18+,Hombres,492784,477752
+2020-2025,1,Aguascalientes,hli,18+,Hombres,2070,2016
+2020-2025,1,Aguascalientes,indigena,18+,Hombres,35185,34273
+2020-2025,1,Aguascalientes,afro,18+,Hombres,5583,5438
+2020-2025,1,Aguascalientes,discapacidad,18+,Hombres,30060,29281
+2020-2025,1,Aguascalientes,otro_pais,18+,Hombres,2710,2640
+2020-2025,2,Baja California,total,5-17,Mujeres,479771,462194
+2020-2025,2,Baja California,hli,5-17,Mujeres,5757,5578
+2020-2025,2,Baja California,indigena,5-17,Mujeres,45578,44159
+2020-2025,2,Baja California,afro,5-17,Mujeres,4750,4602
+2020-2025,2,Baja California,discapacidad,5-17,Mujeres,12474,12086
+2020-2025,2,Baja California,otro_pais,5-17,Mujeres,22165,21475
+2020-2025,2,Baja California,total,5-17,Hombres,456678,439947
+2020-2025,2,Baja California,hli,5-17,Hombres,5480,5309
+2020-2025,2,Baja California,indigena,5-17,Hombres,43384,42033
+2020-2025,2,Baja California,afro,5-17,Hombres,4521,4380
+2020-2025,2,Baja California,discapacidad,5-17,Hombres,11874,11504
+2020-2025,2,Baja California,otro_pais,5-17,Hombres,21099,20442
+2020-2025,2,Baja California,total,18+,Mujeres,1371378,1321135
+2020-2025,2,Baja California,hli,18+,Mujeres,21599,20926
+2020-2025,2,Baja California,indigena,18+,Mujeres,139881,135525
+2020-2025,2,Baja California,afro,18+,Mujeres,15538,15054
+2020-2025,2,Baja California,discapacidad,18+,Mujeres,83654,81049
+2020-2025,2,Baja California,otro_pais,18+,Mujeres,16594,16077
+2020-2025,2,Baja California,total,18+,Hombres,1317537,1269266
+2020-2025,2,Baja California,hli,18+,Hombres,20751,20105
+2020-2025,2,Baja California,indigena,18+,Hombres,134389,130204
+2020-2025,2,Baja California,afro,18+,Hombres,14928,14463
+2020-2025,2,Baja California,discapacidad,18+,Hombres,80370,77867
+2020-2025,2,Baja California,otro_pais,18+,Hombres,15942,15446
+2020-2025,3,Baja California Sur,total,5-17,Mujeres,100992,97996
+2020-2025,3,Baja California Sur,hli,5-17,Mujeres,1616,1575
+2020-2025,3,Baja California Sur,indigena,5-17,Mujeres,11513,11223
+2020-2025,3,Baja California Sur,afro,5-17,Mujeres,2999,2923
+2020-2025,3,Baja California Sur,discapacidad,5-17,Mujeres,2626,2560
+2020-2025,3,Baja California Sur,otro_pais,5-17,Mujeres,3181,3101
+2020-2025,3,Baja California Sur,total,5-17,Hombres,96197,93343
+2020-2025,3,Baja California Sur,hli,5-17,Hombres,1539,1500
+2020-2025,3,Baja California Sur,indigena,5-17,Hombres,10966,10689
+2020-2025,3,Baja California Sur,afro,5-17,Hombres,2857,2785
+2020-2025,3,Baja California Sur,discapacidad,5-17,Hombres,2501,2438
+2020-2025,3,Baja California Sur,otro_pais,5-17,Hombres,3030,2954
+2020-2025,3,Baja California Sur,total,18+,Mujeres,291593,282943
+2020-2025,3,Baja California Sur,hli,18+,Mujeres,6123,5969
+2020-2025,3,Baja California Sur,indigena,18+,Mujeres,35691,34791
+2020-2025,3,Baja California Sur,afro,18+,Mujeres,9911,9661
+2020-2025,3,Baja California Sur,discapacidad,18+,Mujeres,17787,17339
+2020-2025,3,Baja California Sur,otro_pais,18+,Mujeres,2406,2345
+2020-2025,3,Baja California Sur,total,18+,Hombres,277722,269484
+2020-2025,3,Baja California Sur,hli,18+,Hombres,5832,5685
+2020-2025,3,Baja California Sur,indigena,18+,Hombres,33993,33136
+2020-2025,3,Baja California Sur,afro,18+,Hombres,9440,9202
+2020-2025,3,Baja California Sur,discapacidad,18+,Hombres,16941,16514
+2020-2025,3,Baja California Sur,otro_pais,18+,Hombres,2291,2233
+2020-2025,4,Campeche,total,5-17,Mujeres,117398,114275
+2020-2025,4,Campeche,hli,5-17,Mujeres,8453,8262
+2020-2025,4,Campeche,indigena,5-17,Mujeres,52418,51233
+2020-2025,4,Campeche,afro,5-17,Mujeres,1162,1136
+2020-2025,4,Campeche,discapacidad,5-17,Mujeres,3052,2983
+2020-2025,4,Campeche,otro_pais,5-17,Mujeres,2465,2409
+2020-2025,4,Campeche,total,5-17,Hombres,114875,111819
+2020-2025,4,Campeche,hli,5-17,Hombres,8271,8084
+2020-2025,4,Campeche,indigena,5-17,Hombres,51292,50132
+2020-2025,4,Campeche,afro,5-17,Hombres,1137,1111
+2020-2025,4,Campeche,discapacidad,5-17,Hombres,2987,2919
+2020-2025,4,Campeche,otro_pais,5-17,Hombres,2412,2357
+2020-2025,4,Campeche,total,18+,Mujeres,344716,335547
+2020-2025,4,Campeche,hli,18+,Mujeres,32576,31839
+2020-2025,4,Campeche,indigena,18+,Mujeres,165257,161521
+2020-2025,4,Campeche,afro,18+,Mujeres,3906,3818
+2020-2025,4,Campeche,discapacidad,18+,Mujeres,21028,20553
+2020-2025,4,Campeche,otro_pais,18+,Mujeres,1896,1853
+2020-2025,4,Campeche,total,18+,Hombres,324390,315762
+2020-2025,4,Campeche,hli,18+,Hombres,30655,29962
+2020-2025,4,Campeche,indigena,18+,Hombres,155513,151997
+2020-2025,4,Campeche,afro,18+,Hombres,3675,3592
+2020-2025,4,Campeche,discapacidad,18+,Hombres,19788,19341
+2020-2025,4,Campeche,otro_pais,18+,Hombres,1784,1744
+2020-2025,5,Coahuila,total,5-17,Mujeres,388259,375875
+2020-2025,5,Coahuila,hli,5-17,Mujeres,1242,1208
+2020-2025,5,Coahuila,indigena,5-17,Mujeres,25819,25119
+2020-2025,5,Coahuila,afro,5-17,Mujeres,3844,3740
+2020-2025,5,Coahuila,discapacidad,5-17,Mujeres,10095,9821
+2020-2025,5,Coahuila,otro_pais,5-17,Mujeres,8153,7932
+2020-2025,5,Coahuila,total,5-17,Hombres,376832,364812
+2020-2025,5,Coahuila,hli,5-17,Hombres,1206,1173
+2020-2025,5,Coahuila,indigena,5-17,Hombres,25059,24380
+2020-2025,5,Coahuila,afro,5-17,Hombres,3731,3630
+2020-2025,5,Coahuila,discapacidad,5-17,Hombres,9798,9532
+2020-2025,5,Coahuila,otro_pais,5-17,Hombres,7913,7698
+2020-2025,5,Coahuila,total,18+,Mujeres,1169318,1132020
+2020-2025,5,Coahuila,hli,18+,Mujeres,4911,4778
+2020-2025,5,Coahuila,indigena,18+,Mujeres,83489,81225
+2020-2025,5,Coahuila,afro,18+,Mujeres,13248,12889
+2020-2025,5,Coahuila,discapacidad,18+,Mujeres,71328,69394
+2020-2025,5,Coahuila,otro_pais,18+,Mujeres,6431,6257
+2020-2025,5,Coahuila,total,18+,Hombres,1086818,1052152
+2020-2025,5,Coahuila,hli,18+,Hombres,4565,4441
+2020-2025,5,Coahuila,indigena,18+,Hombres,77599,75495
+2020-2025,5,Coahuila,afro,18+,Hombres,12314,11980
+2020-2025,5,Coahuila,discapacidad,18+,Hombres,66296,64499
+2020-2025,5,Coahuila,otro_pais,18+,Hombres,5977,5815
+2020-2025,6,Colima,total,5-17,Mujeres,92550,89992
+2020-2025,6,Colima,hli,5-17,Mujeres,296,289
+2020-2025,6,Colima,indigena,5-17,Mujeres,6155,6010
+2020-2025,6,Colima,afro,5-17,Mujeres,1499,1464
+2020-2025,6,Colima,discapacidad,5-17,Mujeres,2406,2349
+2020-2025,6,Colima,otro_pais,5-17,Mujeres,1944,1898
+2020-2025,6,Colima,total,5-17,Hombres,87750,85325
+2020-2025,6,Colima,hli,5-17,Hombres,281,274
+2020-2025,6,Colima,indigena,5-17,Hombres,5835,5698
+2020-2025,6,Colima,afro,5-17,Hombres,1422,1389
+2020-2025,6,Colima,discapacidad,5-17,Hombres,2281,2227
+2020-2025,6,Colima,otro_pais,5-17,Hombres,1843,1800
+2020-2025,6,Colima,total,18+,Mujeres,266587,259219
+2020-2025,6,Colima,hli,18+,Mujeres,1120,1094
+2020-2025,6,Colima,indigena,18+,Mujeres,19034,18587
+2020-2025,6,Colima,afro,18+,Mujeres,4943,4827
+2020-2025,6,Colima,discapacidad,18+,Mujeres,16262,15880
+2020-2025,6,Colima,otro_pais,18+,Mujeres,1466,1432
+2020-2025,6,Colima,total,18+,Hombres,255932,248859
+2020-2025,6,Colima,hli,18+,Hombres,1075,1050
+2020-2025,6,Colima,indigena,18+,Hombres,18274,17845
+2020-2025,6,Colima,afro,18+,Hombres,4745,4634
+2020-2025,6,Colima,discapacidad,18+,Hombres,15612,15245
+2020-2025,6,Colima,otro_pais,18+,Hombres,1408,1375
+2020-2025,7,Chiapas,total,5-17,Mujeres,690983,672265
+2020-2025,7,Chiapas,hli,5-17,Mujeres,154780,151216
+2020-2025,7,Chiapas,indigena,5-17,Mujeres,236316,230875
+2020-2025,7,Chiapas,afro,5-17,Mujeres,6841,6683
+2020-2025,7,Chiapas,discapacidad,5-17,Mujeres,17966,17552
+2020-2025,7,Chiapas,otro_pais,5-17,Mujeres,36277,35442
+2020-2025,7,Chiapas,total,5-17,Hombres,653836,636124
+2020-2025,7,Chiapas,hli,5-17,Hombres,146459,143087
+2020-2025,7,Chiapas,indigena,5-17,Hombres,223612,218463
+2020-2025,7,Chiapas,afro,5-17,Hombres,6473,6324
+2020-2025,7,Chiapas,discapacidad,5-17,Hombres,17000,16609
+2020-2025,7,Chiapas,otro_pais,5-17,Hombres,34326,33536
+2020-2025,7,Chiapas,total,18+,Mujeres,2020576,1965840
+2020-2025,7,Chiapas,hli,18+,Mujeres,594049,580370
+2020-2025,7,Chiapas,indigena,18+,Mujeres,741956,724872
+2020-2025,7,Chiapas,afro,18+,Mujeres,22893,22366
+2020-2025,7,Chiapas,discapacidad,18+,Mujeres,123255,120417
+2020-2025,7,Chiapas,otro_pais,18+,Mujeres,27783,27143
+2020-2025,7,Chiapas,total,18+,Hombres,1943561,1890911
+2020-2025,7,Chiapas,hli,18+,Hombres,571407,558250
+2020-2025,7,Chiapas,indigena,18+,Hombres,713675,697242
+2020-2025,7,Chiapas,afro,18+,Hombres,22021,21514
+2020-2025,7,Chiapas,discapacidad,18+,Hombres,118557,115827
+2020-2025,7,Chiapas,otro_pais,18+,Hombres,26724,26109
+2020-2025,8,Chihuahua,total,5-17,Mujeres,472336,459625
+2020-2025,8,Chihuahua,hli,5-17,Mujeres,11336,11077
+2020-2025,8,Chihuahua,indigena,5-17,Mujeres,49359,48230
+2020-2025,8,Chihuahua,afro,5-17,Mujeres,4676,4569
+2020-2025,8,Chihuahua,discapacidad,5-17,Mujeres,12281,12000
+2020-2025,8,Chihuahua,otro_pais,5-17,Mujeres,17854,17446
+2020-2025,8,Chihuahua,total,5-17,Hombres,446422,434408
+2020-2025,8,Chihuahua,hli,5-17,Hombres,10714,10469
+2020-2025,8,Chihuahua,indigena,5-17,Hombres,46651,45584
+2020-2025,8,Chihuahua,afro,5-17,Hombres,4420,4319
+2020-2025,8,Chihuahua,discapacidad,5-17,Hombres,11607,11341
+2020-2025,8,Chihuahua,otro_pais,5-17,Hombres,16875,16489
+2020-2025,8,Chihuahua,total,18+,Mujeres,1393762,1356253
+2020-2025,8,Chihuahua,hli,18+,Mujeres,43903,42899
+2020-2025,8,Chihuahua,indigena,18+,Mujeres,156380,152803
+2020-2025,8,Chihuahua,afro,18+,Mujeres,15791,15430
+2020-2025,8,Chihuahua,discapacidad,18+,Mujeres,85019,83074
+2020-2025,8,Chihuahua,otro_pais,18+,Mujeres,13798,13482
+2020-2025,8,Chihuahua,total,18+,Hombres,1330991,1295171
+2020-2025,8,Chihuahua,hli,18+,Hombres,41926,40967
+2020-2025,8,Chihuahua,indigena,18+,Hombres,149337,145921
+2020-2025,8,Chihuahua,afro,18+,Hombres,15080,14735
+2020-2025,8,Chihuahua,discapacidad,18+,Hombres,81190,79333
+2020-2025,8,Chihuahua,otro_pais,18+,Hombres,13177,12876
+2020-2025,9,Ciudad de México,total,5-17,Mujeres,1173920,1126208
+2020-2025,9,Ciudad de México,hli,5-17,Mujeres,14087,13600
+2020-2025,9,Ciudad de México,indigena,5-17,Mujeres,122675,118437
+2020-2025,9,Ciudad de México,afro,5-17,Mujeres,27470,26521
+2020-2025,9,Ciudad de México,discapacidad,5-17,Mujeres,30522,29468
+2020-2025,9,Ciudad de México,otro_pais,5-17,Mujeres,24652,23800
+2020-2025,9,Ciudad de México,total,5-17,Hombres,1142190,1095767
+2020-2025,9,Ciudad de México,hli,5-17,Hombres,13706,13232
+2020-2025,9,Ciudad de México,indigena,5-17,Hombres,119359,115235
+2020-2025,9,Ciudad de México,afro,5-17,Hombres,26727,25804
+2020-2025,9,Ciudad de México,discapacidad,5-17,Hombres,29697,28671
+2020-2025,9,Ciudad de México,otro_pais,5-17,Hombres,23986,23157
+2020-2025,9,Ciudad de México,total,18+,Mujeres,3395123,3257133
+2020-2025,9,Ciudad de México,hli,18+,Mujeres,53473,51626
+2020-2025,9,Ciudad de México,indigena,18+,Mujeres,380933,367773
+2020-2025,9,Ciudad de México,afro,18+,Mujeres,90921,87780
+2020-2025,9,Ciudad de México,discapacidad,18+,Mujeres,207103,199948
+2020-2025,9,Ciudad de México,otro_pais,18+,Mujeres,18673,18028
+2020-2025,9,Ciudad de México,total,18+,Hombres,3288615,3154954
+2020-2025,9,Ciudad de México,hli,18+,Hombres,51796,50007
+2020-2025,9,Ciudad de México,indigena,18+,Hombres,368983,356236
+2020-2025,9,Ciudad de México,afro,18+,Hombres,88069,85026
+2020-2025,9,Ciudad de México,discapacidad,18+,Hombres,200606,193676
+2020-2025,9,Ciudad de México,otro_pais,18+,Hombres,18087,17462
+2020-2025,10,Durango,total,5-17,Mujeres,229723,224522
+2020-2025,10,Durango,hli,5-17,Mujeres,3676,3605
+2020-2025,10,Durango,indigena,5-17,Mujeres,21824,21404
+2020-2025,10,Durango,afro,5-17,Mujeres,2274,2230
+2020-2025,10,Durango,discapacidad,5-17,Mujeres,5973,5858
+2020-2025,10,Durango,otro_pais,5-17,Mujeres,4824,4731
+2020-2025,10,Durango,total,5-17,Hombres,221783,216762
+2020-2025,10,Durango,hli,5-17,Hombres,3549,3481
+2020-2025,10,Durango,indigena,5-17,Hombres,21069,20664
+2020-2025,10,Durango,afro,5-17,Hombres,2196,2154
+2020-2025,10,Durango,discapacidad,5-17,Hombres,5766,5655
+2020-2025,10,Durango,otro_pais,5-17,Hombres,4657,4567
+2020-2025,10,Durango,total,18+,Mujeres,665804,650730
+2020-2025,10,Durango,hli,18+,Mujeres,13982,13713
+2020-2025,10,Durango,indigena,18+,Mujeres,67912,66605
+2020-2025,10,Durango,afro,18+,Mujeres,7544,7399
+2020-2025,10,Durango,discapacidad,18+,Mujeres,40614,39832
+2020-2025,10,Durango,otro_pais,18+,Mujeres,3662,3592
+2020-2025,10,Durango,total,18+,Hombres,636344,621937
+2020-2025,10,Durango,hli,18+,Hombres,13363,13106
+2020-2025,10,Durango,indigena,18+,Hombres,64907,63658
+2020-2025,10,Durango,afro,18+,Hombres,7210,7071
+2020-2025,10,Durango,discapacidad,18+,Hombres,38817,38070
+2020-2025,10,Durango,otro_pais,18+,Hombres,3500,3433
+2020-2025,11,Guanajuato,total,5-17,Mujeres,764136,738325
+2020-2025,11,Guanajuato,hli,5-17,Mujeres,2445,2375
+2020-2025,11,Guanajuato,indigena,5-17,Mujeres,58074,56407
+2020-2025,11,Guanajuato,afro,5-17,Mujeres,7565,7348
+2020-2025,11,Guanajuato,discapacidad,5-17,Mujeres,19868,19298
+2020-2025,11,Guanajuato,otro_pais,5-17,Mujeres,20861,20262
+2020-2025,11,Guanajuato,total,5-17,Hombres,721151,696792
+2020-2025,11,Guanajuato,hli,5-17,Hombres,2308,2242
+2020-2025,11,Guanajuato,indigena,5-17,Hombres,54807,53233
+2020-2025,11,Guanajuato,afro,5-17,Hombres,7139,6934
+2020-2025,11,Guanajuato,discapacidad,5-17,Hombres,18750,18212
+2020-2025,11,Guanajuato,otro_pais,5-17,Hombres,19687,19122
+2020-2025,11,Guanajuato,total,18+,Mujeres,2257859,2181594
+2020-2025,11,Guanajuato,hli,18+,Mujeres,9483,9211
+2020-2025,11,Guanajuato,indigena,18+,Mujeres,184241,178951
+2020-2025,11,Guanajuato,afro,18+,Mujeres,25582,24848
+2020-2025,11,Guanajuato,discapacidad,18+,Mujeres,137729,133775
+2020-2025,11,Guanajuato,otro_pais,18+,Mujeres,16144,15680
+2020-2025,11,Guanajuato,total,18+,Hombres,2165066,2091935
+2020-2025,11,Guanajuato,hli,18+,Hombres,9093,8832
+2020-2025,11,Guanajuato,indigena,18+,Hombres,176669,171597
+2020-2025,11,Guanajuato,afro,18+,Hombres,24530,23826
+2020-2025,11,Guanajuato,discapacidad,18+,Hombres,132069,128277
+2020-2025,11,Guanajuato,otro_pais,18+,Hombres,15480,15036
+2020-2025,12,Guerrero,total,5-17,Mujeres,439214,427001
+2020-2025,12,Guerrero,hli,5-17,Mujeres,52706,51460
+2020-2025,12,Guerrero,indigena,5-17,Mujeres,137694,134439
+2020-2025,12,Guerrero,afro,5-17,Mujeres,33995,33191
+2020-2025,12,Guerrero,discapacidad,5-17,Mujeres,11420,11150
+2020-2025,12,Guerrero,otro_pais,5-17,Mujeres,9223,9005
+2020-2025,12,Guerrero,total,5-17,Hombres,421078,409369
+2020-2025,12,Guerrero,hli,5-17,Hombres,50529,49335
+2020-2025,12,Guerrero,indigena,5-17,Hombres,132008,128888
+2020-2025,12,Guerrero,afro,5-17,Hombres,32591,31821
+2020-2025,12,Guerrero,discapacidad,5-17,Hombres,10948,10689
+2020-2025,12,Guerrero,otro_pais,5-17,Hombres,8843,8634
+2020-2025,12,Guerrero,total,18+,Mujeres,1307026,1270681
+2020-2025,12,Guerrero,hli,18+,Mujeres,205857,200991
+2020-2025,12,Guerrero,indigena,18+,Mujeres,439945,429546
+2020-2025,12,Guerrero,afro,18+,Mujeres,115776,113039
+2020-2025,12,Guerrero,discapacidad,18+,Mujeres,79729,77844
+2020-2025,12,Guerrero,otro_pais,18+,Mujeres,7189,7019
+2020-2025,12,Guerrero,total,18+,Hombres,1226488,1192382
+2020-2025,12,Guerrero,hli,18+,Hombres,193172,188606
+2020-2025,12,Guerrero,indigena,18+,Hombres,412836,403078
+2020-2025,12,Guerrero,afro,18+,Hombres,108642,106074
+2020-2025,12,Guerrero,discapacidad,18+,Hombres,74816,73048
+2020-2025,12,Guerrero,otro_pais,18+,Hombres,6746,6587
+2020-2025,13,Hidalgo,total,5-17,Mujeres,380287,368081
+2020-2025,13,Hidalgo,hli,5-17,Mujeres,36508,35512
+2020-2025,13,Hidalgo,indigena,5-17,Mujeres,130058,126510
+2020-2025,13,Hidalgo,afro,5-17,Mujeres,3765,3662
+2020-2025,13,Hidalgo,discapacidad,5-17,Mujeres,9887,9617
+2020-2025,13,Hidalgo,otro_pais,5-17,Mujeres,7986,7768
+2020-2025,13,Hidalgo,total,5-17,Hombres,368184,356366
+2020-2025,13,Hidalgo,hli,5-17,Hombres,35346,34382
+2020-2025,13,Hidalgo,indigena,5-17,Hombres,125919,122484
+2020-2025,13,Hidalgo,afro,5-17,Hombres,3645,3546
+2020-2025,13,Hidalgo,discapacidad,5-17,Hombres,9573,9312
+2020-2025,13,Hidalgo,otro_pais,5-17,Hombres,7732,7521
+2020-2025,13,Hidalgo,total,18+,Mujeres,1150870,1113929
+2020-2025,13,Hidalgo,hli,18+,Mujeres,145010,141054
+2020-2025,13,Hidalgo,indigena,18+,Mujeres,422600,411070
+2020-2025,13,Hidalgo,afro,18+,Mujeres,13039,12683
+2020-2025,13,Hidalgo,discapacidad,18+,Mujeres,70203,68288
+2020-2025,13,Hidalgo,otro_pais,18+,Mujeres,6330,6157
+2020-2025,13,Hidalgo,total,18+,Hombres,1058634,1024654
+2020-2025,13,Hidalgo,hli,18+,Hombres,133388,129749
+2020-2025,13,Hidalgo,indigena,18+,Hombres,388730,378124
+2020-2025,13,Hidalgo,afro,18+,Hombres,11994,11667
+2020-2025,13,Hidalgo,discapacidad,18+,Hombres,64577,62815
+2020-2025,13,Hidalgo,otro_pais,18+,Hombres,5822,5663
+2020-2025,14,Jalisco,total,5-17,Mujeres,1082051,1046227
+2020-2025,14,Jalisco,hli,5-17,Mujeres,6059,5888
+2020-2025,14,Jalisco,indigena,5-17,Mujeres,102795,99902
+2020-2025,14,Jalisco,afro,5-17,Mujeres,10712,10411
+2020-2025,14,Jalisco,discapacidad,5-17,Mujeres,28133,27341
+2020-2025,14,Jalisco,otro_pais,5-17,Mujeres,31812,30917
+2020-2025,14,Jalisco,total,5-17,Hombres,1017285,983606
+2020-2025,14,Jalisco,hli,5-17,Hombres,5697,5537
+2020-2025,14,Jalisco,indigena,5-17,Hombres,96642,93922
+2020-2025,14,Jalisco,afro,5-17,Hombres,10071,9788
+2020-2025,14,Jalisco,discapacidad,5-17,Hombres,26449,25705
+2020-2025,14,Jalisco,otro_pais,5-17,Hombres,29908,29066
+2020-2025,14,Jalisco,total,18+,Mujeres,3073442,2971689
+2020-2025,14,Jalisco,hli,18+,Mujeres,22590,21954
+2020-2025,14,Jalisco,indigena,18+,Mujeres,313491,304669
+2020-2025,14,Jalisco,afro,18+,Mujeres,34822,33842
+2020-2025,14,Jalisco,discapacidad,18+,Mujeres,187480,182204
+2020-2025,14,Jalisco,otro_pais,18+,Mujeres,23666,23000
+2020-2025,14,Jalisco,total,18+,Hombres,2951695,2853973
+2020-2025,14,Jalisco,hli,18+,Hombres,21695,21084
+2020-2025,14,Jalisco,indigena,18+,Hombres,301073,292600
+2020-2025,14,Jalisco,afro,18+,Hombres,33443,32502
+2020-2025,14,Jalisco,discapacidad,18+,Hombres,180053,174986
+2020-2025,14,Jalisco,otro_pais,18+,Hombres,22728,22088
+2020-2025,15,Estado de México,total,5-17,Mujeres,2178860,2062413
+2020-2025,15,Estado de México,hli,5-17,Mujeres,52293,49917
+2020-2025,15,Estado de México,indigena,5-17,Mujeres,351886,335901
+2020-2025,15,Estado de México,afro,5-17,Mujeres,56868,54285
+2020-2025,15,Estado de México,discapacidad,5-17,Mujeres,56650,54077
+2020-2025,15,Estado de México,otro_pais,5-17,Mujeres,45756,43677
+2020-2025,15,Estado de México,total,5-17,Hombres,2060245,1950137
+2020-2025,15,Estado de México,hli,5-17,Hombres,49446,47200
+2020-2025,15,Estado de México,indigena,5-17,Hombres,332730,317615
+2020-2025,15,Estado de México,afro,5-17,Hombres,53772,51329
+2020-2025,15,Estado de México,discapacidad,5-17,Hombres,53566,51133
+2020-2025,15,Estado de México,otro_pais,5-17,Hombres,43265,41300
+2020-2025,15,Estado de México,total,18+,Mujeres,6140449,5812278
+2020-2025,15,Estado de México,hli,18+,Mujeres,193424,184637
+2020-2025,15,Estado de México,indigena,18+,Mujeres,1064754,1016385
+2020-2025,15,Estado de México,afro,18+,Mujeres,183415,175083
+2020-2025,15,Estado de México,discapacidad,18+,Mujeres,374567,357551
+2020-2025,15,Estado de México,otro_pais,18+,Mujeres,33772,32238
+2020-2025,15,Estado de México,total,18+,Hombres,5924682,5608043
+2020-2025,15,Estado de México,hli,18+,Hombres,186627,178149
+2020-2025,15,Estado de México,indigena,18+,Hombres,1027340,980671
+2020-2025,15,Estado de México,afro,18+,Hombres,176970,168931
+2020-2025,15,Estado de México,discapacidad,18+,Hombres,361406,344988
+2020-2025,15,Estado de México,otro_pais,18+,Hombres,32586,31106
+2020-2025,16,Michoacán,total,5-17,Mujeres,610170,593151
+2020-2025,16,Michoacán,hli,5-17,Mujeres,14644,14297
+2020-2025,16,Michoacán,indigena,5-17,Mujeres,162305,158457
+2020-2025,16,Michoacán,afro,5-17,Mujeres,6041,5898
+2020-2025,16,Michoacán,discapacidad,5-17,Mujeres,15864,15488
+2020-2025,16,Michoacán,otro_pais,5-17,Mujeres,20502,20016
+2020-2025,16,Michoacán,total,5-17,Hombres,576289,560215
+2020-2025,16,Michoacán,hli,5-17,Hombres,13831,13503
+2020-2025,16,Michoacán,indigena,5-17,Hombres,153293,149659
+2020-2025,16,Michoacán,afro,5-17,Hombres,5705,5570
+2020-2025,16,Michoacán,discapacidad,5-17,Hombres,14984,14629
+2020-2025,16,Michoacán,otro_pais,5-17,Hombres,19363,18904
+2020-2025,16,Michoacán,total,18+,Mujeres,1787933,1738063
+2020-2025,16,Michoacán,hli,18+,Mujeres,56320,54985
+2020-2025,16,Michoacán,indigena,18+,Mujeres,510634,498528
+2020-2025,16,Michoacán,afro,18+,Mujeres,20257,19777
+2020-2025,16,Michoacán,discapacidad,18+,Mujeres,109064,106478
+2020-2025,16,Michoacán,otro_pais,18+,Mujeres,15734,15361
+2020-2025,16,Michoacán,total,18+,Hombres,1657952,1611707
+2020-2025,16,Michoacán,hli,18+,Hombres,52225,50987
+2020-2025,16,Michoacán,indigena,18+,Hombres,473511,462285
+2020-2025,16,Michoacán,afro,18+,Hombres,18785,18340
+2020-2025,16,Michoacán,discapacidad,18+,Hombres,101135,98737
+2020-2025,16,Michoacán,otro_pais,18+,Hombres,14590,14244
+2020-2025,17,Morelos,total,5-17,Mujeres,248095,240375
+2020-2025,17,Morelos,hli,5-17,Mujeres,3970,3865
+2020-2025,17,Morelos,indigena,5-17,Mujeres,70707,68837
+2020-2025,17,Morelos,afro,5-17,Mujeres,2456,2391
+2020-2025,17,Morelos,discapacidad,5-17,Mujeres,6450,6279
+2020-2025,17,Morelos,otro_pais,5-17,Mujeres,5210,5072
+2020-2025,17,Morelos,total,5-17,Hombres,237525,230134
+2020-2025,17,Morelos,hli,5-17,Hombres,3800,3699
+2020-2025,17,Morelos,indigena,5-17,Hombres,67695,65905
+2020-2025,17,Morelos,afro,5-17,Hombres,2351,2289
+2020-2025,17,Morelos,discapacidad,5-17,Hombres,6176,6013
+2020-2025,17,Morelos,otro_pais,5-17,Hombres,4988,4856
+2020-2025,17,Morelos,total,18+,Mujeres,718377,696024
+2020-2025,17,Morelos,hli,18+,Mujeres,15086,14687
+2020-2025,17,Morelos,indigena,18+,Mujeres,219823,214009
+2020-2025,17,Morelos,afro,18+,Mujeres,8139,7924
+2020-2025,17,Morelos,discapacidad,18+,Mujeres,43821,42662
+2020-2025,17,Morelos,otro_pais,18+,Mujeres,3951,3846
+2020-2025,17,Morelos,total,18+,Hombres,695464,673824
+2020-2025,17,Morelos,hli,18+,Hombres,14605,14219
+2020-2025,17,Morelos,indigena,18+,Hombres,212812,207183
+2020-2025,17,Morelos,afro,18+,Hombres,7880,7672
+2020-2025,17,Morelos,discapacidad,18+,Hombres,42423,41301
+2020-2025,17,Morelos,otro_pais,18+,Hombres,3825,3724
+2020-2025,18,Nayarit,total,5-17,Mujeres,160008,155600
+2020-2025,18,Nayarit,hli,5-17,Mujeres,6400,6250
+2020-2025,18,Nayarit,indigena,5-17,Mujeres,21281,20783
+2020-2025,18,Nayarit,afro,5-17,Mujeres,1584,1547
+2020-2025,18,Nayarit,discapacidad,5-17,Mujeres,4160,4063
+2020-2025,18,Nayarit,otro_pais,5-17,Mujeres,3360,3281
+2020-2025,18,Nayarit,total,5-17,Hombres,149780,145654
+2020-2025,18,Nayarit,hli,5-17,Hombres,5991,5851
+2020-2025,18,Nayarit,indigena,5-17,Hombres,19921,19455
+2020-2025,18,Nayarit,afro,5-17,Hombres,1483,1448
+2020-2025,18,Nayarit,discapacidad,5-17,Hombres,3894,3803
+2020-2025,18,Nayarit,otro_pais,5-17,Hombres,3145,3071
+2020-2025,18,Nayarit,total,18+,Mujeres,456482,443907
+2020-2025,18,Nayarit,hli,18+,Mujeres,23965,23404
+2020-2025,18,Nayarit,indigena,18+,Mujeres,65186,63660
+2020-2025,18,Nayarit,afro,18+,Mujeres,5172,5051
+2020-2025,18,Nayarit,discapacidad,18+,Mujeres,27845,27193
+2020-2025,18,Nayarit,otro_pais,18+,Mujeres,2511,2452
+2020-2025,18,Nayarit,total,18+,Hombres,438618,426535
+2020-2025,18,Nayarit,hli,18+,Hombres,23027,22488
+2020-2025,18,Nayarit,indigena,18+,Hombres,62635,61168
+2020-2025,18,Nayarit,afro,18+,Hombres,4970,4854
+2020-2025,18,Nayarit,discapacidad,18+,Hombres,26756,26130
+2020-2025,18,Nayarit,otro_pais,18+,Hombres,2412,2356
+2020-2025,19,Nuevo León,total,5-17,Mujeres,738334,706155
+2020-2025,19,Nuevo León,hli,5-17,Mujeres,2363,2275
+2020-2025,19,Nuevo León,indigena,5-17,Mujeres,49099,47280
+2020-2025,19,Nuevo León,afro,5-17,Mujeres,12626,12158
+2020-2025,19,Nuevo León,discapacidad,5-17,Mujeres,19197,18486
+2020-2025,19,Nuevo León,otro_pais,5-17,Mujeres,15505,14931
+2020-2025,19,Nuevo León,total,5-17,Hombres,707705,676861
+2020-2025,19,Nuevo León,hli,5-17,Hombres,2265,2181
+2020-2025,19,Nuevo León,indigena,5-17,Hombres,47062,45319
+2020-2025,19,Nuevo León,afro,5-17,Hombres,12102,11654
+2020-2025,19,Nuevo León,discapacidad,5-17,Hombres,18400,17718
+2020-2025,19,Nuevo León,otro_pais,5-17,Hombres,14862,14311
+2020-2025,19,Nuevo León,total,18+,Mujeres,2132993,2040030
+2020-2025,19,Nuevo León,hli,18+,Mujeres,8959,8627
+2020-2025,19,Nuevo León,indigena,18+,Mujeres,152296,146654
+2020-2025,19,Nuevo León,afro,18+,Mujeres,41743,40197
+2020-2025,19,Nuevo León,discapacidad,18+,Mujeres,130113,125293
+2020-2025,19,Nuevo León,otro_pais,18+,Mujeres,11731,11296
+2020-2025,19,Nuevo León,total,18+,Hombres,2037700,1948890
+2020-2025,19,Nuevo León,hli,18+,Hombres,8558,8241
+2020-2025,19,Nuevo León,indigena,18+,Hombres,145492,140102
+2020-2025,19,Nuevo León,afro,18+,Hombres,39878,38401
+2020-2025,19,Nuevo León,discapacidad,18+,Hombres,124300,119695
+2020-2025,19,Nuevo León,otro_pais,18+,Hombres,11207,10792
+2020-2025,20,Oaxaca,total,5-17,Mujeres,525305,510596
+2020-2025,20,Oaxaca,hli,5-17,Mujeres,130276,127175
+2020-2025,20,Oaxaca,indigena,5-17,Mujeres,344338,336143
+2020-2025,20,Oaxaca,afro,5-17,Mujeres,22220,21691
+2020-2025,20,Oaxaca,discapacidad,5-17,Mujeres,13658,13333
+2020-2025,20,Oaxaca,otro_pais,5-17,Mujeres,14341,14000
+2020-2025,20,Oaxaca,total,5-17,Hombres,494904,481047
+2020-2025,20,Oaxaca,hli,5-17,Hombres,122736,119815
+2020-2025,20,Oaxaca,indigena,5-17,Hombres,324410,316689
+2020-2025,20,Oaxaca,afro,5-17,Hombres,20934,20436
+2020-2025,20,Oaxaca,discapacidad,5-17,Hombres,12868,12562
+2020-2025,20,Oaxaca,otro_pais,5-17,Hombres,13511,13189
+2020-2025,20,Oaxaca,total,18+,Mujeres,1560524,1516829
+2020-2025,20,Oaxaca,hli,18+,Mujeres,507951,495862
+2020-2025,20,Oaxaca,indigena,18+,Mujeres,1098297,1072157
+2020-2025,20,Oaxaca,afro,18+,Mujeres,75545,73747
+2020-2025,20,Oaxaca,discapacidad,18+,Mujeres,95192,92926
+2020-2025,20,Oaxaca,otro_pais,18+,Mujeres,11158,10892
+2020-2025,20,Oaxaca,total,18+,Hombres,1449191,1408614
+2020-2025,20,Oaxaca,hli,18+,Hombres,471712,460485
+2020-2025,20,Oaxaca,indigena,18+,Hombres,1019941,995666
+2020-2025,20,Oaxaca,afro,18+,Hombres,70155,68485
+2020-2025,20,Oaxaca,discapacidad,18+,Hombres,88401,86297
+2020-2025,20,Oaxaca,otro_pais,18+,Hombres,10362,10115
+2020-2025,21,Puebla,total,5-17,Mujeres,830090,803211
+2020-2025,21,Puebla,hli,5-17,Mujeres,59766,58121
+2020-2025,21,Puebla,indigena,5-17,Mujeres,276005,268408
+2020-2025,21,Puebla,afro,5-17,Mujeres,8218,7992
+2020-2025,21,Puebla,discapacidad,5-17,Mujeres,21582,20988
+2020-2025,21,Puebla,otro_pais,5-17,Mujeres,17432,16952
+2020-2025,21,Puebla,total,5-17,Hombres,779055,753829
+2020-2025,21,Puebla,hli,5-17,Hombres,56092,54548
+2020-2025,21,Puebla,indigena,5-17,Hombres,259036,251907
+2020-2025,21,Puebla,afro,5-17,Hombres,7713,7501
+2020-2025,21,Puebla,discapacidad,5-17,Hombres,20255,19698
+2020-2025,21,Puebla,otro_pais,5-17,Hombres,16360,15910
+2020-2025,21,Puebla,total,18+,Mujeres,2453334,2373894
+2020-2025,21,Puebla,hli,18+,Mujeres,231840,225459
+2020-2025,21,Puebla,indigena,18+,Mujeres,875840,851734
+2020-2025,21,Puebla,afro,18+,Mujeres,27796,27031
+2020-2025,21,Puebla,discapacidad,18+,Mujeres,149653,145534
+2020-2025,21,Puebla,otro_pais,18+,Mujeres,13493,13122
+2020-2025,21,Puebla,total,18+,Hombres,2347217,2271214
+2020-2025,21,Puebla,hli,18+,Hombres,221812,215707
+2020-2025,21,Puebla,indigena,18+,Hombres,837957,814894
+2020-2025,21,Puebla,afro,18+,Hombres,26594,25862
+2020-2025,21,Puebla,discapacidad,18+,Hombres,143180,139239
+2020-2025,21,Puebla,otro_pais,18+,Hombres,12910,12555
+2020-2025,22,Querétaro,total,5-17,Mujeres,297921,286430
+2020-2025,22,Querétaro,hli,5-17,Mujeres,3575,3458
+2020-2025,22,Querétaro,indigena,5-17,Mujeres,33963,32850
+2020-2025,22,Querétaro,afro,5-17,Mujeres,2949,2852
+2020-2025,22,Querétaro,discapacidad,5-17,Mujeres,7746,7492
+2020-2025,22,Querétaro,otro_pais,5-17,Mujeres,6256,6051
+2020-2025,22,Querétaro,total,5-17,Hombres,287124,276050
+2020-2025,22,Querétaro,hli,5-17,Hombres,3445,3332
+2020-2025,22,Querétaro,indigena,5-17,Hombres,32732,31659
+2020-2025,22,Querétaro,afro,5-17,Hombres,2843,2750
+2020-2025,22,Querétaro,discapacidad,5-17,Hombres,7465,7220
+2020-2025,22,Querétaro,otro_pais,5-17,Hombres,6030,5832
+2020-2025,22,Querétaro,total,18+,Mujeres,873270,839588
+2020-2025,22,Querétaro,hli,18+,Mujeres,13754,13303
+2020-2025,22,Querétaro,indigena,18+,Mujeres,106888,103384
+2020-2025,22,Querétaro,afro,18+,Mujeres,9894,9570
+2020-2025,22,Querétaro,discapacidad,18+,Mujeres,53269,51523
+2020-2025,22,Querétaro,otro_pais,18+,Mujeres,4803,4646
+2020-2025,22,Querétaro,total,18+,Hombres,841606,809145
+2020-2025,22,Querétaro,hli,18+,Hombres,13255,12820
+2020-2025,22,Querétaro,indigena,18+,Hombres,103013,99636
+2020-2025,22,Querétaro,afro,18+,Hombres,9535,9222
+2020-2025,22,Querétaro,discapacidad,18+,Hombres,51338,49655
+2020-2025,22,Querétaro,otro_pais,18+,Hombres,4629,4477
+2020-2025,23,Quintana Roo,total,5-17,Mujeres,234228,224860
+2020-2025,23,Quintana Roo,hli,5-17,Mujeres,20612,19911
+2020-2025,23,Quintana Roo,indigena,5-17,Mujeres,100132,96728
+2020-2025,23,Quintana Roo,afro,5-17,Mujeres,4427,4277
+2020-2025,23,Quintana Roo,discapacidad,5-17,Mujeres,6090,5883
+2020-2025,23,Quintana Roo,otro_pais,5-17,Mujeres,7870,7602
+2020-2025,23,Quintana Roo,total,5-17,Hombres,224867,215874
+2020-2025,23,Quintana Roo,hli,5-17,Hombres,19788,19115
+2020-2025,23,Quintana Roo,indigena,5-17,Hombres,96131,92863
+2020-2025,23,Quintana Roo,afro,5-17,Hombres,4250,4106
+2020-2025,23,Quintana Roo,discapacidad,5-17,Hombres,5847,5648
+2020-2025,23,Quintana Roo,otro_pais,5-17,Hombres,7556,7299
+2020-2025,23,Quintana Roo,total,18+,Mujeres,680539,653322
+2020-2025,23,Quintana Roo,hli,18+,Mujeres,78602,75930
+2020-2025,23,Quintana Roo,indigena,18+,Mujeres,312368,301749
+2020-2025,23,Quintana Roo,afro,18+,Mujeres,14720,14220
+2020-2025,23,Quintana Roo,discapacidad,18+,Mujeres,41513,40102
+2020-2025,23,Quintana Roo,otro_pais,18+,Mujeres,5989,5785
+2020-2025,23,Quintana Roo,total,18+,Hombres,666750,640084
+2020-2025,23,Quintana Roo,hli,18+,Hombres,77010,74392
+2020-2025,23,Quintana Roo,indigena,18+,Hombres,306038,295634
+2020-2025,23,Quintana Roo,afro,18+,Hombres,14422,13932
+2020-2025,23,Quintana Roo,discapacidad,18+,Hombres,40672,39289
+2020-2025,23,Quintana Roo,otro_pais,18+,Hombres,5867,5668
+2020-2025,24,San Luis Potosí,total,5-17,Mujeres,357016,347963
+2020-2025,24,San Luis Potosí,hli,5-17,Mujeres,25705,25151
+2020-2025,24,San Luis Potosí,indigena,5-17,Mujeres,78008,76327
+2020-2025,24,San Luis Potosí,afro,5-17,Mujeres,3534,3458
+2020-2025,24,San Luis Potosí,discapacidad,5-17,Mujeres,9282,9082
+2020-2025,24,San Luis Potosí,otro_pais,5-17,Mujeres,7497,7335
+2020-2025,24,San Luis Potosí,total,5-17,Hombres,341088,332439
+2020-2025,24,San Luis Potosí,hli,5-17,Hombres,24558,24029
+2020-2025,24,San Luis Potosí,indigena,5-17,Hombres,74528,72922
+2020-2025,24,San Luis Potosí,afro,5-17,Hombres,3377,3304
+2020-2025,24,San Luis Potosí,discapacidad,5-17,Hombres,8868,8677
+2020-2025,24,San Luis Potosí,otro_pais,5-17,Hombres,7163,7009
+2020-2025,24,San Luis Potosí,total,18+,Mujeres,1066128,1039094
+2020-2025,24,San Luis Potosí,hli,18+,Mujeres,100749,98578
+2020-2025,24,San Luis Potosí,indigena,18+,Mujeres,250114,244723
+2020-2025,24,San Luis Potosí,afro,18+,Mujeres,12079,11819
+2020-2025,24,San Luis Potosí,discapacidad,18+,Mujeres,65034,63632
+2020-2025,24,San Luis Potosí,otro_pais,18+,Mujeres,5864,5738
+2020-2025,24,San Luis Potosí,total,18+,Hombres,1009639,984038
+2020-2025,24,San Luis Potosí,hli,18+,Hombres,95411,93355
+2020-2025,24,San Luis Potosí,indigena,18+,Hombres,236861,231756
+2020-2025,24,San Luis Potosí,afro,18+,Hombres,11439,11192
+2020-2025,24,San Luis Potosí,discapacidad,18+,Hombres,61588,60261
+2020-2025,24,San Luis Potosí,otro_pais,18+,Hombres,5553,5433
+2020-2025,25,Sinaloa,total,5-17,Mujeres,380189,370431
+2020-2025,25,Sinaloa,hli,5-17,Mujeres,3042,2976
+2020-2025,25,Sinaloa,indigena,5-17,Mujeres,32506,31797
+2020-2025,25,Sinaloa,afro,5-17,Mujeres,3764,3682
+2020-2025,25,Sinaloa,discapacidad,5-17,Mujeres,9885,9669
+2020-2025,25,Sinaloa,otro_pais,5-17,Mujeres,7984,7810
+2020-2025,25,Sinaloa,total,5-17,Hombres,363832,354494
+2020-2025,25,Sinaloa,hli,5-17,Hombres,2911,2847
+2020-2025,25,Sinaloa,indigena,5-17,Hombres,31108,30429
+2020-2025,25,Sinaloa,afro,5-17,Hombres,3602,3523
+2020-2025,25,Sinaloa,discapacidad,5-17,Hombres,9460,9254
+2020-2025,25,Sinaloa,otro_pais,5-17,Hombres,7640,7473
+2020-2025,25,Sinaloa,total,18+,Mujeres,1106767,1078361
+2020-2025,25,Sinaloa,hli,18+,Mujeres,11621,11367
+2020-2025,25,Sinaloa,indigena,18+,Mujeres,101601,99384
+2020-2025,25,Sinaloa,afro,18+,Mujeres,12540,12266
+2020-2025,25,Sinaloa,discapacidad,18+,Mujeres,67513,66040
+2020-2025,25,Sinaloa,otro_pais,18+,Mujeres,6087,5954
+2020-2025,25,Sinaloa,total,18+,Hombres,1066403,1039033
+2020-2025,25,Sinaloa,hli,18+,Hombres,11197,10953
+2020-2025,25,Sinaloa,indigena,18+,Hombres,97896,95760
+2020-2025,25,Sinaloa,afro,18+,Hombres,12082,11818
+2020-2025,25,Sinaloa,discapacidad,18+,Hombres,65051,63632
+2020-2025,25,Sinaloa,otro_pais,18+,Hombres,5865,5737
+2020-2025,26,Sonora,total,5-17,Mujeres,372161,361652
+2020-2025,26,Sonora,hli,5-17,Mujeres,5955,5812
+2020-2025,26,Sonora,indigena,5-17,Mujeres,56568,55210
+2020-2025,26,Sonora,afro,5-17,Mujeres,3684,3596
+2020-2025,26,Sonora,discapacidad,5-17,Mujeres,9676,9444
+2020-2025,26,Sonora,otro_pais,5-17,Mujeres,14068,13730
+2020-2025,26,Sonora,total,5-17,Hombres,350664,340762
+2020-2025,26,Sonora,hli,5-17,Hombres,5611,5476
+2020-2025,26,Sonora,indigena,5-17,Hombres,53301,52022
+2020-2025,26,Sonora,afro,5-17,Hombres,3472,3389
+2020-2025,26,Sonora,discapacidad,5-17,Hombres,9117,8898
+2020-2025,26,Sonora,otro_pais,5-17,Hombres,13255,12937
+2020-2025,26,Sonora,total,18+,Mujeres,1086007,1055342
+2020-2025,26,Sonora,hli,18+,Mujeres,22806,22259
+2020-2025,26,Sonora,indigena,18+,Mujeres,177236,172982
+2020-2025,26,Sonora,afro,18+,Mujeres,12304,12009
+2020-2025,26,Sonora,discapacidad,18+,Mujeres,66246,64656
+2020-2025,26,Sonora,otro_pais,18+,Mujeres,10751,10493
+2020-2025,26,Sonora,total,18+,Hombres,1040569,1011187
+2020-2025,26,Sonora,hli,18+,Hombres,21852,21328
+2020-2025,26,Sonora,indigena,18+,Hombres,169821,165745
+2020-2025,26,Sonora,afro,18+,Hombres,11790,11507
+2020-2025,26,Sonora,discapacidad,18+,Hombres,63475,61952
+2020-2025,26,Sonora,otro_pais,18+,Hombres,10302,10055
+2020-2025,27,Tabasco,total,5-17,Mujeres,304484,296188
+2020-2025,27,Tabasco,hli,5-17,Mujeres,7308,7139
+2020-2025,27,Tabasco,indigena,5-17,Mujeres,86778,84768
+2020-2025,27,Tabasco,afro,5-17,Mujeres,3014,2944
+2020-2025,27,Tabasco,discapacidad,5-17,Mujeres,7917,7734
+2020-2025,27,Tabasco,otro_pais,5-17,Mujeres,6394,6246
+2020-2025,27,Tabasco,total,5-17,Hombres,287891,280047
+2020-2025,27,Tabasco,hli,5-17,Hombres,6909,6749
+2020-2025,27,Tabasco,indigena,5-17,Hombres,82049,80149
+2020-2025,27,Tabasco,afro,5-17,Hombres,2850,2784
+2020-2025,27,Tabasco,discapacidad,5-17,Hombres,7485,7312
+2020-2025,27,Tabasco,otro_pais,5-17,Hombres,6046,5906
+2020-2025,27,Tabasco,total,18+,Mujeres,889732,865491
+2020-2025,27,Tabasco,hli,18+,Mujeres,28027,27378
+2020-2025,27,Tabasco,indigena,18+,Mujeres,272258,265953
+2020-2025,27,Tabasco,afro,18+,Mujeres,10081,9848
+2020-2025,27,Tabasco,discapacidad,18+,Mujeres,54274,53017
+2020-2025,27,Tabasco,otro_pais,18+,Mujeres,4894,4781
+2020-2025,27,Tabasco,total,18+,Hombres,853265,830017
+2020-2025,27,Tabasco,hli,18+,Hombres,26878,26256
+2020-2025,27,Tabasco,indigena,18+,Hombres,261099,255052
+2020-2025,27,Tabasco,afro,18+,Hombres,9667,9443
+2020-2025,27,Tabasco,discapacidad,18+,Hombres,52049,50844
+2020-2025,27,Tabasco,otro_pais,18+,Hombres,4693,4584
+2020-2025,28,Tamaulipas,total,5-17,Mujeres,445487,432294
+2020-2025,28,Tamaulipas,hli,5-17,Mujeres,1426,1390
+2020-2025,28,Tamaulipas,indigena,5-17,Mujeres,29625,28879
+2020-2025,28,Tamaulipas,afro,5-17,Mujeres,6415,6254
+2020-2025,28,Tamaulipas,discapacidad,5-17,Mujeres,11583,11291
+2020-2025,28,Tamaulipas,otro_pais,5-17,Mujeres,14968,14591
+2020-2025,28,Tamaulipas,total,5-17,Hombres,420834,408371
+2020-2025,28,Tamaulipas,hli,5-17,Hombres,1347,1313
+2020-2025,28,Tamaulipas,indigena,5-17,Hombres,27985,27281
+2020-2025,28,Tamaulipas,afro,5-17,Hombres,6060,5907
+2020-2025,28,Tamaulipas,discapacidad,5-17,Hombres,10942,10667
+2020-2025,28,Tamaulipas,otro_pais,5-17,Hombres,14140,13784
+2020-2025,28,Tamaulipas,total,18+,Mujeres,1296078,1257695
+2020-2025,28,Tamaulipas,hli,18+,Mujeres,5444,5307
+2020-2025,28,Tamaulipas,indigena,18+,Mujeres,92540,90211
+2020-2025,28,Tamaulipas,afro,18+,Mujeres,21359,20821
+2020-2025,28,Tamaulipas,discapacidad,18+,Mujeres,79061,77071
+2020-2025,28,Tamaulipas,otro_pais,18+,Mujeres,11405,11118
+2020-2025,28,Tamaulipas,total,18+,Hombres,1218573,1182485
+2020-2025,28,Tamaulipas,hli,18+,Hombres,5118,4989
+2020-2025,28,Tamaulipas,indigena,18+,Hombres,87006,84816
+2020-2025,28,Tamaulipas,afro,18+,Hombres,20082,19576
+2020-2025,28,Tamaulipas,discapacidad,18+,Hombres,74333,72462
+2020-2025,28,Tamaulipas,otro_pais,18+,Hombres,10723,10453
+2020-2025,29,Tlaxcala,total,5-17,Mujeres,171892,167392
+2020-2025,29,Tlaxcala,hli,5-17,Mujeres,2750,2689
+2020-2025,29,Tlaxcala,indigena,5-17,Mujeres,37558,36722
+2020-2025,29,Tlaxcala,afro,5-17,Mujeres,1702,1664
+2020-2025,29,Tlaxcala,discapacidad,5-17,Mujeres,4469,4370
+2020-2025,29,Tlaxcala,otro_pais,5-17,Mujeres,3610,3530
+2020-2025,29,Tlaxcala,total,5-17,Hombres,161065,156848
+2020-2025,29,Tlaxcala,hli,5-17,Hombres,2577,2520
+2020-2025,29,Tlaxcala,indigena,5-17,Hombres,35193,34410
+2020-2025,29,Tlaxcala,afro,5-17,Hombres,1595,1560
+2020-2025,29,Tlaxcala,discapacidad,5-17,Hombres,4188,4095
+2020-2025,29,Tlaxcala,otro_pais,5-17,Hombres,3382,3307
+2020-2025,29,Tlaxcala,total,18+,Mujeres,496509,483510
+2020-2025,29,Tlaxcala,hli,18+,Mujeres,10427,10195
+2020-2025,29,Tlaxcala,indigena,18+,Mujeres,116481,113889
+2020-2025,29,Tlaxcala,afro,18+,Mujeres,5625,5500
+2020-2025,29,Tlaxcala,discapacidad,18+,Mujeres,30287,29613
+2020-2025,29,Tlaxcala,otro_pais,18+,Mujeres,2731,2670
+2020-2025,29,Tlaxcala,total,18+,Hombres,474704,462276
+2020-2025,29,Tlaxcala,hli,18+,Hombres,9969,9747
+2020-2025,29,Tlaxcala,indigena,18+,Hombres,111366,108888
+2020-2025,29,Tlaxcala,afro,18+,Hombres,5378,5258
+2020-2025,29,Tlaxcala,discapacidad,18+,Hombres,28957,28313
+2020-2025,29,Tlaxcala,otro_pais,18+,Hombres,2611,2553
+2020-2025,30,Veracruz,total,5-17,Mujeres,1025696,993820
+2020-2025,30,Veracruz,hli,5-17,Mujeres,65645,63911
+2020-2025,30,Veracruz,indigena,5-17,Mujeres,282579,275114
+2020-2025,30,Veracruz,afro,5-17,Mujeres,26771,26064
+2020-2025,30,Veracruz,discapacidad,5-17,Mujeres,26668,25964
+2020-2025,30,Veracruz,otro_pais,5-17,Mujeres,21540,20971
+2020-2025,30,Veracruz,total,5-17,Hombres,979052,948626
+2020-2025,30,Veracruz,hli,5-17,Hombres,62659,61004
+2020-2025,30,Veracruz,indigena,5-17,Hombres,269729,262604
+2020-2025,30,Veracruz,afro,5-17,Hombres,25553,24878
+2020-2025,30,Veracruz,discapacidad,5-17,Hombres,25455,24783
+2020-2025,30,Veracruz,otro_pais,5-17,Hombres,20560,20017
+2020-2025,30,Veracruz,total,18+,Mujeres,2979649,2887049
+2020-2025,30,Veracruz,hli,18+,Mujeres,250290,243678
+2020-2025,30,Veracruz,indigena,18+,Mujeres,881380,858098
+2020-2025,30,Veracruz,afro,18+,Mujeres,89002,86651
+2020-2025,30,Veracruz,discapacidad,18+,Mujeres,181759,176958
+2020-2025,30,Veracruz,otro_pais,18+,Mujeres,16388,15955
+2020-2025,30,Veracruz,total,18+,Hombres,2812585,2725177
+2020-2025,30,Veracruz,hli,18+,Hombres,236257,230016
+2020-2025,30,Veracruz,indigena,18+,Hombres,831963,809986
+2020-2025,30,Veracruz,afro,18+,Hombres,84012,81793
+2020-2025,30,Veracruz,discapacidad,18+,Hombres,171568,167036
+2020-2025,30,Veracruz,otro_pais,18+,Hombres,15469,15060
+2020-2025,31,Yucatán,total,5-17,Mujeres,299244,290055
+2020-2025,31,Yucatán,hli,5-17,Mujeres,57455,55955
+2020-2025,31,Yucatán,indigena,5-17,Mujeres,184783,179960
+2020-2025,31,Yucatán,afro,5-17,Mujeres,2963,2886
+2020-2025,31,Yucatán,discapacidad,5-17,Mujeres,7780,7577
+2020-2025,31,Yucatán,otro_pais,5-17,Mujeres,6284,6120
+2020-2025,31,Yucatán,total,5-17,Hombres,280936,272309
+2020-2025,31,Yucatán,hli,5-17,Hombres,53940,52532
+2020-2025,31,Yucatán,indigena,5-17,Hombres,173478,168950
+2020-2025,31,Yucatán,afro,5-17,Hombres,2781,2708
+2020-2025,31,Yucatán,discapacidad,5-17,Hombres,7304,7113
+2020-2025,31,Yucatán,otro_pais,5-17,Hombres,5900,5746
+2020-2025,31,Yucatán,total,18+,Mujeres,864339,837796
+2020-2025,31,Yucatán,hli,18+,Mujeres,217813,212128
+2020-2025,31,Yucatán,indigena,18+,Mujeres,573056,558098
+2020-2025,31,Yucatán,afro,18+,Mujeres,9793,9537
+2020-2025,31,Yucatán,discapacidad,18+,Mujeres,52725,51349
+2020-2025,31,Yucatán,otro_pais,18+,Mujeres,4754,4630
+2020-2025,31,Yucatán,total,18+,Hombres,839969,814174
+2020-2025,31,Yucatán,hli,18+,Hombres,211672,206147
+2020-2025,31,Yucatán,indigena,18+,Hombres,556900,542363
+2020-2025,31,Yucatán,afro,18+,Hombres,9517,9269
+2020-2025,31,Yucatán,discapacidad,18+,Hombres,51238,49901
+2020-2025,31,Yucatán,otro_pais,18+,Hombres,4620,4499
+2020-2025,32,Zacatecas,total,5-17,Mujeres,206803,201300
+2020-2025,32,Zacatecas,hli,5-17,Mujeres,662,647
+2020-2025,32,Zacatecas,indigena,5-17,Mujeres,13752,13441
+2020-2025,32,Zacatecas,afro,5-17,Mujeres,2047,2001
+2020-2025,32,Zacatecas,discapacidad,5-17,Mujeres,5377,5255
+2020-2025,32,Zacatecas,otro_pais,5-17,Mujeres,7383,7216
+2020-2025,32,Zacatecas,total,5-17,Hombres,196526,191296
+2020-2025,32,Zacatecas,hli,5-17,Hombres,629,615
+2020-2025,32,Zacatecas,indigena,5-17,Hombres,13069,12773
+2020-2025,32,Zacatecas,afro,5-17,Hombres,1946,1902
+2020-2025,32,Zacatecas,discapacidad,5-17,Hombres,5110,4994
+2020-2025,32,Zacatecas,otro_pais,5-17,Hombres,7016,6857
+2020-2025,32,Zacatecas,total,18+,Mujeres,597109,581219
+2020-2025,32,Zacatecas,hli,18+,Mujeres,2508,2451
+2020-2025,32,Zacatecas,indigena,18+,Mujeres,42634,41670
+2020-2025,32,Zacatecas,afro,18+,Mujeres,6765,6612
+2020-2025,32,Zacatecas,discapacidad,18+,Mujeres,36424,35600
+2020-2025,32,Zacatecas,otro_pais,18+,Mujeres,5583,5457
+2020-2025,32,Zacatecas,total,18+,Hombres,574248,558967
+2020-2025,32,Zacatecas,hli,18+,Hombres,2412,2357
+2020-2025,32,Zacatecas,indigena,18+,Hombres,41001,40074
+2020-2025,32,Zacatecas,afro,18+,Hombres,6506,6359
+2020-2025,32,Zacatecas,discapacidad,18+,Hombres,35029,34237
+2020-2025,32,Zacatecas,otro_pais,18+,Hombres,5369,5248

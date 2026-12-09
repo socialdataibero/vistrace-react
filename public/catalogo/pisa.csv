@@ -1,0 +1,165 @@
+iso3,pais,continente,ocde,latam,anio,puntaje,ee
+AUS,Australia,Oceanía,1,0,2012,505,2
+AUS,Australia,Oceanía,1,0,2022,487,3.2
+AUT,Austria,Europa,1,0,2012,504,2.8
+AUT,Austria,Europa,1,0,2022,492,3.1
+BEL,Bélgica,Europa,1,0,2012,512,1.9
+BEL,Bélgica,Europa,1,0,2022,488,2.8
+CAN,Canadá,América,1,0,2012,517,3.3
+CAN,Canadá,América,1,0,2022,499,2.5
+CHL,Chile,América,1,1,2012,422,3.1
+CHL,Chile,América,1,1,2022,413,3.2
+COL,Colombia,América,1,1,2012,373,2.5
+COL,Colombia,América,1,1,2022,385,2.1
+CRI,Costa Rica,América,1,1,2012,405,2.6
+CRI,Costa Rica,América,1,1,2022,389,2.6
+CZE,Chequia,Europa,1,0,2012,495,2
+CZE,Chequia,Europa,1,0,2022,486,3
+DNK,Dinamarca,Europa,1,0,2012,505,2.7
+DNK,Dinamarca,Europa,1,0,2022,485,2.5
+EST,Estonia,Europa,1,0,2012,523,3.1
+EST,Estonia,Europa,1,0,2022,509,2.1
+FIN,Finlandia,Europa,1,0,2012,520,2.7
+FIN,Finlandia,Europa,1,0,2022,489,2
+FRA,Francia,Europa,1,0,2012,499,2.4
+FRA,Francia,Europa,1,0,2022,472,2.3
+DEU,Alemania,Europa,1,0,2012,511,3.1
+DEU,Alemania,Europa,1,0,2022,473,2.2
+GRC,Grecia,Europa,1,0,2012,454,2.6
+GRC,Grecia,Europa,1,0,2022,432,3.4
+HUN,Hungría,Europa,1,0,2012,479,3.3
+HUN,Hungría,Europa,1,0,2022,471,2
+ISL,Islandia,Europa,1,0,2012,487,3
+ISL,Islandia,Europa,1,0,2022,457,2.3
+IRL,Irlanda,Europa,1,0,2012,499,2.9
+IRL,Irlanda,Europa,1,0,2022,491,2.1
+ISR,Israel,Asia,1,0,2012,466,3.3
+ISR,Israel,Asia,1,0,2022,456,2.2
+ITA,Italia,Europa,1,0,2012,484,2.6
+ITA,Italia,Europa,1,0,2022,469,2.8
+JPN,Japón,Asia,1,0,2012,535,2.2
+JPN,Japón,Asia,1,0,2022,537,3.1
+KOR,Corea del Sur,Asia,1,0,2012,557,3.1
+KOR,Corea del Sur,Asia,1,0,2022,532,2.5
+LVA,Letonia,Europa,1,0,2012,492,2.7
+LVA,Letonia,Europa,1,0,2022,481,2.3
+LTU,Lituania,Europa,1,0,2012,479,2.5
+LTU,Lituania,Europa,1,0,2022,480,2.8
+LUX,Luxemburgo,Europa,1,0,2012,490,3
+LUX,Luxemburgo,Europa,1,0,2022,476,2.5
+MEX,México,América,1,1,2012,419,2.1
+MEX,México,América,1,1,2022,397,2.1
+NLD,Países Bajos,Europa,1,0,2012,525,2.7
+NLD,Países Bajos,Europa,1,0,2022,486,3.2
+NZL,Nueva Zelanda,Oceanía,1,0,2012,502,2.7
+NZL,Nueva Zelanda,Oceanía,1,0,2022,483,2.4
+NOR,Noruega,Europa,1,0,2012,488,2.7
+NOR,Noruega,Europa,1,0,2022,467,2.3
+POL,Polonia,Europa,1,0,2012,514,2.8
+POL,Polonia,Europa,1,0,2022,490,2.6
+PRT,Portugal,Europa,1,0,2012,488,2.1
+PRT,Portugal,Europa,1,0,2022,477,2.3
+SVK,Eslovaquia,Europa,1,0,2012,485,3.3
+SVK,Eslovaquia,Europa,1,0,2022,464,2.4
+SVN,Eslovenia,Europa,1,0,2012,500,2.1
+SVN,Eslovenia,Europa,1,0,2022,486,2.5
+ESP,España,Europa,1,0,2012,482,2.1
+ESP,España,Europa,1,0,2022,471,3.1
+SWE,Suecia,Europa,1,0,2012,480,2.3
+SWE,Suecia,Europa,1,0,2022,485,3.2
+CHE,Suiza,Europa,1,0,2012,532,2.2
+CHE,Suiza,Europa,1,0,2022,508,2.1
+TUR,Turquía,Asia,1,0,2012,448,2.9
+TUR,Turquía,Asia,1,0,2022,450,3.2
+GBR,Reino Unido,Europa,1,0,2012,495,2.7
+GBR,Reino Unido,Europa,1,0,2022,485,3.4
+USA,Estados Unidos,América,1,0,2012,486,2.4
+USA,Estados Unidos,América,1,0,2022,468,2.7
+ALB,Albania,Europa,0,0,2012,395,3
+ALB,Albania,Europa,0,0,2022,364,4.3
+ARG,Argentina,América,0,1,2012,386,2.6
+ARG,Argentina,América,0,1,2022,382,2.6
+BRA,Brasil,América,0,1,2012,392,4.6
+BRA,Brasil,América,0,1,2022,382,2.3
+BRN,Brunéi,Asia,0,0,2012,,
+BRN,Brunéi,Asia,0,0,2022,442,2.4
+BGR,Bulgaria,Europa,0,0,2012,444,3
+BGR,Bulgaria,Europa,0,0,2022,415,2.7
+KHM,Camboya,Asia,0,0,2012,,
+KHM,Camboya,Asia,0,0,2022,335,3
+HRV,Croacia,Europa,0,0,2012,474,3.5
+HRV,Croacia,Europa,0,0,2022,463,2.8
+CYP,Chipre,Europa,0,0,2012,439,4.7
+CYP,Chipre,Europa,0,0,2022,414,2.5
+DOM,República Dominicana,América,0,1,2012,,
+DOM,República Dominicana,América,0,1,2022,336,2.2
+SLV,El Salvador,América,0,1,2012,,
+SLV,El Salvador,América,0,1,2022,345,2.7
+GEO,Georgia,Asia,0,0,2012,,
+GEO,Georgia,Asia,0,0,2022,386,2.7
+GTM,Guatemala,América,0,1,2012,,
+GTM,Guatemala,América,0,1,2022,349,3.2
+HKG,Hong Kong,Asia,0,0,2012,562,4.6
+HKG,Hong Kong,Asia,0,0,2022,542,4.3
+IDN,Indonesia,Asia,0,0,2012,371,3.2
+IDN,Indonesia,Asia,0,0,2022,366,2.5
+JAM,Jamaica,América,0,1,2012,,
+JAM,Jamaica,América,0,1,2022,378,3.2
+JOR,Jordania,Asia,0,0,2012,385,3.1
+JOR,Jordania,Asia,0,0,2022,360,4.5
+KAZ,Kazajistán,Asia,0,0,2012,433,3.3
+KAZ,Kazajistán,Asia,0,0,2022,425,4.6
+KSV,Kosovo,Europa,0,0,2012,,
+KSV,Kosovo,Europa,0,0,2022,354,3.4
+MAC,Macao,Asia,0,0,2012,538,2.3
+MAC,Macao,Asia,0,0,2022,553,4.4
+MYS,Malasia,Asia,0,0,2012,419,4.2
+MYS,Malasia,Asia,0,0,2022,413,4.1
+MLT,Malta,Europa,0,0,2012,,
+MLT,Malta,Europa,0,0,2022,460,3.3
+MDA,Moldavia,Europa,0,0,2012,,
+MDA,Moldavia,Europa,0,0,2022,411,4
+MNG,Mongolia,Asia,0,0,2012,,
+MNG,Mongolia,Asia,0,0,2022,422,4.7
+MNE,Montenegro,Europa,0,0,2012,404,4.2
+MNE,Montenegro,Europa,0,0,2022,406,3.4
+MAR,Marruecos,África,0,0,2012,,
+MAR,Marruecos,África,0,0,2022,364,2.7
+MKD,Macedonia del Norte,Europa,0,0,2012,,
+MKD,Macedonia del Norte,Europa,0,0,2022,392,2.9
+PAN,Panamá,América,0,1,2012,,
+PAN,Panamá,América,0,1,2022,352,2.9
+PRY,Paraguay,América,0,1,2012,,
+PRY,Paraguay,América,0,1,2022,339,2.7
+PER,Perú,América,0,1,2012,369,3.6
+PER,Perú,América,0,1,2022,387,3
+PHL,Filipinas,Asia,0,0,2012,,
+PHL,Filipinas,Asia,0,0,2022,354,4
+QAT,Catar,Asia,0,0,2012,377,3.2
+QAT,Catar,Asia,0,0,2022,411,3.5
+ROU,Rumania,Europa,0,0,2012,443,2.6
+ROU,Rumania,Europa,0,0,2022,430,2.9
+SAU,Arabia Saudita,Asia,0,0,2012,,
+SAU,Arabia Saudita,Asia,0,0,2022,390,3.7
+SRB,Serbia,Europa,0,0,2012,448,3.1
+SRB,Serbia,Europa,0,0,2022,443,3.7
+SGP,Singapur,Asia,0,0,2012,569,2.8
+SGP,Singapur,Asia,0,0,2022,572,3.5
+TAP,Taiwán,Asia,0,0,2012,560,2.6
+TAP,Taiwán,Asia,0,0,2022,547,3.2
+THA,Tailandia,Asia,0,0,2012,431,4.7
+THA,Tailandia,Asia,0,0,2022,394,4
+ARE,Emiratos Árabes Unidos,Asia,0,0,2012,433,4.1
+ARE,Emiratos Árabes Unidos,Asia,0,0,2022,429,2.3
+URY,Uruguay,América,0,1,2012,408,3
+URY,Uruguay,América,0,1,2022,413,4.2
+UZB,Uzbekistán,Asia,0,0,2012,,
+UZB,Uzbekistán,Asia,0,0,2022,366,3.7
+VNM,Vietnam,Asia,0,0,2012,514,3.8
+VNM,Vietnam,Asia,0,0,2022,468,4.4
+PSE,Palestina,Asia,0,0,2012,,
+PSE,Palestina,Asia,0,0,2022,370,2.6
+RUS,Rusia,Europa,0,0,2012,486,4.6
+RUS,Rusia,Europa,0,0,2022,,
+TUN,Túnez,África,0,0,2012,389,3.7
+TUN,Túnez,África,0,0,2022,,
