@@ -189,17 +189,22 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   área `nodeTypes` del catálogo.
 - **Catálogo de datos (`public/catalogo/`).** Veintitrés tablas listas para agregar a un análisis y su
   `manifest.json` (nombre, descripción, columnas con tipo y unidad, filas, clave, procedencia y huella de cada
-  archivo). Dos traen geometría (`estados` y `paises`); las otras veintiuna son datos de muestra sintéticos de la
-  plantilla de la casa. Nueve de ellas se agregaron para las formas de gráfica que no tenían datos (encuesta de
-  satisfacción, nacimientos por mes y por día, trayectoria escolar, servicios de las viviendas, entre otras); dos de
-  esas nueve, `diagrama_pobreza` y `fuentes_rasgos`, no son cifras: describen un concepto (un diagrama y una matriz
-  de la galería), no una población. Todas las tablas por estado usan la misma clave, `cve_ent` como número del 1
-  al 32 (0 es «Nacional»), y el mismo nombre en `entidad`, así que se cruzan con «Unir tablas» sin conversiones;
-  las tablas por región dicen «Nacional» o una de las cuatro regiones en `region`. Los tipos de columna del
+  archivo). Dos traen geometría (`estados` y `paises`); de las otras veintiuna, diecinueve son datos de muestra
+  sintéticos de la plantilla de la casa y dos, `diagrama_pobreza` y `fuentes_rasgos`, son tablas pequeñas que
+  describen diagramas de concepto (un esquema y una matriz de la galería): no son datos de muestra ni cifras, y no
+  describen a ninguna población, así que su procedencia no empieza con «Datos de muestra». Nueve de las veintiuna se
+  agregaron para las formas de gráfica que no tenían datos (encuesta de satisfacción, nacimientos por mes y por día,
+  trayectoria escolar, servicios de las viviendas, entre otras), entre ellas esas dos de concepto. Todas las tablas
+  por estado usan la misma clave, `cve_ent` como número del 1 al 32 (0 es «Nacional»), y el mismo nombre en
+  `entidad`, así que se cruzan con «Unir tablas» sin conversiones; las tablas por región dicen «Nacional» o una de
+  las cuatro regiones en `region`. Los tipos de columna del
   manifiesto son `entero`, `decimal`, `texto`, `geometria` y `fecha` (una fecha AAAA-MM-DD que DuckDB lee como DATE).
   `src/lib/catalogoDatos.ts` lee el manifiesto, sabe si la cuenta ya tiene una entrada (el servidor puede guardarla
   como `<id>_<n>`: la reconoce por el nombre y por sus columnas) y la carga por la misma subida que usa «Cargar
-  datos de ejemplo»; `src/hooks/useCatalogManifest.ts` pide el manifiesto una sola vez. La sección «Catálogo de
+  datos de ejemplo». Después de subirla vuelve a pedir las tablas de la cuenta y usa la que reconoce ahí: los
+  nombres de tabla no se repiten en todo el servidor, y si dos cuentas suben el mismo archivo al mismo tiempo la
+  respuesta de la subida puede traer el nombre de la tabla de la otra cuenta. `src/hooks/useCatalogManifest.ts`
+  pide el manifiesto una sola vez. La sección «Catálogo de
   datos» del panel es `panels/CatalogSection.tsx`. El paso «Fuente de datos» (`nodes/FromNode.tsx`) ofrece las
   entradas que la cuenta todavía no tiene y solo sube una al pulsar «Cargar del catálogo». Los archivos no se
   editan a mano: salen de la plantilla con `dev-local/catalogo-datos/construir.mjs` (una herramienta fuera del
@@ -386,12 +391,13 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `w-64` con la misma tarjeta de la pestaña «Código» (`ChartCodeCard`: «Código de la gráfica», el enlace «Ejecutar» y
   el editor, que crece con el contenido); debajo, solo cuando aplican, el aviso de filas recortadas, el de error de
   sintaxis y hasta tres notas del estándar del código (`chart/codeHeader.ts`; el estándar está en
-  `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): nunca detienen el dibujo. Cuando hay notas, el título de la tarjeta
-  dice cuántas («2 notas») y ese botón baja la columna hasta ellas. El código sin encabezado (sin el renglón
+  `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): nunca detienen el dibujo. Cuando hay notas, un renglón delgado arriba de
+  la tarjeta dice cuántas («2 notas», a la izquierda) y ese botón baja la columna hasta ellas. El código sin encabezado (sin el renglón
   «// Filas:») no muestra ninguna nota mientras `SHOW_MISSING_FILAS_NOTE` (en `chart/codeHeader.ts`) sea `false`.
-  Junto al título de la tarjeta, el botón «Estructura del código» (`chart/CodeStructureHelp.tsx`; se quita con
+  En ese mismo renglón, a la derecha, el enlace «Estructura del código» (`chart/CodeStructureHelp.tsx`; se quita con
   `SHOW_CODE_STRUCTURE_HELP = false`) abre una ayuda de una pantalla; la pestaña «Código» de «Crear gráfica» no lo
-  tiene. No tiene botón para ocultarla ni lista de columnas. A la derecha va la gráfica. **Se actualiza al escribir:** 700 ms después de la última tecla
+  tiene. Sin notas y sin la ayuda, el renglón no aparece. La tarjeta es la misma de la pestaña «Código», sin nada
+  agregado en su título. No tiene botón para ocultarla ni lista de columnas. A la derecha va la gráfica. **Se actualiza al escribir:** 700 ms después de la última tecla
   (`CODE_STEP_LIVE_DELAY_MS`) guarda el borrador (`customCode`, una sola escritura, nunca `variant`) y el sandbox
   redibuja en el mismo documento; si la gráfica estaba detenida (en pausa, tiempo agotado o entorno), además pide
   un sandbox limpio. «Ejecutar» y Ctrl/⌘ + Intro guardan al momento y siempre piden un sandbox limpio; salir del
