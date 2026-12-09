@@ -17,6 +17,22 @@
 (function () {
   "use strict";
 
+  // Sin WebRTC, antes de que corra cualquier código de una gráfica: con RTCPeerConnection el código podría mandar
+  // las filas por UDP a una dirección suya (la CSP no lo cubre). Lo borrado no se recupera: el documento no puede
+  // abrir ventanas ni workers, y un marco hijo no lo devuelve: uno `about:blank` es otro origen opaco cuya ventana
+  // el código no alcanza, y en uno `srcdoc` solo corren copias de los seis scripts de index.html (script-src solo
+  // acepta sus hashes), cuyo runtime vuelve a borrarlo. Si alguno no se deja borrar, queda fijo en undefined.
+  for (const nombre of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"]) {
+    try {
+      delete globalThis[nombre];
+    } catch {
+      // No configurable: se fija abajo.
+    }
+    if (Object.prototype.hasOwnProperty.call(globalThis, nombre)) {
+      Object.defineProperty(globalThis, nombre, { value: undefined, writable: false });
+    }
+  }
+
   const CANAL = "vistrace-grafica";
   const VERSION = 1;
   const SUFIJO = "\n//# sourceURL=receta.js";

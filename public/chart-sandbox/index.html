@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; child-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"
+      content="default-src 'none'; script-src 'sha256-8glLv2FBs1lyLE/kVOtsSw8OQswQzHr5IfwVj864ZTk=' 'sha256-Q1gIZGd0B3fdeI1rJ6lc69uu/dUMcwowYBFwc71xNMs=' 'sha256-gobbXWqgScxuilRnCJQ7ed+02q77DM9Cr2dOwO5Mhr4=' 'sha256-Jc0CrkhsxQY+AhWk5M+xXeg3AMh6xIusTVfcaq8+u4k=' 'sha256-wMzjmBya6rMGdCpn6RVYYvp7UdJyDnaDWsM7mxo7JgM=' 'sha256-98g/iLdX2T1pUoUb2lBUoVJ7LcMpGQncCRNphgcEwVE=' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; child-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"
     />
     <style>
       html,
@@ -130,6 +130,22 @@ function gruposDeColor(presentes, orden) {
    diferencia, poblacion, bloque, titulo, subtitulo, pie, colorCambio, MAX_COLOR, gruposDeColor */
 (function () {
   "use strict";
+
+  // Sin WebRTC, antes de que corra cualquier código de una gráfica: con RTCPeerConnection el código podría mandar
+  // las filas por UDP a una dirección suya (la CSP no lo cubre). Lo borrado no se recupera: el documento no puede
+  // abrir ventanas ni workers, y un marco hijo no lo devuelve: uno `about:blank` es otro origen opaco cuya ventana
+  // el código no alcanza, y en uno `srcdoc` solo corren copias de los seis scripts de index.html (script-src solo
+  // acepta sus hashes), cuyo runtime vuelve a borrarlo. Si alguno no se deja borrar, queda fijo en undefined.
+  for (const nombre of ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"]) {
+    try {
+      delete globalThis[nombre];
+    } catch {
+      // No configurable: se fija abajo.
+    }
+    if (Object.prototype.hasOwnProperty.call(globalThis, nombre)) {
+      Object.defineProperty(globalThis, nombre, { value: undefined, writable: false });
+    }
+  }
 
   const CANAL = "vistrace-grafica";
   const VERSION = 1;

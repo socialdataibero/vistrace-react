@@ -428,12 +428,32 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   (`chart/sandbox/CodeChartSurface.tsx`). El iframe lleva **solo** `allow-scripts`: sin `allow-same-origin` el
   documento tiene un origen opaco y no puede leer el almacenamiento (donde vive la sesión), las cookies ni el DOM
   de la app; sin `allow-forms`, `allow-popups`, `allow-modals` ni `allow-top-navigation*` tampoco abre ventanas ni
-  mueve la página. La CSP de `next.config.ts` (más un `<meta>` de respaldo) le bloquea las peticiones de red
-  ordinarias (`fetch`, imágenes, hojas de estilo y scripts de otros sitios), pero no es una barrera completa (ver
-  «Gráficas con código: lo que el sandbox no impide» en la sección 7). **Los seis scripts viajan en línea dentro de
-  `index.html`** (`script-src 'unsafe-inline' 'unsafe-eval'`, sin direcciones): WebKit (Safari) no hace coincidir
-  `'self'` con nada bajo un origen opaco sobre http, así que con direcciones ningún script cargaba. Sin direcciones
-  tampoco puede cargarse un script de ningún sitio. `index.html` **se genera, no se edita**: ejecuta
+  mueve la página. **Cómo se cierra.** El marco tiene su propia CSP: sin peticiones de red ordinarias (`fetch`,
+  imágenes, hojas de estilo y scripts de otros sitios), sin formularios, sin workers y sin marcos por dirección.
+  Las páginas de la app llevan una CSP con solo `frame-src 'self'`: solo admiten marcos de su propio origen, así que
+  el marco no puede navegar (ni seguir un enlace) a otro sitio. El runtime borra `RTCPeerConnection`,
+  `webkitRTCPeerConnection` y `RTCDataChannel` antes de correr cualquier código de una gráfica. El `<meta>` de
+  `index.html` lleva en `script-src` el hash `sha256` de sus seis scripts y `'unsafe-eval'`, sin direcciones ni
+  `'unsafe-inline'`. Así, en ese documento no corre ningún otro script en línea, tampoco en un marco hijo creado con
+  `srcdoc` (hereda la política). Ese hijo solo puede correr copias de los mismos seis, y su runtime vuelve a borrar
+  WebRTC. La cabecera de `next.config.ts` admite scripts en línea solo para `index.html`, y el `<meta>` los reduce a
+  esos seis: el navegador aplica las dos políticas a la vez. El resto de la carpeta (las bibliotecas, una página de
+  no encontrado) no corre ningún script. Hay una excepción, por mayúsculas: ver «Gráficas con código: lo que el
+  sandbox no impide» en la sección 7. Los hashes no van en la cabecera, así que después de regenerar `index.html` no
+  hay que reiniciar nada. No es una barrera completa: la misma nota de la sección 7 dice qué sale todavía.
+
+  **Si el código intenta navegar a otro sitio:** en Chrome el marco termina en una página de error y el paso
+  muestra el error del entorno con «Intentar de nuevo». En WebKit el marco también carga una página de error, así
+  que, por el código, el paso muestra lo mismo (no se vio en la app). En Firefox la navegación simplemente no ocurre
+  y la gráfica sigue a la vista.
+
+  **Para quien escribe código de gráficas:** los atributos `on…` en línea, las direcciones `javascript:` y el texto
+  de un `<script>` dentro de la gráfica no corren, y la app no avisa (solo la consola del marco). Usa
+  `addEventListener` o `.on()` de d3.
+
+  **Los seis scripts viajan en línea dentro de `index.html`:** WebKit (Safari) no hace coincidir `'self'` con nada
+  bajo un origen opaco sobre http, así que con direcciones no carga ningún script. Sin direcciones tampoco puede
+  cargarse un script de ningún sitio. `index.html` **se genera, no se edita**: ejecuta
   `node scripts/build-chart-sandbox.mjs` después de copiar una versión nueva de una biblioteca a `vendor/`, de
   reemplazar `bloque-base.js` y de cualquier cambio en `runtime.js`; `sandboxAssets.test.ts` falla si no coincide con
   sus fuentes. El generador se niega a escribir si una fuente contiene `</script`, `<script` o `<!--`.
@@ -802,9 +822,36 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
 - **Ejecuciones que se pisan.** El almacén no descarta el resultado de una ejecución vieja cuando ya empezó
   otra. El paso de filtros se protege por su cuenta, pero un paso posterior puede quedarse un instante con
   filas de la ejecución anterior si coinciden dos. La corrección de fondo está en `src/stores/dagStore.ts`.
-- **Gráficas con código: lo que el sandbox no impide.** El documento aislado todavía puede sacar las filas que se
-  le dieron, ya sea navegando por su cuenta a otra dirección o por canales que la CSP no cubre (WebRTC, la
-  resolución de nombres), pero no puede llegar a la sesión ni a otros datos. Si navega, la app lo nota, desmonta
+- **Gráficas con código: lo que el sandbox no impide.** Contra quien escribe el código de una gráfica, el marco
+  protege la sesión y los demás datos de la cuenta, pero no las filas que recibe esa gráfica. Quedan cuatro vías
+  que la CSP no cubre, y todas las pone el propio código:
+
+  | vía | qué sale | Chrome | Firefox | WebKit | ¿la quita apagar «Precargar páginas» en Chrome? |
+  |---|---|---|---|---|---|
+  | `<link rel="prerender">` | la dirección completa (se midió hasta 64 KB) | sí | no | no | no |
+  | navegación bloqueada | el nombre del sitio, por DNS y en claro en el saludo TLS al servidor de destino; varios nombres por dibujo | sí | no | no | sí |
+  | `<link rel="preconnect">` | el nombre del sitio | sí | sí | sí (medido con una dirección IP) | sí |
+  | `<link rel="dns-prefetch">` | el nombre del sitio, por DNS | sí | no se midió | no se midió | no se midió |
+
+  La protección depende además de estas condiciones. Ninguna dirección del origen de la app debe contestar con
+  HTML cuyo contenido elija otra persona: el código navegaría su marco ahí y los scripts de esa página sacarían las
+  filas, en los tres motores. Según el código y `.env.example`, el origen de la app sirve una página y archivos
+  fijos, y la API contesta JSON desde otro origen. El despliegue real no se comprobó: quien despliega debe comprobar
+  qué más sirve el servidor de producción (otra app, una página por defecto del proxy) y si la API comparte el
+  origen. Navegar al propio origen sí se permite, así que una ruta o una consulta que elija el código puede quedar en
+  los registros de los servidores del dueño. Si delante hay un CDN o un proxy de otra empresa que guarda registros,
+  eso es una salida. El documento del marco también se puede abrir sin la política de su cabecera, con una dirección
+  que lleva un carácter codificado (`/chart-sandbox%2Findex.html`). Ahí siguen valiendo el `<meta>` (sin red
+  ordinaria y solo los seis scripts) y la comprobación del runtime: solo acepta código de su ventana padre y solo si
+  su propio origen es opaco. Por esa dirección otro sitio puede enmarcar el documento y correr código en él, pero sin
+  datos de nadie y sin red ordinaria. Next compara las reglas de cabeceras sin distinguir mayúsculas: una dirección
+  como `/chart-sandbox/INDEX.HTML` recibe la política del documento, pero el servidor contesta con su página de no
+  encontrado, y los scripts en línea de esa página pueden correr, en una ventana que todavía tiene WebRTC. El código
+  de una gráfica puede navegar su marco ahí. No se encontró forma de que ponga código suyo en esa página: Next escapa
+  la ruta y la consulta. Se midió el 2026-12-08 con Chrome 135 y 148, Firefox 161 y el WebKit del sistema (el motor
+  de Safari); dns-prefetch solo en Chrome 135, y el límite de mayúsculas solo en el servidor, sin navegador. Safari
+  como aplicación no se probó.
+  Cuando el marco termina en una página de error, la app lo nota, desmonta
   el iframe y no le da a ese documento el saludo ni datos nuevos hasta que la persona pide dibujar la gráfica otra
   vez («Ejecutar», «Intentar de nuevo» o, en «Crear gráfica desde código», el siguiente cambio del código). En ese
   paso la gráfica se dibuja mientras se escribe, así que un ciclo sin fin escrito a medias también se dibuja: se
@@ -813,7 +860,7 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   la gráfica se dibuja, la marca `vt-ui:chart-run:<id>` evita que se repita al recargar; si pasa después de que
   el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas o los mapas de ejemplo del
-  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`); con los scripts en línea no se ha repetido. <!-- TODO orquestador: repetir en Chrome y Firefox con los scripts en línea -->
+  catálogo (`entidades`, `paises`) todavía no corren. Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`). El 2026-12-08 las 88 recetas del catálogo se dibujaron en Chrome 135 con este mismo `index.html` (la cabecera de esa corrida también llevaba los hashes). Con las cabeceras de este cambio, Plot y d3 dibujaron en Chrome 135 y 148, Firefox 161 y el WebKit del sistema.
   «Crear gráfica» se comparó punto por punto con el commit `f5aa173` servido aparte: las vistas «Tipo»,
   «Datos», «Opciones», «Código» y el panel oculto salen iguales (como mucho cuatro puntos con una diferencia
   de uno o dos niveles de 255 en una marca del eje) y el modo presentación tiene el mismo marcado y los mismos

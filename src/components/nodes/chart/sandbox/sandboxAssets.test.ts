@@ -3,8 +3,10 @@
  * scripts en línea y su CSP, y las cabeceras de next.config.ts. Si se actualiza una biblioteca, vuelve a copiar su
  * archivo de `node_modules/<paquete>/dist/` con `cp` y ejecuta `node scripts/build-chart-sandbox.mjs`.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../../../../../next.config";
 
@@ -28,11 +30,19 @@ const VENDOR = [
   { file: "topojson-client.min.js", pkg: "topojson-client", source: "dist/topojson-client.min.js" },
 ];
 
-/** La política esperada, directiva por directiva (cabecera HTTP). */
-const CSP_HEADER = [
+/** El hash de cada uno de los seis scripts, en orden: lo único que script-src deja correr en línea. */
+const SCRIPT_HASHES = SCRIPT_FILES.map(
+  (file) => `'sha256-${createHash("sha256").update(fs.readFileSync(path.join(SANDBOX_DIR, file), "utf8"), "utf8").digest("base64")}'`,
+);
+
+/**
+ * Las directivas de las dos políticas de cabecera de /chart-sandbox/, con un script-src dado. Solo cambia script-src:
+ * el documento admite scripts en línea (el <meta> los reduce a los seis de sus hashes); el resto de la carpeta, ninguno.
+ */
+const sandboxDirectives = (scriptSrc: string) => [
   "sandbox allow-scripts",
   "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval'",
+  `script-src ${scriptSrc}`,
   "style-src 'unsafe-inline'",
   "img-src data: blob:",
   "font-src data:",
@@ -46,6 +56,27 @@ const CSP_HEADER = [
   "base-uri 'none'",
   "frame-ancestors 'self'",
 ];
+
+/** Cabecera de /chart-sandbox/index.html. */
+const CSP_DOCUMENT = sandboxDirectives("'unsafe-inline' 'unsafe-eval'");
+
+/** Cabecera del resto de /chart-sandbox/ (bibliotecas, página de no encontrado): ningún script. */
+const CSP_REST = sandboxDirectives("'none'");
+
+/** Cabecera de las páginas de la app. */
+const CSP_PAGES = ["frame-src 'self'"];
+
+/** script-src del <meta>: el hash de cada uno de los seis scripts, en orden, y 'unsafe-eval'; nada más. */
+const META_SCRIPT_SRC = `script-src ${SCRIPT_HASHES.join(" ")} 'unsafe-eval'`;
+
+/** El <meta> esperado: la política del documento sin sandbox ni frame-ancestors y con los hashes en script-src. */
+const CSP_META = CSP_DOCUMENT.filter((d) => !d.startsWith("sandbox ") && !d.startsWith("frame-ancestors ")).map((d) =>
+  d.startsWith("script-src ") ? META_SCRIPT_SRC : d,
+);
+
+/** Las tres reglas de next.config.ts, en su orden: si dos ponen la misma cabecera en una ruta, Next deja la última. */
+const PAGES_SOURCE = "/((?!chart-sandbox(?:/|$)).*)";
+const RULE_SOURCES = [PAGES_SOURCE, "/chart-sandbox/:path*", "/chart-sandbox/index.html"];
 
 const directives = (policy: string) =>
   policy
@@ -138,11 +169,44 @@ describe("index.html", () => {
     expect(bodyText.trim()).toBe("");
   });
 
-  it("su CSP <meta> repite la cabecera sin sandbox ni frame-ancestors", () => {
+  it("script-src deja correr solo los seis scripts (por su hash), nunca otro script en línea", () => {
+    const meta = doc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? "";
+    const scriptSrc = directives(meta).find((d) => directiveName(d) === "script-src") ?? "";
+    // Sin 'unsafe-inline': un marco hijo (srcdoc) o un atributo on* que agregue el código no corre.
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc.split(" ").slice(1)).toEqual([...SCRIPT_HASHES, "'unsafe-eval'"]);
+    const enLinea = Array.from(doc.querySelectorAll("script")).map(
+      (script) => `'sha256-${createHash("sha256").update(script.textContent ?? "", "utf8").digest("base64")}'`,
+    );
+    expect(enLinea).toEqual(SCRIPT_HASHES);
+  });
+
+  it("su CSP <meta> es la política del documento sin sandbox ni frame-ancestors, con los hashes en script-src", () => {
     const metas = doc.querySelectorAll('meta[http-equiv="Content-Security-Policy"]');
     expect(metas).toHaveLength(1);
-    const expected = CSP_HEADER.filter((d) => !["sandbox", "frame-ancestors"].includes(directiveName(d)));
-    expect(directives(metas[0].getAttribute("content") ?? "")).toEqual(expected);
+    expect(directives(metas[0].getAttribute("content") ?? "")).toEqual(CSP_META);
+  });
+
+  // La cabecera del documento admite scripts en línea: solo el <meta> los reduce a los seis. El navegador atiende un
+  // <meta> CSP solo dentro de <head>, y rige desde donde aparece: un script anterior a él no pasaría por los hashes.
+  it("el <meta> CSP está en <head> y antes de él solo van el doctype, <html>, <head> y <meta charset>", () => {
+    const meta = doc.querySelector('meta[http-equiv="Content-Security-Policy"]');
+    expect(meta?.parentElement).toBe(doc.head);
+    const hijos = Array.from(doc.head.children);
+    expect(hijos.slice(0, hijos.indexOf(meta!)).map((element) => element.outerHTML)).toEqual(['<meta charset="utf-8">']);
+    // También en el texto, que es lo que lee el navegador.
+    const antes = html.slice(0, html.indexOf('http-equiv="Content-Security-Policy"'));
+    expect(antes.replace(/\s+/g, " ").trim()).toBe('<!doctype html> <html lang="es"> <head> <meta charset="utf-8" /> <meta');
+  });
+
+  it("en el <meta>, lo único que decide qué scripts corren son default-src 'none' y script-src con hashes y 'unsafe-eval'", () => {
+    const meta = doc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? "";
+    const deScripts = directives(meta).filter((d) =>
+      ["default-src", "script-src", "script-src-elem", "script-src-attr"].includes(directiveName(d)),
+    );
+    expect(deScripts).toEqual(["default-src 'none'", META_SCRIPT_SRC]);
+    const fuentes = deScripts[1].split(" ").slice(1);
+    for (const fuente of fuentes) expect(fuente, fuente).toMatch(/^(?:'sha256-[A-Za-z0-9+/]{43}='|'unsafe-eval')$/);
   });
 });
 
@@ -152,21 +216,66 @@ describe("next.config.ts", () => {
     expect(nextConfig.turbopack?.root).toBe(ROOT);
   });
 
-  it("manda las cabeceras del sandbox solo en /chart-sandbox/:path*", async () => {
+  it("tiene tres reglas de cabeceras, en este orden: páginas, carpeta del sandbox, documento del sandbox", async () => {
     const rules = await nextConfig.headers!();
-    expect(rules).toHaveLength(1);
-    const [rule] = rules;
-    expect(rule.source).toBe("/chart-sandbox/:path*");
-    expect(rule.headers.map((header) => header.key).sort()).toEqual(
-      ["Content-Security-Policy", "Referrer-Policy", "X-Content-Type-Options"].sort(),
-    );
+    expect(rules.map((rule) => rule.source)).toEqual(RULE_SOURCES);
+  });
+
+  // Las páginas de la app solo aceptan marcos de su propio origen. frame-src rige toda navegación de un marco
+  // anidado, también la que el propio marco inicia: el código de una gráfica no puede navegar su marco (ni seguir un
+  // enlace) a otro sitio. No restringe nada más.
+  it("las páginas de la app llevan una CSP con solo frame-src 'self'", async () => {
+    const [pages] = await nextConfig.headers!();
+    expect(pages.headers).toEqual([{ key: "Content-Security-Policy", value: CSP_PAGES.join("; ") }]);
+  });
+
+  it.each([
+    ["/chart-sandbox/:path*", CSP_REST],
+    ["/chart-sandbox/index.html", CSP_DOCUMENT],
+  ])("%s lleva su CSP exacta, nosniff y no-referrer", async (source, expected) => {
+    const rule = (await nextConfig.headers!()).find((r) => r.source === source)!;
+    expect(rule.headers.map((header) => header.key)).toEqual([
+      "Content-Security-Policy",
+      "X-Content-Type-Options",
+      "Referrer-Policy",
+    ]);
     const value = (key: string) => rule.headers.find((header) => header.key === key)?.value ?? "";
     expect(value("X-Content-Type-Options")).toBe("nosniff");
     expect(value("Referrer-Policy")).toBe("no-referrer");
-
     const csp = value("Content-Security-Policy");
     expect(csp).not.toContain("\n");
-    expect(directives(csp)).toEqual(CSP_HEADER);
-    expect(rule.headers.some((header) => /cross-origin-resource-policy/i.test(header.key))).toBe(false);
+    expect(directives(csp)).toEqual(expected);
+  });
+
+  /**
+   * La CSP que recibe una ruta, como la calcula el servidor de Next: compara cada regla con el emparejador de Next y
+   * las opciones del servidor (server/lib/router-utils/filesystem.js: strict, removeUnnamedParams y, sin
+   * caseSensitiveRoutes, sin distinguir mayúsculas) y, si varias ponen la misma cabecera, se queda con la de la última.
+   */
+  async function cspFor(ruta: string) {
+    let csp: string | undefined;
+    for (const rule of await nextConfig.headers!()) {
+      if (getPathMatch(rule.source, { strict: true, removeUnnamedParams: true })(ruta) === false) continue;
+      for (const header of rule.headers) if (header.key === "Content-Security-Policy") csp = header.value;
+    }
+    return csp === undefined ? undefined : directives(csp);
+  }
+
+  it.each([
+    ...["/", "/a/b", "/chart-sandboxx", "/api/x"].map((ruta) => [ruta, "páginas", CSP_PAGES] as const),
+    ...["/chart-sandbox", "/chart-sandbox/vendor/d3.min.js", "/chart-sandbox/no-existe.html", "/chart-sandbox/runtime.js"].map(
+      (ruta) => [ruta, "resto de la carpeta", CSP_REST] as const,
+    ),
+    ["/chart-sandbox/index.html", "documento", CSP_DOCUMENT] as const,
+  ])("%s recibe la CSP de %s", async (ruta, _nombre, expected) => {
+    expect(await cspFor(ruta)).toEqual(expected);
+  });
+
+  // Límite conocido: Next compara las reglas sin distinguir mayúsculas. Una dirección que solo difiere de index.html
+  // en mayúsculas recibe la política del documento aunque el servidor la conteste con su página de no encontrado;
+  // los scripts en línea de esa página pueden correr. No se encontró forma de que el código de una gráfica ponga código
+  // suyo en ella: Next escapa la ruta y la consulta.
+  it.each(["/chart-sandbox/INDEX.HTML", "/CHART-SANDBOX/index.html"])("límite: %s recibe la CSP del documento", async (ruta) => {
+    expect(await cspFor(ruta)).toEqual(CSP_DOCUMENT);
   });
 });

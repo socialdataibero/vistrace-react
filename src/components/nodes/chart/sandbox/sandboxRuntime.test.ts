@@ -113,8 +113,15 @@ const SCRIPTS = ["/* d3 */", "/* plot */", "/* d3-sankey */", "/* topojson */", 
 let cuerpoInicial: Node[];
 let cabeceraInicial: Node[];
 
+/** Los constructores de WebRTC: con ellos el código podría mandar las filas por UDP a una dirección suya. */
+const WEBRTC = ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel"];
+
 beforeAll(() => {
   Object.assign(g, { Plot, d3: { ...d3Base, ...d3Sankey }, topojson });
+  // jsdom no tiene WebRTC: se ponen como los pone el navegador (propiedades configurables de la ventana).
+  for (const nombre of WEBRTC) {
+    Object.defineProperty(globalThis, nombre, { value: class {}, writable: true, configurable: true, enumerable: false });
+  }
   // Scripts puestos con innerHTML: nunca se ejecutan.
   document.body.innerHTML = `<main id="grafica"></main>${SCRIPTS.map((texto) => `<script>${texto}</script>`).join("")}`;
   cuerpoInicial = Array.from(document.body.childNodes);
@@ -128,7 +135,20 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  for (const name of ["Plot", "d3", "topojson", "__vtChartSandbox"]) Reflect.deleteProperty(globalThis, name);
+  for (const name of ["Plot", "d3", "topojson", "__vtChartSandbox", ...WEBRTC]) Reflect.deleteProperty(globalThis, name);
+});
+
+describe("WebRTC", () => {
+  it("el runtime quita los constructores de la ventana al arrancar", () => {
+    for (const nombre of WEBRTC) expect(Object.prototype.hasOwnProperty.call(globalThis, nombre), nombre).toBe(false);
+  });
+
+  it("el código de la gráfica no los ve", async () => {
+    const respuesta = await gancho.procesar(
+      dibujar(`throw new Error([typeof RTCPeerConnection, typeof webkitRTCPeerConnection, typeof RTCDataChannel, typeof window.RTCPeerConnection].join(","))`),
+    );
+    expect(respuesta).toMatchObject({ tipo: "error", mensaje: "undefined,undefined,undefined,undefined" });
+  });
 });
 
 beforeEach(() => {
@@ -1170,6 +1190,25 @@ describe("sin Plot", () => {
     } finally {
       g.Plot = Plot;
       g.__vtChartSandbox = principal;
+    }
+  });
+});
+
+// Va al final: carga otra copia del runtime, cuyos escuchas quedan en la ventana.
+describe("WebRTC que no se puede borrar", () => {
+  it("queda sin valor y sin forma de reponerlo", () => {
+    const nombre = "RTCPeerConnection";
+    const ventana = globalThis as Record<string, unknown>;
+    Object.defineProperty(globalThis, nombre, { value: class {}, writable: true, configurable: false });
+    try {
+      cargarRuntime();
+      expect(ventana[nombre]).toBeUndefined();
+      expect(() => {
+        ventana[nombre] = class {};
+      }).toThrow(TypeError);
+      expect(ventana[nombre]).toBeUndefined();
+    } finally {
+      g.__vtChartSandbox = gancho;
     }
   });
 });

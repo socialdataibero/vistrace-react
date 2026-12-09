@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { buildDocument, findForbidden, SOURCES } from "./build-chart-sandbox.mjs";
+import { buildDocument, findForbidden, scriptHashes, SOURCES } from "./build-chart-sandbox.mjs";
 
 const fake = (texts) => texts.map((text, i) => ({ file: `f${i}.js`, text }));
 
@@ -13,9 +14,34 @@ test("cada fuente queda en su <script>, en orden y byte a byte", () => {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.deepEqual(scripts, ["var a = 1;\n", "var b = '<b>';", "// x\n"]);
   assert.ok(html.startsWith("<!doctype html>"));
-  assert.ok(html.includes("script-src 'unsafe-inline' 'unsafe-eval';"));
+  assert.ok(!html.includes("'unsafe-inline' 'unsafe-eval'"));
   assert.ok(html.includes('<main id="grafica"></main>'));
   assert.ok(!html.includes(" src="));
+});
+
+const sha = (text) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
+
+test("script-src del <meta> lleva el hash de cada fuente, en orden, y no 'unsafe-inline'", () => {
+  const texts = ["var a = 1;\n", "var ñ = 'á';", "// x\n"];
+  assert.deepEqual(scriptHashes(fake(texts)), texts.map(sha));
+  const html = buildDocument(fake(texts));
+  const content = /http-equiv="Content-Security-Policy"\s+content="([^"]*)"/.exec(html)[1];
+  const scriptSrc = content.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src "));
+  assert.equal(scriptSrc, `script-src ${texts.map(sha).join(" ")} 'unsafe-eval'`);
+  assert.ok(!content.includes("'unsafe-inline' 'unsafe-eval'"));
+  // style-src sigue en línea: las gráficas ponen estilos con atributos.
+  assert.ok(content.includes("style-src 'unsafe-inline'"));
+});
+
+// La cabecera del documento admite scripts en línea: los reduce a los seis este <meta>, que el navegador solo atiende
+// dentro de <head> y que rige desde donde aparece.
+test("hay un solo <meta> CSP, en <head> y antes del primer <script>", () => {
+  const html = buildDocument(fake(["var a = 1;", "var b = 2;"]));
+  assert.equal(html.match(/http-equiv="Content-Security-Policy"/g).length, 1);
+  const meta = html.indexOf('http-equiv="Content-Security-Policy"');
+  assert.ok(meta > html.indexOf("<head>"));
+  assert.ok(meta < html.indexOf("</head>"));
+  assert.ok(meta < html.indexOf("<script"));
 });
 
 test("es determinista", () => {
