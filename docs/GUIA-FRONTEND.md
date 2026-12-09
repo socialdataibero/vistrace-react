@@ -187,11 +187,16 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
   área `nodeTypes` del catálogo.
-- **Catálogo de datos (`public/catalogo/`).** Catorce tablas listas para agregar a un análisis y su
+- **Catálogo de datos (`public/catalogo/`).** Veintitrés tablas listas para agregar a un análisis y su
   `manifest.json` (nombre, descripción, columnas con tipo y unidad, filas, clave, procedencia y huella de cada
-  archivo). Dos traen geometría (`estados` y `paises`); las otras doce son datos de muestra sintéticos de la
-  plantilla de la casa. Todas las tablas por estado usan la misma clave, `cve_ent` como número del 1 al 32 (0 es
-  «Nacional»), y el mismo nombre en `entidad`, así que se cruzan con «Unir tablas» sin conversiones.
+  archivo). Dos traen geometría (`estados` y `paises`); las otras veintiuna son datos de muestra sintéticos de la
+  plantilla de la casa. Nueve de ellas se agregaron para las formas de gráfica que no tenían datos (encuesta de
+  satisfacción, nacimientos por mes y por día, trayectoria escolar, servicios de las viviendas, entre otras); dos de
+  esas nueve, `diagrama_pobreza` y `fuentes_rasgos`, no son cifras: describen un concepto (un diagrama y una matriz
+  de la galería), no una población. Todas las tablas por estado usan la misma clave, `cve_ent` como número del 1
+  al 32 (0 es «Nacional»), y el mismo nombre en `entidad`, así que se cruzan con «Unir tablas» sin conversiones;
+  las tablas por región dicen «Nacional» o una de las cuatro regiones en `region`. Los tipos de columna del
+  manifiesto son `entero`, `decimal`, `texto`, `geometria` y `fecha` (una fecha AAAA-MM-DD que DuckDB lee como DATE).
   `src/lib/catalogoDatos.ts` lee el manifiesto, sabe si la cuenta ya tiene una entrada (el servidor puede guardarla
   como `<id>_<n>`: la reconoce por el nombre y por sus columnas) y la carga por la misma subida que usa «Cargar
   datos de ejemplo»; `src/hooks/useCatalogManifest.ts` pide el manifiesto una sola vez. La sección «Catálogo de
@@ -773,10 +778,10 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   confirmación.
 - **Catálogo de datos.** La geometría de los estados (`public/catalogo/estados.geojson`) viene de la plantilla
   de la casa, que no declara su fuente ni su licencia: hay que decidir su origen antes de un despliegue público
-  (la de los países sí lo declara: world-atlas, licencia ISC). Las doce tablas son datos de muestra sintéticos y el
+  (la de los países sí lo declara: world-atlas, licencia ISC). Las veintiuna tablas son datos de muestra sintéticos y el
   panel lo dice en cada una. Los nombres de tabla son globales en el servidor: la segunda cuenta que agrega
   `estados` recibe `estados_1`; la interfaz muestra el nombre del catálogo junto al real. Cada tabla agregada se
-  guarda en la cuenta (las catorce suman unos 3 MB de archivos) y no hay cuota. Un catálogo de solo lectura con
+  guarda en la cuenta (las veintitrés suman unos 3.4 MB de archivos) y no hay cuota. Un catálogo de solo lectura con
   nombres fijos tendría que vivir en el servidor (zona protegida). El asistente todavía no sabe que el catálogo
   existe (también es del servidor).
 - **Paso de filtros: lo que el motor todavía no sabe hacer.** Buscar en todas las columnas a la vez; ignorar

@@ -18,7 +18,7 @@
         "src/data/muestra/entidades.geojson",
         "src/components/geografia.js"
       ],
-      "origenGeometria": "Origen no declarado en la plantilla.",
+      "origenGeometria": "No declarado en la plantilla.",
       "columnas": [
         {
           "nombre": "cve_ent",
@@ -952,6 +952,661 @@
         }
       ],
       "notas": []
+    },
+    {
+      "id": "internet_indigena",
+      "archivo": "internet_indigena.csv",
+      "formato": "csv",
+      "nombre": "Internet en los hogares por condición indígena",
+      "descripcion": "Hogares con internet en 10 estados según la condición indígena de la persona de referencia, en 2020, 2022 y 2024.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gB_internet_indigena.csv.",
+      "clave": "cve_ent, anio, grupo",
+      "filas": 90,
+      "bytes": 7996,
+      "sha256": "75e48ceb16861234f97fb19d83fdc3613e13cd4ef9fba864045f2075dd702ca7",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gB_internet_indigena.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "orden",
+          "tipo": "entero",
+          "unidad": "orden del grupo (0–2)"
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "hogares con internet"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "hogares del grupo"
+        },
+        {
+          "nombre": "pct",
+          "tipo": "decimal",
+          "unidad": "% de hogares con internet = 100·num/den"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "puntos porcentuales (error estándar de pct)"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros de la muestra"
+        }
+      ],
+      "notas": [
+        "Solo 10 estados: Campeche, Chiapas, Guerrero, Hidalgo, Oaxaca, Puebla, Quintana Roo, San Luis Potosí, Veracruz y Yucatán.",
+        "Los tres grupos no se enciman: la persona de referencia habla una lengua indígena; se considera indígena y no la habla; o ninguna de las dos."
+      ]
+    },
+    {
+      "id": "cortes_fuentes",
+      "archivo": "cortes_fuentes.csv",
+      "formato": "csv",
+      "nombre": "Ediciones comparables de cada fuente",
+      "descripcion": "Ediciones de nueve indicadores con su fuente, el tramo en que se pueden comparar y el motivo de cada quiebre.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gD_cortes.csv.",
+      "clave": "indicador, anio",
+      "filas": 88,
+      "bytes": 12995,
+      "sha256": "468239dfc8df726837d3951b5adffed2b1ab3e0ec77857f9366ac77d4275e1b0",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gD_cortes.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "indicador",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "fuente",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "tema",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "texto",
+          "unidad": "encuesta en hogares o censo o conteo"
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": "año de la edición"
+        },
+        {
+          "nombre": "tramo",
+          "tipo": "entero",
+          "unidad": "tramo comparable (1–3)"
+        },
+        {
+          "nombre": "desde",
+          "tipo": "entero",
+          "unidad": "primer año del tramo"
+        },
+        {
+          "nombre": "hasta",
+          "tipo": "entero",
+          "unidad": "último año del tramo"
+        },
+        {
+          "nombre": "ediciones",
+          "tipo": "entero",
+          "unidad": "ediciones del tramo"
+        },
+        {
+          "nombre": "motivo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "muestra",
+          "tipo": "entero",
+          "unidad": "tamaño de la muestra de la edición"
+        }
+      ],
+      "notas": [
+        "Una fila por edición levantada; las ediciones con el mismo indicador y tramo se pueden comparar entre sí.",
+        "motivo dice por qué se rompe la serie y va vacío en las fuentes sin quiebre; muestra va vacía en censos y conteos."
+      ]
+    },
+    {
+      "id": "viviendas_servicios",
+      "archivo": "viviendas_servicios.csv",
+      "formato": "csv",
+      "nombre": "Servicios de las viviendas por estado",
+      "descripcion": "Viviendas con drenaje, agua entubada, internet, piso de tierra y hacinamiento por estado, en los censos de 2000, 2010 y 2020.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: autores_o_viviendas.csv.",
+      "clave": "cve_ent, anio, grupo",
+      "filas": 192,
+      "bytes": 13954,
+      "sha256": "ec8c5b10ebe53b15ebaebc8369868453a0bcef91290ec88ff530dd524043ae0f",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/autores_o_viviendas.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "cve_ent",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "entidad",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": "año del censo"
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "viviendas",
+          "tipo": "entero",
+          "unidad": "viviendas particulares habitadas"
+        },
+        {
+          "nombre": "drenaje",
+          "tipo": "entero",
+          "unidad": "viviendas con drenaje"
+        },
+        {
+          "nombre": "agua",
+          "tipo": "entero",
+          "unidad": "viviendas con agua entubada"
+        },
+        {
+          "nombre": "internet",
+          "tipo": "entero",
+          "unidad": "viviendas con internet"
+        },
+        {
+          "nombre": "piso",
+          "tipo": "entero",
+          "unidad": "viviendas con piso de tierra"
+        },
+        {
+          "nombre": "hacinamiento",
+          "tipo": "entero",
+          "unidad": "viviendas con hacinamiento"
+        }
+      ],
+      "notas": [
+        "anio es el año del censo (columna censo en la plantilla).",
+        "grupo: «todas» las viviendas o solo las viviendas con hablantes de lengua indígena («hablantes»).",
+        "Son conteos de viviendas: el porcentaje es 100·columna/viviendas.",
+        "Internet no se preguntó en 2000: va vacío."
+      ]
+    },
+    {
+      "id": "satisfaccion",
+      "archivo": "satisfaccion.csv",
+      "formato": "csv",
+      "nombre": "Satisfacción con los servicios públicos",
+      "descripcion": "Respuestas en una escala de cinco sobre ocho servicios públicos, nacional y por región, en 2021 y 2023.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gD_satisfaccion.csv.",
+      "clave": "anio, region, servicio, respuesta",
+      "filas": 400,
+      "bytes": 34464,
+      "sha256": "3d7570451984274b2e6a98e76dfc12a851310ed1b11f3f15769cf38b8e5fa82a",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gD_satisfaccion.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "servicio",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "respuesta",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "orden",
+          "tipo": "entero",
+          "unidad": "orden de la respuesta (0 = Muy insatisfecho … 4 = Muy satisfecho)"
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "personas de 18 años y más en ciudades de 100 mil habitantes y más"
+        },
+        {
+          "nombre": "pct",
+          "tipo": "decimal",
+          "unidad": "% = 100·num/den"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "puntos porcentuales (error estándar de pct)"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros de la muestra"
+        }
+      ],
+      "notas": [
+        "region es «Nacional» o una de las 4 regiones («Todo el país» en la plantilla).",
+        "Las cinco respuestas de cada servicio suman 100 %; «Ni satisfecho ni insatisfecho» (orden 2) es el punto neutro."
+      ]
+    },
+    {
+      "id": "nacimientos_mes",
+      "archivo": "nacimientos_mes.csv",
+      "formato": "csv",
+      "nombre": "Nacimientos por mes",
+      "descripcion": "Nacimientos de cada mes y su diferencia con el promedio diario del año, nacional y por región y lengua de la madre, de 2018 a 2023.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: autores_j_nacimientos.csv.",
+      "clave": "anio, region, grupo, mes",
+      "filas": 792,
+      "bytes": 46511,
+      "sha256": "e46b2b033451ea5048a7c979f205bfa02284e282ef35791d436e622ca483ccc8",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/autores_j_nacimientos.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "anio",
+          "tipo": "entero",
+          "unidad": null
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": "lengua de la madre"
+        },
+        {
+          "nombre": "mes",
+          "tipo": "entero",
+          "unidad": "mes (1–12)"
+        },
+        {
+          "nombre": "dias",
+          "tipo": "entero",
+          "unidad": "días del mes"
+        },
+        {
+          "nombre": "nacimientos",
+          "tipo": "entero",
+          "unidad": "nacimientos (expandidos)"
+        },
+        {
+          "nombre": "total",
+          "tipo": "entero",
+          "unidad": "nacimientos del año en esa región y grupo"
+        },
+        {
+          "nombre": "dif",
+          "tipo": "decimal",
+          "unidad": "% de diferencia de los nacimientos por día del mes frente al promedio por día del año"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "puntos porcentuales (error estándar de dif)"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "nacimientos en la muestra"
+        }
+      ],
+      "notas": [
+        "region es «Nacional» o una de las 4 regiones («Todo el país» en la plantilla).",
+        "grupo es la lengua de la madre: «Hablantes», «No hablantes» o «Todas»; Norte y Centro-Occidente solo traen «Todas»."
+      ]
+    },
+    {
+      "id": "trayectoria_escolar",
+      "archivo": "trayectoria_escolar.csv",
+      "formato": "csv",
+      "nombre": "Trayectoria escolar por edad",
+      "descripcion": "Personas de 3 a 24 años por edad y estado escolar, según lengua indígena o discapacidad y sexo.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: autores_n_trayectoria.csv.",
+      "clave": "comparacion, grupo, sexo, edad, estado_escolar",
+      "filas": 1584,
+      "bytes": 119068,
+      "sha256": "c49180f4eaa0b53ec1fe4e123f39b18c4b2c80553beae6a4dec8b9e38b8904ca",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/autores_n_trayectoria.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "comparacion",
+          "tipo": "texto",
+          "unidad": "lengua o discapacidad"
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "sexo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "edad",
+          "tipo": "entero",
+          "unidad": "años cumplidos (3–24)"
+        },
+        {
+          "nombre": "estado_escolar",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "num",
+          "tipo": "entero",
+          "unidad": "personas"
+        },
+        {
+          "nombre": "den",
+          "tipo": "entero",
+          "unidad": "personas del grupo, sexo y edad"
+        },
+        {
+          "nombre": "pct",
+          "tipo": "decimal",
+          "unidad": "% = 100·num/den"
+        },
+        {
+          "nombre": "ee",
+          "tipo": "decimal",
+          "unidad": "puntos porcentuales (error estándar de pct)"
+        },
+        {
+          "nombre": "casos",
+          "tipo": "entero",
+          "unidad": "registros de la muestra"
+        }
+      ],
+      "notas": [
+        "estado_escolar (estado en la plantilla): No asiste, Preescolar, Primaria, Secundaria, Media superior o Superior; por grupo, sexo y edad los seis suman 100 %.",
+        "comparacion dice qué par de grupos se compara: lengua (habla o no una lengua indígena) o discapacidad (con o sin)."
+      ]
+    },
+    {
+      "id": "nacimientos_diarios",
+      "archivo": "nacimientos_diarios.csv",
+      "formato": "csv",
+      "nombre": "Nacimientos registrados por día",
+      "descripcion": "Registros de nacimiento de cada día de 2023 y 2024, nacional y por región, con la población.",
+      "procedencia": "Datos de muestra (sintéticos); archivo de la plantilla: gD_calendario.csv.",
+      "clave": "fecha, region",
+      "filas": 3655,
+      "bytes": 127820,
+      "sha256": "0dad94ce702fca3badfc5ee774d1c4058b4a6935a070021790ba2ab35585a302",
+      "geometria": false,
+      "fuentes": [
+        "src/data/muestra/gD_calendario.csv"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "fecha",
+          "tipo": "fecha",
+          "unidad": "día (AAAA-MM-DD)"
+        },
+        {
+          "nombre": "region",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "registros",
+          "tipo": "entero",
+          "unidad": "nacimientos registrados ese día"
+        },
+        {
+          "nombre": "poblacion",
+          "tipo": "entero",
+          "unidad": "personas (población de la región en el año)"
+        }
+      ],
+      "notas": [
+        "region es «Nacional» o una de las 4 regiones («Todo el país» en la plantilla).",
+        "fecha es texto ISO en el archivo; DuckDB la lee como DATE. Del 1 de enero de 2023 al 31 de diciembre de 2024: 731 días por región.",
+        "La tasa de la galería es 100 000·registros/poblacion."
+      ]
+    },
+    {
+      "id": "diagrama_pobreza",
+      "archivo": "diagrama_pobreza.csv",
+      "formato": "csv",
+      "nombre": "Diagrama de la pobreza multidimensional (concepto)",
+      "descripcion": "Flechas del esquema que va de las carencias a la pobreza multidimensional, con el texto y el tipo de sus dos cajas.",
+      "procedencia": "Datos de muestra (sintéticos): describe un diagrama conceptual, no una población; no es un archivo de datos sino la constante POBREZA_D escrita en la página src/galeria/conceptos.md de la plantilla.",
+      "clave": "de, a",
+      "filas": 27,
+      "bytes": 2899,
+      "sha256": "0daf219e5831b5825141606e9433338e9582157a0092ddef5e6c8a2eb0583ed2",
+      "geometria": false,
+      "fuentes": [
+        "src/galeria/conceptos.md"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "orden",
+          "tipo": "entero",
+          "unidad": "orden de la flecha en la página (1–27)"
+        },
+        {
+          "nombre": "de",
+          "tipo": "texto",
+          "unidad": "id de la caja de origen"
+        },
+        {
+          "nombre": "de_texto",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "de_tipo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "de_orden",
+          "tipo": "entero",
+          "unidad": "orden de la caja de origen (1–23)"
+        },
+        {
+          "nombre": "a",
+          "tipo": "texto",
+          "unidad": "id de la caja de destino"
+        },
+        {
+          "nombre": "a_texto",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "a_tipo",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "a_orden",
+          "tipo": "entero",
+          "unidad": "orden de la caja de destino (1–23)"
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "texto",
+          "unidad": "tipo de flecha: vacío = normal; contexto = punteada"
+        }
+      ],
+      "notas": [
+        "No tiene cifras: es el esquema de la metodología de medición de la pobreza del CONEVAL que dibuja la galería, no describe a ninguna población.",
+        "Una fila por flecha con los datos de sus dos cajas; las 23 cajas aparecen en alguna flecha (tipos de caja: antecedente, contexto, medida, paso, resultado)."
+      ]
+    },
+    {
+      "id": "fuentes_rasgos",
+      "archivo": "fuentes_rasgos.csv",
+      "formato": "csv",
+      "nombre": "Qué pregunta cada fuente (concepto)",
+      "descripcion": "Matriz de cinco fuentes de muestra y los rasgos de su cuestionario, en dos vistas: qué preguntan y quién responde.",
+      "procedencia": "Datos de muestra (sintéticos): describe una matriz conceptual (qué pregunta cada fuente), no una población; no es un archivo de datos sino las constantes FUENTES_M, VISTAS_M y ESTADOS_M escritas en la página src/galeria/conceptos.md de la plantilla.",
+      "clave": "vista, columna, fila",
+      "filas": 35,
+      "bytes": 5116,
+      "sha256": "b8cd260ae14b0fe070a10fbc8ef4eb714768afe0e97e68d26443984a694b16be",
+      "geometria": false,
+      "fuentes": [
+        "src/galeria/conceptos.md"
+      ],
+      "origenGeometria": null,
+      "columnas": [
+        {
+          "nombre": "vista",
+          "tipo": "texto",
+          "unidad": "preguntas o quien"
+        },
+        {
+          "nombre": "vista_texto",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "columna",
+          "tipo": "texto",
+          "unidad": "id de la fuente"
+        },
+        {
+          "nombre": "cabeza",
+          "tipo": "texto",
+          "unidad": "encabezado de la fuente, renglones separados por «|»"
+        },
+        {
+          "nombre": "corto_columna",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "orden_columna",
+          "tipo": "entero",
+          "unidad": "orden de la fuente (1–5)"
+        },
+        {
+          "nombre": "fila",
+          "tipo": "texto",
+          "unidad": "id del rasgo"
+        },
+        {
+          "nombre": "texto_fila",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "corto_fila",
+          "tipo": "texto",
+          "unidad": null
+        },
+        {
+          "nombre": "orden_fila",
+          "tipo": "entero",
+          "unidad": "orden del rasgo dentro de la vista"
+        },
+        {
+          "nombre": "estado",
+          "tipo": "texto",
+          "unidad": "cuenta, aparte o no"
+        },
+        {
+          "nombre": "estado_texto",
+          "tipo": "texto",
+          "unidad": null
+        }
+      ],
+      "notas": [
+        "No tiene cifras: compara definiciones de cuestionarios de muestra, no describe a ninguna población.",
+        "estado: «cuenta» = la pregunta y entra en el indicador; «aparte» = la pregunta sin sumarla; «no» = no la pregunta."
+      ]
     }
   ]
 }

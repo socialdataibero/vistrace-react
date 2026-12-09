@@ -2,7 +2,8 @@ import type { DataTable } from "@/types/data";
 
 export const CATALOG_BASE_URL = "/catalogo";
 
-export type CatalogColumnType = "entero" | "decimal" | "texto" | "geometria";
+/** `fecha`: an ISO date (AAAA-MM-DD) in the file, which DuckDB's read_csv types as DATE. */
+export type CatalogColumnType = "entero" | "decimal" | "texto" | "geometria" | "fecha";
 export interface CatalogColumn { nombre: string; tipo: CatalogColumnType; unidad: string | null }
 export interface CatalogEntry {
   id: string; archivo: string; formato: "csv" | "geojson"; nombre: string; descripcion: string; procedencia: string; clave: string;
@@ -17,7 +18,7 @@ export class CatalogDownloadError extends Error {
 }
 
 const ID_PATTERN = /^[a-z][a-z0-9_]*$/;
-const COLUMN_TYPES: ReadonlySet<string> = new Set<CatalogColumnType>(["entero", "decimal", "texto", "geometria"]);
+const COLUMN_TYPES: ReadonlySet<string> = new Set<CatalogColumnType>(["entero", "decimal", "texto", "geometria", "fecha"]);
 
 function invalid(where: string): never {
   throw new Error(`invalid catalog manifest: ${where}`);

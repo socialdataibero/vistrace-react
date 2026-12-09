@@ -26,7 +26,7 @@ const hoisted = vi.hoisted(() => {
         sha256: "0".repeat(64),
         geometria: true,
         fuentes: ["src/data/muestra/entidades.geojson", "src/components/geografia.js"],
-        origenGeometria: "Origen no declarado en la plantilla.",
+        origenGeometria: "No declarado en la plantilla.",
         columnas: [
           { nombre: "cve_ent", tipo: "entero", unidad: null },
           { nombre: "entidad", tipo: "texto", unidad: null },

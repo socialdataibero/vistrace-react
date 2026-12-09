@@ -42,7 +42,7 @@ function fixture(): CatalogManifest {
         sha256: "a".repeat(64),
         geometria: true,
         fuentes: ["src/data/muestra/entidades.geojson", "src/components/geografia.js"],
-        origenGeometria: "Origen no declarado en la plantilla.",
+        origenGeometria: "No declarado en la plantilla.",
         columnas: ESTADOS_COLS.map((nombre) => ({
           nombre,
           tipo: nombre === "geometry" ? "geometria" : nombre === "lon" || nombre === "lat" ? "decimal" : "texto",
@@ -119,6 +119,18 @@ describe("parseCatalogManifest", () => {
     const m = fixture();
     m.entradas[1].archivo = "indicador.geojson";
     expect(() => parseCatalogManifest(m)).toThrow(/^invalid catalog manifest: /);
+  });
+
+  it("accepts a column of type «fecha» (an ISO date that DuckDB reads as DATE)", () => {
+    const m = fixture();
+    m.entradas[1].columnas[0] = { nombre: "fecha", tipo: "fecha", unidad: "día (AAAA-MM-DD)" };
+    expect(parseCatalogManifest(m).entradas[1].columnas[0].tipo).toBe("fecha");
+  });
+
+  it("rejects an unknown column type", () => {
+    const m = fixture() as unknown as { entradas: { columnas: { tipo: string }[] }[] };
+    m.entradas[1].columnas[0].tipo = "fechahora";
+    expect(() => parseCatalogManifest(m)).toThrow(/^invalid catalog manifest: entradas\[1\]\.columnas\[0\]\.tipo$/);
   });
 
   it("rejects duplicate ids", () => {

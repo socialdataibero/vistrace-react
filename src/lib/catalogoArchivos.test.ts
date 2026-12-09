@@ -28,7 +28,20 @@ const IDS = [
   "pisa",
   "transiciones",
   "conjuntos",
+  // The nine tables added for the chart forms that had no data (the two concept tables last).
+  "internet_indigena",
+  "cortes_fuentes",
+  "viviendas_servicios",
+  "satisfaccion",
+  "nacimientos_mes",
+  "trayectoria_escolar",
+  "nacimientos_diarios",
+  "diagrama_pobreza",
+  "fuentes_rasgos",
 ];
+const GEOMETRY_IDS = ["estados", "paises"];
+const SAMPLE_IDS = IDS.filter((id) => !GEOMETRY_IDS.includes(id));
+const CONCEPT_IDS = ["diagrama_pobreza", "fuentes_rasgos"];
 
 /** Quote-aware CSV splitter (RFC 4180: "" inside quotes, commas and line breaks inside quotes). */
 function splitCsv(text: string): string[][] {
@@ -75,12 +88,18 @@ const STATE_KEYS: Record<string, string[]> = {
   migracion: ["origen", "destino"],
   poblacion_migracion: ["cve_ent"],
   municipios: ["cve_ent"],
+  viviendas_servicios: ["cve_ent"],
 };
+/** internet_indigena only covers ten states, on purpose (its manifest note names them). */
+const INTERNET_INDIGENA_STATES = [4, 7, 12, 13, 20, 21, 23, 24, 30, 31];
+/** Tables keyed by region instead of state: «Nacional» or one of the regions of `estados`. */
+const REGION_IDS = ["satisfaccion", "nacimientos_mes", "nacimientos_diarios"];
 const ALL_32 = Array.from({ length: 32 }, (_, i) => i + 1);
 
 describe("public/catalogo files", () => {
-  it("has a valid manifest with the 14 catalog ids in order", () => {
+  it("has a valid manifest with the 23 catalog ids in order", () => {
     expect(manifest.version).toBe(1);
+    expect(IDS).toHaveLength(23);
     expect(manifest.entradas.map((e) => e.id)).toEqual(IDS);
   });
 
@@ -135,7 +154,32 @@ describe("public/catalogo files", () => {
     }
     const nameByCve = new Map(rowsById.get("estados")!.map((r) => [Number(r.cve_ent), r.entidad]));
     expect(nameByCve.size).toBe(32);
-    for (const r of rowsById.get("indicador")!) expect(r.entidad).toBe(nameByCve.get(Number(r.cve_ent)));
+    for (const id of ["indicador", "internet_indigena", "viviendas_servicios"]) {
+      for (const r of rowsById.get(id)!) expect(r.entidad, id).toBe(nameByCve.get(Number(r.cve_ent)));
+    }
+    const internet = new Set(rowsById.get("internet_indigena")!.map((r) => Number(r.cve_ent)));
+    expect([...internet].sort((a, b) => a - b)).toEqual(INTERNET_INDIGENA_STATES);
+  });
+
+  it("names regions as `estados` does and writes «Nacional», never «Todo el país»", () => {
+    const regions = new Set(rowsById.get("estados")!.map((r) => r.region));
+    expect(regions.size).toBe(4);
+    for (const id of REGION_IDS) {
+      expect(entry(id).columnas.map((c) => c.nombre), id).toContain("region");
+      const seen = new Set(rowsById.get(id)!.map((r) => r.region));
+      expect([...seen].sort(), id).toEqual([...regions, "Nacional"].sort());
+    }
+    for (const id of SAMPLE_IDS) {
+      expect(readFileSync(path.join(DIR, entry(id).archivo), "utf8").includes("Todo el país"), id).toBe(false);
+    }
+  });
+
+  it("keeps nacimientos_diarios.fecha as an ISO date of type «fecha»", () => {
+    expect(entry("nacimientos_diarios").columnas[0]).toMatchObject({ nombre: "fecha", tipo: "fecha" });
+    const fechas = rowsById.get("nacimientos_diarios")!.map((r) => String(r.fecha));
+    expect(fechas.every((f) => /^\d{4}-\d{2}-\d{2}$/.test(f))).toBe(true);
+    expect(fechas[0]).toBe("2023-01-01");
+    expect(fechas.at(-1)).toBe("2024-12-31");
   });
 
   it("describes each entry with the agreed texts", () => {
@@ -149,7 +193,14 @@ describe("public/catalogo files", () => {
       }
       expect(e.descripcion.includes(". "), e.id).toBe(false);
     }
-    expect(entry("estados").origenGeometria).toBe("Origen no declarado en la plantilla.");
+    // The panel prints it after «Origen de la geometría:», so the value does not repeat «Origen».
+    expect(entry("estados").origenGeometria).toBe("No declarado en la plantilla.");
+    expect(manifest.entradas.filter((e) => e.geometria).map((e) => e.id)).toEqual(GEOMETRY_IDS);
+    expect(manifest.entradas.filter((e) => e.procedencia.startsWith("Datos de muestra (sintéticos)")).map((e) => e.id)).toEqual(SAMPLE_IDS);
+    for (const id of CONCEPT_IDS) {
+      expect(entry(id).fuentes, id).toEqual(["src/galeria/conceptos.md"]);
+      expect(entry(id).procedencia, id).toContain("no una población");
+    }
     expect(entry("pisa").filas).toBe(164);
     expect(entry("pisa").columnas.map((c) => c.nombre)).toEqual([
       "iso3",

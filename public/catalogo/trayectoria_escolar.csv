@@ -1,0 +1,1585 @@
+comparacion,grupo,sexo,edad,estado_escolar,num,den,pct,ee,casos
+lengua,Habla lengua indígena,Mujeres,3,No asiste,37850,58211,65.022,1.41,2516
+lengua,Habla lengua indígena,Mujeres,3,Preescolar,20361,58211,34.978,1.41,2516
+lengua,Habla lengua indígena,Mujeres,3,Primaria,0,58211,0,0,2516
+lengua,Habla lengua indígena,Mujeres,3,Secundaria,0,58211,0,0,2516
+lengua,Habla lengua indígena,Mujeres,3,Media superior,0,58211,0,0,2516
+lengua,Habla lengua indígena,Mujeres,3,Superior,0,58211,0,0,2516
+lengua,Habla lengua indígena,Hombres,3,No asiste,36991,57059,64.829,1.383,2623
+lengua,Habla lengua indígena,Hombres,3,Preescolar,20068,57059,35.171,1.383,2623
+lengua,Habla lengua indígena,Hombres,3,Primaria,0,57059,0,0,2623
+lengua,Habla lengua indígena,Hombres,3,Secundaria,0,57059,0,0,2623
+lengua,Habla lengua indígena,Hombres,3,Media superior,0,57059,0,0,2623
+lengua,Habla lengua indígena,Hombres,3,Superior,0,57059,0,0,2623
+lengua,Habla lengua indígena,Total,3,No asiste,74841,115270,64.927,0.987,5139
+lengua,Habla lengua indígena,Total,3,Preescolar,40429,115270,35.073,0.987,5139
+lengua,Habla lengua indígena,Total,3,Primaria,0,115270,0,0,5139
+lengua,Habla lengua indígena,Total,3,Secundaria,0,115270,0,0,5139
+lengua,Habla lengua indígena,Total,3,Media superior,0,115270,0,0,5139
+lengua,Habla lengua indígena,Total,3,Superior,0,115270,0,0,5139
+lengua,Habla lengua indígena,Mujeres,4,No asiste,13056,58232,22.421,1.207,2625
+lengua,Habla lengua indígena,Mujeres,4,Preescolar,45176,58232,77.579,1.207,2625
+lengua,Habla lengua indígena,Mujeres,4,Primaria,0,58232,0,0,2625
+lengua,Habla lengua indígena,Mujeres,4,Secundaria,0,58232,0,0,2625
+lengua,Habla lengua indígena,Mujeres,4,Media superior,0,58232,0,0,2625
+lengua,Habla lengua indígena,Mujeres,4,Superior,0,58232,0,0,2625
+lengua,Habla lengua indígena,Hombres,4,No asiste,13869,57078,24.298,1.248,2600
+lengua,Habla lengua indígena,Hombres,4,Preescolar,43209,57078,75.702,1.248,2600
+lengua,Habla lengua indígena,Hombres,4,Primaria,0,57078,0,0,2600
+lengua,Habla lengua indígena,Hombres,4,Secundaria,0,57078,0,0,2600
+lengua,Habla lengua indígena,Hombres,4,Media superior,0,57078,0,0,2600
+lengua,Habla lengua indígena,Hombres,4,Superior,0,57078,0,0,2600
+lengua,Habla lengua indígena,Total,4,No asiste,26925,115310,23.35,0.868,5225
+lengua,Habla lengua indígena,Total,4,Preescolar,88385,115310,76.65,0.868,5225
+lengua,Habla lengua indígena,Total,4,Primaria,0,115310,0,0,5225
+lengua,Habla lengua indígena,Total,4,Secundaria,0,115310,0,0,5225
+lengua,Habla lengua indígena,Total,4,Media superior,0,115310,0,0,5225
+lengua,Habla lengua indígena,Total,4,Superior,0,115310,0,0,5225
+lengua,Habla lengua indígena,Mujeres,5,No asiste,8204,59817,13.715,0.997,2621
+lengua,Habla lengua indígena,Mujeres,5,Preescolar,51613,59817,86.285,0.997,2621
+lengua,Habla lengua indígena,Mujeres,5,Primaria,0,59817,0,0,2621
+lengua,Habla lengua indígena,Mujeres,5,Secundaria,0,59817,0,0,2621
+lengua,Habla lengua indígena,Mujeres,5,Media superior,0,59817,0,0,2621
+lengua,Habla lengua indígena,Mujeres,5,Superior,0,59817,0,0,2621
+lengua,Habla lengua indígena,Hombres,5,No asiste,5248,58633,8.951,0.799,2810
+lengua,Habla lengua indígena,Hombres,5,Preescolar,53385,58633,91.049,0.799,2810
+lengua,Habla lengua indígena,Hombres,5,Primaria,0,58633,0,0,2810
+lengua,Habla lengua indígena,Hombres,5,Secundaria,0,58633,0,0,2810
+lengua,Habla lengua indígena,Hombres,5,Media superior,0,58633,0,0,2810
+lengua,Habla lengua indígena,Hombres,5,Superior,0,58633,0,0,2810
+lengua,Habla lengua indígena,Total,5,No asiste,13452,118450,11.357,0.639,5431
+lengua,Habla lengua indígena,Total,5,Preescolar,104998,118450,88.643,0.639,5431
+lengua,Habla lengua indígena,Total,5,Primaria,0,118450,0,0,5431
+lengua,Habla lengua indígena,Total,5,Secundaria,0,118450,0,0,5431
+lengua,Habla lengua indígena,Total,5,Media superior,0,118450,0,0,5431
+lengua,Habla lengua indígena,Total,5,Superior,0,118450,0,0,5431
+lengua,Habla lengua indígena,Mujeres,6,No asiste,3924,58302,6.73,0.729,2597
+lengua,Habla lengua indígena,Mujeres,6,Preescolar,24470,58302,41.971,1.436,2597
+lengua,Habla lengua indígena,Mujeres,6,Primaria,29908,58302,51.298,1.455,2597
+lengua,Habla lengua indígena,Mujeres,6,Secundaria,0,58302,0,0,2597
+lengua,Habla lengua indígena,Mujeres,6,Media superior,0,58302,0,0,2597
+lengua,Habla lengua indígena,Mujeres,6,Superior,0,58302,0,0,2597
+lengua,Habla lengua indígena,Hombres,6,No asiste,4459,57148,7.803,0.783,2584
+lengua,Habla lengua indígena,Hombres,6,Preescolar,23710,57148,41.489,1.438,2584
+lengua,Habla lengua indígena,Hombres,6,Primaria,28979,57148,50.709,1.459,2584
+lengua,Habla lengua indígena,Hombres,6,Secundaria,0,57148,0,0,2584
+lengua,Habla lengua indígena,Hombres,6,Media superior,0,57148,0,0,2584
+lengua,Habla lengua indígena,Hombres,6,Superior,0,57148,0,0,2584
+lengua,Habla lengua indígena,Total,6,No asiste,8383,115450,7.261,0.535,5181
+lengua,Habla lengua indígena,Total,6,Preescolar,48180,115450,41.732,1.016,5181
+lengua,Habla lengua indígena,Total,6,Primaria,58887,115450,51.006,1.03,5181
+lengua,Habla lengua indígena,Total,6,Secundaria,0,115450,0,0,5181
+lengua,Habla lengua indígena,Total,6,Media superior,0,115450,0,0,5181
+lengua,Habla lengua indígena,Total,6,Superior,0,115450,0,0,5181
+lengua,Habla lengua indígena,Mujeres,7,No asiste,4030,58388,6.902,0.727,2676
+lengua,Habla lengua indígena,Mujeres,7,Preescolar,10872,58388,18.62,1.116,2676
+lengua,Habla lengua indígena,Mujeres,7,Primaria,43486,58388,74.478,1.25,2676
+lengua,Habla lengua indígena,Mujeres,7,Secundaria,0,58388,0,0,2676
+lengua,Habla lengua indígena,Mujeres,7,Media superior,0,58388,0,0,2676
+lengua,Habla lengua indígena,Mujeres,7,Superior,0,58388,0,0,2676
+lengua,Habla lengua indígena,Hombres,7,No asiste,4135,57232,7.225,0.754,2592
+lengua,Habla lengua indígena,Hombres,7,Preescolar,10619,57232,18.554,1.133,2592
+lengua,Habla lengua indígena,Hombres,7,Primaria,42477,57232,74.219,1.274,2592
+lengua,Habla lengua indígena,Hombres,7,Secundaria,0,57232,0,0,2592
+lengua,Habla lengua indígena,Hombres,7,Media superior,0,57232,0,0,2592
+lengua,Habla lengua indígena,Hombres,7,Superior,0,57232,0,0,2592
+lengua,Habla lengua indígena,Total,7,No asiste,8165,115620,7.062,0.524,5268
+lengua,Habla lengua indígena,Total,7,Preescolar,21491,115620,18.588,0.795,5268
+lengua,Habla lengua indígena,Total,7,Primaria,85963,115620,74.35,0.892,5268
+lengua,Habla lengua indígena,Total,7,Secundaria,0,115620,0,0,5268
+lengua,Habla lengua indígena,Total,7,Media superior,0,115620,0,0,5268
+lengua,Habla lengua indígena,Total,7,Superior,0,115620,0,0,5268
+lengua,Habla lengua indígena,Mujeres,8,No asiste,4985,58737,8.487,0.824,2514
+lengua,Habla lengua indígena,Mujeres,8,Preescolar,3763,58737,6.407,0.724,2514
+lengua,Habla lengua indígena,Mujeres,8,Primaria,49989,58737,85.106,1.053,2514
+lengua,Habla lengua indígena,Mujeres,8,Secundaria,0,58737,0,0,2514
+lengua,Habla lengua indígena,Mujeres,8,Media superior,0,58737,0,0,2514
+lengua,Habla lengua indígena,Mujeres,8,Superior,0,58737,0,0,2514
+lengua,Habla lengua indígena,Hombres,8,No asiste,3369,57573,5.852,0.703,2450
+lengua,Habla lengua indígena,Hombres,8,Preescolar,3794,57573,6.59,0.743,2450
+lengua,Habla lengua indígena,Hombres,8,Primaria,50410,57573,87.558,0.989,2450
+lengua,Habla lengua indígena,Hombres,8,Secundaria,0,57573,0,0,2450
+lengua,Habla lengua indígena,Hombres,8,Media superior,0,57573,0,0,2450
+lengua,Habla lengua indígena,Hombres,8,Superior,0,57573,0,0,2450
+lengua,Habla lengua indígena,Total,8,No asiste,8354,116310,7.183,0.544,4964
+lengua,Habla lengua indígena,Total,8,Preescolar,7557,116310,6.497,0.519,4964
+lengua,Habla lengua indígena,Total,8,Primaria,100399,116310,86.32,0.723,4964
+lengua,Habla lengua indígena,Total,8,Secundaria,0,116310,0,0,4964
+lengua,Habla lengua indígena,Total,8,Media superior,0,116310,0,0,4964
+lengua,Habla lengua indígena,Total,8,Superior,0,116310,0,0,4964
+lengua,Habla lengua indígena,Mujeres,9,No asiste,3925,57363,6.842,0.755,2461
+lengua,Habla lengua indígena,Mujeres,9,Preescolar,0,57363,0,0,2461
+lengua,Habla lengua indígena,Mujeres,9,Primaria,53438,57363,93.158,0.755,2461
+lengua,Habla lengua indígena,Mujeres,9,Secundaria,0,57363,0,0,2461
+lengua,Habla lengua indígena,Mujeres,9,Media superior,0,57363,0,0,2461
+lengua,Habla lengua indígena,Mujeres,9,Superior,0,57363,0,0,2461
+lengua,Habla lengua indígena,Hombres,9,No asiste,3752,56227,6.673,0.749,2439
+lengua,Habla lengua indígena,Hombres,9,Preescolar,0,56227,0,0,2439
+lengua,Habla lengua indígena,Hombres,9,Primaria,52475,56227,93.327,0.749,2439
+lengua,Habla lengua indígena,Hombres,9,Secundaria,0,56227,0,0,2439
+lengua,Habla lengua indígena,Hombres,9,Media superior,0,56227,0,0,2439
+lengua,Habla lengua indígena,Hombres,9,Superior,0,56227,0,0,2439
+lengua,Habla lengua indígena,Total,9,No asiste,7677,113590,6.759,0.532,4900
+lengua,Habla lengua indígena,Total,9,Preescolar,0,113590,0,0,4900
+lengua,Habla lengua indígena,Total,9,Primaria,105913,113590,93.241,0.532,4900
+lengua,Habla lengua indígena,Total,9,Secundaria,0,113590,0,0,4900
+lengua,Habla lengua indígena,Total,9,Media superior,0,113590,0,0,4900
+lengua,Habla lengua indígena,Total,9,Superior,0,113590,0,0,4900
+lengua,Habla lengua indígena,Mujeres,10,No asiste,3324,56888,5.843,0.651,2855
+lengua,Habla lengua indígena,Mujeres,10,Preescolar,0,56888,0,0,2855
+lengua,Habla lengua indígena,Mujeres,10,Primaria,53564,56888,94.157,0.651,2855
+lengua,Habla lengua indígena,Mujeres,10,Secundaria,0,56888,0,0,2855
+lengua,Habla lengua indígena,Mujeres,10,Media superior,0,56888,0,0,2855
+lengua,Habla lengua indígena,Mujeres,10,Superior,0,56888,0,0,2855
+lengua,Habla lengua indígena,Hombres,10,No asiste,4891,55762,8.771,0.825,2589
+lengua,Habla lengua indígena,Hombres,10,Preescolar,0,55762,0,0,2589
+lengua,Habla lengua indígena,Hombres,10,Primaria,50871,55762,91.229,0.825,2589
+lengua,Habla lengua indígena,Hombres,10,Secundaria,0,55762,0,0,2589
+lengua,Habla lengua indígena,Hombres,10,Media superior,0,55762,0,0,2589
+lengua,Habla lengua indígena,Hombres,10,Superior,0,55762,0,0,2589
+lengua,Habla lengua indígena,Total,10,No asiste,8215,112650,7.292,0.523,5444
+lengua,Habla lengua indígena,Total,10,Preescolar,0,112650,0,0,5444
+lengua,Habla lengua indígena,Total,10,Primaria,104435,112650,92.708,0.523,5444
+lengua,Habla lengua indígena,Total,10,Secundaria,0,112650,0,0,5444
+lengua,Habla lengua indígena,Total,10,Media superior,0,112650,0,0,5444
+lengua,Habla lengua indígena,Total,10,Superior,0,112650,0,0,5444
+lengua,Habla lengua indígena,Mujeres,11,No asiste,3418,55282,6.183,0.699,2614
+lengua,Habla lengua indígena,Mujeres,11,Preescolar,0,55282,0,0,2614
+lengua,Habla lengua indígena,Mujeres,11,Primaria,51864,55282,93.817,0.699,2614
+lengua,Habla lengua indígena,Mujeres,11,Secundaria,0,55282,0,0,2614
+lengua,Habla lengua indígena,Mujeres,11,Media superior,0,55282,0,0,2614
+lengua,Habla lengua indígena,Mujeres,11,Superior,0,55282,0,0,2614
+lengua,Habla lengua indígena,Hombres,11,No asiste,4672,54188,8.622,0.854,2378
+lengua,Habla lengua indígena,Hombres,11,Preescolar,0,54188,0,0,2378
+lengua,Habla lengua indígena,Hombres,11,Primaria,49516,54188,91.378,0.854,2378
+lengua,Habla lengua indígena,Hombres,11,Secundaria,0,54188,0,0,2378
+lengua,Habla lengua indígena,Hombres,11,Media superior,0,54188,0,0,2378
+lengua,Habla lengua indígena,Hombres,11,Superior,0,54188,0,0,2378
+lengua,Habla lengua indígena,Total,11,No asiste,8090,109470,7.39,0.549,4992
+lengua,Habla lengua indígena,Total,11,Preescolar,0,109470,0,0,4992
+lengua,Habla lengua indígena,Total,11,Primaria,101380,109470,92.61,0.549,4992
+lengua,Habla lengua indígena,Total,11,Secundaria,0,109470,0,0,4992
+lengua,Habla lengua indígena,Total,11,Media superior,0,109470,0,0,4992
+lengua,Habla lengua indígena,Total,11,Superior,0,109470,0,0,4992
+lengua,Habla lengua indígena,Mujeres,12,No asiste,10464,55959,18.699,1.147,2542
+lengua,Habla lengua indígena,Mujeres,12,Preescolar,0,55959,0,0,2542
+lengua,Habla lengua indígena,Mujeres,12,Primaria,20473,55959,36.586,1.417,2542
+lengua,Habla lengua indígena,Mujeres,12,Secundaria,25022,55959,44.715,1.463,2542
+lengua,Habla lengua indígena,Mujeres,12,Media superior,0,55959,0,0,2542
+lengua,Habla lengua indígena,Mujeres,12,Superior,0,55959,0,0,2542
+lengua,Habla lengua indígena,Hombres,12,No asiste,7458,54851,13.597,1.094,2160
+lengua,Habla lengua indígena,Hombres,12,Preescolar,0,54851,0,0,2160
+lengua,Habla lengua indígena,Hombres,12,Primaria,21327,54851,38.882,1.556,2160
+lengua,Habla lengua indígena,Hombres,12,Secundaria,26066,54851,47.521,1.594,2160
+lengua,Habla lengua indígena,Hombres,12,Media superior,0,54851,0,0,2160
+lengua,Habla lengua indígena,Hombres,12,Superior,0,54851,0,0,2160
+lengua,Habla lengua indígena,Total,12,No asiste,17922,110810,16.174,0.796,4702
+lengua,Habla lengua indígena,Total,12,Preescolar,0,110810,0,0,4702
+lengua,Habla lengua indígena,Total,12,Primaria,41800,110810,37.722,1.048,4702
+lengua,Habla lengua indígena,Total,12,Secundaria,51088,110810,46.104,1.078,4702
+lengua,Habla lengua indígena,Total,12,Media superior,0,110810,0,0,4702
+lengua,Habla lengua indígena,Total,12,Superior,0,110810,0,0,4702
+lengua,Habla lengua indígena,Mujeres,13,No asiste,10457,56297,18.575,1.157,2487
+lengua,Habla lengua indígena,Mujeres,13,Preescolar,0,56297,0,0,2487
+lengua,Habla lengua indígena,Mujeres,13,Primaria,9168,56297,16.285,1.098,2487
+lengua,Habla lengua indígena,Mujeres,13,Secundaria,36672,56297,65.14,1.417,2487
+lengua,Habla lengua indígena,Mujeres,13,Media superior,0,56297,0,0,2487
+lengua,Habla lengua indígena,Mujeres,13,Superior,0,56297,0,0,2487
+lengua,Habla lengua indígena,Hombres,13,No asiste,9297,55183,16.848,1.089,2599
+lengua,Habla lengua indígena,Hombres,13,Preescolar,0,55183,0,0,2599
+lengua,Habla lengua indígena,Hombres,13,Primaria,9177,55183,16.63,1.083,2599
+lengua,Habla lengua indígena,Hombres,13,Secundaria,36709,55183,66.522,1.373,2599
+lengua,Habla lengua indígena,Hombres,13,Media superior,0,55183,0,0,2599
+lengua,Habla lengua indígena,Hombres,13,Superior,0,55183,0,0,2599
+lengua,Habla lengua indígena,Total,13,No asiste,19754,111480,17.72,0.794,5086
+lengua,Habla lengua indígena,Total,13,Preescolar,0,111480,0,0,5086
+lengua,Habla lengua indígena,Total,13,Primaria,18345,111480,16.456,0.771,5086
+lengua,Habla lengua indígena,Total,13,Secundaria,73381,111480,65.824,0.986,5086
+lengua,Habla lengua indígena,Total,13,Media superior,0,111480,0,0,5086
+lengua,Habla lengua indígena,Total,13,Superior,0,111480,0,0,5086
+lengua,Habla lengua indígena,Mujeres,14,No asiste,13283,55580,23.899,1.258,2528
+lengua,Habla lengua indígena,Mujeres,14,Preescolar,0,55580,0,0,2528
+lengua,Habla lengua indígena,Mujeres,14,Primaria,2961,55580,5.327,0.663,2528
+lengua,Habla lengua indígena,Mujeres,14,Secundaria,39336,55580,70.774,1.342,2528
+lengua,Habla lengua indígena,Mujeres,14,Media superior,0,55580,0,0,2528
+lengua,Habla lengua indígena,Mujeres,14,Superior,0,55580,0,0,2528
+lengua,Habla lengua indígena,Hombres,14,No asiste,9299,54480,17.069,1.148,2363
+lengua,Habla lengua indígena,Hombres,14,Preescolar,0,54480,0,0,2363
+lengua,Habla lengua indígena,Hombres,14,Primaria,3163,54480,5.806,0.714,2363
+lengua,Habla lengua indígena,Hombres,14,Secundaria,42018,54480,77.126,1.282,2363
+lengua,Habla lengua indígena,Hombres,14,Media superior,0,54480,0,0,2363
+lengua,Habla lengua indígena,Hombres,14,Superior,0,54480,0,0,2363
+lengua,Habla lengua indígena,Total,14,No asiste,22582,110060,20.518,0.856,4891
+lengua,Habla lengua indígena,Total,14,Preescolar,0,110060,0,0,4891
+lengua,Habla lengua indígena,Total,14,Primaria,6124,110060,5.564,0.486,4891
+lengua,Habla lengua indígena,Total,14,Secundaria,81354,110060,73.918,0.931,4891
+lengua,Habla lengua indígena,Total,14,Media superior,0,110060,0,0,4891
+lengua,Habla lengua indígena,Total,14,Superior,0,110060,0,0,4891
+lengua,Habla lengua indígena,Mujeres,15,No asiste,24710,55949,44.165,1.387,2822
+lengua,Habla lengua indígena,Mujeres,15,Preescolar,0,55949,0,0,2822
+lengua,Habla lengua indígena,Mujeres,15,Primaria,0,55949,0,0,2822
+lengua,Habla lengua indígena,Mujeres,15,Secundaria,14057,55949,25.125,1.211,2822
+lengua,Habla lengua indígena,Mujeres,15,Media superior,17181,55949,30.708,1.288,2822
+lengua,Habla lengua indígena,Mujeres,15,Superior,0,55949,0,0,2822
+lengua,Habla lengua indígena,Hombres,15,No asiste,22141,54841,40.373,1.471,2449
+lengua,Habla lengua indígena,Hombres,15,Preescolar,0,54841,0,0,2449
+lengua,Habla lengua indígena,Hombres,15,Primaria,0,54841,0,0,2449
+lengua,Habla lengua indígena,Hombres,15,Secundaria,14715,54841,26.832,1.328,2449
+lengua,Habla lengua indígena,Hombres,15,Media superior,17985,54841,32.795,1.407,2449
+lengua,Habla lengua indígena,Hombres,15,Superior,0,54841,0,0,2449
+lengua,Habla lengua indígena,Total,15,No asiste,46851,110790,42.288,1.009,5271
+lengua,Habla lengua indígena,Total,15,Preescolar,0,110790,0,0,5271
+lengua,Habla lengua indígena,Total,15,Primaria,0,110790,0,0,5271
+lengua,Habla lengua indígena,Total,15,Secundaria,28772,110790,25.97,0.896,5271
+lengua,Habla lengua indígena,Total,15,Media superior,35166,110790,31.741,0.951,5271
+lengua,Habla lengua indígena,Total,15,Superior,0,110790,0,0,5271
+lengua,Habla lengua indígena,Mujeres,16,No asiste,28423,58004,49.002,1.397,2816
+lengua,Habla lengua indígena,Mujeres,16,Preescolar,0,58004,0,0,2816
+lengua,Habla lengua indígena,Mujeres,16,Primaria,0,58004,0,0,2816
+lengua,Habla lengua indígena,Mujeres,16,Secundaria,5916,58004,10.199,0.846,2816
+lengua,Habla lengua indígena,Mujeres,16,Media superior,23665,58004,40.799,1.374,2816
+lengua,Habla lengua indígena,Mujeres,16,Superior,0,58004,0,0,2816
+lengua,Habla lengua indígena,Hombres,16,No asiste,25832,56856,45.434,1.449,2598
+lengua,Habla lengua indígena,Hombres,16,Preescolar,0,56856,0,0,2598
+lengua,Habla lengua indígena,Hombres,16,Primaria,0,56856,0,0,2598
+lengua,Habla lengua indígena,Hombres,16,Secundaria,6205,56856,10.914,0.907,2598
+lengua,Habla lengua indígena,Hombres,16,Media superior,24819,56856,43.652,1.443,2598
+lengua,Habla lengua indígena,Hombres,16,Superior,0,56856,0,0,2598
+lengua,Habla lengua indígena,Total,16,No asiste,54255,114860,47.236,1.006,5414
+lengua,Habla lengua indígena,Total,16,Preescolar,0,114860,0,0,5414
+lengua,Habla lengua indígena,Total,16,Primaria,0,114860,0,0,5414
+lengua,Habla lengua indígena,Total,16,Secundaria,12121,114860,10.553,0.619,5414
+lengua,Habla lengua indígena,Total,16,Media superior,48484,114860,42.211,0.996,5414
+lengua,Habla lengua indígena,Total,16,Superior,0,114860,0,0,5414
+lengua,Habla lengua indígena,Mujeres,17,No asiste,29840,54636,54.616,1.533,2321
+lengua,Habla lengua indígena,Mujeres,17,Preescolar,0,54636,0,0,2321
+lengua,Habla lengua indígena,Mujeres,17,Primaria,0,54636,0,0,2321
+lengua,Habla lengua indígena,Mujeres,17,Secundaria,1736,54636,3.177,0.54,2321
+lengua,Habla lengua indígena,Mujeres,17,Media superior,23061,54636,42.208,1.521,2321
+lengua,Habla lengua indígena,Mujeres,17,Superior,0,54636,0,0,2321
+lengua,Habla lengua indígena,Hombres,17,No asiste,27001,53554,50.418,1.494,2463
+lengua,Habla lengua indígena,Hombres,17,Preescolar,0,53554,0,0,2463
+lengua,Habla lengua indígena,Hombres,17,Primaria,0,53554,0,0,2463
+lengua,Habla lengua indígena,Hombres,17,Secundaria,1859,53554,3.471,0.547,2463
+lengua,Habla lengua indígena,Hombres,17,Media superior,24694,53554,46.11,1.49,2463
+lengua,Habla lengua indígena,Hombres,17,Superior,0,53554,0,0,2463
+lengua,Habla lengua indígena,Total,17,No asiste,56841,108190,52.538,1.071,4784
+lengua,Habla lengua indígena,Total,17,Preescolar,0,108190,0,0,4784
+lengua,Habla lengua indígena,Total,17,Primaria,0,108190,0,0,4784
+lengua,Habla lengua indígena,Total,17,Secundaria,3595,108190,3.323,0.384,4784
+lengua,Habla lengua indígena,Total,17,Media superior,47755,108190,44.14,1.065,4784
+lengua,Habla lengua indígena,Total,17,Superior,0,108190,0,0,4784
+lengua,Habla lengua indígena,Mujeres,18,No asiste,42196,53793,78.441,1.28,2271
+lengua,Habla lengua indígena,Mujeres,18,Preescolar,0,53793,0,0,2271
+lengua,Habla lengua indígena,Mujeres,18,Primaria,0,53793,0,0,2271
+lengua,Habla lengua indígena,Mujeres,18,Secundaria,0,53793,0,0,2271
+lengua,Habla lengua indígena,Mujeres,18,Media superior,5219,53793,9.702,0.921,2271
+lengua,Habla lengua indígena,Mujeres,18,Superior,6378,53793,11.857,1.006,2271
+lengua,Habla lengua indígena,Hombres,18,No asiste,40708,52727,77.205,1.233,2547
+lengua,Habla lengua indígena,Hombres,18,Preescolar,0,52727,0,0,2547
+lengua,Habla lengua indígena,Hombres,18,Primaria,0,52727,0,0,2547
+lengua,Habla lengua indígena,Hombres,18,Secundaria,0,52727,0,0,2547
+lengua,Habla lengua indígena,Hombres,18,Media superior,5409,52727,10.259,0.892,2547
+lengua,Habla lengua indígena,Hombres,18,Superior,6611,52727,12.538,0.973,2547
+lengua,Habla lengua indígena,Total,18,No asiste,82904,106520,77.83,0.888,4818
+lengua,Habla lengua indígena,Total,18,Preescolar,0,106520,0,0,4818
+lengua,Habla lengua indígena,Total,18,Primaria,0,106520,0,0,4818
+lengua,Habla lengua indígena,Total,18,Secundaria,0,106520,0,0,4818
+lengua,Habla lengua indígena,Total,18,Media superior,10628,106520,9.977,0.64,4818
+lengua,Habla lengua indígena,Total,18,Superior,12989,106520,12.194,0.699,4818
+lengua,Habla lengua indígena,Mujeres,19,No asiste,44008,53904,81.641,1.143,2526
+lengua,Habla lengua indígena,Mujeres,19,Preescolar,0,53904,0,0,2526
+lengua,Habla lengua indígena,Mujeres,19,Primaria,0,53904,0,0,2526
+lengua,Habla lengua indígena,Mujeres,19,Secundaria,0,53904,0,0,2526
+lengua,Habla lengua indígena,Mujeres,19,Media superior,1979,53904,3.671,0.555,2526
+lengua,Habla lengua indígena,Mujeres,19,Superior,7917,53904,14.687,1.045,2526
+lengua,Habla lengua indígena,Hombres,19,No asiste,42217,52836,79.902,1.203,2440
+lengua,Habla lengua indígena,Hombres,19,Preescolar,0,52836,0,0,2440
+lengua,Habla lengua indígena,Hombres,19,Primaria,0,52836,0,0,2440
+lengua,Habla lengua indígena,Hombres,19,Secundaria,0,52836,0,0,2440
+lengua,Habla lengua indígena,Hombres,19,Media superior,2124,52836,4.02,0.59,2440
+lengua,Habla lengua indígena,Hombres,19,Superior,8495,52836,16.078,1.103,2440
+lengua,Habla lengua indígena,Total,19,No asiste,86225,106740,80.78,0.829,4966
+lengua,Habla lengua indígena,Total,19,Preescolar,0,106740,0,0,4966
+lengua,Habla lengua indígena,Total,19,Primaria,0,106740,0,0,4966
+lengua,Habla lengua indígena,Total,19,Secundaria,0,106740,0,0,4966
+lengua,Habla lengua indígena,Total,19,Media superior,4103,106740,3.844,0.405,4966
+lengua,Habla lengua indígena,Total,19,Superior,16412,106740,15.376,0.759,4966
+lengua,Habla lengua indígena,Mujeres,20,No asiste,44283,52853,83.785,1.157,2234
+lengua,Habla lengua indígena,Mujeres,20,Preescolar,0,52853,0,0,2234
+lengua,Habla lengua indígena,Mujeres,20,Primaria,0,52853,0,0,2234
+lengua,Habla lengua indígena,Mujeres,20,Secundaria,0,52853,0,0,2234
+lengua,Habla lengua indígena,Mujeres,20,Media superior,600,52853,1.135,0.332,2234
+lengua,Habla lengua indígena,Mujeres,20,Superior,7970,52853,15.08,1.123,2234
+lengua,Habla lengua indígena,Hombres,20,No asiste,42582,51807,82.194,1.136,2495
+lengua,Habla lengua indígena,Hombres,20,Preescolar,0,51807,0,0,2495
+lengua,Habla lengua indígena,Hombres,20,Primaria,0,51807,0,0,2495
+lengua,Habla lengua indígena,Hombres,20,Secundaria,0,51807,0,0,2495
+lengua,Habla lengua indígena,Hombres,20,Media superior,646,51807,1.247,0.33,2495
+lengua,Habla lengua indígena,Hombres,20,Superior,8579,51807,16.56,1.104,2495
+lengua,Habla lengua indígena,Total,20,No asiste,86865,104660,82.997,0.81,4729
+lengua,Habla lengua indígena,Total,20,Preescolar,0,104660,0,0,4729
+lengua,Habla lengua indígena,Total,20,Primaria,0,104660,0,0,4729
+lengua,Habla lengua indígena,Total,20,Secundaria,0,104660,0,0,4729
+lengua,Habla lengua indígena,Total,20,Media superior,1246,104660,1.191,0.234,4729
+lengua,Habla lengua indígena,Total,20,Superior,16549,104660,15.812,0.787,4729
+lengua,Habla lengua indígena,Mujeres,21,No asiste,44845,52444,85.51,1.127,2147
+lengua,Habla lengua indígena,Mujeres,21,Preescolar,0,52444,0,0,2147
+lengua,Habla lengua indígena,Mujeres,21,Primaria,0,52444,0,0,2147
+lengua,Habla lengua indígena,Mujeres,21,Secundaria,0,52444,0,0,2147
+lengua,Habla lengua indígena,Mujeres,21,Media superior,0,52444,0,0,2147
+lengua,Habla lengua indígena,Mujeres,21,Superior,7599,52444,14.49,1.127,2147
+lengua,Habla lengua indígena,Hombres,21,No asiste,43281,51406,84.194,1.132,2286
+lengua,Habla lengua indígena,Hombres,21,Preescolar,0,51406,0,0,2286
+lengua,Habla lengua indígena,Hombres,21,Primaria,0,51406,0,0,2286
+lengua,Habla lengua indígena,Hombres,21,Secundaria,0,51406,0,0,2286
+lengua,Habla lengua indígena,Hombres,21,Media superior,0,51406,0,0,2286
+lengua,Habla lengua indígena,Hombres,21,Superior,8125,51406,15.806,1.132,2286
+lengua,Habla lengua indígena,Total,21,No asiste,88126,103850,84.859,0.799,4433
+lengua,Habla lengua indígena,Total,21,Preescolar,0,103850,0,0,4433
+lengua,Habla lengua indígena,Total,21,Primaria,0,103850,0,0,4433
+lengua,Habla lengua indígena,Total,21,Secundaria,0,103850,0,0,4433
+lengua,Habla lengua indígena,Total,21,Media superior,0,103850,0,0,4433
+lengua,Habla lengua indígena,Total,21,Superior,15724,103850,15.141,0.799,4433
+lengua,Habla lengua indígena,Mujeres,22,No asiste,45969,52202,88.06,0.992,2351
+lengua,Habla lengua indígena,Mujeres,22,Preescolar,0,52202,0,0,2351
+lengua,Habla lengua indígena,Mujeres,22,Primaria,0,52202,0,0,2351
+lengua,Habla lengua indígena,Mujeres,22,Secundaria,0,52202,0,0,2351
+lengua,Habla lengua indígena,Mujeres,22,Media superior,0,52202,0,0,2351
+lengua,Habla lengua indígena,Mujeres,22,Superior,6233,52202,11.94,0.992,2351
+lengua,Habla lengua indígena,Hombres,22,No asiste,44817,51168,87.588,1.04,2211
+lengua,Habla lengua indígena,Hombres,22,Preescolar,0,51168,0,0,2211
+lengua,Habla lengua indígena,Hombres,22,Primaria,0,51168,0,0,2211
+lengua,Habla lengua indígena,Hombres,22,Secundaria,0,51168,0,0,2211
+lengua,Habla lengua indígena,Hombres,22,Media superior,0,51168,0,0,2211
+lengua,Habla lengua indígena,Hombres,22,Superior,6351,51168,12.412,1.04,2211
+lengua,Habla lengua indígena,Total,22,No asiste,90786,103370,87.826,0.718,4562
+lengua,Habla lengua indígena,Total,22,Preescolar,0,103370,0,0,4562
+lengua,Habla lengua indígena,Total,22,Primaria,0,103370,0,0,4562
+lengua,Habla lengua indígena,Total,22,Secundaria,0,103370,0,0,4562
+lengua,Habla lengua indígena,Total,22,Media superior,0,103370,0,0,4562
+lengua,Habla lengua indígena,Total,22,Superior,12584,103370,12.174,0.718,4562
+lengua,Habla lengua indígena,Mujeres,23,No asiste,48194,52323,92.109,0.82,2376
+lengua,Habla lengua indígena,Mujeres,23,Preescolar,0,52323,0,0,2376
+lengua,Habla lengua indígena,Mujeres,23,Primaria,0,52323,0,0,2376
+lengua,Habla lengua indígena,Mujeres,23,Secundaria,0,52323,0,0,2376
+lengua,Habla lengua indígena,Mujeres,23,Media superior,0,52323,0,0,2376
+lengua,Habla lengua indígena,Mujeres,23,Superior,4129,52323,7.891,0.82,2376
+lengua,Habla lengua indígena,Hombres,23,No asiste,46892,51287,91.431,0.895,2152
+lengua,Habla lengua indígena,Hombres,23,Preescolar,0,51287,0,0,2152
+lengua,Habla lengua indígena,Hombres,23,Primaria,0,51287,0,0,2152
+lengua,Habla lengua indígena,Hombres,23,Secundaria,0,51287,0,0,2152
+lengua,Habla lengua indígena,Hombres,23,Media superior,0,51287,0,0,2152
+lengua,Habla lengua indígena,Hombres,23,Superior,4395,51287,8.569,0.895,2152
+lengua,Habla lengua indígena,Total,23,No asiste,95086,103610,91.773,0.606,4528
+lengua,Habla lengua indígena,Total,23,Preescolar,0,103610,0,0,4528
+lengua,Habla lengua indígena,Total,23,Primaria,0,103610,0,0,4528
+lengua,Habla lengua indígena,Total,23,Secundaria,0,103610,0,0,4528
+lengua,Habla lengua indígena,Total,23,Media superior,0,103610,0,0,4528
+lengua,Habla lengua indígena,Total,23,Superior,8524,103610,8.227,0.606,4528
+lengua,Habla lengua indígena,Mujeres,24,No asiste,47774,50646,94.329,0.7,2400
+lengua,Habla lengua indígena,Mujeres,24,Preescolar,0,50646,0,0,2400
+lengua,Habla lengua indígena,Mujeres,24,Primaria,0,50646,0,0,2400
+lengua,Habla lengua indígena,Mujeres,24,Secundaria,0,50646,0,0,2400
+lengua,Habla lengua indígena,Mujeres,24,Media superior,0,50646,0,0,2400
+lengua,Habla lengua indígena,Mujeres,24,Superior,2872,50646,5.671,0.7,2400
+lengua,Habla lengua indígena,Hombres,24,No asiste,46743,49644,94.156,0.701,2465
+lengua,Habla lengua indígena,Hombres,24,Preescolar,0,49644,0,0,2465
+lengua,Habla lengua indígena,Hombres,24,Primaria,0,49644,0,0,2465
+lengua,Habla lengua indígena,Hombres,24,Secundaria,0,49644,0,0,2465
+lengua,Habla lengua indígena,Hombres,24,Media superior,0,49644,0,0,2465
+lengua,Habla lengua indígena,Hombres,24,Superior,2901,49644,5.844,0.701,2465
+lengua,Habla lengua indígena,Total,24,No asiste,94517,100290,94.244,0.495,4865
+lengua,Habla lengua indígena,Total,24,Preescolar,0,100290,0,0,4865
+lengua,Habla lengua indígena,Total,24,Primaria,0,100290,0,0,4865
+lengua,Habla lengua indígena,Total,24,Secundaria,0,100290,0,0,4865
+lengua,Habla lengua indígena,Total,24,Media superior,0,100290,0,0,4865
+lengua,Habla lengua indígena,Total,24,Superior,5773,100290,5.756,0.495,4865
+lengua,No habla lengua indígena,Mujeres,3,No asiste,516104,997239,51.753,0.694,11409
+lengua,No habla lengua indígena,Mujeres,3,Preescolar,481135,997239,48.247,0.694,11409
+lengua,No habla lengua indígena,Mujeres,3,Primaria,0,997239,0,0,11409
+lengua,No habla lengua indígena,Mujeres,3,Secundaria,0,997239,0,0,11409
+lengua,No habla lengua indígena,Mujeres,3,Media superior,0,997239,0,0,11409
+lengua,No habla lengua indígena,Mujeres,3,Superior,0,997239,0,0,11409
+lengua,No habla lengua indígena,Hombres,3,No asiste,503472,977491,51.507,0.686,11681
+lengua,No habla lengua indígena,Hombres,3,Preescolar,474019,977491,48.493,0.686,11681
+lengua,No habla lengua indígena,Hombres,3,Primaria,0,977491,0,0,11681
+lengua,No habla lengua indígena,Hombres,3,Secundaria,0,977491,0,0,11681
+lengua,No habla lengua indígena,Hombres,3,Media superior,0,977491,0,0,11681
+lengua,No habla lengua indígena,Hombres,3,Superior,0,977491,0,0,11681
+lengua,No habla lengua indígena,Total,3,No asiste,1019576,1974730,51.631,0.488,23090
+lengua,No habla lengua indígena,Total,3,Preescolar,955154,1974730,48.369,0.488,23090
+lengua,No habla lengua indígena,Total,3,Primaria,0,1974730,0,0,23090
+lengua,No habla lengua indígena,Total,3,Secundaria,0,1974730,0,0,23090
+lengua,No habla lengua indígena,Total,3,Media superior,0,1974730,0,0,23090
+lengua,No habla lengua indígena,Total,3,Superior,0,1974730,0,0,23090
+lengua,No habla lengua indígena,Mujeres,4,No asiste,200848,982084,20.451,0.569,11070
+lengua,No habla lengua indígena,Mujeres,4,Preescolar,781236,982084,79.549,0.569,11070
+lengua,No habla lengua indígena,Mujeres,4,Primaria,0,982084,0,0,11070
+lengua,No habla lengua indígena,Mujeres,4,Secundaria,0,982084,0,0,11070
+lengua,No habla lengua indígena,Mujeres,4,Media superior,0,982084,0,0,11070
+lengua,No habla lengua indígena,Mujeres,4,Superior,0,982084,0,0,11070
+lengua,No habla lengua indígena,Hombres,4,No asiste,188606,962636,19.593,0.569,10699
+lengua,No habla lengua indígena,Hombres,4,Preescolar,774030,962636,80.407,0.569,10699
+lengua,No habla lengua indígena,Hombres,4,Primaria,0,962636,0,0,10699
+lengua,No habla lengua indígena,Hombres,4,Secundaria,0,962636,0,0,10699
+lengua,No habla lengua indígena,Hombres,4,Media superior,0,962636,0,0,10699
+lengua,No habla lengua indígena,Hombres,4,Superior,0,962636,0,0,10699
+lengua,No habla lengua indígena,Total,4,No asiste,389454,1944720,20.026,0.402,21769
+lengua,No habla lengua indígena,Total,4,Preescolar,1555266,1944720,79.974,0.402,21769
+lengua,No habla lengua indígena,Total,4,Primaria,0,1944720,0,0,21769
+lengua,No habla lengua indígena,Total,4,Secundaria,0,1944720,0,0,21769
+lengua,No habla lengua indígena,Total,4,Media superior,0,1944720,0,0,21769
+lengua,No habla lengua indígena,Total,4,Superior,0,1944720,0,0,21769
+lengua,No habla lengua indígena,Mujeres,5,No asiste,79336,986664,8.041,0.363,12368
+lengua,No habla lengua indígena,Mujeres,5,Preescolar,907328,986664,91.959,0.363,12368
+lengua,No habla lengua indígena,Mujeres,5,Primaria,0,986664,0,0,12368
+lengua,No habla lengua indígena,Mujeres,5,Secundaria,0,986664,0,0,12368
+lengua,No habla lengua indígena,Mujeres,5,Media superior,0,986664,0,0,12368
+lengua,No habla lengua indígena,Mujeres,5,Superior,0,986664,0,0,12368
+lengua,No habla lengua indígena,Hombres,5,No asiste,67373,967126,6.966,0.356,11233
+lengua,No habla lengua indígena,Hombres,5,Preescolar,899753,967126,93.034,0.356,11233
+lengua,No habla lengua indígena,Hombres,5,Primaria,0,967126,0,0,11233
+lengua,No habla lengua indígena,Hombres,5,Secundaria,0,967126,0,0,11233
+lengua,No habla lengua indígena,Hombres,5,Media superior,0,967126,0,0,11233
+lengua,No habla lengua indígena,Hombres,5,Superior,0,967126,0,0,11233
+lengua,No habla lengua indígena,Total,5,No asiste,146709,1953790,7.509,0.254,23601
+lengua,No habla lengua indígena,Total,5,Preescolar,1807081,1953790,92.491,0.254,23601
+lengua,No habla lengua indígena,Total,5,Primaria,0,1953790,0,0,23601
+lengua,No habla lengua indígena,Total,5,Secundaria,0,1953790,0,0,23601
+lengua,No habla lengua indígena,Total,5,Media superior,0,1953790,0,0,23601
+lengua,No habla lengua indígena,Total,5,Superior,0,1953790,0,0,23601
+lengua,No habla lengua indígena,Mujeres,6,No asiste,25395,980038,2.591,0.229,10601
+lengua,No habla lengua indígena,Mujeres,6,Preescolar,210022,980038,21.43,0.591,10601
+lengua,No habla lengua indígena,Mujeres,6,Primaria,744622,980038,75.979,0.615,10601
+lengua,No habla lengua indígena,Mujeres,6,Secundaria,0,980038,0,0,10601
+lengua,No habla lengua indígena,Mujeres,6,Media superior,0,980038,0,0,10601
+lengua,No habla lengua indígena,Mujeres,6,Superior,0,980038,0,0,10601
+lengua,No habla lengua indígena,Hombres,6,No asiste,25990,960632,2.706,0.216,12392
+lengua,No habla lengua indígena,Hombres,6,Preescolar,205621,960632,21.405,0.547,12392
+lengua,No habla lengua indígena,Hombres,6,Primaria,729021,960632,75.89,0.57,12392
+lengua,No habla lengua indígena,Hombres,6,Secundaria,0,960632,0,0,12392
+lengua,No habla lengua indígena,Hombres,6,Media superior,0,960632,0,0,12392
+lengua,No habla lengua indígena,Hombres,6,Superior,0,960632,0,0,12392
+lengua,No habla lengua indígena,Total,6,No asiste,51385,1940670,2.648,0.157,22993
+lengua,No habla lengua indígena,Total,6,Preescolar,415643,1940670,21.418,0.401,22993
+lengua,No habla lengua indígena,Total,6,Primaria,1473643,1940670,75.935,0.418,22993
+lengua,No habla lengua indígena,Total,6,Secundaria,0,1940670,0,0,22993
+lengua,No habla lengua indígena,Total,6,Media superior,0,1940670,0,0,22993
+lengua,No habla lengua indígena,Total,6,Superior,0,1940670,0,0,22993
+lengua,No habla lengua indígena,Mujeres,7,No asiste,32500,1009056,3.221,0.242,11755
+lengua,No habla lengua indígena,Mujeres,7,Preescolar,68359,1009056,6.775,0.344,11755
+lengua,No habla lengua indígena,Mujeres,7,Primaria,908197,1009056,90.005,0.41,11755
+lengua,No habla lengua indígena,Mujeres,7,Secundaria,0,1009056,0,0,11755
+lengua,No habla lengua indígena,Mujeres,7,Media superior,0,1009056,0,0,11755
+lengua,No habla lengua indígena,Mujeres,7,Superior,0,1009056,0,0,11755
+lengua,No habla lengua indígena,Hombres,7,No asiste,55154,989074,5.576,0.311,11949
+lengua,No habla lengua indígena,Hombres,7,Preescolar,65374,989074,6.61,0.337,11949
+lengua,No habla lengua indígena,Hombres,7,Primaria,868546,989074,87.814,0.444,11949
+lengua,No habla lengua indígena,Hombres,7,Secundaria,0,989074,0,0,11949
+lengua,No habla lengua indígena,Hombres,7,Media superior,0,989074,0,0,11949
+lengua,No habla lengua indígena,Hombres,7,Superior,0,989074,0,0,11949
+lengua,No habla lengua indígena,Total,7,No asiste,87654,1998130,4.387,0.197,23704
+lengua,No habla lengua indígena,Total,7,Preescolar,133733,1998130,6.693,0.241,23704
+lengua,No habla lengua indígena,Total,7,Primaria,1776743,1998130,88.92,0.302,23704
+lengua,No habla lengua indígena,Total,7,Secundaria,0,1998130,0,0,23704
+lengua,No habla lengua indígena,Total,7,Media superior,0,1998130,0,0,23704
+lengua,No habla lengua indígena,Total,7,Superior,0,1998130,0,0,23704
+lengua,No habla lengua indígena,Mujeres,8,No asiste,57915,950026,6.096,0.329,11653
+lengua,No habla lengua indígena,Mujeres,8,Preescolar,17842,950026,1.878,0.187,11653
+lengua,No habla lengua indígena,Mujeres,8,Primaria,874269,950026,92.026,0.372,11653
+lengua,No habla lengua indígena,Mujeres,8,Secundaria,0,950026,0,0,11653
+lengua,No habla lengua indígena,Mujeres,8,Media superior,0,950026,0,0,11653
+lengua,No habla lengua indígena,Mujeres,8,Superior,0,950026,0,0,11653
+lengua,No habla lengua indígena,Hombres,8,No asiste,39006,931214,4.189,0.279,11337
+lengua,No habla lengua indígena,Hombres,8,Preescolar,17844,931214,1.916,0.191,11337
+lengua,No habla lengua indígena,Hombres,8,Primaria,874364,931214,93.895,0.334,11337
+lengua,No habla lengua indígena,Hombres,8,Secundaria,0,931214,0,0,11337
+lengua,No habla lengua indígena,Hombres,8,Media superior,0,931214,0,0,11337
+lengua,No habla lengua indígena,Hombres,8,Superior,0,931214,0,0,11337
+lengua,No habla lengua indígena,Total,8,No asiste,96921,1881240,5.152,0.216,22990
+lengua,No habla lengua indígena,Total,8,Preescolar,35686,1881240,1.897,0.133,22990
+lengua,No habla lengua indígena,Total,8,Primaria,1748633,1881240,92.951,0.25,22990
+lengua,No habla lengua indígena,Total,8,Secundaria,0,1881240,0,0,22990
+lengua,No habla lengua indígena,Total,8,Media superior,0,1881240,0,0,22990
+lengua,No habla lengua indígena,Total,8,Superior,0,1881240,0,0,22990
+lengua,No habla lengua indígena,Mujeres,9,No asiste,57166,976801,5.852,0.304,13086
+lengua,No habla lengua indígena,Mujeres,9,Preescolar,0,976801,0,0,13086
+lengua,No habla lengua indígena,Mujeres,9,Primaria,919635,976801,94.148,0.304,13086
+lengua,No habla lengua indígena,Mujeres,9,Secundaria,0,976801,0,0,13086
+lengua,No habla lengua indígena,Mujeres,9,Media superior,0,976801,0,0,13086
+lengua,No habla lengua indígena,Mujeres,9,Superior,0,976801,0,0,13086
+lengua,No habla lengua indígena,Hombres,9,No asiste,41838,957459,4.37,0.273,12291
+lengua,No habla lengua indígena,Hombres,9,Preescolar,0,957459,0,0,12291
+lengua,No habla lengua indígena,Hombres,9,Primaria,915621,957459,95.63,0.273,12291
+lengua,No habla lengua indígena,Hombres,9,Secundaria,0,957459,0,0,12291
+lengua,No habla lengua indígena,Hombres,9,Media superior,0,957459,0,0,12291
+lengua,No habla lengua indígena,Hombres,9,Superior,0,957459,0,0,12291
+lengua,No habla lengua indígena,Total,9,No asiste,99004,1934260,5.118,0.205,25377
+lengua,No habla lengua indígena,Total,9,Preescolar,0,1934260,0,0,25377
+lengua,No habla lengua indígena,Total,9,Primaria,1835256,1934260,94.882,0.205,25377
+lengua,No habla lengua indígena,Total,9,Secundaria,0,1934260,0,0,25377
+lengua,No habla lengua indígena,Total,9,Media superior,0,1934260,0,0,25377
+lengua,No habla lengua indígena,Total,9,Superior,0,1934260,0,0,25377
+lengua,No habla lengua indígena,Mujeres,10,No asiste,11975,1010556,1.185,0.149,11591
+lengua,No habla lengua indígena,Mujeres,10,Preescolar,0,1010556,0,0,11591
+lengua,No habla lengua indígena,Mujeres,10,Primaria,998581,1010556,98.815,0.149,11591
+lengua,No habla lengua indígena,Mujeres,10,Secundaria,0,1010556,0,0,11591
+lengua,No habla lengua indígena,Mujeres,10,Media superior,0,1010556,0,0,11591
+lengua,No habla lengua indígena,Mujeres,10,Superior,0,1010556,0,0,11591
+lengua,No habla lengua indígena,Hombres,10,No asiste,31850,990545,3.215,0.232,12765
+lengua,No habla lengua indígena,Hombres,10,Preescolar,0,990545,0,0,12765
+lengua,No habla lengua indígena,Hombres,10,Primaria,958695,990545,96.785,0.232,12765
+lengua,No habla lengua indígena,Hombres,10,Secundaria,0,990545,0,0,12765
+lengua,No habla lengua indígena,Hombres,10,Media superior,0,990545,0,0,12765
+lengua,No habla lengua indígena,Hombres,10,Superior,0,990545,0,0,12765
+lengua,No habla lengua indígena,Total,10,No asiste,43825,2001101,2.19,0.139,24356
+lengua,No habla lengua indígena,Total,10,Preescolar,0,2001101,0,0,24356
+lengua,No habla lengua indígena,Total,10,Primaria,1957276,2001101,97.81,0.139,24356
+lengua,No habla lengua indígena,Total,10,Secundaria,0,2001101,0,0,24356
+lengua,No habla lengua indígena,Total,10,Media superior,0,2001101,0,0,24356
+lengua,No habla lengua indígena,Total,10,Superior,0,2001101,0,0,24356
+lengua,No habla lengua indígena,Mujeres,11,No asiste,37781,947173,3.989,0.277,10989
+lengua,No habla lengua indígena,Mujeres,11,Preescolar,0,947173,0,0,10989
+lengua,No habla lengua indígena,Mujeres,11,Primaria,909392,947173,96.011,0.277,10989
+lengua,No habla lengua indígena,Mujeres,11,Secundaria,0,947173,0,0,10989
+lengua,No habla lengua indígena,Mujeres,11,Media superior,0,947173,0,0,10989
+lengua,No habla lengua indígena,Mujeres,11,Superior,0,947173,0,0,10989
+lengua,No habla lengua indígena,Hombres,11,No asiste,12144,928417,1.308,0.16,11079
+lengua,No habla lengua indígena,Hombres,11,Preescolar,0,928417,0,0,11079
+lengua,No habla lengua indígena,Hombres,11,Primaria,916273,928417,98.692,0.16,11079
+lengua,No habla lengua indígena,Hombres,11,Secundaria,0,928417,0,0,11079
+lengua,No habla lengua indígena,Hombres,11,Media superior,0,928417,0,0,11079
+lengua,No habla lengua indígena,Hombres,11,Superior,0,928417,0,0,11079
+lengua,No habla lengua indígena,Total,11,No asiste,49925,1875590,2.662,0.161,22068
+lengua,No habla lengua indígena,Total,11,Preescolar,0,1875590,0,0,22068
+lengua,No habla lengua indígena,Total,11,Primaria,1825665,1875590,97.338,0.161,22068
+lengua,No habla lengua indígena,Total,11,Secundaria,0,1875590,0,0,22068
+lengua,No habla lengua indígena,Total,11,Media superior,0,1875590,0,0,22068
+lengua,No habla lengua indígena,Total,11,Superior,0,1875590,0,0,22068
+lengua,No habla lengua indígena,Mujeres,12,No asiste,29780,957536,3.11,0.249,10698
+lengua,No habla lengua indígena,Mujeres,12,Preescolar,0,957536,0,0,10698
+lengua,No habla lengua indígena,Mujeres,12,Primaria,204106,957536,21.316,0.587,10698
+lengua,No habla lengua indígena,Mujeres,12,Secundaria,723650,957536,75.574,0.616,10698
+lengua,No habla lengua indígena,Mujeres,12,Media superior,0,957536,0,0,10698
+lengua,No habla lengua indígena,Mujeres,12,Superior,0,957536,0,0,10698
+lengua,No habla lengua indígena,Hombres,12,No asiste,55227,938574,5.884,0.323,11643
+lengua,No habla lengua indígena,Hombres,12,Preescolar,0,938574,0,0,11643
+lengua,No habla lengua indígena,Hombres,12,Primaria,194336,938574,20.705,0.557,11643
+lengua,No habla lengua indígena,Hombres,12,Secundaria,689011,938574,73.41,0.607,11643
+lengua,No habla lengua indígena,Hombres,12,Media superior,0,938574,0,0,11643
+lengua,No habla lengua indígena,Hombres,12,Superior,0,938574,0,0,11643
+lengua,No habla lengua indígena,Total,12,No asiste,85007,1896110,4.483,0.205,22341
+lengua,No habla lengua indígena,Total,12,Preescolar,0,1896110,0,0,22341
+lengua,No habla lengua indígena,Total,12,Primaria,398442,1896110,21.014,0.404,22341
+lengua,No habla lengua indígena,Total,12,Secundaria,1412661,1896110,74.503,0.433,22341
+lengua,No habla lengua indígena,Total,12,Media superior,0,1896110,0,0,22341
+lengua,No habla lengua indígena,Total,12,Superior,0,1896110,0,0,22341
+lengua,No habla lengua indígena,Mujeres,13,No asiste,51556,931089,5.537,0.329,10632
+lengua,No habla lengua indígena,Mujeres,13,Preescolar,0,931089,0,0,10632
+lengua,No habla lengua indígena,Mujeres,13,Primaria,61567,931089,6.612,0.357,10632
+lengua,No habla lengua indígena,Mujeres,13,Secundaria,817966,931089,87.85,0.47,10632
+lengua,No habla lengua indígena,Mujeres,13,Media superior,0,931089,0,0,10632
+lengua,No habla lengua indígena,Mujeres,13,Superior,0,931089,0,0,10632
+lengua,No habla lengua indígena,Hombres,13,No asiste,70495,912651,7.724,0.37,11448
+lengua,No habla lengua indígena,Hombres,13,Preescolar,0,912651,0,0,11448
+lengua,No habla lengua indígena,Hombres,13,Primaria,58951,912651,6.459,0.341,11448
+lengua,No habla lengua indígena,Hombres,13,Secundaria,783205,912651,85.816,0.484,11448
+lengua,No habla lengua indígena,Hombres,13,Media superior,0,912651,0,0,11448
+lengua,No habla lengua indígena,Hombres,13,Superior,0,912651,0,0,11448
+lengua,No habla lengua indígena,Total,13,No asiste,122051,1843740,6.62,0.248,22080
+lengua,No habla lengua indígena,Total,13,Preescolar,0,1843740,0,0,22080
+lengua,No habla lengua indígena,Total,13,Primaria,120518,1843740,6.537,0.247,22080
+lengua,No habla lengua indígena,Total,13,Secundaria,1601171,1843740,86.844,0.337,22080
+lengua,No habla lengua indígena,Total,13,Media superior,0,1843740,0,0,22080
+lengua,No habla lengua indígena,Total,13,Superior,0,1843740,0,0,22080
+lengua,No habla lengua indígena,Mujeres,14,No asiste,80834,935013,8.645,0.386,11676
+lengua,No habla lengua indígena,Mujeres,14,Preescolar,0,935013,0,0,11676
+lengua,No habla lengua indígena,Mujeres,14,Primaria,17084,935013,1.827,0.184,11676
+lengua,No habla lengua indígena,Mujeres,14,Secundaria,837096,935013,89.528,0.42,11676
+lengua,No habla lengua indígena,Mujeres,14,Media superior,0,935013,0,0,11676
+lengua,No habla lengua indígena,Mujeres,14,Superior,0,935013,0,0,11676
+lengua,No habla lengua indígena,Hombres,14,No asiste,96027,916497,10.478,0.411,12202
+lengua,No habla lengua indígena,Hombres,14,Preescolar,0,916497,0,0,12202
+lengua,No habla lengua indígena,Hombres,14,Primaria,16409,916497,1.79,0.178,12202
+lengua,No habla lengua indígena,Hombres,14,Secundaria,804060,916497,87.732,0.441,12202
+lengua,No habla lengua indígena,Hombres,14,Media superior,0,916497,0,0,12202
+lengua,No habla lengua indígena,Hombres,14,Superior,0,916497,0,0,12202
+lengua,No habla lengua indígena,Total,14,No asiste,176861,1851510,9.552,0.282,23878
+lengua,No habla lengua indígena,Total,14,Preescolar,0,1851510,0,0,23878
+lengua,No habla lengua indígena,Total,14,Primaria,33493,1851510,1.809,0.128,23878
+lengua,No habla lengua indígena,Total,14,Secundaria,1641156,1851510,88.639,0.305,23878
+lengua,No habla lengua indígena,Total,14,Media superior,0,1851510,0,0,23878
+lengua,No habla lengua indígena,Total,14,Superior,0,1851510,0,0,23878
+lengua,No habla lengua indígena,Mujeres,15,No asiste,164009,937765,17.489,0.531,11274
+lengua,No habla lengua indígena,Mujeres,15,Preescolar,0,937765,0,0,11274
+lengua,No habla lengua indígena,Mujeres,15,Primaria,0,937765,0,0,11274
+lengua,No habla lengua indígena,Mujeres,15,Secundaria,170226,937765,18.152,0.538,11274
+lengua,No habla lengua indígena,Mujeres,15,Media superior,603530,937765,64.358,0.669,11274
+lengua,No habla lengua indígena,Mujeres,15,Superior,0,937765,0,0,11274
+lengua,No habla lengua indígena,Hombres,15,No asiste,193985,919195,21.104,0.604,10025
+lengua,No habla lengua indígena,Hombres,15,Preescolar,0,919195,0,0,10025
+lengua,No habla lengua indígena,Hombres,15,Primaria,0,919195,0,0,10025
+lengua,No habla lengua indígena,Hombres,15,Secundaria,159546,919195,17.357,0.561,10025
+lengua,No habla lengua indígena,Hombres,15,Media superior,565664,919195,61.539,0.721,10025
+lengua,No habla lengua indígena,Hombres,15,Superior,0,919195,0,0,10025
+lengua,No habla lengua indígena,Total,15,No asiste,357994,1856960,19.278,0.401,21299
+lengua,No habla lengua indígena,Total,15,Preescolar,0,1856960,0,0,21299
+lengua,No habla lengua indígena,Total,15,Primaria,0,1856960,0,0,21299
+lengua,No habla lengua indígena,Total,15,Secundaria,329772,1856960,17.759,0.388,21299
+lengua,No habla lengua indígena,Total,15,Media superior,1169194,1856960,62.963,0.491,21299
+lengua,No habla lengua indígena,Total,15,Superior,0,1856960,0,0,21299
+lengua,No habla lengua indígena,Mujeres,16,No asiste,226445,933998,24.245,0.603,11104
+lengua,No habla lengua indígena,Mujeres,16,Preescolar,0,933998,0,0,11104
+lengua,No habla lengua indígena,Mujeres,16,Primaria,0,933998,0,0,11104
+lengua,No habla lengua indígena,Mujeres,16,Secundaria,49529,933998,5.303,0.315,11104
+lengua,No habla lengua indígena,Mujeres,16,Media superior,658025,933998,70.453,0.642,11104
+lengua,No habla lengua indígena,Mujeres,16,Superior,0,933998,0,0,11104
+lengua,No habla lengua indígena,Hombres,16,No asiste,225435,915503,24.624,0.591,11702
+lengua,No habla lengua indígena,Hombres,16,Preescolar,0,915503,0,0,11702
+lengua,No habla lengua indígena,Hombres,16,Primaria,0,915503,0,0,11702
+lengua,No habla lengua indígena,Hombres,16,Secundaria,48305,915503,5.276,0.307,11702
+lengua,No habla lengua indígena,Hombres,16,Media superior,641763,915503,70.099,0.628,11702
+lengua,No habla lengua indígena,Hombres,16,Superior,0,915503,0,0,11702
+lengua,No habla lengua indígena,Total,16,No asiste,451880,1849501,24.433,0.422,22806
+lengua,No habla lengua indígena,Total,16,Preescolar,0,1849501,0,0,22806
+lengua,No habla lengua indígena,Total,16,Primaria,0,1849501,0,0,22806
+lengua,No habla lengua indígena,Total,16,Secundaria,97834,1849501,5.29,0.22,22806
+lengua,No habla lengua indígena,Total,16,Media superior,1299788,1849501,70.278,0.449,22806
+lengua,No habla lengua indígena,Total,16,Superior,0,1849501,0,0,22806
+lengua,No habla lengua indígena,Mujeres,17,No asiste,291587,913338,31.925,0.678,10411
+lengua,No habla lengua indígena,Mujeres,17,Preescolar,0,913338,0,0,10411
+lengua,No habla lengua indígena,Mujeres,17,Primaria,0,913338,0,0,10411
+lengua,No habla lengua indígena,Mujeres,17,Secundaria,12435,913338,1.361,0.168,10411
+lengua,No habla lengua indígena,Mujeres,17,Media superior,609316,913338,66.713,0.685,10411
+lengua,No habla lengua indígena,Mujeres,17,Superior,0,913338,0,0,10411
+lengua,No habla lengua indígena,Hombres,17,No asiste,298958,895252,33.394,0.694,10168
+lengua,No habla lengua indígena,Hombres,17,Preescolar,0,895252,0,0,10168
+lengua,No habla lengua indígena,Hombres,17,Primaria,0,895252,0,0,10168
+lengua,No habla lengua indígena,Hombres,17,Secundaria,11926,895252,1.332,0.169,10168
+lengua,No habla lengua indígena,Hombres,17,Media superior,584368,895252,65.274,0.7,10168
+lengua,No habla lengua indígena,Hombres,17,Superior,0,895252,0,0,10168
+lengua,No habla lengua indígena,Total,17,No asiste,590545,1808590,32.652,0.485,20579
+lengua,No habla lengua indígena,Total,17,Preescolar,0,1808590,0,0,20579
+lengua,No habla lengua indígena,Total,17,Primaria,0,1808590,0,0,20579
+lengua,No habla lengua indígena,Total,17,Secundaria,24361,1808590,1.347,0.119,20579
+lengua,No habla lengua indígena,Total,17,Media superior,1193684,1808590,66.001,0.49,20579
+lengua,No habla lengua indígena,Total,17,Superior,0,1808590,0,0,20579
+lengua,No habla lengua indígena,Mujeres,18,No asiste,481682,925938,52.021,0.691,11494
+lengua,No habla lengua indígena,Mujeres,18,Preescolar,0,925938,0,0,11494
+lengua,No habla lengua indígena,Mujeres,18,Primaria,0,925938,0,0,11494
+lengua,No habla lengua indígena,Mujeres,18,Secundaria,0,925938,0,0,11494
+lengua,No habla lengua indígena,Mujeres,18,Media superior,97736,925938,10.555,0.425,11494
+lengua,No habla lengua indígena,Mujeres,18,Superior,346520,925938,37.424,0.67,11494
+lengua,No habla lengua indígena,Hombres,18,No asiste,477764,907602,52.64,0.735,10165
+lengua,No habla lengua indígena,Hombres,18,Preescolar,0,907602,0,0,10165
+lengua,No habla lengua indígena,Hombres,18,Primaria,0,907602,0,0,10165
+lengua,No habla lengua indígena,Hombres,18,Secundaria,0,907602,0,0,10165
+lengua,No habla lengua indígena,Hombres,18,Media superior,94564,907602,10.419,0.449,10165
+lengua,No habla lengua indígena,Hombres,18,Superior,335274,907602,36.941,0.71,10165
+lengua,No habla lengua indígena,Total,18,No asiste,959446,1833540,52.328,0.503,21659
+lengua,No habla lengua indígena,Total,18,Preescolar,0,1833540,0,0,21659
+lengua,No habla lengua indígena,Total,18,Primaria,0,1833540,0,0,21659
+lengua,No habla lengua indígena,Total,18,Secundaria,0,1833540,0,0,21659
+lengua,No habla lengua indígena,Total,18,Media superior,192300,1833540,10.488,0.309,21659
+lengua,No habla lengua indígena,Total,18,Superior,681794,1833540,37.185,0.487,21659
+lengua,No habla lengua indígena,Mujeres,19,No asiste,539196,919267,58.655,0.687,11298
+lengua,No habla lengua indígena,Mujeres,19,Preescolar,0,919267,0,0,11298
+lengua,No habla lengua indígena,Mujeres,19,Primaria,0,919267,0,0,11298
+lengua,No habla lengua indígena,Mujeres,19,Secundaria,0,919267,0,0,11298
+lengua,No habla lengua indígena,Mujeres,19,Media superior,26605,919267,2.894,0.234,11298
+lengua,No habla lengua indígena,Mujeres,19,Superior,353466,919267,38.451,0.679,11298
+lengua,No habla lengua indígena,Hombres,19,No asiste,546478,901063,60.648,0.702,10655
+lengua,No habla lengua indígena,Hombres,19,Preescolar,0,901063,0,0,10655
+lengua,No habla lengua indígena,Hombres,19,Primaria,0,901063,0,0,10655
+lengua,No habla lengua indígena,Hombres,19,Secundaria,0,901063,0,0,10655
+lengua,No habla lengua indígena,Hombres,19,Media superior,24821,901063,2.755,0.235,10655
+lengua,No habla lengua indígena,Hombres,19,Superior,329764,901063,36.597,0.692,10655
+lengua,No habla lengua indígena,Total,19,No asiste,1085674,1820330,59.642,0.491,21953
+lengua,No habla lengua indígena,Total,19,Preescolar,0,1820330,0,0,21953
+lengua,No habla lengua indígena,Total,19,Primaria,0,1820330,0,0,21953
+lengua,No habla lengua indígena,Total,19,Secundaria,0,1820330,0,0,21953
+lengua,No habla lengua indígena,Total,19,Media superior,51426,1820330,2.825,0.166,21953
+lengua,No habla lengua indígena,Total,19,Superior,683230,1820330,37.533,0.485,21953
+lengua,No habla lengua indígena,Mujeres,20,No asiste,585224,911298,64.219,0.656,11739
+lengua,No habla lengua indígena,Mujeres,20,Preescolar,0,911298,0,0,11739
+lengua,No habla lengua indígena,Mujeres,20,Primaria,0,911298,0,0,11739
+lengua,No habla lengua indígena,Mujeres,20,Secundaria,0,911298,0,0,11739
+lengua,No habla lengua indígena,Mujeres,20,Media superior,6521,911298,0.716,0.115,11739
+lengua,No habla lengua indígena,Mujeres,20,Superior,319552,911298,35.066,0.653,11739
+lengua,No habla lengua indígena,Hombres,20,No asiste,578474,893252,64.76,0.712,9893
+lengua,No habla lengua indígena,Hombres,20,Preescolar,0,893252,0,0,9893
+lengua,No habla lengua indígena,Hombres,20,Primaria,0,893252,0,0,9893
+lengua,No habla lengua indígena,Hombres,20,Secundaria,0,893252,0,0,9893
+lengua,No habla lengua indígena,Hombres,20,Media superior,6296,893252,0.705,0.125,9893
+lengua,No habla lengua indígena,Hombres,20,Superior,308482,893252,34.535,0.709,9893
+lengua,No habla lengua indígena,Total,20,No asiste,1163698,1804550,64.487,0.483,21632
+lengua,No habla lengua indígena,Total,20,Preescolar,0,1804550,0,0,21632
+lengua,No habla lengua indígena,Total,20,Primaria,0,1804550,0,0,21632
+lengua,No habla lengua indígena,Total,20,Secundaria,0,1804550,0,0,21632
+lengua,No habla lengua indígena,Total,20,Media superior,12817,1804550,0.71,0.085,21632
+lengua,No habla lengua indígena,Total,20,Superior,628034,1804550,34.803,0.48,21632
+lengua,No habla lengua indígena,Mujeres,21,No asiste,623046,913161,68.23,0.658,11015
+lengua,No habla lengua indígena,Mujeres,21,Preescolar,0,913161,0,0,11015
+lengua,No habla lengua indígena,Mujeres,21,Primaria,0,913161,0,0,11015
+lengua,No habla lengua indígena,Mujeres,21,Secundaria,0,913161,0,0,11015
+lengua,No habla lengua indígena,Mujeres,21,Media superior,0,913161,0,0,11015
+lengua,No habla lengua indígena,Mujeres,21,Superior,290115,913161,31.77,0.658,11015
+lengua,No habla lengua indígena,Hombres,21,No asiste,614592,895079,68.663,0.677,10323
+lengua,No habla lengua indígena,Hombres,21,Preescolar,0,895079,0,0,10323
+lengua,No habla lengua indígena,Hombres,21,Primaria,0,895079,0,0,10323
+lengua,No habla lengua indígena,Hombres,21,Secundaria,0,895079,0,0,10323
+lengua,No habla lengua indígena,Hombres,21,Media superior,0,895079,0,0,10323
+lengua,No habla lengua indígena,Hombres,21,Superior,280487,895079,31.337,0.677,10323
+lengua,No habla lengua indígena,Total,21,No asiste,1237638,1808240,68.444,0.472,21338
+lengua,No habla lengua indígena,Total,21,Preescolar,0,1808240,0,0,21338
+lengua,No habla lengua indígena,Total,21,Primaria,0,1808240,0,0,21338
+lengua,No habla lengua indígena,Total,21,Secundaria,0,1808240,0,0,21338
+lengua,No habla lengua indígena,Total,21,Media superior,0,1808240,0,0,21338
+lengua,No habla lengua indígena,Total,21,Superior,570602,1808240,31.556,0.472,21338
+lengua,No habla lengua indígena,Mujeres,22,No asiste,685880,922888,74.319,0.605,11483
+lengua,No habla lengua indígena,Mujeres,22,Preescolar,0,922888,0,0,11483
+lengua,No habla lengua indígena,Mujeres,22,Primaria,0,922888,0,0,11483
+lengua,No habla lengua indígena,Mujeres,22,Secundaria,0,922888,0,0,11483
+lengua,No habla lengua indígena,Mujeres,22,Media superior,0,922888,0,0,11483
+lengua,No habla lengua indígena,Mujeres,22,Superior,237008,922888,25.681,0.605,11483
+lengua,No habla lengua indígena,Hombres,22,No asiste,675327,904613,74.654,0.61,11185
+lengua,No habla lengua indígena,Hombres,22,Preescolar,0,904613,0,0,11185
+lengua,No habla lengua indígena,Hombres,22,Primaria,0,904613,0,0,11185
+lengua,No habla lengua indígena,Hombres,22,Secundaria,0,904613,0,0,11185
+lengua,No habla lengua indígena,Hombres,22,Media superior,0,904613,0,0,11185
+lengua,No habla lengua indígena,Hombres,22,Superior,229286,904613,25.346,0.61,11185
+lengua,No habla lengua indígena,Total,22,No asiste,1361207,1827501,74.485,0.429,22668
+lengua,No habla lengua indígena,Total,22,Preescolar,0,1827501,0,0,22668
+lengua,No habla lengua indígena,Total,22,Primaria,0,1827501,0,0,22668
+lengua,No habla lengua indígena,Total,22,Secundaria,0,1827501,0,0,22668
+lengua,No habla lengua indígena,Total,22,Media superior,0,1827501,0,0,22668
+lengua,No habla lengua indígena,Total,22,Superior,466294,1827501,25.515,0.429,22668
+lengua,No habla lengua indígena,Mujeres,23,No asiste,746699,910687,81.993,0.551,10706
+lengua,No habla lengua indígena,Mujeres,23,Preescolar,0,910687,0,0,10706
+lengua,No habla lengua indígena,Mujeres,23,Primaria,0,910687,0,0,10706
+lengua,No habla lengua indígena,Mujeres,23,Secundaria,0,910687,0,0,10706
+lengua,No habla lengua indígena,Mujeres,23,Media superior,0,910687,0,0,10706
+lengua,No habla lengua indígena,Mujeres,23,Superior,163988,910687,18.007,0.551,10706
+lengua,No habla lengua indígena,Hombres,23,No asiste,741826,892653,83.104,0.567,9625
+lengua,No habla lengua indígena,Hombres,23,Preescolar,0,892653,0,0,9625
+lengua,No habla lengua indígena,Hombres,23,Primaria,0,892653,0,0,9625
+lengua,No habla lengua indígena,Hombres,23,Secundaria,0,892653,0,0,9625
+lengua,No habla lengua indígena,Hombres,23,Media superior,0,892653,0,0,9625
+lengua,No habla lengua indígena,Hombres,23,Superior,150827,892653,16.896,0.567,9625
+lengua,No habla lengua indígena,Total,23,No asiste,1488525,1803340,82.543,0.395,20331
+lengua,No habla lengua indígena,Total,23,Preescolar,0,1803340,0,0,20331
+lengua,No habla lengua indígena,Total,23,Primaria,0,1803340,0,0,20331
+lengua,No habla lengua indígena,Total,23,Secundaria,0,1803340,0,0,20331
+lengua,No habla lengua indígena,Total,23,Media superior,0,1803340,0,0,20331
+lengua,No habla lengua indígena,Total,23,Superior,314815,1803340,17.457,0.395,20331
+lengua,No habla lengua indígena,Mujeres,24,No asiste,769672,876099,87.852,0.466,10789
+lengua,No habla lengua indígena,Mujeres,24,Preescolar,0,876099,0,0,10789
+lengua,No habla lengua indígena,Mujeres,24,Primaria,0,876099,0,0,10789
+lengua,No habla lengua indígena,Mujeres,24,Secundaria,0,876099,0,0,10789
+lengua,No habla lengua indígena,Mujeres,24,Media superior,0,876099,0,0,10789
+lengua,No habla lengua indígena,Mujeres,24,Superior,106427,876099,12.148,0.466,10789
+lengua,No habla lengua indígena,Hombres,24,No asiste,754163,858751,87.821,0.489,9846
+lengua,No habla lengua indígena,Hombres,24,Preescolar,0,858751,0,0,9846
+lengua,No habla lengua indígena,Hombres,24,Primaria,0,858751,0,0,9846
+lengua,No habla lengua indígena,Hombres,24,Secundaria,0,858751,0,0,9846
+lengua,No habla lengua indígena,Hombres,24,Media superior,0,858751,0,0,9846
+lengua,No habla lengua indígena,Hombres,24,Superior,104588,858751,12.179,0.489,9846
+lengua,No habla lengua indígena,Total,24,No asiste,1523835,1734850,87.837,0.337,20635
+lengua,No habla lengua indígena,Total,24,Preescolar,0,1734850,0,0,20635
+lengua,No habla lengua indígena,Total,24,Primaria,0,1734850,0,0,20635
+lengua,No habla lengua indígena,Total,24,Secundaria,0,1734850,0,0,20635
+lengua,No habla lengua indígena,Total,24,Media superior,0,1734850,0,0,20635
+lengua,No habla lengua indígena,Total,24,Superior,211015,1734850,12.163,0.337,20635
+discapacidad,Con discapacidad,Mujeres,3,No asiste,12426,18872,65.844,2.225,999
+discapacidad,Con discapacidad,Mujeres,3,Preescolar,6446,18872,34.156,2.225,999
+discapacidad,Con discapacidad,Mujeres,3,Primaria,0,18872,0,0,999
+discapacidad,Con discapacidad,Mujeres,3,Secundaria,0,18872,0,0,999
+discapacidad,Con discapacidad,Mujeres,3,Media superior,0,18872,0,0,999
+discapacidad,Con discapacidad,Mujeres,3,Superior,0,18872,0,0,999
+discapacidad,Con discapacidad,Hombres,3,No asiste,12168,18498,65.78,2.18,1042
+discapacidad,Con discapacidad,Hombres,3,Preescolar,6330,18498,34.22,2.18,1042
+discapacidad,Con discapacidad,Hombres,3,Primaria,0,18498,0,0,1042
+discapacidad,Con discapacidad,Hombres,3,Secundaria,0,18498,0,0,1042
+discapacidad,Con discapacidad,Hombres,3,Media superior,0,18498,0,0,1042
+discapacidad,Con discapacidad,Hombres,3,Superior,0,18498,0,0,1042
+discapacidad,Con discapacidad,Total,3,No asiste,24594,37370,65.812,1.557,2041
+discapacidad,Con discapacidad,Total,3,Preescolar,12776,37370,34.188,1.557,2041
+discapacidad,Con discapacidad,Total,3,Primaria,0,37370,0,0,2041
+discapacidad,Con discapacidad,Total,3,Secundaria,0,37370,0,0,2041
+discapacidad,Con discapacidad,Total,3,Media superior,0,37370,0,0,2041
+discapacidad,Con discapacidad,Total,3,Superior,0,37370,0,0,2041
+discapacidad,Con discapacidad,Mujeres,4,No asiste,8150,18811,43.326,2.312,1011
+discapacidad,Con discapacidad,Mujeres,4,Preescolar,10661,18811,56.674,2.312,1011
+discapacidad,Con discapacidad,Mujeres,4,Primaria,0,18811,0,0,1011
+discapacidad,Con discapacidad,Mujeres,4,Secundaria,0,18811,0,0,1011
+discapacidad,Con discapacidad,Mujeres,4,Media superior,0,18811,0,0,1011
+discapacidad,Con discapacidad,Mujeres,4,Superior,0,18811,0,0,1011
+discapacidad,Con discapacidad,Hombres,4,No asiste,7737,18439,41.96,2.496,860
+discapacidad,Con discapacidad,Hombres,4,Preescolar,10702,18439,58.04,2.496,860
+discapacidad,Con discapacidad,Hombres,4,Primaria,0,18439,0,0,860
+discapacidad,Con discapacidad,Hombres,4,Secundaria,0,18439,0,0,860
+discapacidad,Con discapacidad,Hombres,4,Media superior,0,18439,0,0,860
+discapacidad,Con discapacidad,Hombres,4,Superior,0,18439,0,0,860
+discapacidad,Con discapacidad,Total,4,No asiste,15887,37250,42.65,1.696,1871
+discapacidad,Con discapacidad,Total,4,Preescolar,21363,37250,57.35,1.696,1871
+discapacidad,Con discapacidad,Total,4,Primaria,0,37250,0,0,1871
+discapacidad,Con discapacidad,Total,4,Secundaria,0,37250,0,0,1871
+discapacidad,Con discapacidad,Total,4,Media superior,0,37250,0,0,1871
+discapacidad,Con discapacidad,Total,4,Superior,0,37250,0,0,1871
+discapacidad,Con discapacidad,Mujeres,5,No asiste,6592,18549,35.538,2.32,936
+discapacidad,Con discapacidad,Mujeres,5,Preescolar,11957,18549,64.462,2.32,936
+discapacidad,Con discapacidad,Mujeres,5,Primaria,0,18549,0,0,936
+discapacidad,Con discapacidad,Mujeres,5,Secundaria,0,18549,0,0,936
+discapacidad,Con discapacidad,Mujeres,5,Media superior,0,18549,0,0,936
+discapacidad,Con discapacidad,Mujeres,5,Superior,0,18549,0,0,936
+discapacidad,Con discapacidad,Hombres,5,No asiste,6690,18181,36.797,2.396,891
+discapacidad,Con discapacidad,Hombres,5,Preescolar,11491,18181,63.203,2.396,891
+discapacidad,Con discapacidad,Hombres,5,Primaria,0,18181,0,0,891
+discapacidad,Con discapacidad,Hombres,5,Secundaria,0,18181,0,0,891
+discapacidad,Con discapacidad,Hombres,5,Media superior,0,18181,0,0,891
+discapacidad,Con discapacidad,Hombres,5,Superior,0,18181,0,0,891
+discapacidad,Con discapacidad,Total,5,No asiste,13282,36730,36.161,1.667,1827
+discapacidad,Con discapacidad,Total,5,Preescolar,23448,36730,63.839,1.667,1827
+discapacidad,Con discapacidad,Total,5,Primaria,0,36730,0,0,1827
+discapacidad,Con discapacidad,Total,5,Secundaria,0,36730,0,0,1827
+discapacidad,Con discapacidad,Total,5,Media superior,0,36730,0,0,1827
+discapacidad,Con discapacidad,Total,5,Superior,0,36730,0,0,1827
+discapacidad,Con discapacidad,Mujeres,6,No asiste,3328,19205,17.329,1.788,986
+discapacidad,Con discapacidad,Mujeres,6,Preescolar,8732,19205,45.467,2.352,986
+discapacidad,Con discapacidad,Mujeres,6,Primaria,7145,19205,37.204,2.283,986
+discapacidad,Con discapacidad,Mujeres,6,Secundaria,0,19205,0,0,986
+discapacidad,Con discapacidad,Mujeres,6,Media superior,0,19205,0,0,986
+discapacidad,Con discapacidad,Mujeres,6,Superior,0,19205,0,0,986
+discapacidad,Con discapacidad,Hombres,6,No asiste,3083,18825,16.377,1.837,893
+discapacidad,Con discapacidad,Hombres,6,Preescolar,8658,18825,45.992,2.474,893
+discapacidad,Con discapacidad,Hombres,6,Primaria,7084,18825,37.631,2.405,893
+discapacidad,Con discapacidad,Hombres,6,Secundaria,0,18825,0,0,893
+discapacidad,Con discapacidad,Hombres,6,Media superior,0,18825,0,0,893
+discapacidad,Con discapacidad,Hombres,6,Superior,0,18825,0,0,893
+discapacidad,Con discapacidad,Total,6,No asiste,6411,38030,16.858,1.281,1879
+discapacidad,Con discapacidad,Total,6,Preescolar,17390,38030,45.727,1.705,1879
+discapacidad,Con discapacidad,Total,6,Primaria,14229,38030,37.415,1.656,1879
+discapacidad,Con discapacidad,Total,6,Secundaria,0,38030,0,0,1879
+discapacidad,Con discapacidad,Total,6,Media superior,0,38030,0,0,1879
+discapacidad,Con discapacidad,Total,6,Superior,0,38030,0,0,1879
+discapacidad,Con discapacidad,Mujeres,7,No asiste,3121,18816,16.587,1.748,996
+discapacidad,Con discapacidad,Mujeres,7,Preescolar,4708,18816,25.021,2.036,996
+discapacidad,Con discapacidad,Mujeres,7,Primaria,10986,18816,58.386,2.317,996
+discapacidad,Con discapacidad,Mujeres,7,Secundaria,0,18816,0,0,996
+discapacidad,Con discapacidad,Mujeres,7,Media superior,0,18816,0,0,996
+discapacidad,Con discapacidad,Mujeres,7,Superior,0,18816,0,0,996
+discapacidad,Con discapacidad,Hombres,7,No asiste,2941,18444,15.946,1.842,869
+discapacidad,Con discapacidad,Hombres,7,Preescolar,4651,18444,25.217,2.185,869
+discapacidad,Con discapacidad,Hombres,7,Primaria,10852,18444,58.838,2.476,869
+discapacidad,Con discapacidad,Hombres,7,Secundaria,0,18444,0,0,869
+discapacidad,Con discapacidad,Hombres,7,Media superior,0,18444,0,0,869
+discapacidad,Con discapacidad,Hombres,7,Superior,0,18444,0,0,869
+discapacidad,Con discapacidad,Total,7,No asiste,6062,37260,16.269,1.268,1865
+discapacidad,Con discapacidad,Total,7,Preescolar,9359,37260,25.118,1.49,1865
+discapacidad,Con discapacidad,Total,7,Primaria,21838,37260,58.61,1.692,1865
+discapacidad,Con discapacidad,Total,7,Secundaria,0,37260,0,0,1865
+discapacidad,Con discapacidad,Total,7,Media superior,0,37260,0,0,1865
+discapacidad,Con discapacidad,Total,7,Superior,0,37260,0,0,1865
+discapacidad,Con discapacidad,Mujeres,8,No asiste,3086,18842,16.378,1.737,999
+discapacidad,Con discapacidad,Mujeres,8,Preescolar,2048,18842,10.869,1.461,999
+discapacidad,Con discapacidad,Mujeres,8,Primaria,13708,18842,72.752,2.089,999
+discapacidad,Con discapacidad,Mujeres,8,Secundaria,0,18842,0,0,999
+discapacidad,Con discapacidad,Mujeres,8,Media superior,0,18842,0,0,999
+discapacidad,Con discapacidad,Mujeres,8,Superior,0,18842,0,0,999
+discapacidad,Con discapacidad,Hombres,8,No asiste,3121,18468,16.9,1.854,899
+discapacidad,Con discapacidad,Hombres,8,Preescolar,1995,18468,10.802,1.536,899
+discapacidad,Con discapacidad,Hombres,8,Primaria,13352,18468,72.298,2.214,899
+discapacidad,Con discapacidad,Hombres,8,Secundaria,0,18468,0,0,899
+discapacidad,Con discapacidad,Hombres,8,Media superior,0,18468,0,0,899
+discapacidad,Con discapacidad,Hombres,8,Superior,0,18468,0,0,899
+discapacidad,Con discapacidad,Total,8,No asiste,6207,37310,16.636,1.268,1898
+discapacidad,Con discapacidad,Total,8,Preescolar,4043,37310,10.836,1.058,1898
+discapacidad,Con discapacidad,Total,8,Primaria,27060,37310,72.527,1.52,1898
+discapacidad,Con discapacidad,Total,8,Secundaria,0,37310,0,0,1898
+discapacidad,Con discapacidad,Total,8,Media superior,0,37310,0,0,1898
+discapacidad,Con discapacidad,Total,8,Superior,0,37310,0,0,1898
+discapacidad,Con discapacidad,Mujeres,9,No asiste,2689,18367,14.64,1.769,879
+discapacidad,Con discapacidad,Mujeres,9,Preescolar,0,18367,0,0,879
+discapacidad,Con discapacidad,Mujeres,9,Primaria,15678,18367,85.36,1.769,879
+discapacidad,Con discapacidad,Mujeres,9,Secundaria,0,18367,0,0,879
+discapacidad,Con discapacidad,Mujeres,9,Media superior,0,18367,0,0,879
+discapacidad,Con discapacidad,Mujeres,9,Superior,0,18367,0,0,879
+discapacidad,Con discapacidad,Hombres,9,No asiste,2893,18003,16.07,1.819,897
+discapacidad,Con discapacidad,Hombres,9,Preescolar,0,18003,0,0,897
+discapacidad,Con discapacidad,Hombres,9,Primaria,15110,18003,83.93,1.819,897
+discapacidad,Con discapacidad,Hombres,9,Secundaria,0,18003,0,0,897
+discapacidad,Con discapacidad,Hombres,9,Media superior,0,18003,0,0,897
+discapacidad,Con discapacidad,Hombres,9,Superior,0,18003,0,0,897
+discapacidad,Con discapacidad,Total,9,No asiste,5582,36370,15.348,1.269,1776
+discapacidad,Con discapacidad,Total,9,Preescolar,0,36370,0,0,1776
+discapacidad,Con discapacidad,Total,9,Primaria,30788,36370,84.652,1.269,1776
+discapacidad,Con discapacidad,Total,9,Secundaria,0,36370,0,0,1776
+discapacidad,Con discapacidad,Total,9,Media superior,0,36370,0,0,1776
+discapacidad,Con discapacidad,Total,9,Superior,0,36370,0,0,1776
+discapacidad,Con discapacidad,Mujeres,10,No asiste,3093,18200,16.995,1.881,877
+discapacidad,Con discapacidad,Mujeres,10,Preescolar,0,18200,0,0,877
+discapacidad,Con discapacidad,Mujeres,10,Primaria,15107,18200,83.005,1.881,877
+discapacidad,Con discapacidad,Mujeres,10,Secundaria,0,18200,0,0,877
+discapacidad,Con discapacidad,Mujeres,10,Media superior,0,18200,0,0,877
+discapacidad,Con discapacidad,Mujeres,10,Superior,0,18200,0,0,877
+discapacidad,Con discapacidad,Hombres,10,No asiste,2859,17840,16.026,1.834,880
+discapacidad,Con discapacidad,Hombres,10,Preescolar,0,17840,0,0,880
+discapacidad,Con discapacidad,Hombres,10,Primaria,14981,17840,83.974,1.834,880
+discapacidad,Con discapacidad,Hombres,10,Secundaria,0,17840,0,0,880
+discapacidad,Con discapacidad,Hombres,10,Media superior,0,17840,0,0,880
+discapacidad,Con discapacidad,Hombres,10,Superior,0,17840,0,0,880
+discapacidad,Con discapacidad,Total,10,No asiste,5952,36040,16.515,1.314,1757
+discapacidad,Con discapacidad,Total,10,Preescolar,0,36040,0,0,1757
+discapacidad,Con discapacidad,Total,10,Primaria,30088,36040,83.485,1.314,1757
+discapacidad,Con discapacidad,Total,10,Secundaria,0,36040,0,0,1757
+discapacidad,Con discapacidad,Total,10,Media superior,0,36040,0,0,1757
+discapacidad,Con discapacidad,Total,10,Superior,0,36040,0,0,1757
+discapacidad,Con discapacidad,Mujeres,11,No asiste,2508,17478,14.349,1.749,884
+discapacidad,Con discapacidad,Mujeres,11,Preescolar,0,17478,0,0,884
+discapacidad,Con discapacidad,Mujeres,11,Primaria,14970,17478,85.651,1.749,884
+discapacidad,Con discapacidad,Mujeres,11,Secundaria,0,17478,0,0,884
+discapacidad,Con discapacidad,Mujeres,11,Media superior,0,17478,0,0,884
+discapacidad,Con discapacidad,Mujeres,11,Superior,0,17478,0,0,884
+discapacidad,Con discapacidad,Hombres,11,No asiste,2899,17132,16.922,1.906,851
+discapacidad,Con discapacidad,Hombres,11,Preescolar,0,17132,0,0,851
+discapacidad,Con discapacidad,Hombres,11,Primaria,14233,17132,83.078,1.906,851
+discapacidad,Con discapacidad,Hombres,11,Secundaria,0,17132,0,0,851
+discapacidad,Con discapacidad,Hombres,11,Media superior,0,17132,0,0,851
+discapacidad,Con discapacidad,Hombres,11,Superior,0,17132,0,0,851
+discapacidad,Con discapacidad,Total,11,No asiste,5407,34610,15.623,1.293,1735
+discapacidad,Con discapacidad,Total,11,Preescolar,0,34610,0,0,1735
+discapacidad,Con discapacidad,Total,11,Primaria,29203,34610,84.377,1.293,1735
+discapacidad,Con discapacidad,Total,11,Secundaria,0,34610,0,0,1735
+discapacidad,Con discapacidad,Total,11,Media superior,0,34610,0,0,1735
+discapacidad,Con discapacidad,Total,11,Superior,0,34610,0,0,1735
+discapacidad,Con discapacidad,Mujeres,12,No asiste,4776,17619,27.107,2.257,853
+discapacidad,Con discapacidad,Mujeres,12,Preescolar,0,17619,0,0,853
+discapacidad,Con discapacidad,Mujeres,12,Primaria,7064,17619,40.093,2.489,853
+discapacidad,Con discapacidad,Mujeres,12,Secundaria,5779,17619,32.8,2.384,853
+discapacidad,Con discapacidad,Mujeres,12,Media superior,0,17619,0,0,853
+discapacidad,Con discapacidad,Mujeres,12,Superior,0,17619,0,0,853
+discapacidad,Con discapacidad,Hombres,12,No asiste,4227,17271,24.475,2.157,874
+discapacidad,Con discapacidad,Hombres,12,Preescolar,0,17271,0,0,874
+discapacidad,Con discapacidad,Hombres,12,Primaria,7174,17271,41.538,2.472,874
+discapacidad,Con discapacidad,Hombres,12,Secundaria,5870,17271,33.988,2.376,874
+discapacidad,Con discapacidad,Hombres,12,Media superior,0,17271,0,0,874
+discapacidad,Con discapacidad,Hombres,12,Superior,0,17271,0,0,874
+discapacidad,Con discapacidad,Total,12,No asiste,9003,34890,25.804,1.562,1727
+discapacidad,Con discapacidad,Total,12,Preescolar,0,34890,0,0,1727
+discapacidad,Con discapacidad,Total,12,Primaria,14238,34890,40.808,1.754,1727
+discapacidad,Con discapacidad,Total,12,Secundaria,11649,34890,33.388,1.683,1727
+discapacidad,Con discapacidad,Total,12,Media superior,0,34890,0,0,1727
+discapacidad,Con discapacidad,Total,12,Superior,0,34890,0,0,1727
+discapacidad,Con discapacidad,Mujeres,13,No asiste,4812,18114,26.565,2.144,934
+discapacidad,Con discapacidad,Mujeres,13,Preescolar,0,18114,0,0,934
+discapacidad,Con discapacidad,Mujeres,13,Primaria,3990,18114,22.027,2.011,934
+discapacidad,Con discapacidad,Mujeres,13,Secundaria,9311,18114,51.402,2.426,934
+discapacidad,Con discapacidad,Mujeres,13,Media superior,0,18114,0,0,934
+discapacidad,Con discapacidad,Mujeres,13,Superior,0,18114,0,0,934
+discapacidad,Con discapacidad,Hombres,13,No asiste,4942,17756,27.833,2.127,977
+discapacidad,Con discapacidad,Hombres,13,Preescolar,0,17756,0,0,977
+discapacidad,Con discapacidad,Hombres,13,Primaria,3844,17756,21.649,1.954,977
+discapacidad,Con discapacidad,Hombres,13,Secundaria,8970,17756,50.518,2.373,977
+discapacidad,Con discapacidad,Hombres,13,Media superior,0,17756,0,0,977
+discapacidad,Con discapacidad,Hombres,13,Superior,0,17756,0,0,977
+discapacidad,Con discapacidad,Total,13,No asiste,9754,35870,27.193,1.51,1911
+discapacidad,Con discapacidad,Total,13,Preescolar,0,35870,0,0,1911
+discapacidad,Con discapacidad,Total,13,Primaria,7834,35870,21.84,1.402,1911
+discapacidad,Con discapacidad,Total,13,Secundaria,18281,35870,50.965,1.696,1911
+discapacidad,Con discapacidad,Total,13,Media superior,0,35870,0,0,1911
+discapacidad,Con discapacidad,Total,13,Superior,0,35870,0,0,1911
+discapacidad,Con discapacidad,Mujeres,14,No asiste,5396,17786,30.338,2.23,935
+discapacidad,Con discapacidad,Mujeres,14,Preescolar,0,17786,0,0,935
+discapacidad,Con discapacidad,Mujeres,14,Primaria,1611,17786,9.058,1.392,935
+discapacidad,Con discapacidad,Mujeres,14,Secundaria,10779,17786,60.604,2.37,935
+discapacidad,Con discapacidad,Mujeres,14,Media superior,0,17786,0,0,935
+discapacidad,Con discapacidad,Mujeres,14,Superior,0,17786,0,0,935
+discapacidad,Con discapacidad,Hombres,14,No asiste,5104,17434,29.276,2.26,892
+discapacidad,Con discapacidad,Hombres,14,Preescolar,0,17434,0,0,892
+discapacidad,Con discapacidad,Hombres,14,Primaria,1603,17434,9.195,1.435,892
+discapacidad,Con discapacidad,Hombres,14,Secundaria,10727,17434,61.529,2.416,892
+discapacidad,Con discapacidad,Hombres,14,Media superior,0,17434,0,0,892
+discapacidad,Con discapacidad,Hombres,14,Superior,0,17434,0,0,892
+discapacidad,Con discapacidad,Total,14,No asiste,10500,35220,29.813,1.587,1827
+discapacidad,Con discapacidad,Total,14,Preescolar,0,35220,0,0,1827
+discapacidad,Con discapacidad,Total,14,Primaria,3214,35220,9.125,0.999,1827
+discapacidad,Con discapacidad,Total,14,Secundaria,21506,35220,61.062,1.692,1827
+discapacidad,Con discapacidad,Total,14,Media superior,0,35220,0,0,1827
+discapacidad,Con discapacidad,Total,14,Superior,0,35220,0,0,1827
+discapacidad,Con discapacidad,Mujeres,15,No asiste,9116,17705,51.488,2.464,905
+discapacidad,Con discapacidad,Mujeres,15,Preescolar,0,17705,0,0,905
+discapacidad,Con discapacidad,Mujeres,15,Primaria,0,17705,0,0,905
+discapacidad,Con discapacidad,Mujeres,15,Secundaria,4724,17705,26.682,2.181,905
+discapacidad,Con discapacidad,Mujeres,15,Media superior,3865,17705,21.83,2.037,905
+discapacidad,Con discapacidad,Mujeres,15,Superior,0,17705,0,0,905
+discapacidad,Con discapacidad,Hombres,15,No asiste,8847,17355,50.977,2.504,877
+discapacidad,Con discapacidad,Hombres,15,Preescolar,0,17355,0,0,877
+discapacidad,Con discapacidad,Hombres,15,Primaria,0,17355,0,0,877
+discapacidad,Con discapacidad,Hombres,15,Secundaria,4679,17355,26.961,2.223,877
+discapacidad,Con discapacidad,Hombres,15,Media superior,3828,17355,22.057,2.077,877
+discapacidad,Con discapacidad,Hombres,15,Superior,0,17355,0,0,877
+discapacidad,Con discapacidad,Total,15,No asiste,17963,35060,51.235,1.756,1782
+discapacidad,Con discapacidad,Total,15,Preescolar,0,35060,0,0,1782
+discapacidad,Con discapacidad,Total,15,Primaria,0,35060,0,0,1782
+discapacidad,Con discapacidad,Total,15,Secundaria,9403,35060,26.82,1.557,1782
+discapacidad,Con discapacidad,Total,15,Media superior,7693,35060,21.942,1.454,1782
+discapacidad,Con discapacidad,Total,15,Superior,0,35060,0,0,1782
+discapacidad,Con discapacidad,Mujeres,16,No asiste,9475,17433,54.351,2.386,959
+discapacidad,Con discapacidad,Mujeres,16,Preescolar,0,17433,0,0,959
+discapacidad,Con discapacidad,Mujeres,16,Primaria,0,17433,0,0,959
+discapacidad,Con discapacidad,Mujeres,16,Secundaria,2388,17433,13.698,1.647,959
+discapacidad,Con discapacidad,Mujeres,16,Media superior,5571,17433,31.957,2.233,959
+discapacidad,Con discapacidad,Mujeres,16,Superior,0,17433,0,0,959
+discapacidad,Con discapacidad,Hombres,16,No asiste,9185,17087,53.754,2.564,832
+discapacidad,Con discapacidad,Hombres,16,Preescolar,0,17087,0,0,832
+discapacidad,Con discapacidad,Hombres,16,Primaria,0,17087,0,0,832
+discapacidad,Con discapacidad,Hombres,16,Secundaria,2371,17087,13.876,1.778,832
+discapacidad,Con discapacidad,Hombres,16,Media superior,5532,17087,32.375,2.406,832
+discapacidad,Con discapacidad,Hombres,16,Superior,0,17087,0,0,832
+discapacidad,Con discapacidad,Total,16,No asiste,18660,34520,54.056,1.747,1791
+discapacidad,Con discapacidad,Total,16,Preescolar,0,34520,0,0,1791
+discapacidad,Con discapacidad,Total,16,Primaria,0,34520,0,0,1791
+discapacidad,Con discapacidad,Total,16,Secundaria,4759,34520,13.786,1.208,1791
+discapacidad,Con discapacidad,Total,16,Media superior,11103,34520,32.164,1.637,1791
+discapacidad,Con discapacidad,Total,16,Superior,0,34520,0,0,1791
+discapacidad,Con discapacidad,Mujeres,17,No asiste,9875,17337,56.959,2.566,819
+discapacidad,Con discapacidad,Mujeres,17,Preescolar,0,17337,0,0,819
+discapacidad,Con discapacidad,Mujeres,17,Primaria,0,17337,0,0,819
+discapacidad,Con discapacidad,Mujeres,17,Secundaria,970,17337,5.595,1.191,819
+discapacidad,Con discapacidad,Mujeres,17,Media superior,6492,17337,37.446,2.508,819
+discapacidad,Con discapacidad,Mujeres,17,Superior,0,17337,0,0,819
+discapacidad,Con discapacidad,Hombres,17,No asiste,9982,16993,58.742,2.542,825
+discapacidad,Con discapacidad,Hombres,17,Preescolar,0,16993,0,0,825
+discapacidad,Con discapacidad,Hombres,17,Primaria,0,16993,0,0,825
+discapacidad,Con discapacidad,Hombres,17,Secundaria,911,16993,5.361,1.163,825
+discapacidad,Con discapacidad,Hombres,17,Media superior,6100,16993,35.897,2.477,825
+discapacidad,Con discapacidad,Hombres,17,Superior,0,16993,0,0,825
+discapacidad,Con discapacidad,Total,17,No asiste,19857,34330,57.842,1.806,1644
+discapacidad,Con discapacidad,Total,17,Preescolar,0,34330,0,0,1644
+discapacidad,Con discapacidad,Total,17,Primaria,0,34330,0,0,1644
+discapacidad,Con discapacidad,Total,17,Secundaria,1881,34330,5.479,0.832,1644
+discapacidad,Con discapacidad,Total,17,Media superior,12592,34330,36.679,1.763,1644
+discapacidad,Con discapacidad,Total,17,Superior,0,34330,0,0,1644
+discapacidad,Con discapacidad,Mujeres,18,No asiste,14077,17766,79.236,2.065,849
+discapacidad,Con discapacidad,Mujeres,18,Preescolar,0,17766,0,0,849
+discapacidad,Con discapacidad,Mujeres,18,Primaria,0,17766,0,0,849
+discapacidad,Con discapacidad,Mujeres,18,Secundaria,0,17766,0,0,849
+discapacidad,Con discapacidad,Mujeres,18,Media superior,2029,17766,11.421,1.619,849
+discapacidad,Con discapacidad,Mujeres,18,Superior,1660,17766,9.344,1.482,849
+discapacidad,Con discapacidad,Hombres,18,No asiste,13733,17414,78.862,2.054,869
+discapacidad,Con discapacidad,Hombres,18,Preescolar,0,17414,0,0,869
+discapacidad,Con discapacidad,Hombres,18,Primaria,0,17414,0,0,869
+discapacidad,Con discapacidad,Hombres,18,Secundaria,0,17414,0,0,869
+discapacidad,Con discapacidad,Hombres,18,Media superior,2025,17414,11.629,1.613,869
+discapacidad,Con discapacidad,Hombres,18,Superior,1656,17414,9.51,1.476,869
+discapacidad,Con discapacidad,Total,18,No asiste,27810,35180,79.051,1.456,1718
+discapacidad,Con discapacidad,Total,18,Preescolar,0,35180,0,0,1718
+discapacidad,Con discapacidad,Total,18,Primaria,0,35180,0,0,1718
+discapacidad,Con discapacidad,Total,18,Secundaria,0,35180,0,0,1718
+discapacidad,Con discapacidad,Total,18,Media superior,4054,35180,11.524,1.143,1718
+discapacidad,Con discapacidad,Total,18,Superior,3316,35180,9.426,1.046,1718
+discapacidad,Con discapacidad,Mujeres,19,No asiste,14266,17498,81.529,1.939,881
+discapacidad,Con discapacidad,Mujeres,19,Preescolar,0,17498,0,0,881
+discapacidad,Con discapacidad,Mujeres,19,Primaria,0,17498,0,0,881
+discapacidad,Con discapacidad,Mujeres,19,Secundaria,0,17498,0,0,881
+discapacidad,Con discapacidad,Mujeres,19,Media superior,970,17498,5.543,1.143,881
+discapacidad,Con discapacidad,Mujeres,19,Superior,2263,17498,12.933,1.677,881
+discapacidad,Con discapacidad,Hombres,19,No asiste,14032,17152,81.81,1.899,908
+discapacidad,Con discapacidad,Hombres,19,Preescolar,0,17152,0,0,908
+discapacidad,Con discapacidad,Hombres,19,Primaria,0,17152,0,0,908
+discapacidad,Con discapacidad,Hombres,19,Secundaria,0,17152,0,0,908
+discapacidad,Con discapacidad,Hombres,19,Media superior,936,17152,5.457,1.118,908
+discapacidad,Con discapacidad,Hombres,19,Superior,2184,17152,12.733,1.641,908
+discapacidad,Con discapacidad,Total,19,No asiste,28298,34650,81.668,1.357,1789
+discapacidad,Con discapacidad,Total,19,Preescolar,0,34650,0,0,1789
+discapacidad,Con discapacidad,Total,19,Primaria,0,34650,0,0,1789
+discapacidad,Con discapacidad,Total,19,Secundaria,0,34650,0,0,1789
+discapacidad,Con discapacidad,Total,19,Media superior,1906,34650,5.501,0.8,1789
+discapacidad,Con discapacidad,Total,19,Superior,4447,34650,12.834,1.173,1789
+discapacidad,Con discapacidad,Mujeres,20,No asiste,15049,17907,84.04,1.782,929
+discapacidad,Con discapacidad,Mujeres,20,Preescolar,0,17907,0,0,929
+discapacidad,Con discapacidad,Mujeres,20,Primaria,0,17907,0,0,929
+discapacidad,Con discapacidad,Mujeres,20,Secundaria,0,17907,0,0,929
+discapacidad,Con discapacidad,Mujeres,20,Media superior,372,17907,2.077,0.694,929
+discapacidad,Con discapacidad,Mujeres,20,Superior,2486,17907,13.883,1.683,929
+discapacidad,Con discapacidad,Hombres,20,No asiste,14835,17553,84.515,1.921,780
+discapacidad,Con discapacidad,Hombres,20,Preescolar,0,17553,0,0,780
+discapacidad,Con discapacidad,Hombres,20,Primaria,0,17553,0,0,780
+discapacidad,Con discapacidad,Hombres,20,Secundaria,0,17553,0,0,780
+discapacidad,Con discapacidad,Hombres,20,Media superior,353,17553,2.011,0.746,780
+discapacidad,Con discapacidad,Hombres,20,Superior,2365,17553,13.473,1.813,780
+discapacidad,Con discapacidad,Total,20,No asiste,29884,35460,84.275,1.306,1709
+discapacidad,Con discapacidad,Total,20,Preescolar,0,35460,0,0,1709
+discapacidad,Con discapacidad,Total,20,Primaria,0,35460,0,0,1709
+discapacidad,Con discapacidad,Total,20,Secundaria,0,35460,0,0,1709
+discapacidad,Con discapacidad,Total,20,Media superior,725,35460,2.045,0.508,1709
+discapacidad,Con discapacidad,Total,20,Superior,4851,35460,13.68,1.233,1709
+discapacidad,Con discapacidad,Mujeres,21,No asiste,14885,17160,86.742,1.699,876
+discapacidad,Con discapacidad,Mujeres,21,Preescolar,0,17160,0,0,876
+discapacidad,Con discapacidad,Mujeres,21,Primaria,0,17160,0,0,876
+discapacidad,Con discapacidad,Mujeres,21,Secundaria,0,17160,0,0,876
+discapacidad,Con discapacidad,Mujeres,21,Media superior,0,17160,0,0,876
+discapacidad,Con discapacidad,Mujeres,21,Superior,2275,17160,13.258,1.699,876
+discapacidad,Con discapacidad,Hombres,21,No asiste,14522,16820,86.338,1.726,871
+discapacidad,Con discapacidad,Hombres,21,Preescolar,0,16820,0,0,871
+discapacidad,Con discapacidad,Hombres,21,Primaria,0,16820,0,0,871
+discapacidad,Con discapacidad,Hombres,21,Secundaria,0,16820,0,0,871
+discapacidad,Con discapacidad,Hombres,21,Media superior,0,16820,0,0,871
+discapacidad,Con discapacidad,Hombres,21,Superior,2298,16820,13.662,1.726,871
+discapacidad,Con discapacidad,Total,21,No asiste,29407,33980,86.542,1.211,1747
+discapacidad,Con discapacidad,Total,21,Preescolar,0,33980,0,0,1747
+discapacidad,Con discapacidad,Total,21,Primaria,0,33980,0,0,1747
+discapacidad,Con discapacidad,Total,21,Secundaria,0,33980,0,0,1747
+discapacidad,Con discapacidad,Total,21,Media superior,0,33980,0,0,1747
+discapacidad,Con discapacidad,Total,21,Superior,4573,33980,13.458,1.211,1747
+discapacidad,Con discapacidad,Mujeres,22,No asiste,14788,16680,88.657,1.576,891
+discapacidad,Con discapacidad,Mujeres,22,Preescolar,0,16680,0,0,891
+discapacidad,Con discapacidad,Mujeres,22,Primaria,0,16680,0,0,891
+discapacidad,Con discapacidad,Mujeres,22,Secundaria,0,16680,0,0,891
+discapacidad,Con discapacidad,Mujeres,22,Media superior,0,16680,0,0,891
+discapacidad,Con discapacidad,Mujeres,22,Superior,1892,16680,11.343,1.576,891
+discapacidad,Con discapacidad,Hombres,22,No asiste,14555,16350,89.021,1.681,761
+discapacidad,Con discapacidad,Hombres,22,Preescolar,0,16350,0,0,761
+discapacidad,Con discapacidad,Hombres,22,Primaria,0,16350,0,0,761
+discapacidad,Con discapacidad,Hombres,22,Secundaria,0,16350,0,0,761
+discapacidad,Con discapacidad,Hombres,22,Media superior,0,16350,0,0,761
+discapacidad,Con discapacidad,Hombres,22,Superior,1795,16350,10.979,1.681,761
+discapacidad,Con discapacidad,Total,22,No asiste,29343,33030,88.837,1.149,1652
+discapacidad,Con discapacidad,Total,22,Preescolar,0,33030,0,0,1652
+discapacidad,Con discapacidad,Total,22,Primaria,0,33030,0,0,1652
+discapacidad,Con discapacidad,Total,22,Secundaria,0,33030,0,0,1652
+discapacidad,Con discapacidad,Total,22,Media superior,0,33030,0,0,1652
+discapacidad,Con discapacidad,Total,22,Superior,3687,33030,11.163,1.149,1652
+discapacidad,Con discapacidad,Mujeres,23,No asiste,15874,17195,92.318,1.385,813
+discapacidad,Con discapacidad,Mujeres,23,Preescolar,0,17195,0,0,813
+discapacidad,Con discapacidad,Mujeres,23,Primaria,0,17195,0,0,813
+discapacidad,Con discapacidad,Mujeres,23,Secundaria,0,17195,0,0,813
+discapacidad,Con discapacidad,Mujeres,23,Media superior,0,17195,0,0,813
+discapacidad,Con discapacidad,Mujeres,23,Superior,1321,17195,7.682,1.385,813
+discapacidad,Con discapacidad,Hombres,23,No asiste,15563,16855,92.335,1.322,891
+discapacidad,Con discapacidad,Hombres,23,Preescolar,0,16855,0,0,891
+discapacidad,Con discapacidad,Hombres,23,Primaria,0,16855,0,0,891
+discapacidad,Con discapacidad,Hombres,23,Secundaria,0,16855,0,0,891
+discapacidad,Con discapacidad,Hombres,23,Media superior,0,16855,0,0,891
+discapacidad,Con discapacidad,Hombres,23,Superior,1292,16855,7.665,1.322,891
+discapacidad,Con discapacidad,Total,23,No asiste,31437,34050,92.326,0.956,1704
+discapacidad,Con discapacidad,Total,23,Preescolar,0,34050,0,0,1704
+discapacidad,Con discapacidad,Total,23,Primaria,0,34050,0,0,1704
+discapacidad,Con discapacidad,Total,23,Secundaria,0,34050,0,0,1704
+discapacidad,Con discapacidad,Total,23,Media superior,0,34050,0,0,1704
+discapacidad,Con discapacidad,Total,23,Superior,2613,34050,7.674,0.956,1704
+discapacidad,Con discapacidad,Mujeres,24,No asiste,16146,17039,94.759,1.151,825
+discapacidad,Con discapacidad,Mujeres,24,Preescolar,0,17039,0,0,825
+discapacidad,Con discapacidad,Mujeres,24,Primaria,0,17039,0,0,825
+discapacidad,Con discapacidad,Mujeres,24,Secundaria,0,17039,0,0,825
+discapacidad,Con discapacidad,Mujeres,24,Media superior,0,17039,0,0,825
+discapacidad,Con discapacidad,Mujeres,24,Superior,893,17039,5.241,1.151,825
+discapacidad,Con discapacidad,Hombres,24,No asiste,15817,16701,94.707,1.163,815
+discapacidad,Con discapacidad,Hombres,24,Preescolar,0,16701,0,0,815
+discapacidad,Con discapacidad,Hombres,24,Primaria,0,16701,0,0,815
+discapacidad,Con discapacidad,Hombres,24,Secundaria,0,16701,0,0,815
+discapacidad,Con discapacidad,Hombres,24,Media superior,0,16701,0,0,815
+discapacidad,Con discapacidad,Hombres,24,Superior,884,16701,5.293,1.163,815
+discapacidad,Con discapacidad,Total,24,No asiste,31963,33740,94.733,0.818,1640
+discapacidad,Con discapacidad,Total,24,Preescolar,0,33740,0,0,1640
+discapacidad,Con discapacidad,Total,24,Primaria,0,33740,0,0,1640
+discapacidad,Con discapacidad,Total,24,Secundaria,0,33740,0,0,1640
+discapacidad,Con discapacidad,Total,24,Media superior,0,33740,0,0,1640
+discapacidad,Con discapacidad,Total,24,Superior,1777,33740,5.267,0.818,1640
+discapacidad,Sin discapacidad,Mujeres,3,No asiste,533610,1058344,50.419,0.667,12362
+discapacidad,Sin discapacidad,Mujeres,3,Preescolar,524734,1058344,49.581,0.667,12362
+discapacidad,Sin discapacidad,Mujeres,3,Primaria,0,1058344,0,0,12362
+discapacidad,Sin discapacidad,Mujeres,3,Secundaria,0,1058344,0,0,12362
+discapacidad,Sin discapacidad,Mujeres,3,Media superior,0,1058344,0,0,12362
+discapacidad,Sin discapacidad,Mujeres,3,Superior,0,1058344,0,0,12362
+discapacidad,Sin discapacidad,Hombres,3,No asiste,544451,1037386,52.483,0.692,11443
+discapacidad,Sin discapacidad,Hombres,3,Preescolar,492935,1037386,47.517,0.692,11443
+discapacidad,Sin discapacidad,Hombres,3,Primaria,0,1037386,0,0,11443
+discapacidad,Sin discapacidad,Hombres,3,Secundaria,0,1037386,0,0,11443
+discapacidad,Sin discapacidad,Hombres,3,Media superior,0,1037386,0,0,11443
+discapacidad,Sin discapacidad,Hombres,3,Superior,0,1037386,0,0,11443
+discapacidad,Sin discapacidad,Total,3,No asiste,1078061,2095730,51.441,0.48,23805
+discapacidad,Sin discapacidad,Total,3,Preescolar,1017669,2095730,48.559,0.48,23805
+discapacidad,Sin discapacidad,Total,3,Primaria,0,2095730,0,0,23805
+discapacidad,Sin discapacidad,Total,3,Secundaria,0,2095730,0,0,23805
+discapacidad,Sin discapacidad,Total,3,Media superior,0,2095730,0,0,23805
+discapacidad,Sin discapacidad,Total,3,Superior,0,2095730,0,0,23805
+discapacidad,Sin discapacidad,Mujeres,4,No asiste,184047,1051930,17.496,0.501,12658
+discapacidad,Sin discapacidad,Mujeres,4,Preescolar,867883,1051930,82.504,0.501,12658
+discapacidad,Sin discapacidad,Mujeres,4,Primaria,0,1051930,0,0,12658
+discapacidad,Sin discapacidad,Mujeres,4,Secundaria,0,1051930,0,0,12658
+discapacidad,Sin discapacidad,Mujeres,4,Media superior,0,1051930,0,0,12658
+discapacidad,Sin discapacidad,Mujeres,4,Superior,0,1051930,0,0,12658
+discapacidad,Sin discapacidad,Hombres,4,No asiste,190029,1031100,18.43,0.506,12927
+discapacidad,Sin discapacidad,Hombres,4,Preescolar,841071,1031100,81.57,0.506,12927
+discapacidad,Sin discapacidad,Hombres,4,Primaria,0,1031100,0,0,12927
+discapacidad,Sin discapacidad,Hombres,4,Secundaria,0,1031100,0,0,12927
+discapacidad,Sin discapacidad,Hombres,4,Media superior,0,1031100,0,0,12927
+discapacidad,Sin discapacidad,Hombres,4,Superior,0,1031100,0,0,12927
+discapacidad,Sin discapacidad,Total,4,No asiste,374076,2083030,17.958,0.356,25585
+discapacidad,Sin discapacidad,Total,4,Preescolar,1708954,2083030,82.042,0.356,25585
+discapacidad,Sin discapacidad,Total,4,Primaria,0,2083030,0,0,25585
+discapacidad,Sin discapacidad,Total,4,Secundaria,0,2083030,0,0,25585
+discapacidad,Sin discapacidad,Total,4,Media superior,0,2083030,0,0,25585
+discapacidad,Sin discapacidad,Total,4,Superior,0,2083030,0,0,25585
+discapacidad,Sin discapacidad,Mujeres,5,No asiste,58988,1046688,5.636,0.309,12233
+discapacidad,Sin discapacidad,Mujeres,5,Preescolar,987700,1046688,94.364,0.309,12233
+discapacidad,Sin discapacidad,Mujeres,5,Primaria,0,1046688,0,0,12233
+discapacidad,Sin discapacidad,Mujeres,5,Secundaria,0,1046688,0,0,12233
+discapacidad,Sin discapacidad,Mujeres,5,Media superior,0,1046688,0,0,12233
+discapacidad,Sin discapacidad,Mujeres,5,Superior,0,1046688,0,0,12233
+discapacidad,Sin discapacidad,Hombres,5,No asiste,75267,1025962,7.336,0.352,12082
+discapacidad,Sin discapacidad,Hombres,5,Preescolar,950695,1025962,92.664,0.352,12082
+discapacidad,Sin discapacidad,Hombres,5,Primaria,0,1025962,0,0,12082
+discapacidad,Sin discapacidad,Hombres,5,Secundaria,0,1025962,0,0,12082
+discapacidad,Sin discapacidad,Hombres,5,Media superior,0,1025962,0,0,12082
+discapacidad,Sin discapacidad,Hombres,5,Superior,0,1025962,0,0,12082
+discapacidad,Sin discapacidad,Total,5,No asiste,134255,2072650,6.477,0.234,24315
+discapacidad,Sin discapacidad,Total,5,Preescolar,1938395,2072650,93.523,0.234,24315
+discapacidad,Sin discapacidad,Total,5,Primaria,0,2072650,0,0,24315
+discapacidad,Sin discapacidad,Total,5,Secundaria,0,2072650,0,0,24315
+discapacidad,Sin discapacidad,Total,5,Media superior,0,2072650,0,0,24315
+discapacidad,Sin discapacidad,Total,5,Superior,0,2072650,0,0,24315
+discapacidad,Sin discapacidad,Mujeres,6,No asiste,12583,1029533,1.222,0.142,13213
+discapacidad,Sin discapacidad,Mujeres,6,Preescolar,233898,1029533,22.719,0.541,13213
+discapacidad,Sin discapacidad,Mujeres,6,Primaria,783051,1029533,76.059,0.551,13213
+discapacidad,Sin discapacidad,Mujeres,6,Secundaria,0,1029533,0,0,13213
+discapacidad,Sin discapacidad,Mujeres,6,Media superior,0,1029533,0,0,13213
+discapacidad,Sin discapacidad,Mujeres,6,Superior,0,1029533,0,0,13213
+discapacidad,Sin discapacidad,Hombres,6,No asiste,38751,1009147,3.84,0.249,13101
+discapacidad,Sin discapacidad,Hombres,6,Preescolar,223191,1009147,22.117,0.538,13101
+discapacidad,Sin discapacidad,Hombres,6,Primaria,747205,1009147,74.043,0.568,13101
+discapacidad,Sin discapacidad,Hombres,6,Secundaria,0,1009147,0,0,13101
+discapacidad,Sin discapacidad,Hombres,6,Media superior,0,1009147,0,0,13101
+discapacidad,Sin discapacidad,Hombres,6,Superior,0,1009147,0,0,13101
+discapacidad,Sin discapacidad,Total,6,No asiste,51334,2038680,2.518,0.143,26314
+discapacidad,Sin discapacidad,Total,6,Preescolar,457089,2038680,22.421,0.381,26314
+discapacidad,Sin discapacidad,Total,6,Primaria,1530256,2038680,75.061,0.396,26314
+discapacidad,Sin discapacidad,Total,6,Secundaria,0,2038680,0,0,26314
+discapacidad,Sin discapacidad,Total,6,Media superior,0,2038680,0,0,26314
+discapacidad,Sin discapacidad,Total,6,Superior,0,2038680,0,0,26314
+discapacidad,Sin discapacidad,Mujeres,7,No asiste,56491,1089679,5.184,0.277,14086
+discapacidad,Sin discapacidad,Mujeres,7,Preescolar,72323,1089679,6.637,0.311,14086
+discapacidad,Sin discapacidad,Mujeres,7,Primaria,960865,1089679,88.179,0.403,14086
+discapacidad,Sin discapacidad,Mujeres,7,Secundaria,0,1089679,0,0,14086
+discapacidad,Sin discapacidad,Mujeres,7,Media superior,0,1089679,0,0,14086
+discapacidad,Sin discapacidad,Mujeres,7,Superior,0,1089679,0,0,14086
+discapacidad,Sin discapacidad,Hombres,7,No asiste,47110,1068101,4.411,0.26,13761
+discapacidad,Sin discapacidad,Hombres,7,Preescolar,71469,1068101,6.691,0.316,13761
+discapacidad,Sin discapacidad,Hombres,7,Primaria,949522,1068101,88.898,0.397,13761
+discapacidad,Sin discapacidad,Hombres,7,Secundaria,0,1068101,0,0,13761
+discapacidad,Sin discapacidad,Hombres,7,Media superior,0,1068101,0,0,13761
+discapacidad,Sin discapacidad,Hombres,7,Superior,0,1068101,0,0,13761
+discapacidad,Sin discapacidad,Total,7,No asiste,103601,2157780,4.801,0.19,27847
+discapacidad,Sin discapacidad,Total,7,Preescolar,143792,2157780,6.664,0.222,27847
+discapacidad,Sin discapacidad,Total,7,Primaria,1910387,2157780,88.535,0.283,27847
+discapacidad,Sin discapacidad,Total,7,Secundaria,0,2157780,0,0,27847
+discapacidad,Sin discapacidad,Total,7,Media superior,0,2157780,0,0,27847
+discapacidad,Sin discapacidad,Total,7,Superior,0,2157780,0,0,27847
+discapacidad,Sin discapacidad,Mujeres,8,No asiste,10289,1028887,1,0.131,12700
+discapacidad,Sin discapacidad,Mujeres,8,Preescolar,20372,1028887,1.98,0.183,12700
+discapacidad,Sin discapacidad,Mujeres,8,Primaria,998226,1028887,97.02,0.224,12700
+discapacidad,Sin discapacidad,Mujeres,8,Secundaria,0,1028887,0,0,12700
+discapacidad,Sin discapacidad,Mujeres,8,Media superior,0,1028887,0,0,12700
+discapacidad,Sin discapacidad,Mujeres,8,Superior,0,1028887,0,0,12700
+discapacidad,Sin discapacidad,Hombres,8,No asiste,15942,1008513,1.581,0.164,12652
+discapacidad,Sin discapacidad,Hombres,8,Preescolar,19851,1008513,1.968,0.183,12652
+discapacidad,Sin discapacidad,Hombres,8,Primaria,972719,1008513,96.451,0.244,12652
+discapacidad,Sin discapacidad,Hombres,8,Secundaria,0,1008513,0,0,12652
+discapacidad,Sin discapacidad,Hombres,8,Media superior,0,1008513,0,0,12652
+discapacidad,Sin discapacidad,Hombres,8,Superior,0,1008513,0,0,12652
+discapacidad,Sin discapacidad,Total,8,No asiste,26231,2037400,1.287,0.105,25352
+discapacidad,Sin discapacidad,Total,8,Preescolar,40223,2037400,1.974,0.13,25352
+discapacidad,Sin discapacidad,Total,8,Primaria,1970945,2037400,96.738,0.165,25352
+discapacidad,Sin discapacidad,Total,8,Secundaria,0,2037400,0,0,25352
+discapacidad,Sin discapacidad,Total,8,Media superior,0,2037400,0,0,25352
+discapacidad,Sin discapacidad,Total,8,Superior,0,2037400,0,0,25352
+discapacidad,Sin discapacidad,Mujeres,9,No asiste,38166,1030685,3.703,0.249,12629
+discapacidad,Sin discapacidad,Mujeres,9,Preescolar,0,1030685,0,0,12629
+discapacidad,Sin discapacidad,Mujeres,9,Primaria,992519,1030685,96.297,0.249,12629
+discapacidad,Sin discapacidad,Mujeres,9,Secundaria,0,1030685,0,0,12629
+discapacidad,Sin discapacidad,Mujeres,9,Media superior,0,1030685,0,0,12629
+discapacidad,Sin discapacidad,Mujeres,9,Superior,0,1030685,0,0,12629
+discapacidad,Sin discapacidad,Hombres,9,No asiste,29909,1010275,2.96,0.232,11758
+discapacidad,Sin discapacidad,Hombres,9,Preescolar,0,1010275,0,0,11758
+discapacidad,Sin discapacidad,Hombres,9,Primaria,980366,1010275,97.04,0.232,11758
+discapacidad,Sin discapacidad,Hombres,9,Secundaria,0,1010275,0,0,11758
+discapacidad,Sin discapacidad,Hombres,9,Media superior,0,1010275,0,0,11758
+discapacidad,Sin discapacidad,Hombres,9,Superior,0,1010275,0,0,11758
+discapacidad,Sin discapacidad,Total,9,No asiste,68075,2040960,3.335,0.171,24387
+discapacidad,Sin discapacidad,Total,9,Preescolar,0,2040960,0,0,24387
+discapacidad,Sin discapacidad,Total,9,Primaria,1972885,2040960,96.665,0.171,24387
+discapacidad,Sin discapacidad,Total,9,Secundaria,0,2040960,0,0,24387
+discapacidad,Sin discapacidad,Total,9,Media superior,0,2040960,0,0,24387
+discapacidad,Sin discapacidad,Total,9,Superior,0,2040960,0,0,24387
+discapacidad,Sin discapacidad,Mujeres,10,No asiste,10196,1019615,1,0.13,12902
+discapacidad,Sin discapacidad,Mujeres,10,Preescolar,0,1019615,0,0,12902
+discapacidad,Sin discapacidad,Mujeres,10,Primaria,1009419,1019615,99,0.13,12902
+discapacidad,Sin discapacidad,Mujeres,10,Secundaria,0,1019615,0,0,12902
+discapacidad,Sin discapacidad,Mujeres,10,Media superior,0,1019615,0,0,12902
+discapacidad,Sin discapacidad,Mujeres,10,Superior,0,1019615,0,0,12902
+discapacidad,Sin discapacidad,Hombres,10,No asiste,59442,999425,5.948,0.316,12334
+discapacidad,Sin discapacidad,Hombres,10,Preescolar,0,999425,0,0,12334
+discapacidad,Sin discapacidad,Hombres,10,Primaria,939983,999425,94.052,0.316,12334
+discapacidad,Sin discapacidad,Hombres,10,Secundaria,0,999425,0,0,12334
+discapacidad,Sin discapacidad,Hombres,10,Media superior,0,999425,0,0,12334
+discapacidad,Sin discapacidad,Hombres,10,Superior,0,999425,0,0,12334
+discapacidad,Sin discapacidad,Total,10,No asiste,69638,2019040,3.449,0.17,25236
+discapacidad,Sin discapacidad,Total,10,Preescolar,0,2019040,0,0,25236
+discapacidad,Sin discapacidad,Total,10,Primaria,1949402,2019040,96.551,0.17,25236
+discapacidad,Sin discapacidad,Total,10,Secundaria,0,2019040,0,0,25236
+discapacidad,Sin discapacidad,Total,10,Media superior,0,2019040,0,0,25236
+discapacidad,Sin discapacidad,Total,10,Superior,0,2019040,0,0,25236
+discapacidad,Sin discapacidad,Mujeres,11,No asiste,22521,1026635,2.194,0.199,11876
+discapacidad,Sin discapacidad,Mujeres,11,Preescolar,0,1026635,0,0,11876
+discapacidad,Sin discapacidad,Mujeres,11,Primaria,1004114,1026635,97.806,0.199,11876
+discapacidad,Sin discapacidad,Mujeres,11,Secundaria,0,1026635,0,0,11876
+discapacidad,Sin discapacidad,Mujeres,11,Media superior,0,1026635,0,0,11876
+discapacidad,Sin discapacidad,Mujeres,11,Superior,0,1026635,0,0,11876
+discapacidad,Sin discapacidad,Hombres,11,No asiste,36256,1006305,3.603,0.25,12243
+discapacidad,Sin discapacidad,Hombres,11,Preescolar,0,1006305,0,0,12243
+discapacidad,Sin discapacidad,Hombres,11,Primaria,970049,1006305,96.397,0.25,12243
+discapacidad,Sin discapacidad,Hombres,11,Secundaria,0,1006305,0,0,12243
+discapacidad,Sin discapacidad,Hombres,11,Media superior,0,1006305,0,0,12243
+discapacidad,Sin discapacidad,Hombres,11,Superior,0,1006305,0,0,12243
+discapacidad,Sin discapacidad,Total,11,No asiste,58777,2032940,2.891,0.16,24119
+discapacidad,Sin discapacidad,Total,11,Preescolar,0,2032940,0,0,24119
+discapacidad,Sin discapacidad,Total,11,Primaria,1974163,2032940,97.109,0.16,24119
+discapacidad,Sin discapacidad,Total,11,Secundaria,0,2032940,0,0,24119
+discapacidad,Sin discapacidad,Total,11,Media superior,0,2032940,0,0,24119
+discapacidad,Sin discapacidad,Total,11,Superior,0,2032940,0,0,24119
+discapacidad,Sin discapacidad,Mujeres,12,No asiste,46125,982543,4.694,0.285,12149
+discapacidad,Sin discapacidad,Mujeres,12,Preescolar,0,982543,0,0,12149
+discapacidad,Sin discapacidad,Mujeres,12,Primaria,215376,982543,21.92,0.557,12149
+discapacidad,Sin discapacidad,Mujeres,12,Secundaria,721042,982543,73.385,0.595,12149
+discapacidad,Sin discapacidad,Mujeres,12,Media superior,0,982543,0,0,12149
+discapacidad,Sin discapacidad,Mujeres,12,Superior,0,982543,0,0,12149
+discapacidad,Sin discapacidad,Hombres,12,No asiste,37372,963087,3.88,0.276,10774
+discapacidad,Sin discapacidad,Hombres,12,Preescolar,0,963087,0,0,10774
+discapacidad,Sin discapacidad,Hombres,12,Primaria,212914,963087,22.107,0.593,10774
+discapacidad,Sin discapacidad,Hombres,12,Secundaria,712801,963087,74.012,0.627,10774
+discapacidad,Sin discapacidad,Hombres,12,Media superior,0,963087,0,0,10774
+discapacidad,Sin discapacidad,Hombres,12,Superior,0,963087,0,0,10774
+discapacidad,Sin discapacidad,Total,12,No asiste,83497,1945630,4.292,0.199,22923
+discapacidad,Sin discapacidad,Total,12,Preescolar,0,1945630,0,0,22923
+discapacidad,Sin discapacidad,Total,12,Primaria,428290,1945630,22.013,0.406,22923
+discapacidad,Sin discapacidad,Total,12,Secundaria,1433843,1945630,73.696,0.431,22923
+discapacidad,Sin discapacidad,Total,12,Media superior,0,1945630,0,0,22923
+discapacidad,Sin discapacidad,Total,12,Superior,0,1945630,0,0,22923
+discapacidad,Sin discapacidad,Mujeres,13,No asiste,68321,992174,6.886,0.335,12591
+discapacidad,Sin discapacidad,Mujeres,13,Preescolar,0,992174,0,0,12591
+discapacidad,Sin discapacidad,Mujeres,13,Primaria,64670,992174,6.518,0.326,12591
+discapacidad,Sin discapacidad,Mujeres,13,Secundaria,859183,992174,86.596,0.45,12591
+discapacidad,Sin discapacidad,Mujeres,13,Media superior,0,992174,0,0,12591
+discapacidad,Sin discapacidad,Mujeres,13,Superior,0,992174,0,0,12591
+discapacidad,Sin discapacidad,Hombres,13,No asiste,44222,972527,4.547,0.284,11828
+discapacidad,Sin discapacidad,Hombres,13,Preescolar,0,972527,0,0,11828
+discapacidad,Sin discapacidad,Hombres,13,Primaria,64981,972527,6.682,0.341,11828
+discapacidad,Sin discapacidad,Hombres,13,Secundaria,863324,972527,88.771,0.431,11828
+discapacidad,Sin discapacidad,Hombres,13,Media superior,0,972527,0,0,11828
+discapacidad,Sin discapacidad,Hombres,13,Superior,0,972527,0,0,11828
+discapacidad,Sin discapacidad,Total,13,No asiste,112543,1964701,5.728,0.221,24419
+discapacidad,Sin discapacidad,Total,13,Preescolar,0,1964701,0,0,24419
+discapacidad,Sin discapacidad,Total,13,Primaria,129651,1964701,6.599,0.236,24419
+discapacidad,Sin discapacidad,Total,13,Secundaria,1722507,1964701,87.673,0.312,24419
+discapacidad,Sin discapacidad,Total,13,Media superior,0,1964701,0,0,24419
+discapacidad,Sin discapacidad,Total,13,Superior,0,1964701,0,0,24419
+discapacidad,Sin discapacidad,Mujeres,14,No asiste,84843,977236,8.682,0.359,13502
+discapacidad,Sin discapacidad,Mujeres,14,Preescolar,0,977236,0,0,13502
+discapacidad,Sin discapacidad,Mujeres,14,Primaria,17848,977236,1.826,0.171,13502
+discapacidad,Sin discapacidad,Mujeres,14,Secundaria,874545,977236,89.492,0.391,13502
+discapacidad,Sin discapacidad,Mujeres,14,Media superior,0,977236,0,0,13502
+discapacidad,Sin discapacidad,Mujeres,14,Superior,0,977236,0,0,13502
+discapacidad,Sin discapacidad,Hombres,14,No asiste,94718,957884,9.888,0.422,10987
+discapacidad,Sin discapacidad,Hombres,14,Preescolar,0,957884,0,0,10987
+discapacidad,Sin discapacidad,Hombres,14,Primaria,17263,957884,1.802,0.188,10987
+discapacidad,Sin discapacidad,Hombres,14,Secundaria,845902,957884,88.309,0.455,10987
+discapacidad,Sin discapacidad,Hombres,14,Media superior,0,957884,0,0,10987
+discapacidad,Sin discapacidad,Hombres,14,Superior,0,957884,0,0,10987
+discapacidad,Sin discapacidad,Total,14,No asiste,179561,1935120,9.279,0.275,24489
+discapacidad,Sin discapacidad,Total,14,Preescolar,0,1935120,0,0,24489
+discapacidad,Sin discapacidad,Total,14,Primaria,35111,1935120,1.814,0.127,24489
+discapacidad,Sin discapacidad,Total,14,Secundaria,1720447,1935120,88.906,0.298,24489
+discapacidad,Sin discapacidad,Total,14,Media superior,0,1935120,0,0,24489
+discapacidad,Sin discapacidad,Total,14,Superior,0,1935120,0,0,24489
+discapacidad,Sin discapacidad,Mujeres,15,No asiste,190741,1014883,18.794,0.512,12798
+discapacidad,Sin discapacidad,Mujeres,15,Preescolar,0,1014883,0,0,12798
+discapacidad,Sin discapacidad,Mujeres,15,Primaria,0,1014883,0,0,12798
+discapacidad,Sin discapacidad,Mujeres,15,Secundaria,189553,1014883,18.677,0.511,12798
+discapacidad,Sin discapacidad,Mujeres,15,Media superior,634590,1014883,62.528,0.635,12798
+discapacidad,Sin discapacidad,Mujeres,15,Superior,0,1014883,0,0,12798
+discapacidad,Sin discapacidad,Hombres,15,No asiste,204628,994787,20.57,0.551,11820
+discapacidad,Sin discapacidad,Hombres,15,Preescolar,0,994787,0,0,11820
+discapacidad,Sin discapacidad,Hombres,15,Primaria,0,994787,0,0,11820
+discapacidad,Sin discapacidad,Hombres,15,Secundaria,181737,994787,18.269,0.527,11820
+discapacidad,Sin discapacidad,Hombres,15,Media superior,608422,994787,61.161,0.665,11820
+discapacidad,Sin discapacidad,Hombres,15,Superior,0,994787,0,0,11820
+discapacidad,Sin discapacidad,Total,15,No asiste,395369,2009670,19.673,0.376,24618
+discapacidad,Sin discapacidad,Total,15,Preescolar,0,2009670,0,0,24618
+discapacidad,Sin discapacidad,Total,15,Primaria,0,2009670,0,0,24618
+discapacidad,Sin discapacidad,Total,15,Secundaria,371290,2009670,18.475,0.367,24618
+discapacidad,Sin discapacidad,Total,15,Media superior,1243012,2009670,61.852,0.459,24618
+discapacidad,Sin discapacidad,Total,15,Superior,0,2009670,0,0,24618
+discapacidad,Sin discapacidad,Mujeres,16,No asiste,229313,998173,22.973,0.575,11781
+discapacidad,Sin discapacidad,Mujeres,16,Preescolar,0,998173,0,0,11781
+discapacidad,Sin discapacidad,Mujeres,16,Primaria,0,998173,0,0,11781
+discapacidad,Sin discapacidad,Mujeres,16,Secundaria,53820,998173,5.392,0.309,11781
+discapacidad,Sin discapacidad,Mujeres,16,Media superior,715039,998173,71.635,0.616,11781
+discapacidad,Sin discapacidad,Mujeres,16,Superior,0,998173,0,0,11781
+discapacidad,Sin discapacidad,Hombres,16,No asiste,255183,978407,26.081,0.599,11806
+discapacidad,Sin discapacidad,Hombres,16,Preescolar,0,978407,0,0,11806
+discapacidad,Sin discapacidad,Hombres,16,Primaria,0,978407,0,0,11806
+discapacidad,Sin discapacidad,Hombres,16,Secundaria,50626,978407,5.174,0.302,11806
+discapacidad,Sin discapacidad,Hombres,16,Media superior,672598,978407,68.744,0.633,11806
+discapacidad,Sin discapacidad,Hombres,16,Superior,0,978407,0,0,11806
+discapacidad,Sin discapacidad,Total,16,No asiste,484496,1976580,24.512,0.415,23587
+discapacidad,Sin discapacidad,Total,16,Preescolar,0,1976580,0,0,23587
+discapacidad,Sin discapacidad,Total,16,Primaria,0,1976580,0,0,23587
+discapacidad,Sin discapacidad,Total,16,Secundaria,104446,1976580,5.284,0.216,23587
+discapacidad,Sin discapacidad,Total,16,Media superior,1387637,1976580,70.204,0.442,23587
+discapacidad,Sin discapacidad,Total,16,Superior,0,1976580,0,0,23587
+discapacidad,Sin discapacidad,Mujeres,17,No asiste,316604,958657,33.026,0.648,11598
+discapacidad,Sin discapacidad,Mujeres,17,Preescolar,0,958657,0,0,11598
+discapacidad,Sin discapacidad,Mujeres,17,Primaria,0,958657,0,0,11598
+discapacidad,Sin discapacidad,Mujeres,17,Secundaria,12841,958657,1.339,0.158,11598
+discapacidad,Sin discapacidad,Mujeres,17,Media superior,629212,958657,65.635,0.654,11598
+discapacidad,Sin discapacidad,Mujeres,17,Superior,0,958657,0,0,11598
+discapacidad,Sin discapacidad,Hombres,17,No asiste,306428,939673,32.61,0.664,10958
+discapacidad,Sin discapacidad,Hombres,17,Preescolar,0,939673,0,0,10958
+discapacidad,Sin discapacidad,Hombres,17,Primaria,0,939673,0,0,10958
+discapacidad,Sin discapacidad,Hombres,17,Secundaria,12665,939673,1.348,0.163,10958
+discapacidad,Sin discapacidad,Hombres,17,Media superior,620580,939673,66.042,0.671,10958
+discapacidad,Sin discapacidad,Hombres,17,Superior,0,939673,0,0,10958
+discapacidad,Sin discapacidad,Total,17,No asiste,623032,1898330,32.82,0.464,22556
+discapacidad,Sin discapacidad,Total,17,Preescolar,0,1898330,0,0,22556
+discapacidad,Sin discapacidad,Total,17,Primaria,0,1898330,0,0,22556
+discapacidad,Sin discapacidad,Total,17,Secundaria,25506,1898330,1.344,0.114,22556
+discapacidad,Sin discapacidad,Total,17,Media superior,1249792,1898330,65.836,0.468,22556
+discapacidad,Sin discapacidad,Total,17,Superior,0,1898330,0,0,22556
+discapacidad,Sin discapacidad,Mujeres,18,No asiste,496588,954657,52.017,0.692,11479
+discapacidad,Sin discapacidad,Mujeres,18,Preescolar,0,954657,0,0,11479
+discapacidad,Sin discapacidad,Mujeres,18,Primaria,0,954657,0,0,11479
+discapacidad,Sin discapacidad,Mujeres,18,Secundaria,0,954657,0,0,11479
+discapacidad,Sin discapacidad,Mujeres,18,Media superior,105356,954657,11.036,0.434,11479
+discapacidad,Sin discapacidad,Mujeres,18,Superior,352713,954657,36.947,0.668,11479
+discapacidad,Sin discapacidad,Hombres,18,No asiste,503518,935753,53.809,0.676,11963
+discapacidad,Sin discapacidad,Hombres,18,Preescolar,0,935753,0,0,11963
+discapacidad,Sin discapacidad,Hombres,18,Primaria,0,935753,0,0,11963
+discapacidad,Sin discapacidad,Hombres,18,Secundaria,0,935753,0,0,11963
+discapacidad,Sin discapacidad,Hombres,18,Media superior,99414,935753,10.624,0.418,11963
+discapacidad,Sin discapacidad,Hombres,18,Superior,332821,935753,35.567,0.649,11963
+discapacidad,Sin discapacidad,Total,18,No asiste,1000106,1890410,52.904,0.484,23442
+discapacidad,Sin discapacidad,Total,18,Preescolar,0,1890410,0,0,23442
+discapacidad,Sin discapacidad,Total,18,Primaria,0,1890410,0,0,23442
+discapacidad,Sin discapacidad,Total,18,Secundaria,0,1890410,0,0,23442
+discapacidad,Sin discapacidad,Total,18,Media superior,204770,1890410,10.832,0.301,23442
+discapacidad,Sin discapacidad,Total,18,Superior,685534,1890410,36.264,0.466,23442
+discapacidad,Sin discapacidad,Mujeres,19,No asiste,543214,925746,58.679,0.684,11411
+discapacidad,Sin discapacidad,Mujeres,19,Preescolar,0,925746,0,0,11411
+discapacidad,Sin discapacidad,Mujeres,19,Primaria,0,925746,0,0,11411
+discapacidad,Sin discapacidad,Mujeres,19,Secundaria,0,925746,0,0,11411
+discapacidad,Sin discapacidad,Mujeres,19,Media superior,26777,925746,2.892,0.233,11411
+discapacidad,Sin discapacidad,Mujeres,19,Superior,355755,925746,38.429,0.675,11411
+discapacidad,Sin discapacidad,Hombres,19,No asiste,548401,907414,60.436,0.662,11986
+discapacidad,Sin discapacidad,Hombres,19,Preescolar,0,907414,0,0,11986
+discapacidad,Sin discapacidad,Hombres,19,Primaria,0,907414,0,0,11986
+discapacidad,Sin discapacidad,Hombres,19,Secundaria,0,907414,0,0,11986
+discapacidad,Sin discapacidad,Hombres,19,Media superior,25131,907414,2.77,0.222,11986
+discapacidad,Sin discapacidad,Hombres,19,Superior,333882,907414,36.795,0.653,11986
+discapacidad,Sin discapacidad,Total,19,No asiste,1091615,1833160,59.548,0.476,23397
+discapacidad,Sin discapacidad,Total,19,Preescolar,0,1833160,0,0,23397
+discapacidad,Sin discapacidad,Total,19,Primaria,0,1833160,0,0,23397
+discapacidad,Sin discapacidad,Total,19,Secundaria,0,1833160,0,0,23397
+discapacidad,Sin discapacidad,Total,19,Media superior,51908,1833160,2.832,0.161,23397
+discapacidad,Sin discapacidad,Total,19,Superior,689637,1833160,37.62,0.47,23397
+discapacidad,Sin discapacidad,Mujeres,20,No asiste,597701,936002,63.857,0.661,11618
+discapacidad,Sin discapacidad,Mujeres,20,Preescolar,0,936002,0,0,11618
+discapacidad,Sin discapacidad,Mujeres,20,Primaria,0,936002,0,0,11618
+discapacidad,Sin discapacidad,Mujeres,20,Secundaria,0,936002,0,0,11618
+discapacidad,Sin discapacidad,Mujeres,20,Media superior,6766,936002,0.723,0.117,11618
+discapacidad,Sin discapacidad,Mujeres,20,Superior,331535,936002,35.42,0.658,11618
+discapacidad,Sin discapacidad,Hombres,20,No asiste,593099,917468,64.645,0.651,11882
+discapacidad,Sin discapacidad,Hombres,20,Preescolar,0,917468,0,0,11882
+discapacidad,Sin discapacidad,Hombres,20,Primaria,0,917468,0,0,11882
+discapacidad,Sin discapacidad,Hombres,20,Secundaria,0,917468,0,0,11882
+discapacidad,Sin discapacidad,Hombres,20,Media superior,6487,917468,0.707,0.114,11882
+discapacidad,Sin discapacidad,Hombres,20,Superior,317881,917468,34.648,0.647,11882
+discapacidad,Sin discapacidad,Total,20,No asiste,1190800,1853470,64.247,0.464,23500
+discapacidad,Sin discapacidad,Total,20,Preescolar,0,1853470,0,0,23500
+discapacidad,Sin discapacidad,Total,20,Primaria,0,1853470,0,0,23500
+discapacidad,Sin discapacidad,Total,20,Secundaria,0,1853470,0,0,23500
+discapacidad,Sin discapacidad,Total,20,Media superior,13253,1853470,0.715,0.082,23500
+discapacidad,Sin discapacidad,Total,20,Superior,649416,1853470,35.038,0.462,23500
+discapacidad,Sin discapacidad,Mujeres,21,No asiste,630313,940260,67.036,0.66,11167
+discapacidad,Sin discapacidad,Mujeres,21,Preescolar,0,940260,0,0,11167
+discapacidad,Sin discapacidad,Mujeres,21,Primaria,0,940260,0,0,11167
+discapacidad,Sin discapacidad,Mujeres,21,Secundaria,0,940260,0,0,11167
+discapacidad,Sin discapacidad,Mujeres,21,Media superior,0,940260,0,0,11167
+discapacidad,Sin discapacidad,Mujeres,21,Superior,309947,940260,32.964,0.66,11167
+discapacidad,Sin discapacidad,Hombres,21,No asiste,629133,921641,68.262,0.661,10915
+discapacidad,Sin discapacidad,Hombres,21,Preescolar,0,921641,0,0,10915
+discapacidad,Sin discapacidad,Hombres,21,Primaria,0,921641,0,0,10915
+discapacidad,Sin discapacidad,Hombres,21,Secundaria,0,921641,0,0,10915
+discapacidad,Sin discapacidad,Hombres,21,Media superior,0,921641,0,0,10915
+discapacidad,Sin discapacidad,Hombres,21,Superior,292508,921641,31.738,0.661,10915
+discapacidad,Sin discapacidad,Total,21,No asiste,1259446,1861901,67.643,0.467,22082
+discapacidad,Sin discapacidad,Total,21,Preescolar,0,1861901,0,0,22082
+discapacidad,Sin discapacidad,Total,21,Primaria,0,1861901,0,0,22082
+discapacidad,Sin discapacidad,Total,21,Secundaria,0,1861901,0,0,22082
+discapacidad,Sin discapacidad,Total,21,Media superior,0,1861901,0,0,22082
+discapacidad,Sin discapacidad,Total,21,Superior,602455,1861901,32.357,0.467,22082
+discapacidad,Sin discapacidad,Mujeres,22,No asiste,670900,901268,74.44,0.632,10488
+discapacidad,Sin discapacidad,Mujeres,22,Preescolar,0,901268,0,0,10488
+discapacidad,Sin discapacidad,Mujeres,22,Primaria,0,901268,0,0,10488
+discapacidad,Sin discapacidad,Mujeres,22,Secundaria,0,901268,0,0,10488
+discapacidad,Sin discapacidad,Mujeres,22,Media superior,0,901268,0,0,10488
+discapacidad,Sin discapacidad,Mujeres,22,Superior,230368,901268,25.56,0.632,10488
+discapacidad,Sin discapacidad,Hombres,22,No asiste,654976,883422,74.141,0.632,10570
+discapacidad,Sin discapacidad,Hombres,22,Preescolar,0,883422,0,0,10570
+discapacidad,Sin discapacidad,Hombres,22,Primaria,0,883422,0,0,10570
+discapacidad,Sin discapacidad,Hombres,22,Secundaria,0,883422,0,0,10570
+discapacidad,Sin discapacidad,Hombres,22,Media superior,0,883422,0,0,10570
+discapacidad,Sin discapacidad,Hombres,22,Superior,228446,883422,25.859,0.632,10570
+discapacidad,Sin discapacidad,Total,22,No asiste,1325876,1784690,74.292,0.447,21058
+discapacidad,Sin discapacidad,Total,22,Preescolar,0,1784690,0,0,21058
+discapacidad,Sin discapacidad,Total,22,Primaria,0,1784690,0,0,21058
+discapacidad,Sin discapacidad,Total,22,Secundaria,0,1784690,0,0,21058
+discapacidad,Sin discapacidad,Total,22,Media superior,0,1784690,0,0,21058
+discapacidad,Sin discapacidad,Total,22,Superior,458814,1784690,25.708,0.447,21058
+discapacidad,Sin discapacidad,Mujeres,23,No asiste,752656,909707,82.736,0.543,10643
+discapacidad,Sin discapacidad,Mujeres,23,Preescolar,0,909707,0,0,10643
+discapacidad,Sin discapacidad,Mujeres,23,Primaria,0,909707,0,0,10643
+discapacidad,Sin discapacidad,Mujeres,23,Secundaria,0,909707,0,0,10643
+discapacidad,Sin discapacidad,Mujeres,23,Media superior,0,909707,0,0,10643
+discapacidad,Sin discapacidad,Mujeres,23,Superior,157051,909707,17.264,0.543,10643
+discapacidad,Sin discapacidad,Hombres,23,No asiste,744165,891693,83.455,0.535,10601
+discapacidad,Sin discapacidad,Hombres,23,Preescolar,0,891693,0,0,10601
+discapacidad,Sin discapacidad,Hombres,23,Primaria,0,891693,0,0,10601
+discapacidad,Sin discapacidad,Hombres,23,Secundaria,0,891693,0,0,10601
+discapacidad,Sin discapacidad,Hombres,23,Media superior,0,891693,0,0,10601
+discapacidad,Sin discapacidad,Hombres,23,Superior,147528,891693,16.545,0.535,10601
+discapacidad,Sin discapacidad,Total,23,No asiste,1496821,1801400,83.092,0.381,21244
+discapacidad,Sin discapacidad,Total,23,Preescolar,0,1801400,0,0,21244
+discapacidad,Sin discapacidad,Total,23,Primaria,0,1801400,0,0,21244
+discapacidad,Sin discapacidad,Total,23,Secundaria,0,1801400,0,0,21244
+discapacidad,Sin discapacidad,Total,23,Media superior,0,1801400,0,0,21244
+discapacidad,Sin discapacidad,Total,23,Superior,304579,1801400,16.908,0.381,21244
+discapacidad,Sin discapacidad,Mujeres,24,No asiste,801308,913247,87.743,0.468,10810
+discapacidad,Sin discapacidad,Mujeres,24,Preescolar,0,913247,0,0,10810
+discapacidad,Sin discapacidad,Mujeres,24,Primaria,0,913247,0,0,10810
+discapacidad,Sin discapacidad,Mujeres,24,Secundaria,0,913247,0,0,10810
+discapacidad,Sin discapacidad,Mujeres,24,Media superior,0,913247,0,0,10810
+discapacidad,Sin discapacidad,Mujeres,24,Superior,111939,913247,12.257,0.468,10810
+discapacidad,Sin discapacidad,Hombres,24,No asiste,786320,895163,87.841,0.476,10351
+discapacidad,Sin discapacidad,Hombres,24,Preescolar,0,895163,0,0,10351
+discapacidad,Sin discapacidad,Hombres,24,Primaria,0,895163,0,0,10351
+discapacidad,Sin discapacidad,Hombres,24,Secundaria,0,895163,0,0,10351
+discapacidad,Sin discapacidad,Hombres,24,Media superior,0,895163,0,0,10351
+discapacidad,Sin discapacidad,Hombres,24,Superior,108843,895163,12.159,0.476,10351
+discapacidad,Sin discapacidad,Total,24,No asiste,1587628,1808410,87.791,0.334,21161
+discapacidad,Sin discapacidad,Total,24,Preescolar,0,1808410,0,0,21161
+discapacidad,Sin discapacidad,Total,24,Primaria,0,1808410,0,0,21161
+discapacidad,Sin discapacidad,Total,24,Secundaria,0,1808410,0,0,21161
+discapacidad,Sin discapacidad,Total,24,Media superior,0,1808410,0,0,21161
+discapacidad,Sin discapacidad,Total,24,Superior,220782,1808410,12.209,0.334,21161
