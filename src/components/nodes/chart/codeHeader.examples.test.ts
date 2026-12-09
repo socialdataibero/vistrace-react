@@ -45,7 +45,7 @@ const MAP_ROWS: Record<string, unknown>[] = [
 ];
 
 const EXAMPLES = [
-  { name: "barras con Plot", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Porcentaje por entidad" },
+  { name: "barras con Plot", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Porcentaje por entidad de la región Sur-Sureste" },
   { name: "coropleta", columns: MAP_COLUMNS, rows: MAP_ROWS, title: "Porcentaje por entidad" },
   { name: "figura con d3", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Las diez entidades con el porcentaje más alto" },
 ];
@@ -118,10 +118,53 @@ describe("example 1 (bars) stays legible with one bar per entity", () => {
     }
   });
 
+  it("with the 8 states of one region and the step's default height, the rows do not make it taller than the step", async () => {
+    const size = { width: 640, height: 279 };
+    const rows = Array.from({ length: 8 }, (_, i) => ({ entidad: `Entidad ${i + 1}`, pct: 60 - i * 5 }));
+    const restore = installJsdomStubs(size);
+    try {
+      const { answer, html } = await sandbox.draw({
+        codigo: BLOCKS[0] ?? "",
+        datos: rows,
+        columnas: TABLE_COLUMNS.map(({ name, type }) => ({ name, type })),
+        totalFilas: rows.length,
+        size,
+      });
+      expect(answer).toMatchObject({ tipo: "dibujada" });
+      const svgHeight = Number(/<svg[^>]*\sheight="(\d+(?:\.\d+)?)"/.exec(html)?.[1]);
+      expect(svgHeight).toBeGreaterThanOrEqual(18 * rows.length);
+      expect(svgHeight).toBeLessThanOrEqual(size.height);
+    } finally {
+      restore();
+    }
+  });
+
+  it("keeps one region (8 states, not 32): its query, question, title and subtitle say Sur-Sureste", () => {
+    const block = BLOCKS[0] ?? "";
+    expect(readCodeHeader(block).keys.SQL).toBe(
+      "SELECT entidad, pct FROM input WHERE anio = 2020 AND sexo = 'Total' AND region = 'Sur-Sureste' AND pct IS NOT NULL ORDER BY pct DESC",
+    );
+    expect(readCodeHeader(block).keys.Pregunta).toContain("región Sur-Sureste");
+    expect(block).toContain('title: titulo("Porcentaje por entidad de la región Sur-Sureste")');
+    expect(block).toMatch(/subtitle: subtitulo\("Región Sur-Sureste · /);
+  });
+
   it("§3 states the exception to «height tal cual» that the example uses", () => {
     const flat = DOC.replace(/\s+/g, " ");
     expect(flat).toContain("`height: Math.max(height, 18 * datos.length + 40)`");
     expect(BLOCKS[0]).toContain("height: Math.max(height, 18 * datos.length + 40),");
+  });
+
+  it("§3 says the frame shrinks a tall chart only down to 40 % (runtime.js REDUCCION_MINIMA) and the rest scrolls", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("pero no a menos del 40 % de su tamaño");
+    expect(flat).toContain("el resto se ve desplazándose dentro del paso");
+    expect(flat).not.toContain("se reduce entera para caber,");
+  });
+
+  it("§2 says when a third join repeats <nombre>_right: the left already has both <nombre> and <nombre>_right (join.ts renames only a name the left has)", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("Si la izquierda ya trae `<nombre>` y `<nombre>_right` y la derecha trae otra `<nombre>`");
   });
 });
 
@@ -147,11 +190,48 @@ describe("the standard and the help describe what the canvas and the frame reall
     expect(help("ruleInput")).toContain("«Unir tablas»");
   });
 
-  it("the row limit is stated for every step but JavaScript, not only after a query", () => {
+  it("the row limit: a JavaScript step hands over every row it produces but also receives at most 250, so it is no way around the limit", () => {
+    const flat = DOC.replace(/\s+/g, " ");
     expect(DOC).not.toContain("si viene de una consulta");
-    expect(DOC).toContain("como máximo **250 filas**, salvo después de un paso JavaScript");
-    expect(help("ruleInput")).not.toContain("si viene de una consulta");
-    expect(help("ruleInput")).toContain("salvo después de un paso JavaScript");
+    expect(flat).not.toContain("salvo después de un paso JavaScript");
+    expect(flat).toContain("Este paso recibe **un solo paso anterior** y como máximo **250 filas** (el paso te avisa cuando recibe menos de las que hay).");
+    expect(flat).toContain(
+      "Un paso JavaScript entrega todas las filas que produce, pero él también recibe como máximo 250 filas de su paso anterior: no sirve para pasar más de 250 filas de una tabla.",
+    );
+    expect(help("ruleInput")).toBe(
+      "Este paso recibe un solo paso anterior y hasta 250 filas. Une dos tablas antes con «Unir tablas»; agrupa y filtra en una «Consulta SQL».",
+    );
+    expect(help("ruleInput")).not.toContain("JavaScript");
+  });
+
+  it("§2 names one way for charts with many marks (one JSON text cell per group), and says it is not the normal way", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("Solo para gráficas que necesitan muchas marcas, y no como forma normal:");
+    expect(flat).toContain("una fila por estado con sus municipios como texto JSON");
+    expect(flat).toContain("léela en el código con `JSON.parse`");
+  });
+
+  it("§2 states the names after «Unir tablas»: the right join column is dropped and a repeated name arrives as <nombre>_right", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("`<nombre>_right`");
+    expect(flat).toContain("sin su columna de unión");
+    expect(flat).toContain("la de la primera unión queda sin sufijo y la de la segunda llega con `_right`");
+  });
+
+  it("§2 says when two joins of the same table give a suffix-free first copy, and warns that a third name clash repeats <nombre>_right (join.ts never checks it)", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).not.toContain("Si unes dos veces la misma tabla, la de la primera unión");
+    expect(flat).toContain("Si unes dos veces la misma tabla a una que no comparte nombres de columna con ella");
+    expect(flat).toContain("el nombre `<nombre>_right` se repite: quita antes esa columna de la derecha con una «Consulta SQL»");
+  });
+
+  it("§2 says a «Consulta SQL» may name other tables of the account, and «Unir tablas» stays the house way", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    expect(flat).toContain("Una «Consulta SQL» también puede nombrar, además de `input`, otras tablas de tu cuenta");
+    expect(flat).toContain("`estados_1`");
+    expect(flat).toContain("la misma tabla dos veces");
+    expect(flat).toContain("depende de ese nombre de tabla");
+    expect(flat).toContain("la forma de la casa sigue siendo «Unir tablas»");
   });
 
   it("fetch exists in the frame but cannot connect: the standard says there is no network", () => {

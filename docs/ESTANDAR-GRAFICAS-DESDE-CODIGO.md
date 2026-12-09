@@ -37,11 +37,26 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
 ## 2. Los datos
 
 - Los datos llegan en `datos`, una fila por objeto. Nunca pegues filas ni coordenadas en el código.
-- Este paso recibe **un solo paso anterior** y como máximo **250 filas**, salvo después de un paso JavaScript, que
-  entrega todas (el paso te avisa cuando recibe menos de las que hay). Una «Consulta SQL» también recibe un solo
+- Este paso recibe **un solo paso anterior** y como máximo **250 filas** (el paso te avisa cuando recibe menos de las
+  que hay). Un paso JavaScript entrega todas las filas que produce, pero él también recibe como máximo 250 filas de
+  su paso anterior: no sirve para pasar más de 250 filas de una tabla. Una «Consulta SQL» también recibe un solo
   paso anterior: si los datos vienen de dos tablas (por ejemplo, la geometría y los valores), únelas con un paso
   «Unir tablas»; la tabla izquierda es la que llega a su entrada de arriba (la entrada 1). Agrupa, filtra y ordena en
   SQL.
+- Solo para gráficas que necesitan muchas marcas, y no como forma normal: si son más de 250, agrupa en la consulta
+  una celda de texto por grupo (por ejemplo, una fila por estado con sus municipios como texto JSON) y léela en el
+  código con `JSON.parse`.
+- Después de «Unir tablas» llegan todas las columnas de la tabla izquierda con su nombre y las de la derecha sin su
+  columna de unión; una columna de la derecha que se llama igual que una de la izquierda llega como
+  `<nombre>_right` (por ejemplo, `entidad_right`). Si unes dos veces la misma tabla a una que no comparte nombres de
+  columna con ella (por ejemplo, `migracion` con `estados`, una vez por el origen y otra por el destino), la de la
+  primera unión queda sin sufijo y la de la segunda llega con `_right`. Si la izquierda ya trae `<nombre>` y `<nombre>_right`
+  y la derecha trae otra `<nombre>`, el nombre `<nombre>_right` se repite: quita antes esa columna de la derecha con una
+  «Consulta SQL».
+- Una «Consulta SQL» también puede nombrar, además de `input`, otras tablas de tu cuenta, con el nombre que muestra
+  el panel «Datos», que puede llevar un sufijo, como `estados_1`. Es la forma práctica cuando necesitas la misma tabla
+  dos veces (por ejemplo, el origen y el destino); una receta escrita así depende de ese nombre de tabla. Para juntar
+  dos tablas, la forma de la casa sigue siendo «Unir tablas».
 - En el catálogo de datos la clave de entidad es `cve_ent` (número del 1 al 32; 0 es «Nacional») y el nombre es
   `entidad`. Une siempre por `cve_ent`, nunca por el nombre.
 - Una columna `geometry` llega como texto con GeoJSON: conviértela con `JSON.parse`.
@@ -56,7 +71,9 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
   `y`, `color`); `marks` (la marca principal, luego las etiquetas, la línea base al final).
 - Con una barra o un renglón por fila, `height` tal cual deja unos 9 px por barra con 32 filas y los textos se
   enciman: escribe `height: Math.max(height, 18 * datos.length + 40)` (18 px por fila). Si la gráfica queda más alta
-  que el paso, se reduce entera para caber, sin que los textos se encimen; agranda el paso para verla a su tamaño.
+  que el paso, se reduce entera, sin que los textos se encimen, pero no a menos del 40 % de su tamaño: si es más de
+  dos veces y media más alta que el paso, el resto se ve desplazándose dentro del paso. Agranda el paso para verla a
+  su tamaño.
 - Columnas por nombre y entre comillas (`x: "pct"`); valores a la vista: márgenes, giros y dominios como números.
 - Textos con `titulo()`, `subtitulo()` y `pie()`: el título dice qué se mide; el subtítulo, población, periodo y
   unidad; el pie, la fuente y qué representa cada marca. Este paso no dibuja ningún título por su cuenta.
@@ -76,13 +93,13 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
 
 ```js
 // Forma: Barras horizontales
-// Pregunta: ¿En qué entidades es más alto el porcentaje?
+// Pregunta: ¿En qué entidades de la región Sur-Sureste es más alto el porcentaje?
 // Filas: entidad (texto), pct (número: porcentaje); una fila por entidad, de mayor a menor
 // Tablas: indicador
-// SQL: SELECT entidad, pct FROM input WHERE anio = 2020 AND sexo = 'Total' AND cve_ent > 0 AND pct IS NOT NULL ORDER BY pct DESC
+// SQL: SELECT entidad, pct FROM input WHERE anio = 2020 AND sexo = 'Total' AND region = 'Sur-Sureste' AND pct IS NOT NULL ORDER BY pct DESC
 Plot.plot({
-  title: titulo("Porcentaje por entidad"),
-  subtitle: subtitulo("Total de la población · 2020"),
+  title: titulo("Porcentaje por entidad de la región Sur-Sureste"),
+  subtitle: subtitulo("Región Sur-Sureste · total de la población · 2020"),
   caption: pie("Datos de muestra (sintéticos) · cada barra es el porcentaje de la entidad."),
   width,
   height: Math.max(height, 18 * datos.length + 40),

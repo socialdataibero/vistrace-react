@@ -41,6 +41,15 @@ describe("CodeStructureHelp", () => {
     expect(items.map((item) => item.textContent)).toEqual(RULES.map((rule) => t(`charts.codeStep.help.${rule}`)));
   });
 
+  it("the row rule says 250 rows with no JavaScript exception (a JavaScript step also receives at most 250)", () => {
+    render(<CodeStructureHelp />);
+    fireEvent.click(button());
+    const items = within(screen.getByRole("dialog")).getAllByRole("listitem");
+    expect(items[RULES.indexOf("ruleInput")].textContent).toBe(
+      "Este paso recibe un solo paso anterior y hasta 250 filas. Une dos tablas antes con «Unir tablas»; agrupa y filtra en una «Consulta SQL».",
+    );
+  });
+
   it("the template wraps its long lines instead of hiding them behind a sideways scroll («// Tablas:» is wider than the dialog)", () => {
     render(<CodeStructureHelp />);
     fireEvent.click(button());

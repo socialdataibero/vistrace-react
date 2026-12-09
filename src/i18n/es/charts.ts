@@ -174,7 +174,7 @@ export const charts = {
       rulePlot: "Con Plot: una sola expresión Plot.plot({ … }), o hasta dos líneas const antes. Con d3, o con más preparación, termina con return.",
       ruleOrder: "Dentro de Plot.plot: textos (titulo, subtitulo, pie), tamaño (width, height y márgenes), style, projection si es un mapa, ejes y color, y al final marks.",
       ruleData: "Los datos salen de datos; nunca pegues filas en el código.",
-      ruleInput: "Este paso recibe un solo paso anterior y hasta 250 filas, salvo después de un paso JavaScript. Une dos tablas antes con «Unir tablas»; agrupa y filtra en una «Consulta SQL».",
+      ruleInput: "Este paso recibe un solo paso anterior y hasta 250 filas. Une dos tablas antes con «Unir tablas»; agrupa y filtra en una «Consulta SQL».",
     },
   },
   chart: {
