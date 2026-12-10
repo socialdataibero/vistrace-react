@@ -150,8 +150,9 @@
 }
 
 /* Ficha de tipo de gráfica «gris hasta elegir» (decisión del dueño, 2026-12-10): reemplaza los colores de
-   globals.css .chart-type-btn, :hover y .selected en las fichas que se pueden elegir. Solo colores: tamaño,
-   relleno, borde de 1.5px, radio y separación siguen saliendo de globals.css. La que no se puede elegir queda
+   globals.css .chart-type-btn, :hover y .selected en las fichas que se pueden elegir. Solo colores y el grosor de
+   la elegida: tamaño, relleno, borde de 1.5px, radio y separación siguen saliendo de globals.css (las negritas
+   pueden partir el nombre de la elegida si la cuadrícula mide 236 px o menos; ver docs/GUIA-FRONTEND.md). La que no se puede elegir queda
    como hoy (con el ícono en gris). Los íconos leen --vt-chart-icon-strong/-soft (tokens.css). */
 .chart-type-btn:not([aria-disabled="true"]) {
   background: var(--vt-surface);
