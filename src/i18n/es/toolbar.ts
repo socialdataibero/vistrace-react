@@ -8,4 +8,6 @@ export const toolbar = {
   aiAssistantUnread: "El asistente tiene una respuesta nueva.",
   /** Aviso para lectores de pantalla al agregar un paso desde la barra inferior. */
   stepAdded: "Se agregó el paso «{label}» y quedó seleccionado.",
+  /** Aviso para lectores de pantalla cuando el paso agregado desde la barra quedó conectado al paso elegido. */
+  stepAddedConnected: "Se agregó el paso «{label}», conectado a «{source}», y quedó seleccionado.",
 } as const;
