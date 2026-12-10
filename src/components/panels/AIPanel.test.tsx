@@ -1246,6 +1246,8 @@ describe("AIPanel asks before changing the analysis", () => {
     expect(onStatusChange).toHaveBeenLastCalledWith("idle");
   });
 
+  // React updates the outcome between two discrete clicks, so the second one already sees it is no longer waiting;
+  // `decidingRef` in the panel is only a second guard and this test does not exercise it on its own.
   it("applies once on a double click (7.3-7)", async () => {
     const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
     const button = allowButton();
@@ -1428,6 +1430,30 @@ describe("AIPanel asks before changing the analysis", () => {
   it("announces a proposal that arrives with the panel open", async () => {
     await propose({ reply: "Agregué la fuente", plan: fuentePlan });
     expect(statusRegion()).toHaveTextContent(t("ai.panel.proposal.arrived"));
+  });
+
+  it("shows the notes that onApplyPlan returns under the reply after «Permitir» (L5)", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué la fuente", plan: fuentePlan }));
+    render(<AIPanel onApplyPlan={vi.fn(async () => ["Nota del orquestador."])} />);
+    send("Crea una fuente");
+    fireEvent.click(await screen.findByRole("button", { name: t("ai.panel.proposal.allow") }));
+    await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+    const bubble = screen.getByText(tp("ai.panel.proposal.allowed", 1)).closest(".chat-bubble-ai")!;
+    expect(bubble.textContent).toContain(`Agregué la fuente\n\n${t("ai.panel.notes")}\n- Nota del orquestador.`);
+  });
+
+  it("announces the applied changes and marks the answer unread when the panel was hidden while applying", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué la fuente", plan: fuentePlan }));
+    const applying = deferred<string[]>();
+    const onApplyPlan = vi.fn(() => applying.promise);
+    const onStatusChange = vi.fn<(status: AIAssistantStatus) => void>();
+    const { rerender } = render(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} />);
+    send("Crea una fuente");
+    fireEvent.click(await screen.findByRole("button", { name: t("ai.panel.proposal.allow") }));
+    rerender(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} open={false} />);
+    await act(async () => applying.resolve([]));
+    expect(statusRegion()).toHaveTextContent(t("ai.panel.proposal.allowedHidden"));
+    expect(onStatusChange).toHaveBeenLastCalledWith("unread");
   });
 
   it("is working while it applies and blocks sending, then idle (7.3-12)", async () => {
