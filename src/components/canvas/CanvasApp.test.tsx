@@ -11,6 +11,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useIberoStore } from "@/stores/iberoStore";
 import { t } from "@/i18n";
+import { getStepDisplayName } from "@/lib/stepDisplayName";
 import { WELCOME_DISMISSED_KEY } from "@/components/help/WelcomeDialog";
 import { SIDEBAR_STORAGE_KEY } from "./CanvasSidebar";
 
@@ -23,6 +24,19 @@ vi.mock("./InfiniteCanvas", () => ({
     return <div>Canvas surface</div>;
   },
 }));
+/** Last props the data panel received: lets a test call a callback of an older render. The real panel renders. */
+const dataPanelProps = vi.hoisted(() => ({ current: null as { onAddFromNode: (tableName: string) => void } | null }));
+vi.mock("@/components/panels/DataPanel", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/panels/DataPanel")>();
+  const RealDataPanel = actual.default;
+  return {
+    ...actual,
+    default: (props: Parameters<typeof RealDataPanel>[0]) => {
+      dataPanelProps.current = props;
+      return <RealDataPanel {...props} />;
+    },
+  };
+});
 vi.mock("@/db/duckdb", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/db/duckdb")>()),
   clearAllTables: vi.fn(async () => {}),
@@ -325,6 +339,151 @@ describe("adding steps from the bottom toolbar", () => {
   });
 });
 
+/** Makes one step the single selected step, as a click on it does. */
+function selectNode(nodeId: string | null) {
+  const { result, unmount } = renderHook(() => useUIStore((state) => state.setSelectedNode));
+  act(() => result.current(nodeId));
+  unmount();
+}
+
+/**
+ * The fixture's frame once the state is loaded: fitted to its member `source` (480×500 at (10, 20)) with the
+ * frame padding, so its bottom is 560. Every new-flow `y` below is computed from it.
+ */
+async function expectFittedFixtureFrame() {
+  await screen.findByText("Canvas surface");
+  expect(canvasProps.current?.frames).toMatchObject([{ x: -18, y: -24, width: 560, height: 584 }]);
+}
+
+const positionOf = (nodeId: string) =>
+  (canvasProps.current?.nodePositions as Record<string, { x: number; y: number }>)[nodeId];
+
+describe("where the bottom toolbar puts a new step", () => {
+  const newNodeIds = (before: string[]) =>
+    Object.keys(dagStoreApi.getState().nodes).filter((nodeId) => !before.includes(nodeId));
+
+  it("connects the new step to the selected one, places it to its right and announces the connection", async () => {
+    startWithHandoff();
+    await expectFittedFixtureFrame();
+    const tools = screen.getByRole("region", { name: t("shell.app.toolsLabel") });
+    selectNode("result");
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const label = t("nodeTypes.types.table.label");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    fireEvent.click(within(tools).getByRole("button", { name: label }));
+
+    const [nodeId] = newNodeIds(before);
+    // 446 = 30 + 320 + 96 (right of `result`); 568 = 20 + 500 + 48 (below `source`, which takes the first spot).
+    expect(positionOf(nodeId)).toEqual({ x: 446, y: 568 });
+    expect(selectedNodeId()).toBe(nodeId);
+    expect(canvasProps.current?.revealRequest).toMatchObject({ nodeId, select: true });
+    expect(dagStoreApi.getState().edges.filter((edge) => edge.toNodeId === nodeId)).toEqual([]);
+    await act(() => vi.advanceTimersByTimeAsync(60));
+    expect(dagStoreApi.getState().edges.filter((edge) => edge.toNodeId === nodeId)).toEqual([
+      expect.objectContaining({ fromNodeId: "result", toNodeId: nodeId, toInputIndex: 0 }),
+    ]);
+    const status = within(tools).getByRole("status");
+    expect(status).toHaveTextContent(
+      t("toolbar.stepAddedConnected", {
+        label,
+        source: getStepDisplayName(dagStoreApi.getState().nodes.result),
+      }),
+    );
+    expect(status).toHaveTextContent("Se agregó el paso «Ver tabla», conectado a «tabla_resul», y quedó seleccionado.");
+  });
+
+  it("with nothing selected starts a new flow below the page, unconnected, with the usual announcement", async () => {
+    startWithHandoff();
+    await expectFittedFixtureFrame();
+    const tools = screen.getByRole("region", { name: t("shell.app.toolsLabel") });
+    expect(selectedNodeId()).toBeNull();
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const edgesBefore = dagStoreApi.getState().edges;
+    const label = t("nodeTypes.types.sql.label");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    fireEvent.click(within(tools).getByRole("button", { name: label }));
+    await act(() => vi.advanceTimersByTimeAsync(60));
+
+    const [nodeId] = newNodeIds(before);
+    // x = the page's left-most step (10); y = the lowest bottom (the frame, 560) + 160.
+    expect(positionOf(nodeId)).toEqual({ x: 10, y: 720 });
+    expect(dagStoreApi.getState().edges).toEqual(edgesBefore);
+    expect(within(tools).getByRole("status")).toHaveTextContent(t("toolbar.stepAdded", { label }));
+  });
+
+  it("a «Fuente de datos» never connects: it starts a new flow even with a step selected", async () => {
+    startWithHandoff();
+    await expectFittedFixtureFrame();
+    const tools = screen.getByRole("region", { name: t("shell.app.toolsLabel") });
+    selectNode("result");
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const edgesBefore = dagStoreApi.getState().edges;
+    const label = t("nodeTypes.types.from.label");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    fireEvent.click(within(tools).getByRole("button", { name: label }));
+    await act(() => vi.advanceTimersByTimeAsync(60));
+
+    const [nodeId] = newNodeIds(before);
+    expect(positionOf(nodeId)).toEqual({ x: 10, y: 720 });
+    expect(selectedNodeId()).toBe(nodeId);
+    expect(dagStoreApi.getState().edges).toEqual(edgesBefore);
+    const status = within(tools).getByRole("status");
+    expect(status).toHaveTextContent(t("toolbar.stepAdded", { label }));
+    expect(status).not.toHaveTextContent("conectado a");
+  });
+
+  it("never connects to a selected step of another page: a new flow here, unconnected, the usual announcement", async () => {
+    startWithHandoff((state) => {
+      state.canvas.pages.push({ id: "page-b", name: "Other", order: 1, iberoAnalysisId: "analysis-b" });
+      state.dag.nodes.other = {
+        id: "other", type: "table", pageId: "page-b", config: { hiddenColumns: [] },
+        inputIds: [], status: "idle", result: null,
+      };
+      state.nodePositions.other = { x: 30, y: 40 };
+    });
+    await expectFittedFixtureFrame();
+    const tools = screen.getByRole("region", { name: t("shell.app.toolsLabel") });
+    selectNode("other");
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const edgesBefore = dagStoreApi.getState().edges;
+    const label = t("nodeTypes.types.table.label");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    fireEvent.click(within(tools).getByRole("button", { name: label }));
+    await act(() => vi.advanceTimersByTimeAsync(60));
+
+    const [nodeId] = newNodeIds(before);
+    expect(dagStoreApi.getState().nodes[nodeId].pageId).toBe("page-a");
+    expect(positionOf(nodeId)).toEqual({ x: 10, y: 720 });
+    expect(dagStoreApi.getState().edges).toEqual(edgesBefore);
+    const status = within(tools).getByRole("status");
+    expect(status).toHaveTextContent(t("toolbar.stepAdded", { label }));
+    expect(status).not.toHaveTextContent("conectado a");
+  });
+
+  it("on a page whose only content is a frame, «Agregar fuente de datos» starts below the frame", async () => {
+    startWithHandoff((state) => {
+      state.dag = { nodes: {}, edges: [] };
+      state.nodePositions = {};
+      state.nodeSizes = {};
+      state.frames = (state.frames ?? []).map((frame) => ({ ...frame, nodeIds: [] }));
+    });
+    await screen.findByText("Canvas surface");
+    // The frame has no members, so it keeps its stored rectangle (bottom 700).
+    expect(canvasProps.current?.frames).toMatchObject([{ x: 0, y: 0, width: 600, height: 700 }]);
+
+    fireEvent.click(screen.getByRole("button", { name: t("help.emptyHint.addSource") }));
+
+    const [nodeId] = Object.keys(dagStoreApi.getState().nodes);
+    expect(dagStoreApi.getState().nodes[nodeId].type).toBe("from");
+    // x = FIRST_NODE_X (360), y = 700 + 160: outside the frame.
+    expect(positionOf(nodeId)).toEqual({ x: 360, y: 860 });
+  });
+});
+
 describe("adding steps from the data panel", () => {
   const { executeAll, executeNode } = dagStoreApi.getState();
   const ventas: DataTable = {
@@ -379,6 +538,44 @@ describe("adding steps from the data panel", () => {
       t("toolbar.stepAdded", { label: t("nodeTypes.types.from.label") }),
     );
     expect(button).toHaveFocus();
+  });
+
+  it("«open as source» twice starts two new flows below the page, at integer positions", async () => {
+    const user = userEvent.setup();
+    startWithHandoff();
+    await expectFittedFixtureFrame();
+    const button = screen.getByRole("button", { name: t("sidebar.data.row.openAsSource", { table: "ventas" }) });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+
+    await user.click(button);
+    const [first] = newNodeIds(before);
+    await user.click(button);
+    const [, second] = newNodeIds(before);
+
+    expect(positionOf(first)).toEqual({ x: 10, y: 720 });
+    // 1316 = 720 + 436 (the floor of a source, which has not grown yet) + 160.
+    expect(positionOf(second)).toEqual({ x: 10, y: 1316 });
+    for (const nodeId of [first, second]) {
+      expect(Number.isInteger(positionOf(nodeId).x)).toBe(true);
+      expect(Number.isInteger(positionOf(nodeId).y)).toBe(true);
+    }
+  });
+
+  it("«open as source» called twice from the same older callback still stacks the two flows", async () => {
+    startWithHandoff();
+    await expectFittedFixtureFrame();
+    // The catalogue's load button calls the callback it got before its download: no render between the calls.
+    const addFromNode = dataPanelProps.current!.onAddFromNode;
+    const before = Object.keys(dagStoreApi.getState().nodes);
+
+    act(() => {
+      addFromNode("ventas");
+      addFromNode("ventas");
+    });
+
+    const [first, second] = newNodeIds(before);
+    expect(positionOf(first)).toEqual({ x: 10, y: 720 });
+    expect(positionOf(second)).toEqual({ x: 10, y: 1316 });
   });
 
   it("a map flow reveals the chart step it selects, without forcing the selection on the canvas", async () => {
