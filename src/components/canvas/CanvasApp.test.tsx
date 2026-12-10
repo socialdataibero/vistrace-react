@@ -564,7 +564,7 @@ describe("adding steps from the data panel", () => {
   it("«open as source» called twice from the same older callback still stacks the two flows", async () => {
     startWithHandoff();
     await expectFittedFixtureFrame();
-    // The catalogue's load button calls the callback it got before its download: no render between the calls.
+    // A caller may use the callback of an older render: no render between the calls.
     const addFromNode = dataPanelProps.current!.onAddFromNode;
     const before = Object.keys(dagStoreApi.getState().nodes);
 

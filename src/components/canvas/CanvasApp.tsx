@@ -709,8 +709,8 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const handleAddFromNode = useCallback((tableName: string) => {
     const config: FromConfig = { tableName, filters: [] };
     const nodeId = addNode("from", config, currentPageId);
-    // A new flow below the page. The catalogue's load button calls this after its download, with the callback of
-    // an older render: read the steps, positions and frames now. The new step is in the store but not in `prev`.
+    // A new flow below the page. A caller may use the callback of an older render:
+    // read the steps, positions and frames now. The new step is in the store but not in `prev`.
     setNodePositions((prev) => {
       const page = collectPlacementPage({
         nodes: dagStoreApi.getState().nodes,
