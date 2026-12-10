@@ -1063,7 +1063,8 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   un parámetro con valor por omisión que lleva paréntesis (`(d, alto = Math.max(1, 2)) =>`, porque `ARROW_LIST` y
   `FUNCTION_LIST` piden `[^()]*`) ni una declaración después de una expresión regular con `//` en el mismo renglón.
   (3) La regla 4 no reconoce expresiones regulares literales: un `//` dentro de una podría contarse como comentario
-  (solo da nota si además el resto del renglón parece pares `clave: valor` y termina en `,`). Por esa misma condición
+  (solo da nota si además el resto del renglón parece pares `clave: valor` y termina en `,`); por eso la nota dice
+  «si lo es» y no lo da por hecho. Por esa misma condición
   no marca un comentario que se traga otra declaración (`const a = 1, // uno b = 2,` deja `b` sin declarar y, si
   el código la usa, el dibujo falla con «b is not defined»): busca solo pares `clave: valor`, como pide el contrato, para no dar nota bajo
   comentarios de prosa. (4) La nota de

@@ -840,7 +840,7 @@ describe("the notes of the step together", () => {
       "El código declara nombres que ya da el paso, y así los tapa: «a» (línea 1), «b» (línea 2), «c» (línea 3), y 2 más. Usa otros nombres.",
     );
     expect(describeCodeStepNote({ kind: "swallowed-code", line: 12 })).toBe(
-      "En la línea 12 parece haber código dentro de un comentario «//»: todo lo que sigue a «//» en ese renglón no corre.",
+      "En la línea 12 parece haber código dentro de un comentario «//»: si lo es, lo que sigue a «//» en ese renglón no corre.",
     );
     expect(describeCodeStepNote(unknown("x"))).toBe(describeCodeHeaderNote(unknown("x") as CodeHeaderNote));
   });

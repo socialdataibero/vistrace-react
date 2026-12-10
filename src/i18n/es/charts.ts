@@ -180,7 +180,7 @@ export const charts = {
       reservedNameMany: "El código declara nombres que ya da el paso, y así los tapa: {list}. Usa otros nombres.",
       reservedNameItem: "«{name}» (línea {line})",
       reservedNameMore: "y {count} más",
-      swallowedCode: "En la línea {line} parece haber código dentro de un comentario «//»: todo lo que sigue a «//» en ese renglón no corre.",
+      swallowedCode: "En la línea {line} parece haber código dentro de un comentario «//»: si lo es, lo que sigue a «//» en ese renglón no corre.",
       invalidMeasures: {
         one: "Un elemento del dibujo tiene una medida inválida (NaN, Infinity o negativa). Suele salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
         other: "{count} elementos del dibujo tienen medidas inválidas (NaN, Infinity o negativas). Suelen salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
