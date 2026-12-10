@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { dagStoreApi } from "@/stores/dagStore";
+import { CanvasFrame } from "@/types/canvas";
 import { DataTable } from "@/types/data";
 import { ChartConfig, FromConfig, JoinConfig, NodeType } from "@/types/nodes";
 import { DAGNode } from "@/engine/types";
@@ -9,12 +10,23 @@ import { SuggestedMapFlow } from "@/lib/columnSemantics";
 import { chooseMapLabelColumn, chooseMetricColumn } from "@/lib/canvasAIHelpers";
 import {
   buildFirstNodeVerticalPosition,
-  findAvailableNodePosition,
-  findRightmostAnchorNodeId,
+  collectPlacementPage,
+  newStepSize,
+  placeBlock,
+  type PlacementBlockStep,
 } from "@/lib/canvasPlacement";
-import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
-import { getDefaultNodeConfig } from "@/lib/nodeConfig";
+import { getBaseCanvasNodeHeight } from "@/lib/canvasLayout";
 import { t } from "@/i18n";
+
+const EMPTY_FRAMES: CanvasFrame[] = [];
+
+/** The four map steps as one block: two sources, their union, the map that reads it. */
+const MAP_BLOCK: PlacementBlockStep[] = [
+  { id: "map:geo", size: newStepSize("from"), inputs: [] },
+  { id: "map:data", size: newStepSize("from"), inputs: [] },
+  { id: "map:join", size: newStepSize("join"), inputs: [{ id: "map:geo", inputIndex: 0 }, { id: "map:data", inputIndex: 1 }] },
+  { id: "map:chart", size: newStepSize("chart"), inputs: [{ id: "map:join", inputIndex: 0 }] },
+];
 
 interface Params {
   addNode: (type: NodeType, config: object, pageId: string) => string;
@@ -22,6 +34,8 @@ interface Params {
   nodes: Record<string, DAGNode>;
   nodePositions: Record<string, { x: number; y: number }>;
   nodeSizes: Record<string, { width: number; height: number }>;
+  /** Frames (of any page; only the current page's count). New flows start below them. */
+  frames?: CanvasFrame[];
   tables: DataTable[];
   setNodePositions: React.Dispatch<React.SetStateAction<Record<string, { x: number; y: number }>>>;
   setSelectedNode: (id: string | null) => void;
@@ -36,6 +50,7 @@ export function useMapFlowCreation({
   nodes,
   nodePositions,
   nodeSizes,
+  frames = EMPTY_FRAMES,
   tables,
   setNodePositions,
   setSelectedNode,
@@ -69,47 +84,24 @@ export function useMapFlowCreation({
         return;
       }
 
-      const pageNodes = Object.entries(nodes).filter(([, n]) => n.pageId === currentPageId);
-      const visibleNodes = Object.fromEntries(pageNodes);
-      const anchorNodeId = findRightmostAnchorNodeId({
-        visibleNodes,
+      // The four steps hang from nothing on the page, so they start a new flow below it, laid out
+      // inside by the same rule (src/lib/canvasPlacement.ts).
+      const page = collectPlacementPage({
+        nodes,
+        pageId: currentPageId,
         nodePositions,
         nodeSizes,
-        getNodeWidth: (t) => getCanvasNodeWidth(t as NodeType),
-      }) ?? undefined;
-      const anchorNode = anchorNodeId ? nodes[anchorNodeId] : undefined;
-      const anchorPosition = anchorNodeId ? nodePositions[anchorNodeId] : undefined;
-      const anchorWidth = anchorNodeId && anchorNode ? (nodeSizes[anchorNodeId]?.width ?? getCanvasNodeWidth(anchorNode.type)) : 0;
-      const basePosition = !anchorNode || !anchorPosition
-        ? buildFirstNodeVerticalPosition({ surfaceHeight: typeof window !== "undefined" ? window.innerHeight : 900, nodeHeight: getCanvasNodeHeight("join", "", {}) })
-        : { x: anchorPosition.x + anchorWidth + 180, y: anchorPosition.y + 20 };
-
-      const draftNodes: Record<string, DAGNode> = { ...visibleNodes };
-      const draftPositions = { ...nodePositions };
-      const draftSizes = { ...nodeSizes };
-      let draftIndex = 0;
-
-      const reservePosition = (type: NodeType, preferred: { x: number; y: number }) => {
-        const position = findAvailableNodePosition({
-          type,
-          preferredPosition: preferred,
-          visibleNodes: draftNodes,
-          nodePositions: draftPositions,
-          nodeSizes: draftSizes,
-          getNodeWidth: (t) => getCanvasNodeWidth(t as NodeType),
-          getNodeHeight: (t) => getCanvasNodeHeight(t as NodeType, "", {}),
-        });
-        const draftId = `draft-map-${draftIndex++}`;
-        draftNodes[draftId] = { id: draftId, type, config: getDefaultNodeConfig(type), inputIds: [], result: null, status: "idle", pageId: currentPageId };
-        draftPositions[draftId] = position;
-        draftSizes[draftId] = { width: getCanvasNodeWidth(type), height: getCanvasNodeHeight(type, "", {}) };
-        return position;
-      };
-
-      const geoPosition = reservePosition("from", { x: basePosition.x - 60, y: basePosition.y - 170 });
-      const dataPosition = reservePosition("from", { x: basePosition.x - 60, y: basePosition.y + 150 });
-      const joinPosition = reservePosition("join", { x: basePosition.x + 360, y: basePosition.y - 10 });
-      const chartPosition = reservePosition("chart", { x: basePosition.x + 770, y: basePosition.y - 10 });
+        frames,
+        emptyPagePosition: buildFirstNodeVerticalPosition({
+          surfaceHeight: typeof window !== "undefined" ? window.innerHeight : 900,
+          nodeHeight: getBaseCanvasNodeHeight("from"),
+        }),
+      });
+      const placed = placeBlock({ page, steps: MAP_BLOCK });
+      const geoPosition = placed["map:geo"];
+      const dataPosition = placed["map:data"];
+      const joinPosition = placed["map:join"];
+      const chartPosition = placed["map:chart"];
 
       const geoSourceId = addNode("from", { tableName: geoTable.name, filters: [] } as FromConfig, currentPageId);
       const dataSourceId = addNode("from", { tableName: dataTable.name, filters: [] } as FromConfig, currentPageId);
@@ -133,6 +125,6 @@ export function useMapFlowCreation({
         void dagStoreApi.getState().executeAll();
       }, 80);
     },
-    [addNode, currentPageId, nodePositions, nodeSizes, nodes, onError, onRevealNode, setNodePositions, setSelectedNode, tables],
+    [addNode, currentPageId, frames, nodePositions, nodeSizes, nodes, onError, onRevealNode, setNodePositions, setSelectedNode, tables],
   );
 }

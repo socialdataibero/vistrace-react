@@ -98,7 +98,13 @@ describe("DataNodeComponent", () => {
     renderNode(makeNode("join"), { onAddDownstreamNode });
     fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "unión_abcde" }) }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Crear gráfica desde código" }));
-    expect(onAddDownstreamNode).toHaveBeenCalledWith("chart", expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }), CODE_CHART_CONFIG);
+    // The step no longer computes a position: the canvas places the new step from this one.
+    expect(onAddDownstreamNode).toHaveBeenCalledWith("chart", CODE_CHART_CONFIG);
+  });
+
+  it("shows no «+» without an add function", () => {
+    renderNode(makeNode("join"));
+    expect(screen.queryByRole("button", { name: t("nodes.shell.addNext", { name: "unión_abcde" }) })).toBeNull();
   });
 
   it("selects the step (without modifiers) when its root gets keyboard focus", () => {

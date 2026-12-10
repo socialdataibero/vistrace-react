@@ -18,10 +18,14 @@ import { getStepDisplayName } from "@/lib/stepDisplayName";
 import { CONTEXT_MENU_NODE_GROUPS, NODE_SHORTCUTS, type AddNodeHandler } from "@/lib/nodeConfig";
 import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
 import {
-  addNodeWithCollisionAvoidance,
+  buildFirstNodeVerticalPosition,
+  collectPlacementPage,
   findAvailableNodePosition,
+  newStepSize,
+  placeStep,
   rectanglesOverlap,
 } from "@/lib/canvasPlacement";
+import { getInputPortCount } from "@/lib/inputPorts";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
 import { visibleAreaCenter } from "@/lib/canvasZoom";
 import { useCanvasShareLinks } from "@/hooks/useCanvasShareLinks";
@@ -55,6 +59,14 @@ function getNodeHeight(type: string): number {
 
 function getMinNodeWidth(type: string): number {
   return MIN_NODE_WIDTH[type] ?? DEFAULT_MIN_NODE_WIDTH;
+}
+
+/** Where the first step of a page with no step and no frame goes (same point as CanvasApp's). */
+function firstStepPosition(type: NodeType): { x: number; y: number } {
+  return buildFirstNodeVerticalPosition({
+    surfaceHeight: typeof window !== "undefined" ? window.innerHeight : 900,
+    nodeHeight: getCanvasNodeHeight(type, "", {}),
+  });
 }
 
 interface Props {
@@ -326,6 +338,7 @@ export default function InfiniteCanvas({
       y: screenCenter.y,
       canvasX: center.x - 160,
       canvasY: center.y - 100,
+      avoidOverlap: true,
     });
   }, [closeMenus, getVisibleCenter, screenToCanvas, setCanvasContextMenu]);
 
@@ -601,27 +614,44 @@ export default function InfiniteCanvas({
     }
   }, [closeMenus, selectedNodeIds, setNodeSelection]);
 
-  // Add node from node's + button
-  const handleAddNodeForComponent = useCallback((
-    type: NodeType,
-    preferredPosition?: { x: number; y: number },
-    config?: Partial<NodeConfig>
-  ) => {
-    if (!preferredPosition) {
-      return onAddNode(type, undefined, config);
-    }
-    return addNodeWithCollisionAvoidance({
-      type,
-      config,
-      preferredPosition,
-      visibleNodes,
+  /** The steps and frames of this page, measured now, for the shared placement rule. */
+  const collectPage = useCallback((type: NodeType) =>
+    collectPlacementPage({
+      nodes: visibleNodes,
+      pageId: currentPageId,
       nodePositions,
       nodeSizes,
-      getNodeWidth,
-      getNodeHeight,
-      onAddNode,
+      frames,
+      emptyPagePosition: firstStepPosition(type),
+    }),
+  [currentPageId, frames, nodePositions, nodeSizes, visibleNodes]);
+
+  // «+» of a step and the step menu's «Crear gráfica» / «Ver tabla»: right of the source step, down its
+  // column to the first free place. A step without an input port (a source) starts a new flow below.
+  // The caller connects the new step.
+  const handleAddDownstreamFrom = useCallback((
+    sourceNodeId: string,
+    type: NodeType,
+    config?: Partial<NodeConfig>
+  ) => {
+    const position = placeStep({
+      page: collectPage(type),
+      size: newStepSize(type),
+      inputIds: getInputPortCount(type) > 0 ? [sourceNodeId] : [],
     });
-  }, [nodePositions, nodeSizes, onAddNode, visibleNodes]);
+    return onAddNode(type, position, config);
+  }, [collectPage, onAddNode]);
+
+  // «A» menu and one-letter shortcuts: they keep their point, but never land on another step.
+  const handleAddNodeAtFreePoint = useCallback((
+    type: NodeType,
+    position?: { x: number; y: number },
+    config?: Partial<NodeConfig>
+  ) => {
+    if (!position) return onAddNode(type, undefined, config);
+    const placed = placeStep({ page: collectPage(type), size: newStepSize(type), preferredPoint: position });
+    return onAddNode(type, placed, config);
+  }, [collectPage, onAddNode]);
 
   const moveSelection = useCallback((dx: number, dy: number, nodeIds?: string[]) => {
     for (const nodeId of nodeIds ?? getSelectionScope()) {
@@ -643,7 +673,7 @@ export default function InfiniteCanvas({
     handleDeleteNodes,
     onDeleteFrame,
     setSelectedFrameId,
-    onAddNode,
+    onAddNode: handleAddNodeAtFreePoint,
     closeMenus,
     clearSelection: clearAllSelection,
     selectedEdgeId,
@@ -682,11 +712,10 @@ export default function InfiniteCanvas({
     onRemoveEdge: removeConnection,
     visibleNodes,
     nodePositions,
-    getNodeWidth,
     getSelectionScope,
     handleDuplicateSelection,
     handleCopySelection,
-    onAddNode,
+    addDownstreamNode: handleAddDownstreamFrom,
     addEdge,
     copyNodeLink,
     copyFrameLink,
@@ -780,7 +809,7 @@ export default function InfiniteCanvas({
           onDuplicateNode={(nodeId) => {
             handleDuplicateSelection(getSelectionScope(nodeId));
           }}
-          onAddDownstreamNode={handleAddNodeForComponent}
+          onAddDownstreamNode={handleAddDownstreamFrom}
         />
       </CanvasSurface>
 
@@ -808,7 +837,7 @@ export default function InfiniteCanvas({
         edgeContextMenuTitle={edgeContextMenuTitle}
         edgeContextMenuItems={edgeContextMenuItems}
         nodeGroups={CONTEXT_MENU_NODE_GROUPS}
-        onAddNode={onAddNode}
+        onAddNode={canvasContextMenu?.avoidOverlap ? handleAddNodeAtFreePoint : onAddNode}
         onCloseMenus={closeMenus}
       />
 

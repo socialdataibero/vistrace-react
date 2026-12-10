@@ -6,14 +6,15 @@ import { dagStoreApi } from "@/stores/dagStore";
 import { canvasStoreApi } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
 import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
+import { getDefaultNodeConfig } from "@/lib/nodeConfig";
 import type { NodeConfig, NodeType } from "@/types/nodes";
 import InfiniteCanvas from "./InfiniteCanvas";
 
 // The real nodes layer, but it keeps the add callback InfiniteCanvas hands it, so a test can call it the
-// way any caller may (with or without a preferred position).
+// way the «+» of a step does (from a source step, with or without a config).
 const nodesLayer = vi.hoisted(() => ({
   onAddDownstreamNode: undefined as
-    | ((type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => string)
+    | ((sourceNodeId: string, type: NodeType, config?: Partial<NodeConfig>) => string)
     | undefined,
 }));
 vi.mock("./CanvasNodesLayer", async (importOriginal) => {
@@ -217,20 +218,170 @@ describe("InfiniteCanvas — adding a step keeps the palette item's config", () 
       renderCanvas({ onAddNode });
       fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.addNext", { name: `${t("nodes.defaultNames.table")}_aaaaa` }) }));
       fireEvent.click(screen.getByRole("menuitem", { name: "Crear gráfica desde código" }));
-      expect(onAddNode).toHaveBeenCalledWith("chart", expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) }), CODE_CHART_CONFIG);
+      // W16: 96 right of the first table, moved down below the second and third (250 + 377 + 48).
+      expect(onAddNode).toHaveBeenCalledWith("chart", { x: 516, y: 675 }, CODE_CHART_CONFIG);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("passes the config through with a preferred position and without one", () => {
+  it("places from the source step and passes the config through", () => {
     const onAddNode = vi.fn(() => "nuevo");
     renderCanvas({ onAddNode });
     const add = nodesLayer.onAddDownstreamNode!;
-    expect(add("chart", { x: 5000, y: 5000 }, CODE_CHART_CONFIG)).toBe("nuevo");
-    expect(onAddNode).toHaveBeenLastCalledWith("chart", { x: 5000, y: 5000 }, CODE_CHART_CONFIG);
-    expect(add("chart", undefined, CODE_CHART_CONFIG)).toBe("nuevo");
-    expect(onAddNode).toHaveBeenLastCalledWith("chart", undefined, CODE_CHART_CONFIG);
+    expect(add("aaaaa-1", "chart", CODE_CHART_CONFIG)).toBe("nuevo");
+    expect(onAddNode).toHaveBeenLastCalledWith("chart", { x: 516, y: 675 }, CODE_CHART_CONFIG);
+    // A source has no input: it starts a new flow below everything (min x 100, 250 + 377 + 160).
+    expect(add("aaaaa-1", "from")).toBe("nuevo");
+    expect(onAddNode).toHaveBeenLastCalledWith("from", { x: 100, y: 787 }, undefined);
+  });
+});
+
+describe("InfiniteCanvas — where a step added from the canvas goes (shared placement rule)", () => {
+  // The three tables of renderCanvas: (100, 50), (500, 150), (900, 250), each counted 320 × 377 (the
+  // table's floor; jsdom measures nothing).
+  const TABLES = [
+    { x: 100, y: 50, width: 320, height: 377 },
+    { x: 500, y: 150, width: 320, height: 377 },
+    { x: 900, y: 250, width: 320, height: 377 },
+  ];
+  const takenByTable = (point: { x: number; y: number }, size: { width: number; height: number }) =>
+    TABLES.some((table) =>
+      point.x < table.x + table.width + 48 && table.x < point.x + size.width + 48 &&
+      point.y < table.y + table.height + 48 && table.y < point.y + size.height + 48
+    );
+
+  beforeEach(() => {
+    const { result, unmount } = renderHook(() => useUIStore((state) => state.setActiveTool));
+    act(() => result.current("select"));
+    unmount();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * A canvas that remembers what it adds: onAddNode puts a real step in the store and its position in
+   * `positions`; `sync()` hands the positions back to the canvas so the next action sees the new step.
+   */
+  function renderRemembering(extraProps: Partial<React.ComponentProps<typeof InfiniteCanvas>> = {}) {
+    const pageId = canvasStoreApi.getState().currentPageId;
+    let positions: Record<string, { x: number; y: number }> = Object.fromEntries(
+      IDS.map((id, index) => [id, { x: 100 + index * 400, y: 50 + index * 100 }])
+    );
+    const onAddNode = vi.fn((type: NodeType, position?: { x: number; y: number }, _config?: Partial<NodeConfig>) => {
+      void _config;
+      const id = dagStoreApi.getState().addNode(type, getDefaultNodeConfig(type), pageId);
+      if (position) positions = { ...positions, [id]: position };
+      return id;
+    });
+    const utils = renderCanvas({ ...extraProps, nodePositions: positions, onAddNode });
+    const sync = () => utils.rerenderWith({ nodePositions: positions, onAddNode });
+    return { ...utils, onAddNode, sync };
+  }
+
+  const openStepMenu = async (id: string) => {
+    focusStep(id);
+    fireEvent.keyDown(stepRoot(id)!, { key: "F10", shiftKey: true });
+    await act(async () => {});
+  };
+
+  it("the step menu «Crear gráfica» places right of the step, below what is in the way, and connects after 50 ms", async () => {
+    vi.useFakeTimers();
+    const { onAddNode } = renderRemembering();
+    await openStepMenu("aaaaa-1");
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.chart.label") }));
+    expect(onAddNode).toHaveBeenCalledTimes(1);
+    expect(onAddNode).toHaveBeenCalledWith("chart", { x: 516, y: 675 }, undefined);
+    expect(screen.queryByRole("menu")).toBeNull();
+    const newId = onAddNode.mock.results[0].value as string;
+    expect(dagStoreApi.getState().edges).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    expect(dagStoreApi.getState().edges).toEqual([
+      expect.objectContaining({ fromNodeId: "aaaaa-1", toNodeId: newId, toInputIndex: 0 }),
+    ]);
+  });
+
+  it("the step menu «Ver tabla» uses the same rule (no extra offset): blocked only by the second table", async () => {
+    vi.useFakeTimers();
+    const { onAddNode } = renderRemembering();
+    await openStepMenu("aaaaa-1");
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.table.label") }));
+    // W16b: 150 + 377 + 48.
+    expect(onAddNode).toHaveBeenCalledWith("table", { x: 516, y: 575 }, undefined);
+  });
+
+  it("the «+» of a step connects the new step after 50 ms, but never a «Fuente de datos»", () => {
+    vi.useFakeTimers();
+    const { onAddNode, sync } = renderRemembering();
+    const plus = () => screen.getByRole("button", { name: t("nodes.shell.addNext", { name: `${t("nodes.defaultNames.table")}_aaaaa` }) });
+    fireEvent.click(plus());
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.table.label") }));
+    expect(onAddNode).toHaveBeenLastCalledWith("table", { x: 516, y: 575 }, undefined);
+    const tableId = onAddNode.mock.results[0].value as string;
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    expect(dagStoreApi.getState().edges).toEqual([
+      expect.objectContaining({ fromNodeId: "aaaaa-1", toNodeId: tableId, toInputIndex: 0 }),
+    ]);
+
+    sync();
+    fireEvent.click(plus());
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.from.label") }));
+    // The new table (516, 575) ends at 952: the source starts 160 below it, at the page's left margin.
+    expect(onAddNode).toHaveBeenLastCalledWith("from", { x: 100, y: 1112 }, undefined);
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    expect(dagStoreApi.getState().edges).toHaveLength(1);
+  });
+
+  it("a letter shortcut twice: same x, the second below the first, neither on a table", () => {
+    const { onAddNode, sync } = renderRemembering();
+    // jsdom: pan (0, 0), zoom 1 and an empty visible area, so the centre is (400, 300) and the
+    // shortcut's preferred point is (400 − 160, 300 − 100) = (240, 200).
+    expect(document.querySelector<HTMLElement>(".canvas-bg")!.style.backgroundPosition).toBe("0px 0px");
+    fireEvent.keyDown(document.body, { key: "f" });
+    sync();
+    fireEvent.keyDown(document.body, { key: "f" });
+    expect(onAddNode).toHaveBeenCalledTimes(2);
+    const [first, second] = onAddNode.mock.calls.map((call) => call[1]!);
+    expect(first).toEqual({ x: 240, y: 575 }); // below the first two tables: 150 + 377 + 48
+    expect(second.x).toBe(first.x);
+    expect(second.y).toBeGreaterThanOrEqual(first.y + 436 + 48);
+    expect(second).toEqual({ x: 240, y: 1059 });
+    const sourceSize = { width: 320, height: 436 };
+    expect(takenByTable(first, sourceSize) || takenByTable(second, sourceSize)).toBe(false);
+    expect(dagStoreApi.getState().edges).toEqual([]);
+  });
+
+  it("the «A» menu places at a free point; the right-click menu keeps the clicked point", () => {
+    const { onAddNode } = renderRemembering();
+    fireEvent.keyDown(document.body, { key: "a" });
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.sql.label") }));
+    const atFreePoint = onAddNode.mock.calls.at(-1)!;
+    expect(atFreePoint[0]).toBe("sql");
+    expect(atFreePoint[1]).toEqual({ x: 240, y: 575 });
+    expect(takenByTable(atFreePoint[1]!, { width: 320, height: 547 })).toBe(false);
+
+    // Right click on the empty canvas at (150, 100): on top of the first table, kept exactly.
+    fireEvent.mouseDown(document.querySelector(".canvas-bg")!, { button: 2, clientX: 150, clientY: 100 });
+    fireEvent.click(screen.getByRole("menuitem", { name: t("nodeTypes.types.table.label") }));
+    const atClick = onAddNode.mock.calls.at(-1)!;
+    expect(atClick[0]).toBe("table");
+    expect(atClick[1]).toEqual({ x: 150, y: 100 });
+    expect(dagStoreApi.getState().edges).toEqual([]);
+  });
+
+  it("in presentation mode no step shows the «+»", () => {
+    const { rerenderWith } = renderCanvas();
+    expect(screen.getAllByRole("button", { name: /^Agregar paso después de/ })).toHaveLength(3);
+    rerenderWith({ presentationMode: true });
+    expect(screen.queryAllByRole("button", { name: /^Agregar paso después de/ })).toHaveLength(0);
   });
 });
 

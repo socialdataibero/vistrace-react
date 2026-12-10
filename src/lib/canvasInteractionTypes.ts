@@ -12,6 +12,11 @@ export type CanvasContextMenuState = {
   y: number;
   canvasX: number;
   canvasY: number;
+  /**
+   * Opened by the «A» key or the menu key (not by a right click): the step goes to the first free
+   * place at or below that point instead of exactly on it.
+   */
+  avoidOverlap?: boolean;
 };
 
 export type NodeContextMenuState = {

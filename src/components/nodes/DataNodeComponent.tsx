@@ -4,9 +4,7 @@ import React, { useState, useCallback } from "react";
 import { t } from "@/i18n";
 import { DAGNode } from "@/engine/types";
 import { ResizeDirection } from "@/lib/canvasInteractionTypes";
-import { getCanvasNodeHeight } from "@/lib/canvasLayout";
 import { getInputPortCount } from "@/lib/inputPorts";
-import { buildPortAlignedDownstreamNodePosition } from "@/lib/canvasPlacement";
 import { getNodeKindIcon, getNodeKindLabel } from "@/lib/nodeKinds";
 import { ChartConfig, ControlsConfig, FromConfig, GroupConfig, NodeConfig, NodeType } from "@/types/nodes";
 import { useDagStore } from "@/stores/dagStore";
@@ -41,7 +39,8 @@ interface Props {
   onDelete: () => void;
   onCopyNode?: (nodeId: string) => void;
   onDuplicateNode?: (nodeId: string) => void;
-  onAddDownstreamNode?: (type: NodeType, preferredPosition?: { x: number; y: number }, config?: Partial<NodeConfig>) => string;
+  /** Adds a step after this one; the canvas decides where it goes. Without it the step shows no «+». */
+  onAddDownstreamNode?: (type: NodeType, config?: Partial<NodeConfig>) => string;
 }
 
 function getNodeBody(node: DAGNode, presentationMode = false, expandTablePreview = false) {
@@ -150,21 +149,14 @@ export default function DataNodeComponent({
   const showInputPort = node.type !== "from";
   const inputPortCount = showInputPort ? getInputPortCount(node.type) : 0;
 
+  // The canvas places the new step from this one (src/lib/canvasPlacement.ts); this only connects it.
   const handleAddDownstream = useCallback((type: NodeType, config?: Partial<NodeConfig>) => {
     if (!onAddDownstreamNode) return;
-    const preferredPosition = buildPortAlignedDownstreamNodePosition({
-      sourcePosition: position,
-      sourceSize: {
-        width: size.width,
-        height: size.height ?? size.minHeight ?? getCanvasNodeHeight(node.type, node.id, {}),
-      },
-      targetHeight: getCanvasNodeHeight(type, "", {}),
-    });
-    const newNodeId = onAddDownstreamNode(type, preferredPosition, config);
+    const newNodeId = onAddDownstreamNode(type, config);
     if (newNodeId && type !== "from") {
       setTimeout(() => addEdge(node.id, newNodeId), 50);
     }
-  }, [onAddDownstreamNode, node.id, node.type, addEdge, position, size.height, size.minHeight, size.width]);
+  }, [onAddDownstreamNode, node.id, addEdge]);
 
   // Keyboard focus on the step root selects it through the same path as a click (no modifiers, so a
   // plain single selection). A step that is already selected keeps the current selection untouched.

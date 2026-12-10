@@ -20,11 +20,11 @@ interface UseCanvasContextMenusParams {
   onRemoveEdge: (edgeId: string) => void;
   visibleNodes: Record<string, DAGNode>;
   nodePositions: Record<string, { x: number; y: number }>;
-  getNodeWidth: (type: string) => number;
   getSelectionScope: (nodeId?: string) => string[];
   handleDuplicateSelection: (nodeIds: string[]) => void;
   handleCopySelection: (nodeIds: string[]) => Promise<void>;
-  onAddNode: (type: NodeType, position?: { x: number; y: number }) => string;
+  /** Adds a step after `sourceNodeId`, placed by the shared rule (the same path as the step's «+»). */
+  addDownstreamNode: (sourceNodeId: string, type: NodeType) => string;
   addEdge: (fromNodeId: string, toNodeId: string) => unknown;
   copyNodeLink: (nodeIds: string[], presentation?: boolean) => Promise<void>;
   copyFrameLink: (frameId: string, presentation?: boolean) => Promise<void>;
@@ -45,11 +45,10 @@ export function useCanvasContextMenus({
   onRemoveEdge,
   visibleNodes,
   nodePositions,
-  getNodeWidth,
   getSelectionScope,
   handleDuplicateSelection,
   handleCopySelection,
-  onAddNode,
+  addDownstreamNode,
   addEdge,
   copyNodeLink,
   copyFrameLink,
@@ -78,15 +77,12 @@ export function useCanvasContextMenus({
   const nodeContextMenuItems = useMemo(() => {
     if (!nodeContextMenuNodeId) return [];
 
-    const createConnectedNode = (type: NodeType, offsetY = 0) => {
+    const createConnectedNode = (type: NodeType) => {
       const node = visibleNodes[nodeContextMenuNodeId];
       const position = nodePositions[nodeContextMenuNodeId];
       if (!node || !position) return;
 
-      const nextNodeId = onAddNode(type, {
-        x: position.x + getNodeWidth(node.type) + 60,
-        y: position.y + offsetY,
-      });
+      const nextNodeId = addDownstreamNode(nodeContextMenuNodeId, type);
       setTimeout(() => addEdge(nodeContextMenuNodeId, nextNodeId), 50);
     };
 
@@ -117,7 +113,7 @@ export function useCanvasContextMenus({
         closeMenus();
       },
       onViewTable: () => {
-        createConnectedNode("table", 100);
+        createConnectedNode("table");
         closeMenus();
       },
       onCopyLink: () => {
@@ -138,11 +134,11 @@ export function useCanvasContextMenus({
       },
     });
   }, [
+    addDownstreamNode,
     addEdge,
     closeMenus,
     copyNodeLink,
     edges,
-    getNodeWidth,
     getSelectionScope,
     handleCopySelection,
     handleCreateFrameSelection,
@@ -151,7 +147,6 @@ export function useCanvasContextMenus({
     nodeContextMenuNodeId,
     nodeMenuScope,
     nodePositions,
-    onAddNode,
     onRemoveEdge,
     visibleNodes,
   ]);

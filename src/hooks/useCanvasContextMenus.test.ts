@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import type { DAGEdge, DAGNode } from "@/engine/types";
 import { useCanvasContextMenus } from "./useCanvasContextMenus";
@@ -25,11 +25,10 @@ function setup(overrides: Partial<Parameters<typeof useCanvasContextMenus>[0]> =
     onRemoveEdge: vi.fn(),
     visibleNodes: nodes,
     nodePositions: {},
-    getNodeWidth: () => 300,
     getSelectionScope: (nodeId?: string) => (nodeId ? [nodeId] : []),
     handleDuplicateSelection: vi.fn(),
     handleCopySelection: vi.fn(async () => {}),
-    onAddNode: vi.fn(() => "new"),
+    addDownstreamNode: vi.fn(() => "new"),
     addEdge: vi.fn(),
     copyNodeLink: vi.fn(async () => {}),
     copyFrameLink: vi.fn(async () => {}),
@@ -75,6 +74,46 @@ describe("useCanvasContextMenus — connections", () => {
     ]);
     removals[1].onSelect();
     expect(params.onRemoveEdge).toHaveBeenCalledWith("e-bc");
+    expect(params.closeMenus).toHaveBeenCalled();
+  });
+});
+
+describe("useCanvasContextMenus — «Crear gráfica» and «Ver tabla» from a step", () => {
+  const item = (items: ReturnType<typeof useCanvasContextMenus>["nodeContextMenuItems"], label: string) => {
+    const found = items.find((candidate) => candidate.type === "item" && candidate.label === label);
+    if (!found || found.type !== "item") throw new Error(`no item ${label}`);
+    return found;
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["chart", t("nodeTypes.types.chart.label")],
+    ["table", t("nodeTypes.types.table.label")],
+  ])("places a %s from the step through the shared rule, then connects it after 50 ms", (type, label) => {
+    vi.useFakeTimers();
+    const { params, result } = setup({
+      nodeContextMenuNodeId: "bbbbb-2",
+      nodePositions: { "bbbbb-2": { x: 10, y: 20 } },
+    });
+    item(result.current.nodeContextMenuItems, label).onSelect();
+    expect(params.addDownstreamNode).toHaveBeenCalledTimes(1);
+    expect(params.addDownstreamNode).toHaveBeenCalledWith("bbbbb-2", type);
+    expect(params.closeMenus).toHaveBeenCalled();
+    expect(params.addEdge).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(50);
+    expect(params.addEdge).toHaveBeenCalledWith("bbbbb-2", "new");
+  });
+
+  it("creates nothing from a step without a position (early exit kept)", () => {
+    vi.useFakeTimers();
+    const { params, result } = setup({ nodeContextMenuNodeId: "bbbbb-2", nodePositions: {} });
+    item(result.current.nodeContextMenuItems, t("nodeTypes.types.chart.label")).onSelect();
+    vi.advanceTimersByTime(50);
+    expect(params.addDownstreamNode).not.toHaveBeenCalled();
+    expect(params.addEdge).not.toHaveBeenCalled();
     expect(params.closeMenus).toHaveBeenCalled();
   });
 });

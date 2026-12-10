@@ -23,7 +23,8 @@ interface CanvasNodesLayerProps {
   onDeleteNode: (nodeId: string) => void;
   onCopyNode: (nodeId: string) => Promise<void>;
   onDuplicateNode: (nodeId: string) => void;
-  onAddDownstreamNode?: (type: NodeType, preferredPosition?: { x: number; y: number }, config?: Partial<NodeConfig>) => string;
+  /** Adds a step after `sourceNodeId` (the «+» of that step). Without it no step shows its «+». */
+  onAddDownstreamNode?: (sourceNodeId: string, type: NodeType, config?: Partial<NodeConfig>) => string;
 }
 
 export default function CanvasNodesLayer({
@@ -86,7 +87,11 @@ export default function CanvasNodesLayer({
               onDelete={() => onDeleteNode(id)}
               onCopyNode={() => void onCopyNode(id)}
               onDuplicateNode={() => onDuplicateNode(id)}
-              onAddDownstreamNode={presentationMode ? undefined : onAddDownstreamNode}
+              onAddDownstreamNode={
+                presentationMode || !onAddDownstreamNode
+                  ? undefined
+                  : (type, config) => onAddDownstreamNode(id, type, config)
+              }
             />
           </div>
         );
