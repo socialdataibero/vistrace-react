@@ -314,7 +314,8 @@ export function checkProposal(proposal: { snapshot: ProposalSnapshot }, now: Pro
   }
   for (const chart of s.replacedCharts) {
     const node = onPage(chart.id);
-    if (!node || !isCodeChartNode(node)) return stop(t("ai.panel.proposal.reasons.chartGone", { chart: chart.name }));
+    if (!node) return stop(t("ai.panel.proposal.reasons.chartGone", { chart: chart.name }));
+    if (!isCodeChartNode(node)) return stop(t("ai.panel.proposal.reasons.chartNotCode", { chart: chart.name }));
     const code = configOf(node).customCode;
     if ((typeof code === "string" ? code : "") !== chart.code || firstInput(now.edges, chart.id) !== chart.inputId) {
       return stop(t("ai.panel.proposal.reasons.chartEdited", { chart: chart.name }));

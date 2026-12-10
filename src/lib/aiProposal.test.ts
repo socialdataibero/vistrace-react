@@ -315,6 +315,11 @@ describe("checkProposal", () => {
     expect(checkProposal(proposal, nowOf(edited, edges))).toEqual(
       final(t("ai.panel.proposal.reasons.chartEdited", { chart: "Ventas por mes" })),
     );
+    // Still on the canvas but no longer a code chart: the orchestrator would skip the change (H3).
+    const plain = nodes.map((n) => (n.id === "cc" ? { ...n, config: { chartType: "bar", title: "Ventas por mes" } as DAGNode["config"] } : n));
+    expect(checkProposal(proposal, nowOf(plain, edges))).toEqual(
+      final(t("ai.panel.proposal.reasons.chartNotCode", { chart: "Ventas por mes" })),
+    );
     const refed = [edge("clientes-id", "cc"), edge("clientes-id", "chart-id")];
     expect(checkProposal(proposal, nowOf(nodes, refed))).toEqual(
       final(t("ai.panel.proposal.reasons.chartEdited", { chart: "Ventas por mes" })),

@@ -113,6 +113,7 @@ export const ai = {
         stepGone: "ya no está el paso «{step}».",
         stepBack: "el paso «{step}» volvió al lienzo después de la propuesta, y la lista no lo tenía en cuenta.",
         chartGone: "ya no está la gráfica «{chart}».",
+        chartNotCode: "la gráfica «{chart}» ya no es una gráfica desde código.",
         chartEdited: "la gráfica «{chart}» cambió después de la propuesta.",
         tableGone: "ya no está la tabla «{table}».",
         inputChanged: "cambiaron las conexiones del paso «{step}».",
