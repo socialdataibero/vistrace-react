@@ -36,7 +36,7 @@ export type CodeHeaderNote =
   | { kind: "undeclared-column"; column: string };
 
 export const MAX_HEADER_NOTES = 3;
-export const MAX_READ_SCAN_CHARS = 20000; // N4 is skipped above this length (same figure as aiGraph.ts CODE_CHART_LONG_CHARS)
+export const MAX_READ_SCAN_CHARS = 60000; // N4 and the text checks are skipped above this length; findColumnReads takes a few ms at this size
 
 /**
  * Whether the step shows the invitation to write a `// Filas:` line under code that has none (the note of kind

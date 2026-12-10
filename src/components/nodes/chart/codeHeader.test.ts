@@ -457,11 +457,28 @@ describe("checkCodeHeader — what it must never flag (§3.5)", () => {
     const base = "// Filas: a (texto)\n(d) => d.b\n// ";
     const padded = (length: number) => base + "x".repeat(length - base.length);
     const columns = [col("a", "VARCHAR"), col("b", "VARCHAR")];
-    expect(MAX_READ_SCAN_CHARS).toBe(20000);
-    expect(padded(20001)).toHaveLength(20001);
-    expect(checkCodeHeader(padded(20001), columns)).toEqual([]);
-    expect(padded(20000)).toHaveLength(20000);
-    expect(checkCodeHeader(padded(20000), columns)).toEqual([{ kind: "undeclared-column", column: "b" }]);
+    expect(MAX_READ_SCAN_CHARS).toBe(60000);
+    expect(padded(60001)).toHaveLength(60001);
+    expect(checkCodeHeader(padded(60001), columns)).toEqual([]);
+    expect(padded(60000)).toHaveLength(60000);
+    expect(checkCodeHeader(padded(60000), columns)).toEqual([{ kind: "undeclared-column", column: "b" }]);
+  });
+
+  it.each([
+    ["function and blanks", `function${" ".repeat(60000 - 9)}x`],
+    ["open parentheses", "(".repeat(60000)],
+    ["arrows", "a=>".repeat(20000)],
+    ["arrow lists", "(a)=>".repeat(12000)],
+    ["reads", "d.x ".repeat(15000)],
+    ["channel strings", 'x:"'.repeat(20000)],
+    ["declarations", "const a = 1, ".repeat(4615)],
+    ["a line comment after code", `x // ${"a: 1, ".repeat(9999)}`],
+  ])("the reads and the text checks of 60,000 characters of %s take less than 50 ms", (_name, text) => {
+    const code = text.slice(0, 60000);
+    const start = performance.now();
+    findColumnReads(code);
+    checkCodeText(code);
+    expect(performance.now() - start).toBeLessThan(50);
   });
 });
 
