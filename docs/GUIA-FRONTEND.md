@@ -1063,7 +1063,10 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   un parámetro con valor por omisión que lleva paréntesis (`(d, alto = Math.max(1, 2)) =>`, porque `ARROW_LIST` y
   `FUNCTION_LIST` piden `[^()]*`) ni una declaración después de una expresión regular con `//` en el mismo renglón.
   (3) La regla 4 no reconoce expresiones regulares literales: un `//` dentro de una podría contarse como comentario
-  (solo da nota si además el resto del renglón parece pares `clave: valor` y termina en `,`). (4) La nota de
+  (solo da nota si además el resto del renglón parece pares `clave: valor` y termina en `,`). Por esa misma condición
+  no marca un comentario que se traga otra declaración (`const a = 1, // uno b = 2,` deja `b` sin declarar y, si
+  el código la usa, el dibujo falla con «b is not defined»): busca solo pares `clave: valor`, como pide el contrato, para no dar nota bajo
+  comentarios de prosa. (4) La nota de
   reducción depende del tamaño del paso, no solo del código: en un paso nuevo (760 × 420) sale también bajo recetas
   aprobadas que ya descuentan sus textos; por eso dice un hecho y no culpa al código. (5) La nota de medidas inválidas
   está apagada (`SHOW_INVALID_MEASURES_NOTE = false`) hasta contarla en Chrome real con las recetas aprobadas; el
