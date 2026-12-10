@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { t } from "@/i18n";
 import type { ColumnInfo } from "@/types/nodes";
 import { buildCodeStepStarter } from "./CodeChartStep";
+import { NESTED_STEP_NAMES, TRAILING_COMMENTS } from "./codeText.fixtures";
 import {
   HEADER_KEYS,
   MAX_HEADER_NOTES,
   MAX_READ_SCAN_CHARS,
   SHOW_MISSING_FILAS_NOTE,
+  STEP_NAMES,
   buildStarterHeader,
   checkCodeHeader,
+  checkCodeText,
+  codeStepNoteKey,
+  describeCodeStepNote,
+  findStepNameDeclarations,
+  orderCodeStepNotes,
+  type CodeStepNote,
   codeTypeOf,
   describeCodeHeaderNote,
   findColumnReads,
@@ -646,5 +656,175 @@ describe("review fixes: cost on hostile lines and hand-written NFD names", () =>
     expect(checkCodeHeader(`// Filas: pct (número)\n(d) => d.${nfd}`, [{ name: "pct", type: "DOUBLE", nullable: true }, { name: nfd, type: "DOUBLE", nullable: true }])).toEqual([
       { kind: "undeclared-column", column: nfd },
     ]);
+  });
+});
+
+describe("checkCodeText, rule 3: names the step gives are not declared", () => {
+  const RUNTIME = fs.readFileSync(path.resolve(process.cwd(), "public/chart-sandbox/runtime.js"), "utf8");
+
+  it("STEP_NAMES is an exact copy of NOMBRES in runtime.js", () => {
+    const list = /const NOMBRES = \[([\s\S]*?)\];/.exec(RUNTIME)?.[1] ?? "";
+    const names = Array.from(list.matchAll(/"([^"]+)"/g), (m) => m[1]);
+    expect(names).toHaveLength(35);
+    expect(STEP_NAMES).toEqual(names);
+  });
+
+  const reserved = (code: string) => {
+    const note = checkCodeText(code).find((n) => n.kind === "reserved-name");
+    return note && note.kind === "reserved-name" ? note.names : [];
+  };
+
+  it.each([
+    ["const rA = 3, dist = 4, ancho = rA + dist + 5", "ancho", 1],
+    ["const datos = datos.filter((d) => d.x)", "datos", 1],
+    ["const { columnas } = algo", "columnas", 1],
+    ["const [w, alto] = [1, 2]", "alto", 1],
+    ["function alto() { return 3 }", "alto", 1],
+    ["const a = 1,\n  alto = 2", "alto", 2],
+    ["let x\nlet height = 3", "height", 2],
+    ["const g = (datos) => datos.length", "datos", 1],
+    ["function f() { const T = 1; return T }", "T", 1],
+    ["chart = {\n  const ancho = 3\n  return ancho\n}", "ancho", 2],
+    ["function escala(datos) { return datos }\nreturn Plot.plot({})", "datos", 1],
+  ])("marks %j: «%s» on line %i", (code, name, line) => {
+    expect(reserved(code)).toEqual([{ name, line }]);
+  });
+
+  it.each([
+    "function (datos, width, height) { return Plot.plot({ width }) }",
+    "(datos, ancho, alto) => Plot.plot({ width: ancho })",
+    "function chart(data) { return Plot.plot({}) }",
+    "function f(alto) { return alto }",
+    "for (const d of datos) {}",
+    "Plot.plot({ width, height: height - 80, alto: 3 })",
+    'const s = "const datos = 1"\n// const width = 3',
+    "const a = 1\nalto = 2",
+    "const a = datos\n  .map((d) => d)\nconst width2 = 1",
+    "const { a = width } = {}",
+    "const sankey = d3.sankey()",
+    "const contenedor = document.createElement(\"div\")",
+    "const M = 4\nfunction wrap(text, width) { return text }\nreturn Plot.plot({})",
+    "const M = 1\nfunction BarChart(data, { width = 640, height = 400 } = {}) { return 1 }\nreturn BarChart(datos)",
+    "async function (datos) { return 1 }",
+  ])("does not mark %j", (code) => {
+    expect(checkCodeText(code)).toEqual([]);
+  });
+
+  it("one note lists every name once, at its first declaration", () => {
+    expect(checkCodeText("const ancho = 1\nconst datos2 = 2\nconst T = 3\nconst ancho2 = ancho")).toEqual([
+      { kind: "reserved-name", names: [{ name: "ancho", line: 1 }, { name: "T", line: 3 }] },
+    ]);
+  });
+
+  it.each(NESTED_STEP_NAMES.map((fixture) => ({ ...fixture, label: `${fixture.recipe} l. ${fixture.line} ${fixture.name}` })))(
+    "approved recipe $label: found inside a function and given no note",
+    ({ name, text }) => {
+      const code = `function envoltura() {\n${text}\n}`;
+      const found = findStepNameDeclarations(code).filter((d) => d.name === name);
+      expect(found.length).toBeGreaterThan(0);
+      expect(found.every((d) => d.depth > 0)).toBe(true);
+      expect(checkCodeText(code)).toEqual([]);
+    },
+  );
+
+  it("the fixtures hold the 38 nested declarations of 14 approved recipes", () => {
+    expect(NESTED_STEP_NAMES).toHaveLength(38);
+    expect(new Set(NESTED_STEP_NAMES.map((f) => f.recipe)).size).toBe(14);
+  });
+
+  it("deeply nested declarations are read in linear time", () => {
+    const unit = "const a = (() => { const b = (() => {";
+    const code = unit.repeat(Math.ceil(200000 / unit.length));
+    const start = performance.now();
+    findStepNameDeclarations(code);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+});
+
+describe("checkCodeText, rule 4: code inside a // comment", () => {
+  it.each([
+    ["const x = {\n  height: Math.max(60, 3), // sin filas margin: 0, marginLeft: 2, style: ESTILO,\n}", 2],
+    ["Plot.plot({\n  width, height, // alto del paso style: ESTILO,\n})", 2],
+  ])("marks %j on line %i", (code, line) => {
+    expect(checkCodeText(code)).toEqual([{ kind: "swallowed-code", line }]);
+  });
+
+  it.each([
+    "const techo = 3 // tope de y: un poco más que el mayor valor, nunca más de 100",
+    'const o = { x: { label: "Edad" }, // orden de los datos: Plot ordenaría el texto\n}',
+    "const k = 1 // x: años, y: porcentaje",
+    "const k = 1 // x: edad, y: porcentaje",
+    "const k = 1 // x: anio, y: pct",
+    'const p = { ns: "http://www.w3.org/2000/svg", tag: "rect", fill: T.rojo, }',
+    "// style: ESTILO, width: 3,",
+    'const u = "http://a.b" // nota',
+    "const s = `a // b: 1, c: 2,`",
+  ])("does not mark %j", (code) => {
+    expect(checkCodeText(code)).toEqual([]);
+  });
+
+  it.each(TRAILING_COMMENTS.map((fixture) => ({ ...fixture, label: `${fixture.recipe} l. ${fixture.line}` })))(
+    "approved recipe $label: a comment at the end of a line of code gives no note",
+    ({ text }) => {
+      expect(checkCodeText(text)).toEqual([]);
+    },
+  );
+
+  it("only the first line is noted, and nothing above the length limit", () => {
+    const line = "  width, height, // alto style: ESTILO,";
+    expect(checkCodeText(`f({\n${line}\n${line}\n})`)).toEqual([{ kind: "swallowed-code", line: 2 }]);
+    const long = `f({\n${line}\n})\n${" ".repeat(MAX_READ_SCAN_CHARS)}`;
+    expect(checkCodeText(long)).toEqual([]);
+  });
+
+  it("line numbers count \\r\\n as one break", () => {
+    expect(checkCodeText("const a = 1\r\nconst alto = 2")).toEqual([{ kind: "reserved-name", names: [{ name: "alto", line: 2 }] }]);
+  });
+});
+
+describe("the notes of the step together", () => {
+  const unknown = (column: string): CodeStepNote => ({ kind: "unknown-column", column });
+
+  it("orders by priority and keeps three: names, unknown columns, a swallowed comment, types, undeclared", () => {
+    const notes: CodeStepNote[] = [
+      { kind: "undeclared-column", column: "z" },
+      { kind: "swallowed-code", line: 4 },
+      unknown("a"),
+      unknown("b"),
+      { kind: "reserved-name", names: [{ name: "ancho", line: 1 }, { name: "datos", line: 2 }] },
+    ];
+    expect(orderCodeStepNotes(notes).map((n) => n.kind)).toEqual(["reserved-name", "unknown-column", "unknown-column"]);
+    expect(orderCodeStepNotes([{ kind: "type-mismatch", column: "a", declared: "texto", actual: "número" }, { kind: "swallowed-code", line: 2 }]).map((n) => n.kind)).toEqual([
+      "swallowed-code",
+      "type-mismatch",
+    ]);
+  });
+
+  it("seven unknown columns give three notes, as before", () => {
+    const notes = "abcdefg".split("").map(unknown);
+    expect(orderCodeStepNotes(notes)).toEqual(notes.slice(0, MAX_HEADER_NOTES));
+  });
+
+  it("texts of the new notes", () => {
+    expect(describeCodeStepNote({ kind: "reserved-name", names: [{ name: "alto", line: 7 }] })).toBe(
+      "La línea 7 declara «alto», un nombre que ya da el paso, y así lo tapa. Usa otro nombre.",
+    );
+    expect(describeCodeStepNote({ kind: "reserved-name", names: [{ name: "alto", line: 7 }, { name: "datos", line: 9 }] })).toBe(
+      "El código declara nombres que ya da el paso, y así los tapa: «alto» (línea 7), «datos» (línea 9). Usa otros nombres.",
+    );
+    const five = ["a", "b", "c", "d", "e"].map((name, i) => ({ name, line: i + 1 }));
+    expect(describeCodeStepNote({ kind: "reserved-name", names: five })).toBe(
+      "El código declara nombres que ya da el paso, y así los tapa: «a» (línea 1), «b» (línea 2), «c» (línea 3), y 2 más. Usa otros nombres.",
+    );
+    expect(describeCodeStepNote({ kind: "swallowed-code", line: 12 })).toBe(
+      "En la línea 12 parece haber código dentro de un comentario «//»: todo lo que sigue a «//» en ese renglón no corre.",
+    );
+    expect(describeCodeStepNote(unknown("x"))).toBe(describeCodeHeaderNote(unknown("x") as CodeHeaderNote));
+  });
+
+  it("each note has its own React key", () => {
+    expect(codeStepNoteKey(unknown("x"))).toBe("unknown-column:x");
+    expect(codeStepNoteKey({ kind: "swallowed-code", line: 3 })).toBe("swallowed-code:3");
+    expect(codeStepNoteKey({ kind: "reserved-name", names: [] })).toBe("reserved-name:");
   });
 });

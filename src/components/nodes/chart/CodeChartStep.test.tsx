@@ -742,6 +742,25 @@ describe("CodeChartStep notes of the code standard", () => {
     }
   });
 
+  it("a step name declared in the code and code inside a comment show their notes, names first", () => {
+    useAcceptance();
+    const code = "// Filas: product (texto), inexistente (texto)\nconst ancho = 3\nPlot.plot({\n  width, height, // alto style: ESTILO,\n})";
+    render(<CodeChartStep node={node({ customCode: code })} />);
+    const items = notesList()!.querySelectorAll("li");
+    expect([...items].map((item) => item.textContent)).toEqual([
+      t("charts.codeStep.notes.reservedNameOne", { line: 2, name: "ancho" }),
+      t("charts.codeStep.header.unknownColumn", { column: "inexistente" }),
+      t("charts.codeStep.notes.swallowedCode", { line: 4 }),
+    ]);
+    expect(notesList()?.getAttribute("aria-label")).toBe("Notas sobre el código");
+  });
+
+  it("the starter with real rows gives no text note", () => {
+    useAcceptance();
+    render(<CodeChartStep node={node({ customCode: buildCodeStepStarterWithHeader(ACCEPTANCE_COLUMNS, ACCEPTANCE_ROWS) })} />);
+    expect(notesList()).toBeNull();
+  });
+
   it("seven unknown columns show three notes", () => {
     useAcceptance();
     render(<CodeChartStep node={node({ customCode: "// Filas: a1 (texto), a2 (texto), a3 (texto), a4 (texto), a5 (texto), a6 (texto), a7 (texto)\nx()" })} />);

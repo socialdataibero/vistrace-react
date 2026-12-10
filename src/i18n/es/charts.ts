@@ -156,7 +156,7 @@ export const charts = {
     starterLine1: "Gráfica con Observable Plot o con d3.",
     starterLine2: "Usa datos, width y height.",
     header: {
-      notesLabel: "Notas sobre el encabezado del código",
+      notesLabel: "Notas sobre el código",
       notesJump: { one: "{count} nota", other: "{count} notas" },
       missingFilas: "Puedes escribir al inicio del código la línea «// Filas:» con las columnas que usa la gráfica y su tipo, por ejemplo: // Filas: entidad (texto), valor (número)",
       unknownColumn: "La columna «{column}» de «// Filas:» no está en el paso anterior.",
@@ -164,6 +164,13 @@ export const charts = {
       typeMismatch: "«{column}» llega como {actual}, pero «// Filas:» dice {declared}.",
       undeclaredColumn: "El código lee la columna «{column}», que no está en «// Filas:».",
       starterGrain: "una fila por …",
+    },
+    notes: {
+      reservedNameOne: "La línea {line} declara «{name}», un nombre que ya da el paso, y así lo tapa. Usa otro nombre.",
+      reservedNameMany: "El código declara nombres que ya da el paso, y así los tapa: {list}. Usa otros nombres.",
+      reservedNameItem: "«{name}» (línea {line})",
+      reservedNameMore: "y {count} más",
+      swallowedCode: "En la línea {line} parece haber código dentro de un comentario «//»: todo lo que sigue a «//» en ese renglón no corre.",
     },
     help: {
       button: "Estructura del código",

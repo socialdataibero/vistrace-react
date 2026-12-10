@@ -17,7 +17,7 @@ import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSur
 import { forgetCodeChartReport, onCodeChartRerunRequest, reportCodeChartState } from "./sandbox/codeChartReports";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
-import { buildStarterHeader, checkCodeHeader, describeCodeHeaderNote, visibleCodeHeaderNotes, type CodeHeaderNote } from "./codeHeader";
+import { buildStarterHeader, checkCodeHeader, checkCodeText, codeStepNoteKey, describeCodeStepNote, orderCodeStepNotes, visibleCodeHeaderNotes, type CodeStepNote } from "./codeHeader";
 import CodeStructureHelp, { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
 
 // «Crear gráfica desde código»: a chart node with `variant: "code"` (src/lib/nodeKinds.ts). The code is on the left,
@@ -208,10 +208,11 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     ? (savedCode.trim() ? null : t("charts.codeStep.empty"))
     : (data.length === 0 ? t("charts.codeStep.connectOrWrite") : null);
 
-  // Notes of the code standard (codeHeader.ts): quiet, never block the drawing; they follow the saved code.
+  // Notes of the code standard (codeHeader.ts): quiet, never block the drawing; they follow the saved code. The header
+  // notes compare it with the columns; the text notes (rules 3 and 4) read only the code. At most three, by priority.
   const showHeaderNotes = !presentationMode && emptyMessage === null;
-  const headerNotes = useMemo<CodeHeaderNote[]>(
-    () => (showHeaderNotes ? visibleCodeHeaderNotes(checkCodeHeader(effectiveCode, columns)) : []),
+  const headerNotes = useMemo<CodeStepNote[]>(
+    () => (showHeaderNotes ? orderCodeStepNotes([...visibleCodeHeaderNotes(checkCodeHeader(effectiveCode, columns)), ...checkCodeText(effectiveCode)]) : []),
     [showHeaderNotes, effectiveCode, columns],
   );
 
@@ -292,8 +293,8 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
               {headerNotes.length > 0 && (
                 <ul ref={notesRef} aria-label={t("charts.codeStep.header.notesLabel")} className="list-none space-y-1 text-[10px] leading-snug text-ink-muted">
                   {headerNotes.map((note) => (
-                    <li key={`${note.kind}:${"column" in note ? note.column : ""}`} className="break-words">
-                      {describeCodeHeaderNote(note)}
+                    <li key={codeStepNoteKey(note)} className="break-words">
+                      {describeCodeStepNote(note)}
                     </li>
                   ))}
                 </ul>

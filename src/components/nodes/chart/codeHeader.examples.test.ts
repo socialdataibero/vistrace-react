@@ -8,7 +8,7 @@ import { getUpstreamNodes } from "@/engine/dag";
 import type { ColumnInfo } from "@/types/nodes";
 import { installChartSandbox, type ChartSandbox } from "@/test/chartSandboxRuntime";
 import { installJsdomStubs } from "./goldens/jsdomStubs";
-import { checkCodeHeader, readCodeHeader } from "./codeHeader";
+import { checkCodeHeader, checkCodeText, readCodeHeader } from "./codeHeader";
 import { buildCodeStepStarterWithHeader } from "./CodeChartStep";
 
 /**
@@ -337,6 +337,10 @@ describe("the eight rules of the sweep, in the standard and its examples", () =>
     const { answer, html } = await drawWith(BLOCKS[index] ?? "", columns, []);
     expect(answer).toMatchObject({ tipo: "dibujada" });
     expect(html).toContain("Sin filas para dibujar.");
+  });
+
+  it("no example gets a text note (rules 3 and 4)", () => {
+    for (const block of BLOCKS) expect(checkCodeText(block)).toEqual([]);
   });
 
   it("every example has an «Ajustar» line naming the year its WHERE fixes; the d3 one also names the LIMIT 10", () => {

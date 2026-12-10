@@ -7,6 +7,7 @@
  */
 import type { ColumnInfo } from "@/types/nodes";
 import { t } from "@/i18n";
+import { formatInteger } from "@/i18n/format";
 import { isTemporalType } from "./sandbox/sandboxProtocol";
 
 // «Tablas» (lead's amendment): free text saying which table or tables the rows come from and how two are joined.
@@ -290,9 +291,17 @@ export function buildStarterHeader(columns: readonly ColumnInfo[]): string {
 
 const isLineBreak = (ch: string) => ch === "\n" || ch === "\r" || ch === "\u2028" || ch === "\u2029";
 
-/** Same length as `code`, line breaks kept; comments and the content of strings and templates become spaces. */
-function blankNonCode(code: string): string {
+interface ScannedCode {
+  /** Same length as the code, line breaks kept; comments and the content of strings and templates become spaces. */
+  blank: string;
+  /** The offset of every `//` that opens a comment while in code (never one inside a string, template or block comment). */
+  lineCommentStarts: number[];
+}
+
+/** One pass over the code: its text without comments and strings, and where its line comments start. */
+function scanNonCode(code: string): ScannedCode {
   const out = code.split("");
+  const lineCommentStarts: number[] = [];
   const blank = (i: number) => {
     if (!isLineBreak(out[i])) out[i] = " ";
   };
@@ -302,6 +311,7 @@ function blankNonCode(code: string): string {
     const ch = code[i];
     const next = code[i + 1];
     if (ch === "/" && next === "/") {
+      lineCommentStarts.push(i);
       while (i < n && !isLineBreak(code[i])) blank(i++);
       continue;
     }
@@ -350,7 +360,12 @@ function blankNonCode(code: string): string {
     }
     i += 1;
   }
-  return out.join("");
+  return { blank: out.join(""), lineCommentStarts };
+}
+
+/** Same length as `code`, line breaks kept; comments and the content of strings and templates become spaces. */
+function blankNonCode(code: string): string {
+  return scanNonCode(code).blank;
 }
 
 const ARROW_ONE = /(?<![\p{L}\p{M}\p{N}_$.])([\p{L}_$][\p{L}\p{M}\p{N}_$]*)\s*=>/gu;
@@ -474,4 +489,378 @@ export function describeCodeHeaderNote(note: CodeHeaderNote): string {
     case "undeclared-column":
       return t("charts.codeStep.header.undeclaredColumn", { column: note.column });
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Text checks of the code standard, rules 3 and 4 (docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md §3) — text only, never runs it
+
+/** The names the step gives the code: an exact copy of `NOMBRES` in public/chart-sandbox/runtime.js, in its order. */
+export const STEP_NAMES: readonly string[] = [
+  "Plot", "d3", "topojson", "datos", "data", "width", "ancho", "height", "alto", "columnas", "totalFilas",
+  "TEMAS", "T", "ESTILO", "TIPO", "HALO", "GLOBO", "FUENTE", "punto", "formatear", "diferencia", "poblacion",
+  "bloque", "titulo", "subtitulo", "pie", "colorCambio", "MAX_COLOR", "gruposDeColor", "helpers",
+  "geometryFeatures", "waffleY", "sankey", "contenedor", "container",
+];
+
+/** Names checked at the top: retired helpers (hiding one that throws is harmless) and `contenedor` (declaring your own and returning it is valid) are left out. */
+const CHECKED: ReadonlySet<string> = new Set(
+  STEP_NAMES.filter((name) => !["helpers", "geometryFeatures", "waffleY", "sankey", "contenedor", "container"].includes(name)),
+);
+/**
+ * Names checked inside a function or as a parameter: the natural names of a cell or a grid (`ancho`, `alto`,
+ * `columnas`, `punto`) and the parameters of code from Observable and d3 (`data`, `width`, `height`) are left out, so
+ * no approved recipe of the 127-form sweep gets a note. The standard forbids them all.
+ */
+const NESTED_CHECKED: ReadonlySet<string> = new Set(
+  [...CHECKED].filter((name) => !["ancho", "alto", "columnas", "punto", "data", "width", "height"].includes(name)),
+);
+/** The function form (runtime.js FORMA_FUNCION): the frame calls it with (datos, ancho, alto). */
+const POSITIONAL_PARAMS: readonly ReadonlySet<string>[] = [new Set(["datos", "data"]), new Set(["width", "ancho"]), new Set(["height", "alto"])];
+
+export type CodeTextNote =
+  | { kind: "reserved-name"; names: { name: string; line: number }[] } // one note for every name
+  | { kind: "swallowed-code"; line: number };                            // rule 4, the first line
+
+/** Where a name is declared: `depth` is the brace depth of the declaration (0 = the top of the code). */
+export interface StepNameDeclaration { name: string; index: number; depth: number }
+
+const ID_START = /[\p{L}_$]/u;
+const ID_PART = /[\p{L}\p{M}\p{N}_$]/u;
+const ID_AT = /[\p{L}_$][\p{L}\p{M}\p{N}_$]*/uy;
+const DECLARATION_WORD = /(?<![\p{L}\p{M}\p{N}_$.])(?:const|let|var)(?![\p{L}\p{M}\p{N}_$])/gu;
+const FUNCTION_NAME = /(?<![\p{L}\p{M}\p{N}_$.])function(?:\s*\*)?\s+([\p{L}_$][\p{L}\p{M}\p{N}_$]*)/gu;
+const RETURN_WORD = /(?<![\p{L}\p{M}\p{N}_$.])return(?![\p{L}\p{M}\p{N}_$])/gu;
+const LEADING_BLANKS = /^\s*/;
+const FUNCTION_FORM = /^(?:function\b|async\b|\(|[A-Za-z_$][\w$]*\s*=>)/;
+const CELL_START = /^((?:(?:viewof|mutable)\s+)?[A-Za-z_$][\w$]*\s*=)\s*\{/; // runtime.js INICIO_CELDA
+const ASYNC_PREFIX = /^async\s*/;
+const CONTINUES_LINE_END = /[+\-*/%&|^=<>?:,.(]/;
+const CONTINUES_LINE_START = /[.?:+\-*/%&|^=<>,]/;
+
+const isOpener = (ch: string) => ch === "(" || ch === "[" || ch === "{";
+const isCloser = (ch: string) => ch === ")" || ch === "]" || ch === "}";
+const isBlankChar = (ch: string | undefined) => ch !== undefined && /\s/.test(ch);
+
+function readIdentifier(text: string, at: number): string | null {
+  ID_AT.lastIndex = at;
+  const m = ID_AT.exec(text);
+  return m ? m[0] : null;
+}
+
+function skipBlanks(text: string, at: number): number {
+  let i = at;
+  while (i < text.length && isBlankChar(text[i])) i += 1;
+  return i;
+}
+
+/** For every opener of `blank`, the offset of the bracket that closes it (`blank.length` when none does). One pass. */
+function closingBrackets(blank: string): Int32Array {
+  const close = new Int32Array(blank.length).fill(-1);
+  const stack: number[] = [];
+  for (let i = 0; i < blank.length; i += 1) {
+    const ch = blank[i];
+    if (isOpener(ch)) stack.push(i);
+    else if (isCloser(ch) && stack.length > 0) close[stack.pop() as number] = i;
+  }
+  for (const open of stack) close[open] = blank.length;
+  return close;
+}
+
+/** `depth[i]` = number of `{` minus `}` before `i`. One pass. */
+function braceDepths(blank: string): Int32Array {
+  const depth = new Int32Array(blank.length + 1);
+  let d = 0;
+  for (let i = 0; i < blank.length; i += 1) {
+    depth[i] = d;
+    if (blank[i] === "{") d += 1;
+    else if (blank[i] === "}") d -= 1;
+  }
+  depth[blank.length] = d;
+  return depth;
+}
+
+/** The names a destructuring pattern declares (offsets inside `pattern`); default values and keys are skipped. */
+function patternNames(pattern: string): { name: string; at: number }[] {
+  const names: { name: string; at: number }[] = [];
+  let i = 0;
+  while (i < pattern.length) {
+    const ch = pattern[i];
+    if (ch === "=") {
+      // A default value: up to the `,` or the closing bracket at this level.
+      let depth = 0;
+      i += 1;
+      while (i < pattern.length) {
+        const c = pattern[i];
+        if (isOpener(c)) depth += 1;
+        else if (isCloser(c)) {
+          if (depth === 0) break;
+          depth -= 1;
+        } else if (c === "," && depth === 0) break;
+        i += 1;
+      }
+      continue;
+    }
+    const before = pattern[i - 1];
+    const spread = pattern.slice(Math.max(0, i - 3), i) === "...";
+    if (ID_START.test(ch) && (i === 0 || !ID_PART.test(before)) && (before !== "." || spread)) {
+      const id = readIdentifier(pattern, i) as string;
+      const after = pattern[skipBlanks(pattern, i + id.length)];
+      if (after !== ":" && after !== "(" && after !== ".") names.push({ name: id, at: i });
+      i += id.length;
+      continue;
+    }
+    i += 1;
+  }
+  return names;
+}
+
+/** The parameters of a list (without its parentheses) with their position; `offset` is the list's offset in the code. */
+function parameterNames(list: string, offset: number): { name: string; index: number; position: number }[] {
+  const out: { name: string; index: number; position: number }[] = [];
+  let depth = 0;
+  let start = 0;
+  let position = 0;
+  const take = (end: number) => {
+    const piece = list.slice(start, end);
+    let lead = piece.length - piece.trimStart().length;
+    let text = piece.trim();
+    if (text.startsWith("...")) {
+      text = text.slice(3);
+      lead += 3;
+    }
+    if (text.startsWith("{") || text.startsWith("[")) {
+      for (const n of patternNames(text)) out.push({ name: n.name, index: offset + start + lead + n.at, position });
+    } else {
+      const id = readIdentifier(text, 0);
+      if (id) out.push({ name: id, index: offset + start + lead, position });
+    }
+    position += 1;
+  };
+  for (let k = 0; k < list.length; k += 1) {
+    const c = list[k];
+    if (isOpener(c)) depth += 1;
+    else if (isCloser(c)) depth -= 1;
+    else if (c === "," && depth === 0) {
+      take(k);
+      start = k + 1;
+    }
+  }
+  take(list.length);
+  return out;
+}
+
+/**
+ * Every declaration of a name the step gives (`const`, `let`, `var`, destructuring, `function NAME`, parameters),
+ * with its brace depth; the parameters of the function form (the whole code is one function the frame calls with
+ * datos, ancho, alto) are left out when their name fits their position. A heuristic over the text, linear in its length.
+ */
+export function findStepNameDeclarations(code: string): StepNameDeclaration[] {
+  const blank = blankNonCode(code);
+  const close = closingBrackets(blank);
+  const depthAt = braceDepths(blank);
+  const lead = LEADING_BLANKS.exec(blank)?.[0].length ?? 0;
+  const head = blank.slice(lead);
+  const cellShift = CELL_START.test(head) ? 1 : 0;
+  const depth = (index: number) => depthAt[index] - cellShift;
+  const names = new Set(STEP_NAMES);
+  const found: StepNameDeclaration[] = [];
+  const add = (name: string, index: number, at: number) => {
+    if (names.has(name)) found.push({ name, index, depth: at });
+  };
+
+  for (const m of blank.matchAll(DECLARATION_WORD)) {
+    const level = depth(m.index);
+    let i = m.index + m[0].length;
+    for (;;) {
+      i = skipBlanks(blank, i);
+      if (blank[i] === "{" || blank[i] === "[") {
+        const end = Math.min(close[i], blank.length - 1);
+        for (const n of patternNames(blank.slice(i, end + 1))) add(n.name, i + n.at, level);
+        i = end + 1;
+      } else {
+        const id = readIdentifier(blank, i);
+        if (!id) break;
+        add(id, i, level);
+        i += id.length;
+      }
+      i = skipBlanks(blank, i);
+      if (blank[i] === "=" && blank[i + 1] !== "=" && blank[i + 1] !== ">") {
+        // Skip the initializer, jumping over brackets: `,` opens another declarator, `;`, a closer or the end of a
+        // statement (automatic semicolon) ends the declaration.
+        i += 1;
+        let next = false;
+        while (i < blank.length) {
+          const c = blank[i];
+          if (isOpener(c)) {
+            i = close[i] + 1;
+            continue;
+          }
+          if (isCloser(c) || c === ";") break;
+          if (c === ",") {
+            i += 1;
+            next = true;
+            break;
+          }
+          if (isLineBreak(c)) {
+            let b = i - 1;
+            while (b >= 0 && (blank[b] === " " || blank[b] === "\t")) b -= 1;
+            const following = blank[skipBlanks(blank, i)];
+            if ((b >= 0 && CONTINUES_LINE_END.test(blank[b])) || (following !== undefined && CONTINUES_LINE_START.test(following))) {
+              i += 1;
+              continue;
+            }
+            break;
+          }
+          i += 1;
+        }
+        if (next) continue;
+        break;
+      }
+      if (blank[i] === ",") {
+        i += 1;
+        continue;
+      }
+      break;
+    }
+  }
+
+  for (const m of blank.matchAll(FUNCTION_NAME)) add(m[1], m.index + m[0].length - m[1].length, depth(m.index));
+
+  // The first function of the code, when the whole code is that function (no `return` at the top: a `return` there
+  // means the code is a body and its first function a helper nobody calls with those positions).
+  const asyncLead = lead + (ASYNC_PREFIX.exec(head)?.[0].length ?? 0);
+  let functionForm = FUNCTION_FORM.test(head);
+  if (functionForm) {
+    for (const m of blank.matchAll(RETURN_WORD)) {
+      if (depth(m.index) <= 0) {
+        functionForm = false;
+        break;
+      }
+    }
+  }
+  const addParams = (params: { name: string; index: number; position: number }[], at: number) => {
+    const first = functionForm && (at === lead || at === asyncLead);
+    for (const p of params) {
+      if (first && POSITIONAL_PARAMS[p.position]?.has(p.name)) continue;
+      add(p.name, p.index, depth(at) + 1);
+    }
+  };
+  for (const m of blank.matchAll(FUNCTION_LIST)) addParams(parameterNames(m[1], m.index + m[0].length - 1 - m[1].length), m.index);
+  for (const m of blank.matchAll(ARROW_LIST)) addParams(parameterNames(m[1], m.index + 1), m.index);
+  for (const m of blank.matchAll(ARROW_ONE)) {
+    if (m[1] !== "async") addParams([{ name: m[1], index: m.index, position: 0 }], m.index);
+  }
+
+  return found.sort((a, b) => a.index - b.index);
+}
+
+const PAIR_VALUE = String.raw`(?:-?\d+(?:\.\d+)?|"[^"\n]*"|'[^'\n]*'|[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*(?:\([^()\n]*\))?|\[[^\]\n]*\]|\{[^}\n]*\})`;
+const PAIR = new RegExp(String.raw`(?:^|[\s,{(])[A-Za-z_$][\w$]*\s*:\s*${PAIR_VALUE}\s*(?=,|\}|$)`, "g");
+
+/** The offset where each line starts (`\r\n` is one break). */
+function lineStarts(code: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code[i];
+    if (!isLineBreak(ch)) continue;
+    if (ch === "\r" && code[i + 1] === "\n") i += 1;
+    starts.push(i + 1);
+  }
+  return starts;
+}
+
+/** 1-based line of `index`. */
+function lineOf(starts: number[], index: number): number {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= index) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}
+
+/**
+ * The text notes of the code standard: rule 3 (a name the step gives is declared, which hides it) and rule 4 (code
+ * after a `//` comment on the same line). Quiet, never block the drawing; skipped above MAX_READ_SCAN_CHARS.
+ */
+export function checkCodeText(code: string): CodeTextNote[] {
+  if (code.length > MAX_READ_SCAN_CHARS) return [];
+  const starts = lineStarts(code);
+  const notes: CodeTextNote[] = [];
+
+  const seen = new Set<string>();
+  const reserved: { name: string; line: number }[] = [];
+  for (const declaration of findStepNameDeclarations(code)) {
+    const checked = declaration.depth <= 0 ? CHECKED : NESTED_CHECKED;
+    if (!checked.has(declaration.name) || seen.has(declaration.name)) continue;
+    seen.add(declaration.name);
+    reserved.push({ name: declaration.name, line: lineOf(starts, declaration.index) });
+  }
+  if (reserved.length > 0) notes.push({ kind: "reserved-name", names: reserved });
+
+  const { blank, lineCommentStarts } = scanNonCode(code);
+  for (const at of lineCommentStarts) {
+    const line = lineOf(starts, at);
+    const lineStart = starts[line - 1];
+    if (blank.slice(lineStart, at).trim() === "") continue; // a comment on its own line may be code turned off on purpose
+    let end = at;
+    while (end < code.length && !isLineBreak(code[end])) end += 1;
+    const text = code.slice(at + 2, end).trim();
+    if (!text.endsWith(",")) continue;
+    PAIR.lastIndex = 0;
+    if (!PAIR.test(text)) continue;
+    notes.push({ kind: "swallowed-code", line });
+    break;
+  }
+  return notes;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The notes of the step, together: one list under the code, at most MAX_HEADER_NOTES
+
+export type CodeStepNote = CodeHeaderNote | CodeTextNote;
+
+/** Lower comes first: what breaks the drawing before what only documents it. */
+const NOTE_PRIORITY: Record<CodeStepNote["kind"], number> = {
+  "reserved-name": 1,
+  "unknown-column": 3,
+  "swallowed-code": 4,
+  "type-mismatch": 5,
+  "undeclared-column": 6,
+  "missing-filas": 8,
+};
+
+/** The notes in order of priority (stable within a kind), at most MAX_HEADER_NOTES: ante la duda, menos notas. */
+export function orderCodeStepNotes(notes: CodeStepNote[]): CodeStepNote[] {
+  return notes
+    .map((note, index) => ({ note, index }))
+    .sort((a, b) => NOTE_PRIORITY[a.note.kind] - NOTE_PRIORITY[b.note.kind] || a.index - b.index)
+    .slice(0, MAX_HEADER_NOTES)
+    .map(({ note }) => note);
+}
+
+const LISTED_NAMES = 3;
+
+/** The Spanish text of any note of the step. */
+export function describeCodeStepNote(note: CodeStepNote): string {
+  switch (note.kind) {
+    case "reserved-name": {
+      if (note.names.length === 1) return t("charts.codeStep.notes.reservedNameOne", { line: note.names[0].line, name: note.names[0].name });
+      const items = note.names.slice(0, LISTED_NAMES).map(({ name, line }) => t("charts.codeStep.notes.reservedNameItem", { name, line }));
+      const rest = note.names.length - LISTED_NAMES;
+      const list = items.join(", ") + (rest > 0 ? `, ${t("charts.codeStep.notes.reservedNameMore", { count: formatInteger(rest) })}` : "");
+      return t("charts.codeStep.notes.reservedNameMany", { list });
+    }
+    case "swallowed-code":
+      return t("charts.codeStep.notes.swallowedCode", { line: note.line });
+    default:
+      return describeCodeHeaderNote(note);
+  }
+}
+
+/** The React key of a note: its kind and its column or line. */
+export function codeStepNoteKey(note: CodeStepNote): string {
+  return `${note.kind}:${"column" in note ? note.column : "line" in note ? note.line : ""}`;
 }
