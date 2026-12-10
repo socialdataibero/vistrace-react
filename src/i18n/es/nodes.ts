@@ -37,13 +37,6 @@ export const nodes = {
     sourceTable: "Tabla de origen",
     selectTable: "Elige una tabla…",
     filtersApplied: { one: "{count} filtro aplicado", other: "{count} filtros aplicados" },
-    catalogGroup: "Catálogo de datos",
-    catalogTableOption: "{table} · {name}",
-    catalogPending: "«{name}» está en el catálogo y todavía no en tus datos.",
-    catalogLoad: "Cargar del catálogo",
-    catalogLoadLabel: "Cargar del catálogo «{name}» y usarla en este paso",
-    catalogLoading: "Cargando «{name}» del catálogo…",
-    catalogError: "No se pudo cargar «{name}». Intenta de nuevo.",
   },
   join: {
     title: "Unir tablas",
