@@ -20,7 +20,7 @@ import {
   type ChartFieldKey,
 } from "@/lib/chartCatalog";
 import { getColumnOptions, getFieldOrder, getIncompatibleChartConfigPatch } from "@/lib/chartFields";
-import { chartIconRegistry } from "@/components/charts/picker/chart-icons-lucide-outline";
+import { chartIconRegistry } from "@/components/charts/picker/chart-icons-filled";
 import { findGeometryColumn } from "@/lib/geospatial";
 import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import {

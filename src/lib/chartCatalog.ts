@@ -1,4 +1,4 @@
-import type { ChartIconName } from "@/components/charts/picker/chart-icons-lucide-outline";
+import type { ChartIconName } from "@/components/charts/picker/chart-icons-filled";
 import type { ChartType } from "@/types/nodes";
 import { t } from "@/i18n";
 
@@ -272,7 +272,7 @@ export const CHART_CATALOG: ChartCatalogEntry[] = [
   {
     id: "spike-map",
     label: t("charts.catalog.spikeMap.label"),
-    iconName: "ChartTemporal",
+    iconName: "ChartSpikeMap",
     section: "MAPS",
     description: t("charts.catalog.spikeMap.description"),
     supported: true,

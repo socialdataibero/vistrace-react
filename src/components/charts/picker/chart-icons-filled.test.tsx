@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
+import { CHART_CATALOG } from "@/lib/chartCatalog";
 import { chartIconRegistry, type ChartIconName } from "./chart-icons-filled";
 
 const PAINTS = ["var(--vt-chart-icon-strong)", "var(--vt-chart-icon-soft)"];
@@ -9,6 +10,13 @@ const names = Object.keys(chartIconRegistry) as ChartIconName[];
 describe("filled chart-type icons", () => {
   it("has one icon per chart type of the selector", () => {
     expect(names).toHaveLength(26);
+  });
+
+  it("gives every chart type of the catalogue its own icon, and has none nobody uses", () => {
+    const used = CHART_CATALOG.map((entry) => entry.iconName);
+    for (const name of used) expect(names).toContain(name);
+    expect(new Set(used).size).toBe(CHART_CATALOG.length);
+    expect([...names].sort()).toEqual([...used].sort());
   });
 
   it.each(names)("%s is a 24×24 svg hidden from assistive technology, as before", (name) => {
