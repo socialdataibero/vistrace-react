@@ -442,10 +442,18 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   sola escritura. `ChartNode.tsx` solo elige el componente: `CodeChartStep` para la variante y el del catálogo para
   lo demás (sin hooks, porque deshacer puede cambiar la variante). El paso tiene a la izquierda una columna de
   `w-64` con la misma tarjeta de la pestaña «Código» (`ChartCodeCard`: «Código de la gráfica», el enlace «Ejecutar» y
-  el editor, que crece con el contenido); debajo, solo cuando aplican, el aviso de filas recortadas, el de error de
-  sintaxis y hasta tres notas del estándar del código (`chart/codeHeader.ts`; el estándar está en
-  `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): nunca detienen el dibujo. Cuando hay notas, un renglón delgado arriba de
-  la tarjeta dice cuántas («2 notas», a la izquierda) y ese botón baja la columna hasta ellas. El código sin encabezado (sin el renglón
+  el editor, que crece con el contenido); debajo, solo cuando aplican y en este orden, el aviso de filas recortadas, el
+  de error de sintaxis (con «Cerca de la línea N del código.» cuando el marco no da la línea: `chart/syntaxErrorLine.ts`
+  analiza el texto con la gramática de `@codemirror/lang-javascript`, que se carga solo ante un error de sintaxis), la
+  lista «Notas sobre el código» y el recuadro de avisos de Plot (antes iba encima de la gráfica y le quitaba alto al
+  marco, que volvía a correr el código). La lista junta hasta tres notas (`MAX_HEADER_NOTES`), ordenadas por
+  `orderCodeStepNotes` (`chart/codeHeader.ts`; el estándar está en `docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md`): un nombre
+  del paso declarado en el código (regla 3, `checkCodeText`), medidas inválidas en el dibujo (apagada:
+  `SHOW_INVALID_MEASURES_NOTE`), columnas de «Filas» que no llegan, código dentro de un comentario `//` (regla 4),
+  tipos que no coinciden, columnas leídas que faltan en «Filas» y, al final, una gráfica reducida a menos del 75 %
+  (`frameNotes`, con el dato `reduccion` del marco). Nunca detienen el dibujo. Cuando hay notas o avisos, un renglón
+  delgado arriba de la tarjeta dice cuántos («2 notas», a la izquierda; el recuadro de avisos cuenta como una) y ese
+  botón baja la columna hasta la lista, o hasta el recuadro si no hay notas. El código sin encabezado (sin el renglón
   «// Filas:») no muestra ninguna nota mientras `SHOW_MISSING_FILAS_NOTE` (en `chart/codeHeader.ts`) sea `false`.
   En ese mismo renglón, a la derecha, el enlace «Estructura del código» (`chart/CodeStructureHelp.tsx`; se quita con
   `SHOW_CODE_STRUCTURE_HELP = false`) abre una ayuda de una pantalla; la pestaña «Código» de «Crear gráfica» no lo
@@ -466,13 +474,24 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   columnas (sin paso anterior o un paso sin columnas), y `valor` para Y cuando no hay otra columna además de la de X,
   así que un paso anterior con una sola columna la usa en X y recibe `valor` en Y. El borrador sigue
   al inicio mientras no haya nada guardado y no lo hayas editado; en cuanto se guarda algo, el inicio deja de usarse y
-  ya no se calcula (con código guardado no se llama a `buildCodeStepStarter`). Con
-  código guardado también dibuja sin filas, con `datos = []`, por si el código trae sus
-  propios datos; sin código guardado y sin filas muestra «Conecta este paso…» en lugar de la gráfica.
+  ya no se calcula (con código guardado no se llama a `buildCodeStepStarter`). **El paso espera las filas del paso
+  anterior** (`codeChartInputState`: `none`, `ready`, `loading`, `missing`, `error`, leído solo del paso inmediato):
+  mientras ese paso corre sin resultado, no ha corrido (también si falló uno de más arriba) o falló, no manda nada
+  nuevo al marco. El marco se queda montado con las filas de la última vez que el paso anterior estuvo listo (no se
+  recarga en cada filtro, una gráfica detenida no vuelve a correr sola); a los 1.5 s (`INPUT_NOTICE_DELAY_MS`), en el
+  acto si falló o si todavía no había vista, sale en el lugar de «sin datos» una caja con `role="status"`: «Esperando
+  las filas del paso anterior…», «El paso anterior todavía no tiene filas…» o «El paso anterior falló…» (en
+  presentación, «Sin datos» con un texto que no pide ejecutar). La vista queda debajo con `invisible`, nunca con
+  `display: none` (el marco mediría 0 × 0 y volvería a dibujar). Bajo la caja no se muestran el error de sintaxis, los
+  avisos ni las notas del marco; las notas del código sí. Con el paso anterior listo y cero filas, y con código
+  guardado, dibuja con `datos = []` (la regla 1 del estándar pide que el código lo aguante); sin paso anterior también,
+  por si el código trae sus propios datos; sin código guardado y sin filas muestra «Conecta este paso…» en lugar de
+  la gráfica.
   No hay claves de almacenamiento nuevas: usa las mismas `vt-ui:chart-run:<id>` y `vt-ui:chart-sandbox-quarantine`.
 - **Vista compartida de una gráfica con código (`chart/CodeChartView.tsx`).** La usan la pestaña «Código» y el paso
   nuevo: la superficie del sandbox, los estados «Dibujando…», «Reiniciando…», la pausa con «Dibujar la gráfica», los
-  errores (en el editor, el mensaje del motor y la línea; en presentación, solo el título) e «Intentar de nuevo».
+  errores (en el editor, el mensaje del motor y la línea, o «Cerca de la línea N» en un error de sintaxis sin línea;
+  en presentación, solo el título) e «Intentar de nuevo».
   La gráfica anterior sigue a la vista mientras se dibuja la siguiente (`hasDrawing` del estado de
   `CodeChartSurface`). En el paso nuevo, un error de sintaxis deja el dibujo y se muestra junto al editor.
 - **Gráficas con código: el sandbox.** El código nunca se ejecuta en la página de la app. Lo
@@ -530,7 +549,13 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   recibe `viewBox="0 0 w h"` para escalarse en vez de recortarse. **Un error de sintaxis no cambia nada:** el
   código se compila antes de tocar el documento, así que el dibujo anterior sigue vivo. El sandbox reduce la
   gráfica (con `zoom`, sin deformarla) para que quepa completa en su marco, y nunca la agranda; no la reduce a
-  menos del 40 %, así que una gráfica mucho más grande que su marco se desplaza. Cada ejecución
+  menos del 40 %, así que una gráfica mucho más grande que su marco se desplaza. Antes de medir fija el ancho de
+  `#grafica` al ancho del marco y lo deja mientras está reducida (el texto no se reacomoda: el lado que sobra queda
+  vacío), y si después de reducir el documento todavía se desplaza baja el factor en proporción, a lo más dos veces.
+  La respuesta «dibujada» lleva dos números: `reduccion` (el factor aplicado, de 0.4 a 1) y `medidasInvalidas` (los
+  elementos SVG con una medida `NaN`, `Infinity` o un ancho, alto o radio negativo, contados en los primeros 5,000
+  elementos, hasta 1,000). La página los acepta solo en ese rango (`parseSandboxMessage`), los muestra como texto y
+  nunca los pasa al informe del asistente. Cada ejecución
   explícita («Ejecutar», «Intentar de nuevo», «Dibujar la gráfica») empieza en un documento nuevo del sandbox, y un
   documento cuyo dibujo no respondió nunca se reutiliza: el siguiente dibujo va a un iframe nuevo. **Cuarentena del
   sandbox:** en Chrome
@@ -727,8 +752,12 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   es el estado de dibujo de cada una y el código de una sola (abajo); ese código lleva lo que la persona o el modelo
   escribieron en él, incluidos los datos que haya pegado ahí:
   - En cada gráfica desde código: `kind: "code-chart"` y `drawState`, una línea: `drawn`, `drawn with warnings: …`
-    (el primer aviso, hasta 200 caracteres), `pending` (sin aviso, o el aviso es de otro código que el guardado) o
-    `error <tipo>: <mensaje> (line N)` con el mensaje de hasta 300 caracteres. Los mensajes del motor pueden citar un
+    (el primer aviso, hasta 200 caracteres; las dos con ` (no previous step: datos is empty)` cuando el paso no tiene
+    paso anterior), `pending` (sin aviso, o el aviso es de otro código que el guardado), `pending: waiting for the
+    rows of the previous step`, `pending: the previous step has no rows yet (…)`, `not drawn: the previous step
+    failed` o `error <tipo>: <mensaje> (line N)` con el mensaje de hasta 300 caracteres. Mientras el paso anterior no
+    está listo, el paso informa solo esa espera (`phase: "input"`): ningún redibujo del marco llega al asistente, así
+    que «drawn» quiere decir dibujada con las filas reales. Los mensajes del motor pueden citar un
     valor de una fila, así que `maskEngineMessage` cambia por «…» toda parte que no esté en el código de la gráfica ni
     en el vocabulario del motor, y todo número. Una palabra con un dígito siempre se tapa, aunque el código la tenga,
     y si un fragmento entre comillas (`'…'`, `"…"` o `` `…` ``) contiene una palabra tapada, el fragmento entero entre
@@ -1023,6 +1052,28 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   instrucciones es del servidor. (6) El código de la tarjeta no se lee solo al llegar: está en un desplegable
   cerrado; el aviso del paso JavaScript sí se lee. (7) Dos pasos nuevos del mismo tipo se nombran
   igual en los renglones; solo las cajas de código se numeran.
+- **Gráficas desde código: lo que las revisiones no ven y lo que espera al dueño.** (1) La revisión de columnas no
+  avisa cuando el código lee una columna que no existe ni cuando una columna de «Filas» no se lee (se probó: una nota
+  así saldría en 119 de las 127 recetas aprobadas del barrido), y no revisa lecturas en un código de más de 60,000
+  caracteres. (2) La regla 3 revisa arriba 29 nombres del paso y, dentro de funciones y como parámetros, solo 22: deja
+  pasar `ancho`, `alto`, `columnas`, `punto`, `data`, `width` y `height` anidados (nombres naturales de una celda y del
+  código de Observable y d3); el estándar los prohíbe todos. Tampoco ve: asignar sin declarar
+  (`width = Math.max(width, 560)`), los parámetros de un método abreviado (`{ dibujar(datos) {…} }`), `catch (data)`,
+  un parámetro con valor por omisión que lleva paréntesis (`(d, alto = Math.max(1, 2)) =>`, porque `ARROW_LIST` y
+  `FUNCTION_LIST` piden `[^()]*`) ni una declaración después de una expresión regular con `//` en el mismo renglón.
+  (3) La regla 4 no reconoce expresiones regulares literales: un `//` dentro de una podría contarse como comentario
+  (solo da nota si además el resto del renglón parece pares `clave: valor` y termina en `,`). (4) La nota de
+  reducción depende del tamaño del paso, no solo del código: en un paso nuevo (760 × 420) sale también bajo recetas
+  aprobadas que ya descuentan sus textos; por eso dice un hecho y no culpa al código. (5) La nota de medidas inválidas
+  está apagada (`SHOW_INVALID_MEASURES_NOTE = false`) hasta contarla en Chrome real con las recetas aprobadas; el
+  marco manda el dato igual. (6) Una vista compartida guardada con el paso anterior en `running` y sin resultado se
+  queda en «Esperando las filas del paso anterior…» (sin `executeAll` ese estado no termina). (7) Del servidor
+  (zona «No tocar»), esperan decisión del dueño: los nombres de tabla únicos en todo el servidor (sufijos `_5` por
+  tablas de otras cuentas, y una carrera al elegir el nombre: `duckdb.service.ts` `resolveTableName`) y el límite de
+  300 peticiones por minuto por IP (`app.module.ts`); y las frases de la guía del asistente
+  (`src/modules/ai/knowledge/code-chart-guide.ts`) y de sus recetas de la casa que contradicen las reglas 1, 2, 3, 5,
+  7 y 8 y no conocen los `drawState` nuevos. El detalle (líneas, opciones y riesgos) está en
+  `dev-local/cambios-2026-12-10/estandar/construccion.md`, fuera de este repositorio.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar. «Crear gráfica» no lo avisa (está como antes); «Crear gráfica
   desde código» muestra junto al editor cuántas filas recibe el código y cuántas tiene el paso anterior.
