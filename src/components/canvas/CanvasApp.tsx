@@ -25,23 +25,23 @@ import { NodeConfig, NodeType, FromConfig } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
 import { buildDeletedPagesState, buildDuplicatedPageState } from "@/lib/canvasPages";
 import {
-  buildCenteredDownstreamNodePosition,
   buildFirstNodeVerticalPosition,
-  buildLaneDownstreamNodePosition,
-  findPreferredAnchorNodeId,
-  findAvailableNodePosition,
+  collectPlacementPage,
+  newStepSize,
+  placeStep,
 } from "@/lib/canvasPlacement";
 import {
   buildFrameBoundsFromNodeRects,
   getBaseCanvasNodeHeight,
   getCanvasNodeHeight,
-  getCanvasPlacementHeight,
   getCanvasNodeWidth,
   getLiveCanvasNodeRect,
   normalizeFrameMembership,
 } from "@/lib/canvasLayout";
 import { getDefaultNodeConfig } from "@/lib/nodeConfig";
 import { getNodeKindLabel } from "@/lib/nodeKinds";
+import { getInputPortCount } from "@/lib/inputPorts";
+import { getStepDisplayName } from "@/lib/stepDisplayName";
 import {
   buildPersistedAppState,
   readPersistedSnapshots,
@@ -133,6 +133,17 @@ interface VersionBaseline {
 
 function versionBaseline(state: PersistedAppState): VersionBaseline {
   return { full: contentSignature(state), structure: structureSignature(state) };
+}
+
+/**
+ * Where the first step of a page with no step and no frame goes (unchanged): FIRST_NODE_X, vertically centred
+ * in the window. The placement rule returns it as the page's empty position.
+ */
+function firstStepPosition(type: NodeType) {
+  return buildFirstNodeVerticalPosition({
+    surfaceHeight: typeof window !== "undefined" ? window.innerHeight : 900,
+    nodeHeight: getCanvasNodeHeight(type, "", {}),
+  });
 }
 
 function focusCanvas() {
@@ -507,102 +518,75 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
   const presentationMode = derivedPresentationMode || isGuest;
 
+  // A step without a given position starts a new flow below everything on the page (steps and frames), or
+  // takes the first-step position on a page with no step and no frame. A given position is used as given.
   const handleAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>) => {
     const config = { ...getDefaultNodeConfig(type), ...initialConfig } as NodeConfig;
     const nodeId = addNode(type, config, currentPageId);
-    const pageNodes = Object.entries(nodes).filter(([, node]) => node.pageId === currentPageId);
-    const pageNodeCount = pageNodes.length;
-    const pageVisibleNodes = Object.fromEntries(pageNodes);
-    const anchorNodeId = findPreferredAnchorNodeId({
-      selectedNodeId,
-      visibleNodes: pageVisibleNodes,
-      nodePositions,
-      nodeSizes,
-      getNodeWidth: (nodeType) => getCanvasNodeWidth(nodeType as NodeType),
+    const pos = position ?? placeStep({
+      page: collectPlacementPage({
+        nodes,
+        pageId: currentPageId,
+        nodePositions,
+        nodeSizes,
+        frames,
+        emptyPagePosition: firstStepPosition(type),
+      }),
+      size: newStepSize(type),
     });
-    const anchorNode = anchorNodeId ? nodes[anchorNodeId] : undefined;
-    const anchorNodePosition = anchorNodeId ? nodePositions[anchorNodeId] : undefined;
-    const pos = position || (
-      pageNodeCount === 0 && typeof window !== "undefined"
-        ? buildFirstNodeVerticalPosition({
-            surfaceHeight: window.innerHeight,
-            nodeHeight: getCanvasNodeHeight(type, "", {}),
-          })
-        : anchorNode &&
-            anchorNode.pageId === currentPageId &&
-            anchorNodeId &&
-            anchorNodePosition
-          ? findAvailableNodePosition({
-              type,
-              preferredPosition: buildCenteredDownstreamNodePosition({
-                sourcePosition: anchorNodePosition,
-                sourceSize: {
-                  width: nodeSizes[anchorNodeId]?.width ?? getCanvasNodeWidth(anchorNode.type),
-                  height: nodeSizes[anchorNodeId]?.height ?? getCanvasNodeHeight(anchorNode.type, "", {}),
-                },
-                targetHeight: getCanvasPlacementHeight(type),
-                targetType: type,
-              }),
-              visibleNodes: pageVisibleNodes,
-              nodePositions,
-              nodeSizes,
-              getNodeWidth: (nodeType) => getCanvasNodeWidth(nodeType as NodeType),
-              getNodeHeight: (nodeType) => getCanvasNodeHeight(nodeType as NodeType, "", {}),
-            })
-        : { x: 200 + Math.random() * 400, y: 200 + Math.random() * 300 }
-    );
     setNodePositions((prev) => ({ ...prev, [nodeId]: pos }));
     // The canvas pans to the new step when it lands outside the visible area.
     requestReveal(nodeId);
     return nodeId;
-  }, [addNode, currentPageId, nodePositions, nodeSizes, nodes, requestReveal, selectedNodeId]);
+  }, [addNode, currentPageId, frames, nodePositions, nodeSizes, nodes, requestReveal]);
 
+  // Bottom toolbar: like the «+» of the selected step when the new type takes an input (to its right, connected
+  // 50 ms later); otherwise, or with no selected step on this page, a new flow below.
   const handleAddToolbarNode = useCallback((type: NodeType, config?: Partial<NodeConfig>) => {
-    const pageNodes = Object.entries(nodes).filter(([, node]) => node.pageId === currentPageId);
-    const pageVisibleNodes = Object.fromEntries(pageNodes);
-    const anchorNodeId = findPreferredAnchorNodeId({
-      selectedNodeId,
-      visibleNodes: pageVisibleNodes,
-      nodePositions,
-      nodeSizes,
-      getNodeWidth: (nodeType) => getCanvasNodeWidth(nodeType as NodeType),
-    }) ?? undefined;
+    const anchorId = selectedNodeId &&
+      nodes[selectedNodeId]?.pageId === currentPageId &&
+      nodePositions[selectedNodeId] &&
+      getInputPortCount(type) > 0
+      ? selectedNodeId
+      : null;
 
-    if (!anchorNodeId) {
-      return handleAddNode(type, undefined, config);
+    if (!anchorId) {
+      return { nodeId: handleAddNode(type, undefined, config), connectedFrom: null };
     }
 
-    const anchorNode = nodes[anchorNodeId];
-    const anchorNodePosition = nodePositions[anchorNodeId];
-    if (!anchorNode || anchorNode.pageId !== currentPageId || !anchorNodePosition) {
-      return handleAddNode(type, undefined, config);
-    }
-
-    const preferredPosition = findAvailableNodePosition({
-      type,
-      preferredPosition: buildLaneDownstreamNodePosition({
-        sourcePosition: anchorNodePosition,
-        sourceSize: {
-          width: nodeSizes[anchorNodeId]?.width ?? getCanvasNodeWidth(anchorNode.type),
-          height: nodeSizes[anchorNodeId]?.height ?? getCanvasNodeHeight(anchorNode.type, "", {}),
-        },
-      }),
-      visibleNodes: pageVisibleNodes,
+    const page = collectPlacementPage({
+      nodes,
+      pageId: currentPageId,
       nodePositions,
       nodeSizes,
-      getNodeWidth: (nodeType) => getCanvasNodeWidth(nodeType as NodeType),
-      getNodeHeight: (nodeType) => getCanvasNodeHeight(nodeType as NodeType, "", {}),
+      frames,
+      emptyPagePosition: firstStepPosition(type),
     });
+    const position = placeStep({ page, size: newStepSize(type), inputIds: [anchorId] });
+    const nodeId = handleAddNode(type, position, config);
+    setTimeout(() => dagStoreApi.getState().addEdge(anchorId, nodeId), 50);
+    return { nodeId, connectedFrom: anchorId };
+  }, [currentPageId, frames, handleAddNode, nodePositions, nodeSizes, nodes, selectedNodeId]);
 
-    return handleAddNode(type, preferredPosition, config);
-  }, [currentPageId, handleAddNode, nodePositions, nodeSizes, nodes, selectedNodeId]);
-
-  // Bottom toolbar: same placement, then the new step becomes the single selected step and is announced.
-  // Focus stays on the toolbar button so the person can keep adding.
+  // Bottom toolbar: then the new step becomes the single selected step and is announced (with the step it was
+  // connected to, when it was). Focus stays on the toolbar button so the person can keep adding.
   const handleToolbarAddStep = useCallback((type: NodeType, position?: { x: number; y: number }, config?: Partial<NodeConfig>) => {
-    const nodeId = position ? handleAddNode(type, position, config) : handleAddToolbarNode(type, config);
+    const { nodeId, connectedFrom } = position
+      ? { nodeId: handleAddNode(type, position, config), connectedFrom: null }
+      : handleAddToolbarNode(type, config);
     setSelectedNode(nodeId);
-    announceStepAdded(requestReveal(nodeId, { select: true }), type, config);
+    const token = requestReveal(nodeId, { select: true });
+    if (connectedFrom !== null) {
+      setToolbarAnnouncement({
+        token,
+        text: t("toolbar.stepAddedConnected", {
+          label: getNodeKindLabel(type, config),
+          source: getStepDisplayName(dagStoreApi.getState().nodes[connectedFrom]),
+        }),
+      });
+    } else {
+      announceStepAdded(token, type, config);
+    }
     return nodeId;
   }, [announceStepAdded, handleAddNode, handleAddToolbarNode, requestReveal, setSelectedNode]);
 
@@ -725,20 +709,25 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   const handleAddFromNode = useCallback((tableName: string) => {
     const config: FromConfig = { tableName, filters: [] };
     const nodeId = addNode("from", config, currentPageId);
-    const pageNodeCount = Object.values(nodes).filter((node) => node.pageId === currentPageId).length;
-    const pos = pageNodeCount === 0 && typeof window !== "undefined"
-      ? buildFirstNodeVerticalPosition({
-          surfaceHeight: window.innerHeight,
-          nodeHeight: getCanvasNodeHeight("from", "", {}),
-        })
-      : { x: 200 + Math.random() * 400, y: 200 + Math.random() * 300 };
-    setNodePositions((prev) => ({ ...prev, [nodeId]: pos }));
+    // A new flow below the page. The catalogue's load button calls this after its download, with the callback of
+    // an older render: read the steps, positions and frames now. The new step is in the store but not in `prev`.
+    setNodePositions((prev) => {
+      const page = collectPlacementPage({
+        nodes: dagStoreApi.getState().nodes,
+        pageId: currentPageId,
+        nodePositions: prev,
+        nodeSizes,
+        frames: framesRef.current,
+        emptyPagePosition: firstStepPosition("from"),
+      });
+      return { ...prev, [nodeId]: placeStep({ page, size: newStepSize("from") }) };
+    });
     // Same as the bottom toolbar: the new source step is selected, brought into view and announced.
     // Focus stays on the data panel button.
     setSelectedNode(nodeId);
     announceStepAdded(requestReveal(nodeId, { select: true }), "from");
     setTimeout(() => dagStoreApi.getState().executeNode(nodeId), 100);
-  }, [addNode, announceStepAdded, currentPageId, nodes, requestReveal, setSelectedNode]);
+  }, [addNode, announceStepAdded, currentPageId, nodeSizes, requestReveal, setSelectedNode]);
 
   const handleCreateMapFlow = useMapFlowCreation({
     addNode,
@@ -746,6 +735,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     nodes,
     nodePositions,
     nodeSizes,
+    frames,
     tables,
     setNodePositions,
     setSelectedNode,
@@ -909,6 +899,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     currentPageId,
     nodePositions,
     nodeSizes,
+    frames,
     selectedNodeId,
     tables,
     setNodePositions,
