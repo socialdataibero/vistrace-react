@@ -833,6 +833,47 @@ describe("CodeChartStep notes of the code standard", () => {
     expect(scrolledTo).toBe(593);
   });
 
+  it("Plot's warnings sit in the code column, under the notes, never in the chart column (problem 5)", () => {
+    useAcceptance();
+    upstream.result.totalRows = 1200;
+    const { container } = render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    emit({ phase: "drawn", warnings: ["Some warning from Plot"] });
+    const items = leftSide(container).querySelector(".space-y-2") as HTMLElement;
+    const warningsBox = screen.getByText(t("charts.warnings.title")).closest("[role=status]") as HTMLElement;
+    expect(leftSide(container).contains(warningsBox)).toBe(true);
+    expect(chartArea(container).contains(warningsBox)).toBe(false);
+    const order = [...items.children].map((child) =>
+      child.contains(editor()) ? "card" : child.tagName === "P" ? "truncated" : child.getAttribute("role") === "alert" ? "syntax" : child.tagName === "UL" ? "notes" : child === warningsBox ? "warnings" : "?",
+    );
+    expect(order).toEqual(["card", "truncated", "notes", "warnings"]);
+  });
+
+  it("with only a warning of Plot, the button says «1 nota» and goes to the warnings box", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "// Filas: region (texto)\nx()" })} />);
+    emit({ phase: "drawn", warnings: ["Some warning from Plot"] });
+    const jump = screen.getByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) });
+    const warningsBox = screen.getByText(t("charts.warnings.title")).closest("[role=status]") as HTMLElement;
+    const scroller = leftSide(container).querySelector(".overflow-y-auto") as HTMLElement;
+    Object.defineProperty(warningsBox, "offsetTop", { configurable: true, value: 300 });
+    let scrolledTo = -1;
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, get: () => 0, set: (value: number) => { scrolledTo = value; } });
+    fireEvent.click(jump);
+    expect(scrolledTo).toBe(292);
+  });
+
+  it("with notes and a warning, the button counts both and goes to the notes", () => {
+    useAcceptance();
+    const { container } = render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);
+    emit({ phase: "drawn", warnings: ["Some warning from Plot"] });
+    const jump = screen.getByRole("button", { name: tp("charts.codeStep.header.notesJump", 2) });
+    const scroller = leftSide(container).querySelector(".overflow-y-auto") as HTMLElement;
+    Object.defineProperty(notesList()!, "offsetTop", { configurable: true, value: 500 });
+    let scrolledTo = -1;
+    Object.defineProperty(scroller, "scrollTop", { configurable: true, get: () => 0, set: (value: number) => { scrolledTo = value; } });
+    fireEvent.click(jump);
+    expect(scrolledTo).toBe(492);
+  });
+
   it("the row above the card is one line of 11 px text with no border or background", () => {
     useAcceptance();
     const { container } = render(<CodeChartStep node={node({ customCode: UNKNOWN })} />);

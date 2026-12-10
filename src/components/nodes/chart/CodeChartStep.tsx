@@ -291,24 +291,9 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     [showHeaderNotes, effectiveCode, viewColumns],
   );
 
-  // The notes sit under the editor, which grows with the code: a slim row above the card says how many there are and
-  // its button scrolls the code column down to them (the column is `relative`, so offsetTop is measured from it).
-  // The same row holds the «Estructura» help on the right; the card itself stays as in the «Código» tab.
   const codeColumnRef = useRef<HTMLDivElement>(null);
   const notesRef = useRef<HTMLUListElement>(null);
-  const showNotes = () => {
-    if (codeColumnRef.current && notesRef.current) codeColumnRef.current.scrollTop = Math.max(0, notesRef.current.offsetTop - 8);
-  };
-  const controlsRow = headerNotes.length > 0 || SHOW_CODE_STRUCTURE_HELP ? (
-    <div className="mb-1 flex min-h-6 items-center gap-2 whitespace-nowrap px-1 text-[11px]">
-      {headerNotes.length > 0 && (
-        <button type="button" onClick={showNotes} className="min-h-6 flex-shrink-0 text-ink-muted underline-offset-2 hover:text-ink hover:underline">
-          {tp("charts.codeStep.header.notesJump", headerNotes.length)}
-        </button>
-      )}
-      {SHOW_CODE_STRUCTURE_HELP && <div className="ml-auto flex-shrink-0"><CodeStructureHelp /></div>}
-    </div>
-  ) : null;
+  const warningsRef = useRef<HTMLDivElement>(null);
 
   const codeChartView = (surfaceClassName: string, variant: "editor" | "presentation") => (
     <CodeChartView
@@ -361,6 +346,27 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   // Without a chart mounted (blank saved code) the last state is stale; under the box of the input, so is the drawing.
   const syntaxNote = emptyMessage === null && !boxShown && codeState.phase === "error" && codeState.error.kind === "syntax" && codeState.hasDrawing ? codeState.error : null;
   const warnings = emptyMessage === null && !boxShown ? describePlotWarnings(drawnWarnings) : [];
+  // The notes sit under the editor, which grows with the code: a slim row above the card says how many there are and
+  // its button scrolls the code column down to them (the column is `relative`, so offsetTop is measured from it).
+  // The same row holds the «Estructura» help on the right; the card itself stays as in the «Código» tab.
+  // The box of Plot's warnings sits under the notes (in the chart column it took height from the frame, which drew
+  // again): the button counts it as one more note and goes to the first of the two.
+  const noteCount = headerNotes.length + (warnings.length > 0 ? 1 : 0);
+  const showNotes = () => {
+    const target = notesRef.current ?? warningsRef.current;
+    if (codeColumnRef.current && target) codeColumnRef.current.scrollTop = Math.max(0, target.offsetTop - 8);
+  };
+  const controlsRow = noteCount > 0 || SHOW_CODE_STRUCTURE_HELP ? (
+    <div className="mb-1 flex min-h-6 items-center gap-2 whitespace-nowrap px-1 text-[11px]">
+      {noteCount > 0 && (
+        <button type="button" onClick={showNotes} className="min-h-6 flex-shrink-0 text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+          {tp("charts.codeStep.header.notesJump", noteCount)}
+        </button>
+      )}
+      {SHOW_CODE_STRUCTURE_HELP && <div className="ml-auto flex-shrink-0"><CodeStructureHelp /></div>}
+    </div>
+  ) : null;
+
   const messageBox = (text: string, status: boolean) => (
     <div role={status ? "status" : undefined} className="flex h-40 items-center justify-center rounded-lg border border-dashed border-border-strong bg-gray-50/60 px-4">
       <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/90 px-3 py-1.5 text-[11px] font-medium text-ink-muted shadow-sm">
@@ -399,6 +405,27 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
                   ))}
                 </ul>
               )}
+              {warnings.length > 0 && (
+                <div ref={warningsRef} role="status" className="chart-warning flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900">
+                  <FiAlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning-ink" />
+                  <div className="min-w-0">
+                    <p className="font-semibold">{t("charts.warnings.title")}</p>
+                    <ul className="list-none space-y-1">
+                      {warnings.map((warning) => (
+                        <li key={`${warning.kind}:${warning.column ?? warning.details ?? ""}`}>
+                          {warning.message}
+                          {warning.details && (
+                            <details className="mt-0.5">
+                              <summary className="cursor-pointer">{t("charts.warnings.detailsLabel")}</summary>
+                              <pre className="whitespace-pre-wrap break-words font-mono text-[10px]">{warning.details}</pre>
+                            </details>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -406,27 +433,6 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
         {/* Chart */}
         <div className="flex-1 min-w-0 min-h-0">
           <div className="flex h-full min-h-0 flex-col gap-2">
-            {warnings.length > 0 && (
-              <div role="status" className="chart-warning flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-900">
-                <FiAlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning-ink" />
-                <div className="min-w-0">
-                  <p className="font-semibold">{t("charts.warnings.title")}</p>
-                  <ul className="list-none space-y-1">
-                    {warnings.map((warning) => (
-                      <li key={`${warning.kind}:${warning.column ?? warning.details ?? ""}`}>
-                        {warning.message}
-                        {warning.details && (
-                          <details className="mt-0.5">
-                            <summary className="cursor-pointer">{t("charts.warnings.detailsLabel")}</summary>
-                            <pre className="whitespace-pre-wrap break-words font-mono text-[10px]">{warning.details}</pre>
-                          </details>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
             <div className="relative flex-1 min-h-0">
               {emptyMessage !== null ? (
                 messageBox(emptyMessage, false)
