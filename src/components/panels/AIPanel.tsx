@@ -546,7 +546,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                   tabIndex={0}
                   role="region"
                   aria-label={item.code.label}
-                  className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-[11px] text-ink-secondary"
+                  className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-[11px] text-ink-secondary"
                 >
                   {item.code.text}
                 </pre>
