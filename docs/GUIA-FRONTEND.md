@@ -615,10 +615,42 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   Las gráficas son zona segura: no hay entrada en la tabla de zonas protegidas.
 - **Asistente de IA.** `AIPanel.tsx` se queda montado mientras el análisis está abierto (también oculto, minimizado
   o en modo enfoque o presentación); `CanvasApp.tsx` solo decide qué se ve (`open`, `minimized`) y la barra inferior
-  muestra un punto cuando hay una respuesta en camino o sin ver. La conversación vive solo en el estado de `AIPanel`:
+  muestra un punto cuando hay una respuesta en camino o sin ver, o una propuesta que espera permiso. La conversación vive solo en el estado de `AIPanel`:
   **nunca** se guarda en el navegador ni en el servidor, y se pierde al recargar, cerrar sesión o cambiar de
   espacio de trabajo. Guardarla es decisión del dueño del producto (hay computadoras compartidas). «Cerrar» y
   «Minimizar» la conservan; solo «Nueva conversación» la borra.
+- **Permiso antes de actuar.** Cuando el asistente contesta con pasos (o con un cambio de código de una gráfica), el
+  panel **no aplica nada**: dentro del mensaje del asistente aparece una tarjeta con un renglón por cambio («Agregar
+  el paso «Agrupar y resumir», conectado a «ventas».», «Cambiar el código de la gráfica «Ventas por mes».»), el
+  código de cada paso con código en una caja con desplazamiento (SQL, JavaScript, gráfica desde código; nunca se
+  ejecuta ahí), un aviso en el paso «JavaScript (avanzado)» (corre su código en el navegador con la sesión abierta) y
+  dos botones, «Permitir» y «Rechazar». Una tarjeta por respuesta, nunca dos esperando. Cómo funciona:
+  - **El estado vive en el mensaje** (`proposal` en `ChatMessage` de `AIPanel.tsx`): `waiting`, `applying`, `allowed`,
+    `rejected`, `dismissed` (la persona mandó otro mensaje), `outdated` (el lienzo cambió y ya no se puede aplicar tal
+    cual) o `failed`. Nada en almacenes, en el navegador ni en `CanvasApp.tsx`. Ocultar o minimizar el panel no la toca.
+  - **Qué dice la tarjeta y qué se comprueba** sale de `src/lib/aiProposal.ts`: `describeProposal` arma los renglones
+    y una foto de lo que nombran (página del envío, pasos existentes, quién ocupaba cada entrada, código y entrada de
+    cada gráfica a cambiar, tablas, fuente automática), y `checkProposal` la compara con el lienzo al pulsar
+    «Permitir». Si ya no está la página, un paso, la gráfica, la tabla, o cambió una conexión o el código de la
+    gráfica, la tarjeta pasa a «No se aplicó…» y no se aplica nada. Si solo cambió la página actual o la fuente a la
+    que se conectarían los pasos nuevos, la propuesta sigue esperando y dice qué hacer («vuelve a esa página»,
+    «selecciona «ventas» en el lienzo»).
+  - **«Permitir»** llama a `onApplyPlan` con el mismo plan y por el mismo camino de siempre
+    (`useAIPlanOrchestration`), con las notas de siempre debajo de la respuesta; se deshace con Ctrl/⌘ + Z como antes.
+    Mientras aplica, el estado es «trabajando» y no se puede enviar. **«Rechazar»** no cambia nada. En los dos casos la
+    tarjeta queda como un renglón discreto y el foco va al cuadro de mensaje.
+  - **Lo que se ve y lo que se manda nunca afirma un cambio no hecho.** La respuesta del modelo («Agregué…») solo se
+    muestra, y solo vuelve en el historial, cuando el plan se aplicó. Una propuesta rechazada, descartada, que ya no
+    se podía aplicar o que falló viaja en el historial como un texto fijo («Propuse estos cambios en el análisis: …
+    La persona los rechazó; no se cambió nada.», `ai.panel.proposal.history`), con la misma forma de petición
+    (`role` y `content`). Si el normalizador quitó parte del plan (`unsupportedStep`, `replaceNotFound`,
+    `replaceNeedsNewChart`, `replaceNoCode`), la primera línea tras «Permitir» es un resumen que sí es cierto
+    (`summaryCreated` o `summaryReplaced`); si quitó todos los pasos, se ve `summaryNone`.
+  - **Estado y anuncios.** `AIAssistantStatus` tiene `"waiting"`: la barra inferior describe el botón del asistente
+    con «El asistente espera tu permiso para cambiar tu análisis.» y la barra minimizada dice «Espera tu permiso». La
+    llegada se anuncia con el anunciador del panel (`ai.panel.proposal.arrived` o `arrivedHidden`); el foco no se
+    mueve a la tarjeta. Con teclado: Tab pasa por cada caja de código, «Permitir» y «Rechazar»; Intro o Espacio los
+    activan. No hay «permitir siempre» ni atajos.
 - **El asistente y «Crear gráfica desde código».** El asistente puede poner ese paso y cambiar el código de uno que ya
   está, en el mismo paso, y debajo de su respuesta dice si la gráfica se dibujó. Cómo funciona, en el orden en que
   pasa:
@@ -643,7 +675,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
      un solo aviso `replaceNeedsNewChart` («…no cambié nada. Pídele que la haga como gráfica nueva.»). Una conexión que
      sale de un paso reemplazado hacia un nodo nuevo se conserva, como cualquier conexión desde un paso existente.
      El resumen del plan dice «Propuse un cambio al código de la gráfica.» cuando solo hubo reemplazos.
-  3. **Qué hace el orquestador** (`src/hooks/useAIPlanOrchestration.ts`), en este orden: crea los pasos nuevos
+  3. **Qué hace el orquestador** (`src/hooks/useAIPlanOrchestration.ts`), solo cuando la persona pulsa «Permitir» en la
+     tarjeta (ver «Permiso antes de actuar»), en este orden: crea los pasos nuevos
      (sin los reemplazos), los coloca con la regla de `canvasPlacement.ts` (`placeBlock`, ver «Dónde cae un paso
      nuevo») y los conecta (incluida la conexión automática al paso elegido); aplica cada
      reemplazo con `updateNodeConfig(id, { customCode, customEnabled: true, title? })` y pide con
@@ -677,7 +710,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
      `codeChartNotShown`. Al vencer los 9 s, `codeChartPending`. Los avisos viven solo en memoria, por paso: no se
      guardan, no sobreviven a recargar y no pasan por ningún almacén.
 - **Qué viaja al proveedor.** Con cada mensaje, la app manda al servidor (que lo reenvía al proveedor que eligió la
-  cuenta) esto, y nada más: la conversación (con las notas del asistente); los nombres de las tablas y de sus
+  cuenta) esto, y nada más: la conversación (con las notas del asistente; una propuesta que no se aplicó va como el
+  texto fijo de `ai.panel.proposal.history`, nunca como la respuesta del modelo); los nombres de las tablas y de sus
   columnas con su tipo; el número de pasos; y, de cada paso de la página, su `ref`, tipo, estado, un resumen de una
   línea y los nombres de hasta 10 columnas de su resultado. **No viajan las filas de los datos.** Lo que se agrega
   cuando en la página hay gráficas desde código (`src/lib/aiCodeChartContext.ts`, armado en `AIPanel.tsx` al enviar)
@@ -965,6 +999,20 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   código. (5) El asistente solo cambia el **código** de una gráfica existente, no sus datos ni sus conexiones, y no
   lee los datos: no puede comprobar que lo que dibuja sea correcto, solo que dibuje. (6) Los avisos del dibujo
   viven en memoria: tras recargar, la gráfica cuenta como `pending` hasta que se dibuje otra vez.
+- **Permiso antes de actuar: lo que todavía no hace.** (1) **A veces pide un clic.** Si cambió la página o la fuente
+  a la que se conectarían los pasos nuevos, «Permitir» no aplica y dice qué hacer; si aparece una fuente donde la
+  tarjeta no nombró ninguna (por ejemplo, porque se seleccionó un paso), la propuesta queda como «No se aplicó».
+  (2) **Las notas del normalizador** (`codeChartLong`, `replaceNotFound`…) no van en la tarjeta: se ven tras
+  «Permitir», debajo de la respuesta, como antes. (3) **Un error a mitad de la aplicación no se revierte solo:** si
+  `onApplyPlan` falla después de crear pasos, quedan; la tarjeta lo dice y sugiere Ctrl/⌘ + Z. Una conexión que
+  `addEdge` rechaza (por ejemplo, un ciclo) tampoco se puede prever: el plan queda permitido con la nota
+  `cannotConnect`. (4) **La conexión automática depende de qué pasos terminaron de ejecutarse.** La tarjeta la
+  predice con los estados de la llegada y se vuelve a comprobar al permitir; si el plan conecta un paso nuevo a uno
+  existente, ese paso se vuelve a ejecutar dentro del orquestador y la automática puede elegir otra fuente (sale la
+  nota `autoConnected` de siempre). (5) **El modelo no sabe que debe esperar permiso:** su respuesta sigue diciendo
+  «Agregué…», por eso no se muestra hasta permitir; cambiar sus instrucciones es del servidor. (6) El lector de
+  pantalla lee el código de la tarjeta al llegar, antes del anuncio. (7) Dos pasos nuevos del mismo tipo se nombran
+  igual en los renglones; solo las cajas de código se numeran.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar. «Crear gráfica» no lo avisa (está como antes); «Crear gráfica
   desde código» muestra junto al editor cuántas filas recibe el código y cuántas tiene el paso anterior.
