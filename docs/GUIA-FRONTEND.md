@@ -622,9 +622,10 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 - **Permiso antes de actuar.** Cuando el asistente contesta con pasos (o con un cambio de código de una gráfica), el
   panel **no aplica nada**: dentro del mensaje del asistente aparece una tarjeta con un renglón por cambio («Agregar
   el paso «Agrupar y resumir», conectado a «ventas».», «Cambiar el código de la gráfica «Ventas por mes».»), el
-  código de cada paso con código en una caja con desplazamiento (SQL, JavaScript, gráfica desde código; nunca se
-  ejecuta ahí), un aviso en el paso «JavaScript (avanzado)» (corre su código en el navegador con la sesión abierta) y
-  dos botones, «Permitir» y «Rechazar». Una tarjeta por respuesta, nunca dos esperando. Cómo funciona:
+  código de cada paso con código dentro de un `<details>` nativo **cerrado al llegar** (su `<summary>` dice «Ver el
+  código del paso «Consulta SQL»»; al abrirlo, el código completo en una caja con desplazamiento; SQL, JavaScript,
+  gráfica desde código; nunca se ejecuta ahí ni se lee como HTML), un aviso en el paso «JavaScript (avanzado)» (corre
+  su código en el navegador con la sesión abierta) que queda siempre a la vista, fuera del `<details>`, y dos botones, «Permitir» y «Rechazar». Una tarjeta por respuesta, nunca dos esperando. Cómo funciona:
   - **El estado vive en el mensaje** (`proposal` en `ChatMessage` de `AIPanel.tsx`): `waiting`, `applying`, `allowed`,
     `rejected`, `dismissed` (la persona mandó otro mensaje), `outdated` (el lienzo cambió y ya no se puede aplicar tal
     cual) o `failed`. Nada en almacenes, en el navegador ni en `CanvasApp.tsx`. Ocultar o minimizar el panel no la toca.
@@ -640,8 +641,15 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
     (`useAIPlanOrchestration`), con las notas de siempre debajo de la respuesta; se deshace con Ctrl/⌘ + Z como antes.
     Mientras aplica, el estado es «trabajando» y no se puede enviar. **«Rechazar»** no cambia nada. En los dos casos la
     tarjeta queda como un renglón discreto y el foco va al cuadro de mensaje.
-  - **Lo que se ve y lo que se manda nunca afirma un cambio no hecho.** La respuesta del modelo («Agregué…») solo se
-    muestra, y solo vuelve en el historial, cuando el plan se aplicó. Una propuesta rechazada, descartada, que ya no
+  - **Lo que se ve y lo que se manda nunca afirma un cambio no hecho.** Mientras la propuesta espera (y mientras
+    aplica) la burbuja dice primero «Todavía no cambié nada en tu análisis. Esto es lo que propongo:» (`notYet`),
+    después el texto del asistente, después la lista con su encabezado («Si lo permites, haré este cambio:») y los
+    botones. Si se rechaza, se descarta o ya no se puede aplicar, dice primero «Esto fue lo que propuse:»
+    (`wasProposed`), después el texto del asistente y al final el renglón de siempre («Rechazaste…»). Permitida, queda
+    como antes (texto, notas y «Permitiste…»), sin renglón fijo; fallida, también como antes. El texto del asistente
+    nunca va solo, porque suele estar escrito como si el cambio ya estuviera hecho («Agregué…»). Si el normalizador
+    quitó parte del plan, ese texto no se muestra mientras la propuesta no se aplica (la lista dice lo que se
+    propone). Al historial que se manda, la respuesta del modelo solo vuelve cuando el plan se aplicó. Una propuesta rechazada, descartada, que ya no
     se podía aplicar o que falló viaja en el historial como un texto fijo («Propuse estos cambios en el análisis: …
     La persona los rechazó; no se cambió nada.», `ai.panel.proposal.history`), con la misma forma de petición
     (`role` y `content`). Si el normalizador quitó parte del plan (`unsupportedStep`, `replaceNotFound`,
@@ -650,8 +658,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   - **Estado y anuncios.** `AIAssistantStatus` tiene `"waiting"`: la barra inferior describe el botón del asistente
     con «El asistente espera tu permiso para cambiar tu análisis.» y la barra minimizada dice «Espera tu permiso». La
     llegada se anuncia con el anunciador del panel (`ai.panel.proposal.arrived` o `arrivedHidden`); el foco no se
-    mueve a la tarjeta. Con teclado: Tab pasa por cada caja de código, «Permitir» y «Rechazar»; Intro o Espacio los
-    activan. No hay «permitir siempre» ni atajos.
+    mueve a la tarjeta. Con teclado: Tab pasa por cada «Ver el código…» y, si está abierto, por su caja (que se
+    desplaza con teclado); luego «Permitir» y «Rechazar»; Intro o Espacio los activan. No hay «permitir siempre» ni atajos.
 - **El asistente y «Crear gráfica desde código».** El asistente puede poner ese paso y cambiar el código de uno que ya
   está, en el mismo paso, y debajo de su respuesta dice si la gráfica se dibujó. Cómo funciona, en el orden en que
   pasa:
@@ -1011,8 +1019,9 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   predice con los estados de la llegada y se vuelve a comprobar al permitir; si el plan conecta un paso nuevo a uno
   existente, ese paso se vuelve a ejecutar dentro del orquestador y la automática puede elegir otra fuente (sale la
   nota `autoConnected` de siempre). (5) **El modelo no sabe que debe esperar permiso:** su respuesta sigue diciendo
-  «Agregué…», por eso no se muestra hasta permitir; cambiar sus instrucciones es del servidor. (6) El lector de
-  pantalla lee el código de la tarjeta al llegar, antes del anuncio. (7) Dos pasos nuevos del mismo tipo se nombran
+  «Agregué…», por eso se muestra siempre bajo un renglón fijo que dice que todavía no se cambió nada; cambiar sus
+  instrucciones es del servidor. (6) El código de la tarjeta no se lee solo al llegar: está en un desplegable
+  cerrado; el aviso del paso JavaScript sí se lee. (7) Dos pasos nuevos del mismo tipo se nombran
   igual en los renglones; solo las cajas de código se numeran.
 - **Las gráficas dibujan como máximo 250 filas** del paso anterior (el límite de la vista previa). Con datos
   más grandes conviene agrupar antes de graficar. «Crear gráfica» no lo avisa (está como antes); «Crear gráfica
