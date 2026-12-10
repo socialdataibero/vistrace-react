@@ -197,7 +197,7 @@ return Plot.plot({
 // Filas: entidad (texto), pct (número: porcentaje); una fila por entidad, de mayor a menor
 // Tablas: indicador
 // SQL: SELECT entidad, pct FROM input WHERE anio = 2020 AND sexo = 'Total' AND cve_ent > 0 AND pct IS NOT NULL ORDER BY pct DESC LIMIT 10
-// Ajustar: el año (2020) del WHERE, que el subtítulo repite, y el LIMIT 10, que la pregunta y el título repiten («diez»).
+// Ajustar: el año (2020) del WHERE, que el subtítulo repite, y el LIMIT 10, que la pregunta repite («diez»); el título cuenta las filas.
 if (!datos.length) return bloque("p", `font:${TIPO.valor}px ${FUENTE};color:${T.tintaSuave}`, "Sin filas para dibujar.");
 const FILA = Math.max(18, Math.min(28, (height - 130 - 8) / datos.length));
 const x = d3.scaleLinear([0, 100], [150, width - 60]);
@@ -208,6 +208,6 @@ fila.append("line").attr("x1", x(0)).attr("x2", (d) => x(d.pct)).attr("y1", FILA
 fila.append("circle").attr("cx", (d) => x(d.pct)).attr("cy", FILA / 2).attr("r", 5).attr("fill", T.serie ?? T.rojo);
 fila.append("text").attr("x", (d) => x(d.pct) + 10).attr("y", FILA / 2).attr("dy", "0.35em").attr("font-size", TIPO.valor).attr("fill", T.tinta).text((d) => formatear(d.pct));
 const figura = document.createElement("div");
-figura.append(titulo("Las diez entidades con el porcentaje más alto"), subtitulo("Total de la población · 2020"), svg.node(), pie("Datos de muestra (sintéticos) · cada punto es el porcentaje de la entidad."));
+figura.append(titulo(`Las ${datos.length} entidades con el porcentaje más alto`), subtitulo("Total de la población · 2020"), svg.node(), pie("Datos de muestra (sintéticos) · cada punto es el porcentaje de la entidad."));
 return figura;
 ```

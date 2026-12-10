@@ -49,7 +49,7 @@ const MAP_ROWS: Record<string, unknown>[] = [
 const EXAMPLES = [
   { name: "barras con Plot", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Porcentaje por entidad de la región Sur-Sureste" },
   { name: "coropleta", columns: MAP_COLUMNS, rows: MAP_ROWS, title: "Porcentaje por entidad" },
-  { name: "figura con d3", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Las diez entidades con el porcentaje más alto" },
+  { name: "figura con d3", columns: TABLE_COLUMNS, rows: TABLE_ROWS, title: "Las 3 entidades con el porcentaje más alto" },
 ];
 
 describe("the examples of the published standard", () => {
