@@ -51,6 +51,51 @@ export const ai = {
     notConnectedReadOnly:
       "El asistente no tiene un modelo conectado y las cuentas de visitante no pueden conectar uno propio.",
     configure: "Configurar asistente",
+    proposal: {
+      codeLabel: "Código del paso «{step}»",
+      codeLabelNumbered: "Código del paso «{step}» ({n} de {total})",
+      codeLabelReplace: "Código nuevo de la gráfica «{chart}»",
+      runsInBrowser:
+        "Al permitirlo, este paso ejecuta su código en tu navegador, con tu sesión abierta: puede leer tus datos y enviarlos a otro sitio. Permítelo solo si entiendes lo que hace el código.",
+      sourceExisting: "a «{name}»",
+      sourceNew: "al paso nuevo «{name}»",
+      items: {
+        addStep: "Agregar el paso «{kind}».",
+        addStepConnected: "Agregar el paso «{kind}», conectado {sources}.",
+        addSource: "Agregar el paso «{kind}» con la tabla «{table}».",
+        addChartTitled: "Agregar el paso «{kind}» con el título «{title}».",
+        addChartTitledConnected: "Agregar el paso «{kind}» con el título «{title}», conectado {sources}.",
+        connectExisting: "Conectar el paso nuevo «{from}» al paso «{to}».",
+        connectExistingInstead: "Conectar el paso nuevo «{from}» al paso «{to}», en lugar de «{previous}».",
+        changeChartCode: "Cambiar el código de la gráfica «{chart}».",
+        changeChartCodeAndTitle: "Cambiar el código de la gráfica «{chart}» y ponerle el título «{title}».",
+      },
+      reasons: {
+        pageGone: "ya no está la página «{page}».",
+        stepGone: "ya no está el paso «{step}».",
+        chartGone: "ya no está la gráfica «{chart}».",
+        chartEdited: "la gráfica «{chart}» cambió después de la propuesta.",
+        tableGone: "ya no está la tabla «{table}».",
+        inputChanged: "cambiaron las conexiones del paso «{step}».",
+        sourceUnavailable: "ya no se puede conectar a «{step}».",
+        sourceAppeared: "ahora los pasos nuevos se conectarían a «{step}», y eso no estaba en la lista.",
+      },
+      hints: {
+        pageChanged: "Estos cambios son para la página «{page}». Para permitirlos, vuelve a esa página.",
+        selectSource:
+          "Ahora los pasos nuevos se conectarían a «{now}» y no a «{step}». Para permitirlos como están, selecciona «{step}» en el lienzo.",
+        selectSourceNone:
+          "Ahora los pasos nuevos ya no se conectarían a «{step}». Para permitirlos como están, selecciona «{step}» en el lienzo.",
+      },
+      history: {
+        rejected: "Propuse estos cambios en el análisis: {changes} La persona los rechazó; no se cambió nada.",
+        dismissed:
+          "Propuse estos cambios en el análisis: {changes} La persona escribió otro mensaje sin permitirlos; no se cambió nada.",
+        outdated: "Propuse estos cambios en el análisis: {changes} Ya no se podían aplicar: {reason} No se cambió nada.",
+        failed:
+          "Propuse estos cambios en el análisis: {changes} La persona los permitió, pero hubo un error al aplicarlos: {detail} Puede que una parte haya quedado en el análisis.",
+      },
+    },
     errorWithHint: "{message} {hint}",
     errorAdminHint: "Revísalo en «Configurar asistente».",
     errorUserHint: "Las cuentas de visitante no pueden conectar un modelo propio.",
