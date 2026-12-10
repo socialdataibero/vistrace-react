@@ -48,6 +48,15 @@ describe("CodeStructureHelp", () => {
     expect(items.map((item) => item.textContent)).toEqual(RULES.map((rule) => t(`charts.codeStep.help.${rule}`)));
   });
 
+  it("the Plot rule names the line for zero rows in plain words (if (!datos.length)), without the word «guarda»", () => {
+    render(<CodeStructureHelp />);
+    fireEvent.click(button());
+    const items = within(screen.getByRole("dialog")).getAllByRole("listitem");
+    const text = items[RULES.indexOf("rulePlot")].textContent ?? "";
+    expect(text).toContain("if (!datos.length)");
+    expect(text).not.toContain("guarda");
+  });
+
   it("the row rule says 250 rows with no JavaScript exception (a JavaScript step also receives at most 250)", () => {
     render(<CodeStructureHelp />);
     fireEvent.click(button());

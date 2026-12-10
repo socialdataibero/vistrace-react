@@ -35,6 +35,11 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
 - `Pregunta`, `Ajustar` y `No` son opcionales en una gráfica propia y obligatorias en una receta de la casa.
 - Otros comentarios pueden ir en el encabezado o en el cuerpo; solo cuentan los renglones que empiezan con una
   de las siete claves.
+- El paso compara `Filas` con las columnas del paso anterior y te deja notas bajo el código cuando una columna de
+  `Filas` no llega, cuando un tipo no coincide y cuando el código lee una columna que llega pero no está en `Filas`.
+  No avisa cuando el código lee una columna que no existe ni cuando una columna de `Filas` no se lee (el código puede
+  leer columnas por un patrón o por las claves de un objeto), y no revisa las lecturas de un código de más de 60,000
+  caracteres.
 
 ## 2. Los datos
 
@@ -59,39 +64,73 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
   el panel «Datos», que puede llevar un sufijo, como `estados_1`. Es la forma práctica cuando necesitas la misma tabla
   dos veces (por ejemplo, el origen y el destino); una receta escrita así depende de ese nombre de tabla. Para juntar
   dos tablas, la forma de la casa sigue siendo «Unir tablas».
-- En el catálogo de datos la clave de entidad es `cve_ent` (número del 1 al 32; 0 es «Nacional») y el nombre es
-  `entidad`. Une siempre por `cve_ent`, nunca por el nombre.
+- Los datos de muestra están en la carpeta `datos` del proyecto: se suben a mano en el panel «Datos» y cada tabla
+  toma el nombre de su archivo (`estados.geojson` crea `estados`, o `estados_1` si ese nombre ya existe;
+  `paises.geojson`, `paises`; el nombre real es el que muestra el panel). En esas tablas la clave de entidad es
+  `cve_ent` (número del 1 al 32; 0 es «Nacional») y el nombre es `entidad`. Une siempre por `cve_ent`, nunca por el
+  nombre.
+- Las tablas de la carpeta `datos` del proyecto son de muestra (sintéticas), salvo la geometría de `estados` y
+  `paises` y las dos tablas de concepto (`diagrama_pobreza` y `fuentes_rasgos`), que no son datos. Con las de
+  muestra, el pie dice «Datos de muestra (sintéticos)» y ningún texto escrito en el código presenta las cifras como
+  resultados de una encuesta, un censo o un estudio real. Los valores que llegan en las filas (como `fuente` en
+  `cortes_fuentes`) y el año que la tabla trae en una columna (el censo 2020 de `viviendas_servicios`) se muestran
+  tal cual, con ese pie.
 - Una columna `geometry` llega como texto con GeoJSON: conviértela con `JSON.parse`.
 
 ## 3. Cuerpo
 
 - **Con Plot:** una sola expresión `Plot.plot({ … })`, o hasta dos líneas `const` de preparación y al final el
-  `Plot.plot`. Si la preparación es más larga, termina con `return Plot.plot({ … })`.
+  `Plot.plot`. Sin la guarda de cero filas vale solo si dibuja con cero filas, como el código inicial del paso; si
+  no, empieza con la guarda y termina con `return Plot.plot({ … })`, igual que si la preparación es más larga.
 - **Con d3:** arma un `div` con `titulo(…)`, `subtitulo(…)`, el `svg` y `pie(…)`, y termina con `return` del `div`.
-- Orden de las claves de `Plot.plot`: textos (`title`, `subtitle`, `caption`); tamaño (`width` y `height` tal
-  cual, después los márgenes como números); `style`; `projection` si es un mapa; ejes y color (`fx`, `fy`, `x`,
+- El código tiene que funcionar con **cero filas**: el paso lo corre así cuando un filtro no deja ninguna. Empieza el
+  cuerpo con
+  `` if (!datos.length) return bloque("p", `font:${TIPO.valor}px ${FUENTE};color:${T.tintaSuave}`, "Sin filas para dibujar.") ``
+  y pon un respaldo a toda medida que salga de `d3.max` o `Math.max` sobre las filas: `d3.max(datos, (d) => d.pct) ?? 100`.
+- Orden de las claves de `Plot.plot`: textos (`title`, `subtitle`, `caption`); tamaño (`width` y el alto,
+  después los márgenes como números); `style`; `projection` si es un mapa; ejes y color (`fx`, `fy`, `x`,
   `y`, `color`); `marks` (la marca principal, luego las etiquetas, la línea base al final).
-- Con una barra o un renglón por fila, `height` tal cual deja unos 9 px por barra con 32 filas y los textos se
-  enciman: escribe `height: Math.max(height, 18 * datos.length + 40)` (18 px por fila). Si la gráfica queda más alta
+- `height` es el alto de todo el paso: incluye título, subtítulo, leyenda y pie. En `Plot.plot` con textos,
+  descuéntalos: `height: height - 80` con un pie de un renglón, `height - 100` con un pie de dos renglones,
+  `height - 140` si además hay leyenda de color. Con d3, el `svg` mide `height` menos lo que ocupan los textos (de
+  130 a 190 px). Una gráfica más alta que el paso se reduce y deja vacío el lado derecho.
+- Con una barra o un renglón por fila, el alto del paso deja unos 9 px por barra con 32 filas y los textos se
+  enciman: escribe `height: Math.max(height - 80, 18 * datos.length + 40)` (18 px por fila). Si la gráfica queda más alta
   que el paso, se reduce entera, sin que los textos se encimen, pero no a menos del 40 % de su tamaño: si es más de
   dos veces y media más alta que el paso, el resto se ve desplazándose dentro del paso. Agranda el paso para verla a
   su tamaño.
 - Columnas por nombre y entre comillas (`x: "pct"`); valores a la vista: márgenes, giros y dominios como números.
 - Textos con `titulo()`, `subtitulo()` y `pie()`: el título dice qué se mide; el subtítulo, población, periodo y
   unidad; el pie, la fuente y qué representa cada marca. Este paso no dibuja ningún título por su cuenta.
+- La leyenda, el pie y la `Pregunta` dicen solo lo que el dibujo muestra con estas filas. Una clave de la leyenda
+  sin ninguna marca visible, o una promesa del pie («con su cifra», «agrupados por tema») que no se cumple en todas
+  las marcas, se quita o se cambia.
+- Lo que sale de los datos se calcula de las filas: los años («`${primero} a ${ultimo}`»), cuántos hay, el lugar
+  destacado, los que faltan. Escribe a mano solo lo que fija la consulta (el año o el grupo del `WHERE`) y nómbralo
+  en `Ajustar`.
 - Colores de la paleta `T` (`T.rojo`, `T.tinta`, `T.relleno`, `T.categorica`, `T.gris.trazo`…); nunca cambies `T`.
   `T.serie` no existe en este paso: escribe `T.serie ?? T.rojo`.
+  Cada grupo con nombre lleva su color: `gruposDeColor` junta en «Otras» del cuarto grupo en adelante (`MAX_COLOR`
+  es 3), así que con cuatro o más destaca uno con `T.rojo` y deja los demás en `T.gris.trazo`. Mujeres y hombres van
+  con `T.parSexo`. Dos grupos distintos nunca con el mismo tono: `T.cambio.desfavorable` es el mismo rojo que
+  `T.rojo`.
 - Cifras con `formatear()`, `punto()` o `poblacion()`; tamaños de letra con `TIPO`; letra con `FUENTE`; estilo
   general con `ESTILO`.
-- No declares variables con los nombres que da el paso (`datos`, `data`, `width`, `height`, `ancho`, `alto`,
-  `columnas`, `T`, `titulo`…): las tapas. `const datos = datos.filter(…)` falla al ejecutarse («Cannot access
-  'datos' before initialization») y `const width = 600` cambia el ancho sin avisar.
+- No declares con los nombres que da el paso (`datos`, `data`, `width`, `height`, `ancho`, `alto`, `columnas`,
+  `totalFilas`, `T`, `TEMAS`, `ESTILO`, `TIPO`, `punto`, `formatear`, `bloque`, `titulo`, `subtitulo`, `pie`…), ni
+  arriba, ni dentro de una función, ni como parámetro: las tapas. `const datos = datos.filter(…)` falla al
+  ejecutarse («Cannot access 'datos' before initialization») y `const ancho = rA + rB` cambia el ancho sin avisar.
+  `alto`, `ancho` y `columnas` son nombres naturales para una celda o una rejilla: usa `altoCelda` o `nCol`.
 - Aquí no existen `import`, `require`, `html`, `md`, `Inputs` ni `FileAttachment`, y no hay red: `fetch` no puede
   conectarse. No uses `innerHTML` con datos.
+- Un comentario `//` llega hasta el final del renglón: escríbelo en su propio renglón o al final de uno que ya
+  terminó. En `height: Math.max(60, …), // sin filas style: ESTILO,` la clave `style` quedó dentro del comentario y
+  la gráfica sale con la letra de Plot, sin aviso.
 
 ## 4. Ejemplos
 
-**Barras con Plot sobre una tabla.** Pasos: «Fuente de datos» `indicador` → «Consulta SQL» → este paso.
+**Barras con Plot sobre una tabla.** Pasos: «Fuente de datos» `indicador` (la tabla que se crea al subir
+`indicador.csv` de la carpeta `datos`) → «Consulta SQL» → este paso.
 
 ```js
 // Forma: Barras horizontales
@@ -99,12 +138,14 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
 // Filas: entidad (texto), pct (número: porcentaje); una fila por entidad, de mayor a menor
 // Tablas: indicador
 // SQL: SELECT entidad, pct FROM input WHERE anio = 2020 AND sexo = 'Total' AND region = 'Sur-Sureste' AND pct IS NOT NULL ORDER BY pct DESC
-Plot.plot({
+// Ajustar: el año (2020) y la región (Sur-Sureste) del WHERE, que el título y el subtítulo repiten.
+if (!datos.length) return bloque("p", `font:${TIPO.valor}px ${FUENTE};color:${T.tintaSuave}`, "Sin filas para dibujar.");
+return Plot.plot({
   title: titulo("Porcentaje por entidad de la región Sur-Sureste"),
   subtitle: subtitulo("Región Sur-Sureste · total de la población · 2020"),
   caption: pie("Datos de muestra (sintéticos) · cada barra es el porcentaje de la entidad."),
   width,
-  height: Math.max(height, 18 * datos.length + 40),
+  height: Math.max(height - 80, 18 * datos.length + 40),
   marginLeft: 150,
   marginRight: 48,
   style: ESTILO,
@@ -128,15 +169,16 @@ entrada de arriba: es la tabla izquierda) por `cve_ent` en las dos, con «Todas 
 // Filas: cve_ent (número), entidad (texto), pct (número: porcentaje, vacío sin dato), geometry (GeoJSON como texto); una fila por entidad
 // Tablas: estados + indicador, unidas por cve_ent con «Unir tablas» (todas las filas de estados)
 // SQL: SELECT cve_ent, pct FROM input WHERE anio = 2020 AND sexo = 'Total'
-// Ajustar: el dominio de color (0 a 100) si el valor no es un porcentaje.
+// Ajustar: el dominio de color (0 a 100) si el valor no es un porcentaje; el año (2020) del WHERE, que el subtítulo repite.
 // No: conteos de personas; para eso usa burbujas.
+if (!datos.length) return bloque("p", `font:${TIPO.valor}px ${FUENTE};color:${T.tintaSuave}`, "Sin filas para dibujar.");
 const zonas = { type: "FeatureCollection", features: datos.map(({ geometry, ...d }) => ({ type: "Feature", properties: d, geometry: JSON.parse(geometry) })) };
-Plot.plot({
+return Plot.plot({
   title: titulo("Porcentaje por entidad"),
   subtitle: subtitulo("Total de la población · 2020 · escala fija de 0 a 100"),
-  caption: pie("Datos de muestra (sintéticos) · cada entidad se pinta con su porcentaje; en gris, sin dato."),
+  caption: pie(`Datos de muestra (sintéticos) · cada entidad se pinta con su porcentaje${datos.some((d) => d.pct == null) ? "; en gris, sin dato" : ""}.`),
   width,
-  height,
+  height: height - 140,
   style: ESTILO,
   projection: { type: "conic-conformal", parallels: [17.5, 29.5], rotate: [102, 0], domain: zonas },
   color: { type: "linear", domain: [0, 100], range: T.relleno, unknown: T.gris.fondo, legend: true, label: "%" },
@@ -155,7 +197,9 @@ Plot.plot({
 // Filas: entidad (texto), pct (número: porcentaje); una fila por entidad, de mayor a menor
 // Tablas: indicador
 // SQL: SELECT entidad, pct FROM input WHERE anio = 2020 AND sexo = 'Total' AND cve_ent > 0 AND pct IS NOT NULL ORDER BY pct DESC LIMIT 10
-const FILA = 28;
+// Ajustar: el año (2020) del WHERE, que el subtítulo repite, y el LIMIT 10, que la pregunta y el título repiten («diez»).
+if (!datos.length) return bloque("p", `font:${TIPO.valor}px ${FUENTE};color:${T.tintaSuave}`, "Sin filas para dibujar.");
+const FILA = Math.max(18, Math.min(28, (height - 130 - 8) / datos.length));
 const x = d3.scaleLinear([0, 100], [150, width - 60]);
 const svg = d3.create("svg").attr("width", width).attr("height", FILA * datos.length + 8).attr("font-family", FUENTE);
 const fila = svg.selectAll("g").data(datos).join("g").attr("transform", (d, i) => `translate(0, ${4 + i * FILA})`);

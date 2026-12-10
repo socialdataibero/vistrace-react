@@ -171,7 +171,7 @@ export const charts = {
       intro: "Arriba va un encabezado de comentarios que dice qué datos espera la gráfica; abajo, el código que la dibuja. El encabezado no cambia el dibujo.",
       template: "// Forma: <nombre de la gráfica>\n// Pregunta: <la pregunta que responde>\n// Filas: <columna> (<tipo>), …; una fila por <unidad>\n// Tablas: <de qué tabla o tablas salen las filas; si son dos, cómo se unen>\n// SQL: <la consulta que prepara las filas>\n// Ajustar: <qué cambiar si cambian los datos>\n// No: <cuándo no usar esta gráfica>",
       ruleFilas: "Solo «Filas» es obligatoria: cada columna que lee el código, con su nombre exacto y su tipo (texto, número, fecha, sí/no o GeoJSON como texto).",
-      rulePlot: "Con Plot: una sola expresión Plot.plot({ … }), o hasta dos líneas const antes. Con d3, o con más preparación, termina con return.",
+      rulePlot: "Con Plot: una sola expresión Plot.plot({ … }), o hasta dos líneas const antes. Si el código empieza con la línea para cuando no hay filas (if (!datos.length) return …), si usas d3 o si la preparación es más larga, termina con return.",
       ruleOrder: "Dentro de Plot.plot: textos (titulo, subtitulo, pie), tamaño (width, height y márgenes), style, projection si es un mapa, ejes y color, y al final marks.",
       ruleData: "Los datos salen de datos; nunca pegues filas en el código.",
       ruleInput: "Este paso recibe un solo paso anterior y hasta 250 filas. Une dos tablas antes con «Unir tablas»; agrupa y filtra en una «Consulta SQL».",

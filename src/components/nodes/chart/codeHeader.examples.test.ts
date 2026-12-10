@@ -2,12 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { t } from "@/i18n";
+import { charts } from "@/i18n/es/charts";
 import { getInputPortCount, getInputPortOffsetPercent, resolveTargetInputIndex } from "@/lib/inputPorts";
 import { getUpstreamNodes } from "@/engine/dag";
 import type { ColumnInfo } from "@/types/nodes";
 import { installChartSandbox, type ChartSandbox } from "@/test/chartSandboxRuntime";
 import { installJsdomStubs } from "./goldens/jsdomStubs";
 import { checkCodeHeader, readCodeHeader } from "./codeHeader";
+import { buildCodeStepStarterWithHeader } from "./CodeChartStep";
 
 /**
  * The three examples of the published standard (docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md, section 4) follow the
@@ -149,10 +151,10 @@ describe("example 1 (bars) stays legible with one bar per entity", () => {
     expect(block).toMatch(/subtitle: subtitulo\("Región Sur-Sureste · /);
   });
 
-  it("§3 states the exception to «height tal cual» that the example uses", () => {
+  it("§3 gives the bar formula that the example uses: the step's height minus the texts, at least 18 px per row", () => {
     const flat = DOC.replace(/\s+/g, " ");
-    expect(flat).toContain("`height: Math.max(height, 18 * datos.length + 40)`");
-    expect(BLOCKS[0]).toContain("height: Math.max(height, 18 * datos.length + 40),");
+    expect(flat).toContain("`height: Math.max(height - 80, 18 * datos.length + 40)`");
+    expect(BLOCKS[0]).toContain("height: Math.max(height - 80, 18 * datos.length + 40),");
   });
 
   it("§3 says the frame shrinks a tall chart only down to 40 % (runtime.js REDUCCION_MINIMA) and the rest scrolls", () => {
@@ -305,5 +307,91 @@ describe("the standard and the help describe what the canvas and the frame reall
   it("the queries of the bar and d3 examples leave out empty values (a null would be drawn as 0)", () => {
     expect(readCodeHeader(BLOCKS[0] ?? "").keys.SQL).toContain("AND pct IS NOT NULL");
     expect(readCodeHeader(BLOCKS[2] ?? "").keys.SQL).toContain("AND pct IS NOT NULL");
+  });
+});
+
+/** The eight rules of the 127-form sweep (dev-local PROPUESTA-ESTANDAR.md), adopted on 2026-12-10. */
+describe("the eight rules of the sweep, in the standard and its examples", () => {
+  let sandbox: ChartSandbox;
+  beforeAll(() => {
+    sandbox = installChartSandbox();
+  });
+  afterAll(() => sandbox.dispose());
+
+  const drawWith = async (codigo: string, columns: ColumnInfo[], rows: Record<string, unknown>[]) => {
+    const restore = installJsdomStubs(SIZE);
+    try {
+      return await sandbox.draw({
+        codigo,
+        datos: rows,
+        columnas: columns.map(({ name, type }) => ({ name, type })),
+        totalFilas: rows.length,
+        size: SIZE,
+      });
+    } finally {
+      restore();
+    }
+  };
+
+  it.each(EXAMPLES.map((example, index) => ({ ...example, index })))("example $index ($name) draws with zero rows and says so", async ({ index, columns }) => {
+    const { answer, html } = await drawWith(BLOCKS[index] ?? "", columns, []);
+    expect(answer).toMatchObject({ tipo: "dibujada" });
+    expect(html).toContain("Sin filas para dibujar.");
+  });
+
+  it("every example has an «Ajustar» line naming the year its WHERE fixes; the d3 one also names the LIMIT 10", () => {
+    for (const block of BLOCKS) expect(readCodeHeader(block).keys.Ajustar ?? "").toContain("2020");
+    expect(readCodeHeader(BLOCKS[2] ?? "").keys.Ajustar ?? "").toContain("LIMIT 10");
+  });
+
+  it("the choropleth's caption says «en gris, sin dato» only when a row has no value", async () => {
+    const full = MAP_ROWS.map((row) => ({ ...row, pct: 50 }));
+    const withAll = await drawWith(BLOCKS[1] ?? "", MAP_COLUMNS, full);
+    expect(withAll.answer).toMatchObject({ tipo: "dibujada" });
+    expect(withAll.html).not.toContain("en gris, sin dato");
+    const withGap = await drawWith(BLOCKS[1] ?? "", MAP_COLUMNS, MAP_ROWS);
+    expect(withGap.html).toContain("en gris, sin dato");
+  });
+
+  it("the step's starter, built from real rows, draws with zero rows (it needs no line for zero rows)", async () => {
+    const starter = buildCodeStepStarterWithHeader(TABLE_COLUMNS, TABLE_ROWS);
+    expect(starter).not.toBe("");
+    const { answer } = await drawWith(starter, TABLE_COLUMNS, []);
+    expect(answer).toMatchObject({ tipo: "dibujada" });
+  });
+
+  it("the document states one key phrase of each rule and none of the old wording", () => {
+    const flat = DOC.replace(/\s+/g, " ");
+    for (const phrase of [
+      "funcionar con **cero filas**",
+      "`height` es el alto de todo el paso",
+      "ni arriba, ni dentro de una función, ni como parámetro",
+      "Un comentario `//` llega hasta el final del renglón",
+      "dicen solo lo que el dibujo muestra",
+      "se calcula de las filas",
+      "`MAX_COLOR` es 3",
+      "Las tablas de la carpeta `datos` del proyecto son de muestra",
+      "Sin la guarda de cero filas vale solo si dibuja con cero filas",
+      "o `estados_1` si ese nombre ya existe",
+    ]) {
+      expect(flat).toContain(phrase);
+    }
+    for (const old of ["por ahora, mientras cargan", "`width` y `height` tal cual", "catálogo de datos", "datos de ejemplo"]) {
+      expect(flat).not.toContain(old);
+    }
+  });
+
+  it("the help of the step says the zero-rows line in plain words and no text of the step mentions a catalog", () => {
+    const rulePlot = t("charts.codeStep.help.rulePlot");
+    expect(rulePlot).toContain("if (!datos.length)");
+    expect(rulePlot).not.toContain("guarda");
+    const texts: string[] = [];
+    const collect = (value: unknown) => {
+      if (typeof value === "string") texts.push(value);
+      else if (value && typeof value === "object") Object.values(value).forEach(collect);
+    };
+    collect(charts.codeStep);
+    expect(texts.length).toBeGreaterThan(10);
+    for (const text of texts) expect(text).not.toContain("catálogo");
   });
 });
