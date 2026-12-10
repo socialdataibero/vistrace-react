@@ -17,7 +17,6 @@ export const ai = {
     userSaid: "Tú:",
     assistantSaid: "Asistente:",
     thinking: "Pensando…",
-    privacy: "Se recopilan todas las conversaciones para mejorar la experiencia de IA.",
     tokens: "Consumo de esta conversación: {count} unidades de uso",
     inputLabel: "Mensaje para el asistente",
     inputPlaceholder: "Escribe tu mensaje…",

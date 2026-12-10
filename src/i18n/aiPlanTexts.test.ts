@@ -37,6 +37,10 @@ describe("assistant plan texts", () => {
     expect(es.ai.plan).not.toHaveProperty("replaceKeepsInput");
   });
 
+  it("no longer has the panel sentence about collecting conversations", () => {
+    expect(es.ai.panel).not.toHaveProperty("privacy");
+  });
+
   it("ends the privacy text of the assistant settings with what is sent to the provider", () => {
     expect(es.ai.settings.privacy.endsWith(` ${PRIVACY_LAST_SENTENCE}`)).toBe(true);
   });

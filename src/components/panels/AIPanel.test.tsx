@@ -144,6 +144,20 @@ function Harness(props: PanelProps) {
   return <AIPanel onApplyPlan={vi.fn(async () => [])} minimized={minimized} onMinimizedChange={setMinimized} {...props} />;
 }
 
+describe("AIPanel footer", () => {
+  it("does not say that conversations are collected, and shows the footer only with usage", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo", usage: { input_tokens: 3, output_tokens: 4 } }));
+    render(<AIPanel onApplyPlan={vi.fn()} />);
+    expect(screen.queryByText(/Se recopilan todas las conversaciones/)).toBeNull();
+    const footerOf = (el: HTMLElement) => el.closest(".border-t");
+    expect(document.querySelector(".vt-ai-chat > .border-t.px-3.py-2")).toBeNull();
+    send("Hola");
+    const usage = await screen.findByText(t("ai.panel.tokens", { count: 7 }));
+    expect(footerOf(usage)).toHaveClass("px-3", "py-2", "border-t", "border-slate-200");
+    expect(screen.queryByText(/Se recopilan todas las conversaciones/)).toBeNull();
+  });
+});
+
 describe("AIPanel keeps the conversation", () => {
   it("keeps messages, usage and the draft when it is minimized and restored, or hidden and shown", async () => {
     vi.mocked(apiFetch).mockResolvedValue(json({ reply: "Listo", usage: { input_tokens: 10, output_tokens: 5 } }));

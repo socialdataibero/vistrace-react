@@ -520,13 +520,12 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                 </div>
               </div>
 
-              {/* Token count + disclaimer */}
-              <div className="px-3 py-2 border-t border-slate-200">
-                <p className="m-0 text-[11px] text-ink-muted leading-4 text-balance">{t("ai.panel.privacy")}</p>
-                {tokenCount > 0 && (
+              {/* Usage of this conversation */}
+              {tokenCount > 0 && (
+                <div className="px-3 py-2 border-t border-slate-200">
                   <p className="m-0 text-[11px] leading-4 text-ink-muted">{t("ai.panel.tokens", { count: tokenCount })}</p>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Input: never disabled, so people can write the next question while waiting */}
               <div className="px-3 pb-3">
