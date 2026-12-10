@@ -1264,3 +1264,36 @@ describe("CodeChartStep waits for the rows of the previous step (problems 1 and 
     expect(screen.getByText(t("charts.codeStep.notes.reservedNameOne", { line: 2, name: "ancho" }))).toBeTruthy();
   });
 });
+
+describe("CodeChartStep: a syntax error without a line says near which line (problem 6)", () => {
+  const MISSING_PAREN = "const a = 1\nconst b = Math.max(1, 2\nreturn Plot.plot({ marks: [] })";
+  const settle = async () => {
+    for (let i = 0; i < 30; i += 1) await act(async () => { await Promise.resolve(); });
+  };
+  const near = (line: number) => t("charts.errors.codeNearLine", { line });
+
+  it("under the engine's message, in the code column", async () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: MISSING_PAREN })} />);
+    emit({ phase: "drawn", warnings: [] });
+    emit({ phase: "error", error: { kind: "syntax", message: "missing ) after argument list" }, hasDrawing: true });
+    await settle();
+    const text = screen.getByText(near(2));
+    expect(screen.getByRole("alert").contains(text)).toBe(true);
+    expect(leftSide(container).contains(text)).toBe(true);
+  });
+
+  it("not when the frame gave the line", async () => {
+    render(<CodeChartStep node={node({ customCode: MISSING_PAREN })} />);
+    emit({ phase: "error", error: { kind: "syntax", message: "x", line: 2 }, hasDrawing: true });
+    await settle();
+    expect(screen.queryByText(near(2))).toBeNull();
+    expect(screen.getByText(t("charts.errors.codeLine", { line: 2 }))).toBeTruthy();
+  });
+
+  it("not in presentation", async () => {
+    render(<CodeChartStep presentationMode node={node({ customCode: MISSING_PAREN })} />);
+    emit({ phase: "error", error: { kind: "syntax", message: "x" }, hasDrawing: false });
+    await settle();
+    expect(screen.queryByText(near(2))).toBeNull();
+  });
+});

@@ -19,6 +19,7 @@ import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
 import { buildStarterHeader, checkCodeHeader, checkCodeText, codeStepNoteKey, describeCodeStepNote, orderCodeStepNotes, visibleCodeHeaderNotes, type CodeStepNote } from "./codeHeader";
 import CodeStructureHelp, { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
+import { useSyntaxErrorLine } from "./syntaxErrorLine";
 
 // «Crear gráfica desde código»: a chart node with `variant: "code"` (src/lib/nodeKinds.ts). The code is on the left,
 // the chart on the right; the chart follows the code while the person writes. The code runs only in the sandbox.
@@ -291,6 +292,12 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     [showHeaderNotes, effectiveCode, viewColumns],
   );
 
+  // A syntax error from the frame has no line: the page looks for one in the text (only then, and only in the editor).
+  const nearSyntaxLine = useSyntaxErrorLine(
+    !presentationMode && codeState.phase === "error" && codeState.error.kind === "syntax" && codeState.error.line === undefined,
+    effectiveCode,
+  );
+
   const codeColumnRef = useRef<HTMLDivElement>(null);
   const notesRef = useRef<HTMLUListElement>(null);
   const warningsRef = useRef<HTMLDivElement>(null);
@@ -394,6 +401,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
                   <p className="font-semibold">{t("charts.errors.codeSyntax")}</p>
                   {syntaxNote.message && <p className="max-w-full whitespace-pre-wrap break-words font-mono">{syntaxNote.message}</p>}
                   {syntaxNote.line !== undefined && <p>{t("charts.errors.codeLine", { line: syntaxNote.line })}</p>}
+                  {syntaxNote.line === undefined && nearSyntaxLine !== undefined && <p>{t("charts.errors.codeNearLine", { line: nearSyntaxLine })}</p>}
                 </div>
               )}
               {headerNotes.length > 0 && (

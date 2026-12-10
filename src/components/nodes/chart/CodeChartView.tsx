@@ -5,6 +5,7 @@ import type { ColumnInfo } from "@/types/nodes";
 import { t } from "@/i18n";
 import type { PrepareRowsOptions } from "./sandbox/sandboxProtocol";
 import CodeChartSurface, { type CodeChartError, type CodeChartState } from "./sandbox/CodeChartSurface";
+import { useSyntaxErrorLine } from "./syntaxErrorLine";
 
 // One view of a chart drawn by the sandbox, shared by the «Código» tab of «Crear gráfica» and by the step
 // «Crear gráfica desde código». The parent owns `runToken`; the view reports every state through `onState`.
@@ -106,6 +107,11 @@ export default function CodeChartView({
 
   const visible = isDrawingVisible(state, keepDrawingOnSyntaxError);
   const failure = state.phase === "error" && !visible ? describeCodeChartError(state.error) : null;
+  // A syntax error from the frame has no line: the editor shows the one the page finds near it in the text.
+  const nearSyntaxLine = useSyntaxErrorLine(
+    variant === "editor" && failure !== null && state.phase === "error" && state.error.kind === "syntax" && failure.line === undefined,
+    code,
+  );
   const secondaryButtonClass = "rounded-md border border-border-strong bg-white px-3 py-1 text-[11px] font-medium text-ink hover:bg-gray-50";
   const retryButton = failure?.retry ? (
     <button type="button" onClick={onRerun} className={secondaryButtonClass}>{t("charts.code.retry")}</button>
@@ -149,6 +155,7 @@ export default function CodeChartView({
               {/* The engine's message, as React text: whoever writes the code needs it. */}
               {failure.message && <p className="max-w-full whitespace-pre-wrap break-words font-mono text-[11px]">{failure.message}</p>}
               {failure.line !== undefined && <p>{t("charts.errors.codeLine", { line: failure.line })}</p>}
+              {failure.line === undefined && nearSyntaxLine !== undefined && <p>{t("charts.errors.codeNearLine", { line: nearSyntaxLine })}</p>}
               {retryButton}
             </div>
           )}

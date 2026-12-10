@@ -235,6 +235,7 @@ export const charts = {
     codeRuntime: "El código falló al ejecutarse.",
     codeSyntax: "El código tiene un error de sintaxis.",
     codeLine: "Línea {line} del código.",
+    codeNearLine: "Cerca de la línea {line} del código.",
     codeRetiredHelper: "Este código usa «{name}», que ya no está disponible. Usa Plot.waffleY, d3.sankey o tus propias funciones.",
     codeEnvironment: "No se pudo cargar el entorno de gráficas.",
     codeTimeout: "La gráfica tardó demasiado en dibujarse y se detuvo. Revisa si el código tiene un ciclo que no termina.",

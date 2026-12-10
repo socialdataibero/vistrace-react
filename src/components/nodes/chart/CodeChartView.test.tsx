@@ -165,3 +165,30 @@ describe("CodeChartView error blocks and buttons", () => {
     expect(surface.props).toMatchObject({ code: "y()", title: "Nombre", runToken: 3 });
   });
 });
+
+describe("CodeChartView: a syntax error without a line says near which line (problem 6)", () => {
+  const MISSING_PAREN = "const a = 1\nconst b = Math.max(1, 2\nreturn Plot.plot({ marks: [] })";
+  const settle = async () => {
+    for (let i = 0; i < 30; i += 1) await act(async () => { await Promise.resolve(); });
+  };
+  const near = (line: number) => t("charts.errors.codeNearLine", { line });
+
+  it("in the editor, under the engine's message", async () => {
+    const { emit } = renderView({ code: MISSING_PAREN });
+    emit({ phase: "error", error: { kind: "syntax", message: "missing ) after argument list" }, hasDrawing: false });
+    await settle();
+    expect(await screen.findByText(near(2))).toBeTruthy();
+  });
+
+  it("not when the frame gave the line, nor in presentation", async () => {
+    const first = renderView({ code: MISSING_PAREN });
+    first.emit({ phase: "error", error: { kind: "syntax", message: "x", line: 2 }, hasDrawing: false });
+    await settle();
+    expect(screen.queryByText(near(2))).toBeNull();
+    first.unmount();
+    const second = renderView({ code: MISSING_PAREN, variant: "presentation" });
+    second.emit({ phase: "error", error: { kind: "syntax", message: "x" }, hasDrawing: false });
+    await settle();
+    expect(screen.queryByText(near(2))).toBeNull();
+  });
+});
