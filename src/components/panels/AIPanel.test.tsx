@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Profiler, useState, type ComponentProps } from "react";
+import { Profiler, useLayoutEffect, useState, type ComponentProps } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AIPanel, { type AIAssistantStatus } from "./AIPanel";
 import { apiFetch } from "@/lib/session";
 import { fetchAISettings, saveAISettings, testAIConnection, assistantProviderName, type AISettingsView } from "@/lib/aiSettings";
-import { t } from "@/i18n";
+import userEvent from "@testing-library/user-event";
+import { t, tp } from "@/i18n";
+import { displayPageName } from "@/i18n/display";
+import { humanizeError } from "@/lib/errorMessages";
+import { getNodeKindLabel } from "@/lib/nodeKinds";
+import { formatCombo, isMacPlatform } from "@/lib/shortcutsCatalog";
 import { buildAIGraphContextNodes } from "@/lib/aiGraph";
 import { dagStoreApi } from "@/stores/dagStore";
 import { dataStoreApi } from "@/stores/dataStore";
@@ -330,16 +335,16 @@ describe("AIPanel requests in flight", () => {
     rerender(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} {...hiddenProps} />);
 
     await act(async () => pending.resolve(json({ reply: "Agregué la fuente", plan })));
-    expect(onApplyPlan).toHaveBeenCalledTimes(1);
-    expect(statusRegion()).toHaveTextContent(t("ai.panel.answerArrived"));
+    expect(onApplyPlan).not.toHaveBeenCalled();
+    expect(statusRegion()).toHaveTextContent(t("ai.panel.proposal.arrivedHidden"));
     const statuses = onStatusChange.mock.calls.map(([status]) => status);
     expect(statuses.indexOf("working")).toBeGreaterThan(-1);
-    expect(statuses.lastIndexOf("unread")).toBeGreaterThan(statuses.indexOf("working"));
-    expect(statuses.at(-1)).toBe("unread");
+    expect(statuses.lastIndexOf("waiting")).toBeGreaterThan(statuses.indexOf("working"));
+    expect(statuses.at(-1)).toBe("waiting");
 
     rerender(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} />);
-    expect(screen.getByText(/Agregué la fuente/)).toBeInTheDocument();
-    expect(onStatusChange).toHaveBeenLastCalledWith("idle");
+    expect(screen.getByRole("group", { name: tp("ai.panel.proposal.heading", 1) })).toBeInTheDocument();
+    expect(onStatusChange).toHaveBeenLastCalledWith("waiting");
   });
 
   it("counts an error reply as an answer", async () => {
@@ -1039,7 +1044,10 @@ describe("AIPanel and the current input of a code chart", () => {
   function withFedChart(run: () => Promise<void>) {
     return async () => {
       const originalEdges = dagStoreApi.getState().edges;
+      const originalPages = canvasStoreApi.getState().pages;
       dataStoreApi.setState({ tables: [ventas] });
+      // «Permitir» checks that the page of the request still exists.
+      canvasStoreApi.setState({ pages: [...originalPages, { id: pageId, name: "Page 9", order: 9 }] });
       dagStoreApi.setState({
         nodes: { feeder, "grafica-1": chart },
         edges: [{ id: "e1", fromNodeId: "feeder", toNodeId: "grafica-1", toInputIndex: 0 }],
@@ -1049,6 +1057,7 @@ describe("AIPanel and the current input of a code chart", () => {
         await run();
       } finally {
         dagStoreApi.setState({ edges: originalEdges });
+        canvasStoreApi.setState({ pages: originalPages });
       }
     };
   }
@@ -1083,6 +1092,7 @@ describe("AIPanel and the current input of a code chart", () => {
       const onApplyPlan = vi.fn().mockResolvedValue([]);
       render(<AIPanel onApplyPlan={onApplyPlan} />);
       send("Cambia el código");
+      fireEvent.click(await screen.findByRole("button", { name: t("ai.panel.proposal.allow") }));
       await waitFor(() => expect(onApplyPlan).toHaveBeenCalledTimes(1));
       expect(onApplyPlan.mock.calls[0][0].nodes.map((n: { id: string; replaces?: string }) => [n.id, n.replaces])).toEqual([
         ["g", "grafica-1"],
@@ -1090,4 +1100,454 @@ describe("AIPanel and the current input of a code chart", () => {
       expect(onApplyPlan.mock.calls[0][0].warnings).toEqual([]);
     }),
   );
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Permission before acting: the card «Permitir» / «Rechazar».
+
+/** Selects a step the way the canvas does (the store has no getState). */
+let selectStep: (id: string | null) => void = () => {};
+function StepSelector() {
+  const setSelectedNode = useUIStore((s) => s.setSelectedNode);
+  useLayoutEffect(() => {
+    selectStep = setSelectedNode;
+  }, [setSelectedNode]);
+  return null;
+}
+
+describe("AIPanel asks before changing the analysis", () => {
+  const PAGE = "pagina-permiso";
+  const PAGE_2 = "pagina-permiso-2";
+  const pageName = displayPageName("Page 1");
+  const fuentePlan = { nodes: [{ id: "fuente", type: "from", config: { tableName: "ventas" } }], edges: [] };
+  const fuenteItem = () => t("ai.panel.proposal.items.addSource", { kind: getNodeKindLabel("from"), table: "ventas" });
+  const clientes: DataTable = { name: "clientes", rowCount: 3, columns: [{ name: "id", type: "INTEGER", nullable: false }] };
+
+  let originalPages: ReturnType<typeof canvasStoreApi.getState>["pages"];
+  let originalEdges: ReturnType<typeof dagStoreApi.getState>["edges"];
+  beforeEach(() => {
+    originalPages = canvasStoreApi.getState().pages;
+    originalEdges = dagStoreApi.getState().edges;
+    canvasStoreApi.setState({
+      pages: [
+        { id: PAGE, name: "Page 1", order: 0 },
+        { id: PAGE_2, name: "Page 2", order: 1 },
+      ],
+      currentPageId: PAGE,
+    });
+    dataStoreApi.setState({ tables: [ventas, clientes] });
+    dagStoreApi.setState({ nodes: {}, edges: [] });
+  });
+  afterEach(() => {
+    act(() => selectStep?.(null));
+    canvasStoreApi.setState({ pages: originalPages });
+    dagStoreApi.setState({ edges: originalEdges });
+  });
+
+  const card = (count = 1) => screen.getByRole("group", { name: tp("ai.panel.proposal.heading", count) });
+  const allowButton = () => screen.getByRole("button", { name: t("ai.panel.proposal.allow") });
+  const rejectButton = () => screen.getByRole("button", { name: t("ai.panel.proposal.reject") });
+  const bodyOf = (call: number) => JSON.parse(String(vi.mocked(apiFetch).mock.calls[call][1]?.body));
+  const stepOn = (id: string, tableName: string, over: Partial<DAGNode> = {}): DAGNode => ({ ...node(id, PAGE, tableName), ...over });
+  const refOf = (id: string) => buildAIGraphContextNodes(dagStoreApi.getState().nodes, PAGE).find((n) => n.nodeId === id)!.ref;
+
+  async function propose(answer: unknown, props: PanelProps = {}) {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json(answer));
+    const onApplyPlan = vi.fn<(plan: unknown) => Promise<string[]>>(async () => []);
+    const view = render(
+      <>
+        <StepSelector />
+        <AIPanel onApplyPlan={onApplyPlan} {...props} />
+      </>,
+    );
+    send("Crea una fuente");
+    await screen.findByRole("group", { name: /Quiero hacer/ });
+    return { onApplyPlan, ...view };
+  }
+
+  it("does not call onApplyPlan before «Permitir», and applies the same plan after it (7.3-1)", async () => {
+    const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    expect(card()).toHaveTextContent(fuenteItem());
+    expect(onApplyPlan).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Agregué/)).toBeNull();
+
+    fireEvent.click(allowButton());
+    await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+    expect(onApplyPlan).toHaveBeenCalledTimes(1);
+    expect(onApplyPlan.mock.calls[0][0]).toMatchObject({ nodes: [{ id: "fuente", type: "from", config: { tableName: "ventas" } }] });
+    expect(screen.getByText(/Agregué la fuente/)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Quiero hacer/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
+  });
+
+  it("never applies a rejected proposal (7.3-2)", async () => {
+    const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    fireEvent.click(rejectButton());
+    expect(screen.getByText(tp("ai.panel.proposal.rejected", 1))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("ai.panel.proposal.reject") })).toBeNull();
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Entendido" }));
+    send("Mejor no");
+    await screen.findByText("Entendido");
+    expect(onApplyPlan).not.toHaveBeenCalled();
+  });
+
+  it("dismisses a waiting proposal when another message is sent, and never shows two (7.3-3)", async () => {
+    const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué otra", plan: fuentePlan }));
+    send("Otra cosa");
+    expect(screen.getByText(tp("ai.panel.proposal.dismissed", 1))).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("group", { name: /Quiero hacer/ })).toHaveLength(1));
+    expect(screen.getAllByRole("button", { name: t("ai.panel.proposal.allow") })).toHaveLength(1);
+    expect(onApplyPlan).not.toHaveBeenCalled();
+  });
+
+  it("never sends a reply that claims changes that were not made (7.3-4)", async () => {
+    await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    fireEvent.click(rejectButton());
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué la fuente", plan: fuentePlan }));
+    send("Mejor no");
+    await waitFor(() => expect(screen.getAllByRole("group", { name: /Quiero hacer/ })).toHaveLength(1));
+    expect(screen.queryByText(/Agregué/)).toBeNull();
+    const second = bodyOf(1).messages;
+    expect(second[1]).toEqual({ role: "assistant", content: t("ai.panel.proposal.history.rejected", { changes: fuenteItem() }) });
+
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Listo" }));
+    send("Y ahora otra");
+    await screen.findByText("Listo");
+    const third = bodyOf(2).messages;
+    expect(third[3]).toEqual({ role: "assistant", content: t("ai.panel.proposal.history.dismissed", { changes: fuenteItem() }) });
+    for (const message of third) expect(Object.keys(message)).toEqual(["role", "content"]);
+    expect(JSON.stringify(third)).not.toMatch(/Agregué/);
+  });
+
+  it("shows the code of a JavaScript step and the plain warning (7.3-5)", async () => {
+    await propose({ reply: "Agregué el paso", plan: { nodes: [{ id: "js", type: "javascript", config: { code: "return input;" } }], edges: [] } });
+    const box = screen.getByRole("region", { name: t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("javascript") }) });
+    expect(box).toHaveTextContent("return input;");
+    expect(box.tagName).toBe("PRE");
+    expect(box).toHaveAttribute("tabindex", "0");
+    const warning = screen.getByText(t("ai.panel.proposal.runsInBrowser"));
+    expect(card()).toContainElement(warning);
+    expect(t("ai.panel.proposal.runsInBrowser")).not.toMatch(/página/);
+  });
+
+  it("draws an answer without changes exactly as before (7.3-6)", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Listo" }));
+    const onStatusChange = vi.fn<(status: AIAssistantStatus) => void>();
+    render(<AIPanel onApplyPlan={vi.fn()} onStatusChange={onStatusChange} />);
+    send("Hola");
+    const bubble = (await screen.findByText("Listo")).closest(".chat-bubble-ai")!;
+    expect(bubble.outerHTML).toBe(
+      `<div class="chat-bubble-ai whitespace-pre-wrap break-words"><span class="sr-only">${t("ai.panel.assistantSaid")} </span>Listo</div>`,
+    );
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
+    expect(onStatusChange).toHaveBeenLastCalledWith("idle");
+  });
+
+  it("applies once on a double click (7.3-7)", async () => {
+    const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    const button = allowButton();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+    expect(onApplyPlan).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the canvas changed before «Permitir» (7.3-8)", () => {
+    const outdated = (reason: string) => tp("ai.panel.proposal.outdated", 1, { reason });
+
+    it("does not apply when the step to connect to is gone", async () => {
+      dagStoreApi.setState({ nodes: { "ventas-id": stepOn("ventas-id", "ventas") } });
+      const plan = { nodes: [{ id: "g", type: "group", config: {} }], edges: [{ from: refOf("ventas-id"), to: "g" }] };
+      const { onApplyPlan } = await propose({ reply: "Agrupé", plan });
+      act(() => dagStoreApi.setState({ nodes: {} }));
+      fireEvent.click(allowButton());
+      expect(screen.getByText(outdated(t("ai.panel.proposal.reasons.stepGone", { step: "ventas" })))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
+    });
+
+    function codeChartSetup() {
+      const chart: DAGNode = {
+        id: "grafica-1",
+        type: "chart",
+        config: { variant: "code", customCode: "return 1;", title: "Ventas por mes" } as DAGNode["config"],
+        inputIds: [],
+        result: null,
+        status: "idle",
+        pageId: PAGE,
+      };
+      dagStoreApi.setState({ nodes: { "grafica-1": chart } });
+      return {
+        chart,
+        plan: { nodes: [{ id: "r", type: "chart", replaces: refOf("grafica-1"), config: { variant: "code", customCode: "return 2;" } }], edges: [] },
+      };
+    }
+
+    it("does not apply when the chart to change is gone", async () => {
+      const { plan } = codeChartSetup();
+      const { onApplyPlan } = await propose({ reply: "Cambié el código", plan });
+      expect(card()).toHaveTextContent(t("ai.panel.proposal.items.changeChartCode", { chart: "Ventas por mes" }));
+      act(() => dagStoreApi.setState({ nodes: {} }));
+      fireEvent.click(allowButton());
+      expect(screen.getByText(outdated(t("ai.panel.proposal.reasons.chartGone", { chart: "Ventas por mes" })))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+    });
+
+    it("does not apply when the chart's code changed meanwhile", async () => {
+      const { plan, chart } = codeChartSetup();
+      const { onApplyPlan } = await propose({ reply: "Cambié el código", plan });
+      act(() =>
+        dagStoreApi.setState({ nodes: { "grafica-1": { ...chart, config: { ...chart.config, customCode: "return 9;" } as DAGNode["config"] } } }),
+      );
+      fireEvent.click(allowButton());
+      expect(screen.getByText(outdated(t("ai.panel.proposal.reasons.chartEdited", { chart: "Ventas por mes" })))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+    });
+
+    it("does not apply when the table is gone", async () => {
+      const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+      act(() => dataStoreApi.setState({ tables: [clientes] }));
+      fireEvent.click(allowButton());
+      expect(screen.getByText(outdated(t("ai.panel.proposal.reasons.tableGone", { table: "ventas" })))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the canvas changed in a way one click fixes (7.3-9)", () => {
+    it("asks to go back to the page, keeps the buttons and applies there", async () => {
+      const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+      act(() => canvasStoreApi.setState({ currentPageId: PAGE_2 }));
+      act(() => allowButton().focus());
+      fireEvent.click(allowButton());
+      expect(screen.getByText(t("ai.panel.proposal.hints.pageChanged", { page: pageName }))).toBeInTheDocument();
+      expect(allowButton()).toHaveFocus();
+      expect(rejectButton()).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+
+      act(() => canvasStoreApi.setState({ currentPageId: PAGE }));
+      fireEvent.click(allowButton());
+      await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+      expect(onApplyPlan).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the page of the request when the page changes while the answer is on its way", async () => {
+      dagStoreApi.setState({ nodes: { "ventas-id": stepOn("ventas-id", "ventas") } });
+      const plan = { nodes: [{ id: "g", type: "group", config: {} }], edges: [{ from: refOf("ventas-id"), to: "g" }] };
+      const pending = pendingFetch();
+      const onApplyPlan = vi.fn(async () => [] as string[]);
+      render(<AIPanel onApplyPlan={onApplyPlan} />);
+      send("Agrupa");
+      act(() => canvasStoreApi.setState({ currentPageId: PAGE_2 }));
+      await act(async () => pending.resolve(json({ reply: "Agrupé", plan })));
+      expect(card()).toHaveTextContent(
+        t("ai.panel.proposal.items.addStepConnected", {
+          kind: getNodeKindLabel("group"),
+          sources: t("ai.panel.proposal.sourceExisting", { name: "ventas" }),
+        }),
+      );
+      fireEvent.click(allowButton());
+      expect(screen.getByText(t("ai.panel.proposal.hints.pageChanged", { page: pageName }))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+    });
+
+    it("asks to select the source the card named", async () => {
+      dagStoreApi.setState({
+        nodes: { "ventas-id": stepOn("ventas-id", "ventas"), "clientes-id": stepOn("clientes-id", "clientes") },
+      });
+      vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agrupé", plan: { nodes: [{ id: "g", type: "group", config: {} }], edges: [] } }));
+      const onApplyPlan = vi.fn(async () => [] as string[]);
+      render(
+        <>
+          <StepSelector />
+          <AIPanel onApplyPlan={onApplyPlan} />
+        </>,
+      );
+      act(() => selectStep("ventas-id"));
+      send("Agrupa");
+      await screen.findByRole("group", { name: /Quiero hacer/ });
+      expect(card()).toHaveTextContent(t("ai.panel.proposal.sourceExisting", { name: "ventas" }));
+
+      act(() => selectStep("clientes-id"));
+      fireEvent.click(allowButton());
+      expect(screen.getByText(t("ai.panel.proposal.hints.selectSource", { step: "ventas", now: "clientes" }))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+
+      act(() => selectStep("ventas-id"));
+      fireEvent.click(allowButton());
+      await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+      expect(onApplyPlan).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("says when applying failed, and tells the model in the next request (7.3-10)", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué la fuente", plan: fuentePlan }));
+    const error = new Error("No se pudo crear el paso.");
+    render(<AIPanel onApplyPlan={vi.fn(async () => Promise.reject(error))} />);
+    send("Crea una fuente");
+    fireEvent.click(await screen.findByRole("button", { name: t("ai.panel.proposal.allow") }));
+    const human = humanizeError(error);
+    const detail = human.detail ? `${human.title} ${human.detail}` : human.title;
+    const undo = formatCombo(["Mod", "Z"], isMacPlatform());
+    expect(await screen.findByText(tp("ai.panel.proposal.failed", 1, { detail, undo }))).toBeInTheDocument();
+    expect(screen.queryByText(/Agregué/)).toBeNull();
+
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Lo siento" }));
+    send("¿Qué pasó?");
+    await screen.findByText("Lo siento");
+    expect(bodyOf(1).messages[1]).toEqual({
+      role: "assistant",
+      content: t("ai.panel.proposal.history.failed", { changes: fuenteItem(), detail }),
+    });
+  });
+
+  it.each([
+    ["minimized", { minimized: true }],
+    ["hidden", { open: false }],
+  ] as const)("waits for permission while %s, and says so (7.3-11)", async (_view, hiddenProps) => {
+    const pending = pendingFetch();
+    const onApplyPlan = vi.fn(async () => [] as string[]);
+    const onStatusChange = vi.fn<(status: AIAssistantStatus) => void>();
+    const { rerender } = render(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} />);
+    send("Crea una fuente");
+    rerender(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} {...hiddenProps} />);
+    await act(async () => pending.resolve(json({ reply: "Agregué la fuente", plan: fuentePlan })));
+    expect(onApplyPlan).not.toHaveBeenCalled();
+    expect(onStatusChange).toHaveBeenLastCalledWith("waiting");
+    expect(statusRegion()).toHaveTextContent(t("ai.panel.proposal.arrivedHidden"));
+    if ("minimized" in hiddenProps) {
+      expect(screen.getByRole("button", { name: restoreName })).toHaveTextContent(t("ai.panel.waiting"));
+    }
+    rerender(<AIPanel onApplyPlan={onApplyPlan} onStatusChange={onStatusChange} />);
+    expect(card()).toHaveTextContent(fuenteItem());
+    expect(onStatusChange).toHaveBeenLastCalledWith("waiting");
+  });
+
+  it("announces a proposal that arrives with the panel open", async () => {
+    await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    expect(statusRegion()).toHaveTextContent(t("ai.panel.proposal.arrived"));
+  });
+
+  it("is working while it applies and blocks sending, then idle (7.3-12)", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué la fuente", plan: fuentePlan }));
+    const applying = deferred<string[]>();
+    const onStatusChange = vi.fn<(status: AIAssistantStatus) => void>();
+    render(<AIPanel onApplyPlan={vi.fn(() => applying.promise)} onStatusChange={onStatusChange} />);
+    send("Crea una fuente");
+    fireEvent.click(await screen.findByRole("button", { name: t("ai.panel.proposal.allow") }));
+    expect(screen.getByText(tp("ai.panel.proposal.applying", 1))).toBeInTheDocument();
+    expect(onStatusChange).toHaveBeenLastCalledWith("working");
+    fireEvent.change(prompt(), { target: { value: "Otra" } });
+    expect(screen.getByRole("button", { name: t("ai.panel.send") })).toBeDisabled();
+    fireEvent.keyDown(prompt(), { key: "Enter" });
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(t("ai.panel.thinking"))).toBeNull();
+
+    await act(async () => applying.resolve([]));
+    expect(screen.getByText(tp("ai.panel.proposal.allowed", 1))).toBeInTheDocument();
+    expect(onStatusChange).toHaveBeenLastCalledWith("idle");
+    expect(screen.getByRole("button", { name: t("ai.panel.send") })).toBeEnabled();
+  });
+
+  describe("focus (7.3-13)", () => {
+    it("goes to the prompt after «Permitir»", async () => {
+      await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+      act(() => allowButton().focus());
+      fireEvent.click(allowButton());
+      await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+      expect(prompt()).toHaveFocus();
+    });
+
+    it("goes to the prompt after «Rechazar»", async () => {
+      await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+      act(() => rejectButton().focus());
+      fireEvent.click(rejectButton());
+      expect(prompt()).toHaveFocus();
+    });
+
+    it("is not taken from outside the panel when the proposal arrives", async () => {
+      const pending = pendingFetch();
+      render(
+        <>
+          <button type="button">Fuera</button>
+          <AIPanel onApplyPlan={vi.fn()} />
+        </>,
+      );
+      send("Crea una fuente");
+      const outside = screen.getByRole("button", { name: "Fuera" });
+      act(() => outside.focus());
+      await act(async () => pending.resolve(json({ reply: "Agregué la fuente", plan: fuentePlan })));
+      expect(card()).toBeInTheDocument();
+      expect(outside).toHaveFocus();
+    });
+  });
+
+  describe("keyboard (7.3-14)", () => {
+    const sqlPlan = { nodes: [{ id: "s", type: "sql", config: { query: "SELECT * FROM ventas" } }], edges: [] };
+
+    it("reaches the code box, «Permitir» and «Rechazar» in order, and Enter on «Rechazar» rejects", async () => {
+      const user = userEvent.setup();
+      const { onApplyPlan } = await propose({ reply: "Agregué la consulta", plan: sqlPlan });
+      const box = screen.getByRole("region", { name: t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("sql") }) });
+      act(() => box.focus());
+      await user.tab();
+      expect(allowButton()).toHaveFocus();
+      await user.tab();
+      expect(rejectButton()).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(screen.getByText(tp("ai.panel.proposal.rejected", 1))).toBeInTheDocument();
+      expect(onApplyPlan).not.toHaveBeenCalled();
+      expect(prompt()).toHaveFocus();
+      expect(apiFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("Space on «Permitir» allows", async () => {
+      const user = userEvent.setup();
+      const { onApplyPlan } = await propose({ reply: "Agregué la consulta", plan: sqlPlan });
+      act(() => allowButton().focus());
+      await user.keyboard(" ");
+      await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+      expect(onApplyPlan).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not send a draft with a held Enter", () => {
+      render(<AIPanel onApplyPlan={vi.fn()} />);
+      fireEvent.change(prompt(), { target: { value: "Borrador" } });
+      fireEvent.keyDown(prompt(), { key: "Enter", repeat: true });
+      expect(apiFetch).not.toHaveBeenCalled();
+      expect(prompt()).toHaveValue("Borrador");
+    });
+  });
+
+  it("drops a waiting proposal with a new conversation (7.3-15)", async () => {
+    const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    fireEvent.click(screen.getByRole("button", { name: t("ai.panel.newConversation") }));
+    fireEvent.click(screen.getByRole("button", { name: t("ai.panel.newConversationConfirm") }));
+    expect(screen.queryByRole("group", { name: /Quiero hacer/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
+    expect(onApplyPlan).not.toHaveBeenCalled();
+  });
+
+  it("does not show a reply whose steps were all dropped (7.3-16)", async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué un pivote", plan: { nodes: [{ id: "p", type: "pivot", config: {} }], edges: [] } }));
+    const onApplyPlan = vi.fn(async () => [] as string[]);
+    render(<AIPanel onApplyPlan={onApplyPlan} />);
+    send("Haz un pivote");
+    await screen.findByText(new RegExp(t("ai.plan.summaryNone")));
+    expect(screen.queryByText(/Agregué un pivote/)).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(onApplyPlan).not.toHaveBeenCalled();
+  });
+
+  it("starts with a true summary when part of the plan was dropped (7.3-16)", async () => {
+    const plan = { nodes: [{ id: "fuente", type: "from", config: { tableName: "ventas" } }, { id: "p", type: "pivot", config: {} }], edges: [] };
+    await propose({ reply: "Agregué la fuente y un pivote", plan });
+    fireEvent.click(allowButton());
+    await screen.findByText(tp("ai.panel.proposal.allowed", 1));
+    const bubble = screen.getByText(tp("ai.panel.proposal.allowed", 1)).closest(".chat-bubble-ai")!;
+    expect(bubble.textContent).toContain(`${tp("ai.plan.summaryCreated", 1)}\n\n${t("ai.panel.notes")}\n- ${t("ai.plan.unsupportedStep")}`);
+    expect(bubble.textContent).not.toMatch(/pivote/);
+  });
 });

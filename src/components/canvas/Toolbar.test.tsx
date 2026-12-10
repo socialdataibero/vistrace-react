@@ -186,6 +186,13 @@ describe("Toolbar", () => {
     expect(ai.querySelector(".vt-ai-dot")).not.toBeNull();
   });
 
+  it("describes a proposal that waits for permission", () => {
+    render(<Toolbar onAddNode={vi.fn(() => "node-id")} ai={{ pressed: false, status: "waiting", onToggle: vi.fn() }} />);
+    const ai = screen.getByRole("button", { name: t("toolbar.aiAssistant") });
+    expect(ai).toHaveAccessibleDescription(t("toolbar.aiAssistantWaiting"));
+    expect(ai.querySelector(".vt-ai-dot")).not.toBeNull();
+  });
+
   it("keeps the dot visible in forced-colors mode (Windows High Contrast)", () => {
     // Forced colours repaint backgrounds with Canvas and drop box-shadow: the dot must opt out with system colours.
     const css = readFileSync(path.resolve(__dirname, "../../styles/canvas-chrome.css"), "utf8");

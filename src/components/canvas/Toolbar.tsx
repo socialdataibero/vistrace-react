@@ -50,9 +50,11 @@ export default function Toolbar({ onAddNode, ai }: Props) {
   const aiDescription =
     ai?.status === "working"
       ? t("toolbar.aiAssistantWorking")
-      : ai?.status === "unread"
-        ? t("toolbar.aiAssistantUnread")
-        : null;
+      : ai?.status === "waiting"
+        ? t("toolbar.aiAssistantWaiting")
+        : ai?.status === "unread"
+          ? t("toolbar.aiAssistantUnread")
+          : null;
 
   const groups: ToolbarGroup[] = [
     ...TOOLBAR_NODE_GROUPS.map((group) => ({

@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/session";
 
 import React, { memo, useId, useState, useRef, useEffect, useLayoutEffect, type RefObject } from "react";
 import { t, tp } from "@/i18n";
+import { displayPageName } from "@/i18n/display";
 import { humanizeError } from "@/lib/errorMessages";
 import { buildAIGraphContextNodes, normalizeAIGraphPlan, AIGraphPlan } from "@/lib/aiGraph";
 import { buildCodeChartContext } from "@/lib/aiCodeChartContext";
@@ -11,10 +12,21 @@ import { getCodeChartReport } from "@/components/nodes/chart/sandbox/codeChartRe
 import { APP_ICONS } from "@/lib/iconography";
 import { canvasStoreApi } from "@/stores/canvasStore";
 import { useUIStore } from "@/stores/uiStore";
-import { useDataStore } from "@/stores/dataStore";
+import { dataStoreApi, useDataStore } from "@/stores/dataStore";
 import { dagStoreApi, useDagStore } from "@/stores/dagStore";
 import { getToken } from "@/stores/authStore";
 import { assistantProviderName, chatErrorMessage } from "@/lib/aiSettings";
+import {
+  checkProposal,
+  describeProposal,
+  factualSummary,
+  overclaims,
+  proposalHistoryText,
+  type ProposalItem,
+  type ProposalOutcome,
+  type ProposalSnapshot,
+} from "@/lib/aiProposal";
+import { formatCombo, isMacPlatform } from "@/lib/shortcutsCatalog";
 import { useAssistantSettings } from "@/hooks/useAssistantSettings";
 import AISettingsDialog from "@/components/panels/AISettingsDialog";
 import Dialog from "@/components/ui/Dialog";
@@ -22,9 +34,57 @@ import IconButton from "@/components/ui/IconButton";
 import Tooltip from "@/components/ui/Tooltip";
 import VisuallyHidden from "@/components/ui/VisuallyHidden";
 
+/** A change the assistant wants to make; nothing is applied until the person chooses «Permitir». */
+interface Proposal {
+  /** From a counter of the panel, starting at 1. */
+  id: number;
+  /** The normalized plan, passed as is to onApplyPlan. */
+  plan: AIGraphPlan;
+  /** The model's reply: shown (and sent back) only once the plan is applied. */
+  reply: string;
+  snapshot: ProposalSnapshot;
+  /** Lines of the card, computed once when the answer arrives. */
+  items: ProposalItem[];
+  outcome: ProposalOutcome;
+  /** outdated: the reason; failed: the error (already translated). */
+  detail?: string;
+  /** Only while waiting: why «Permitir» did not apply yet. */
+  hint?: { token: number; text: string };
+}
+
 interface ChatMessage {
   role: "user" | "assistant";
+  /** What the bubble shows. With a proposal: "" until it is allowed. */
   content: string;
+  proposal?: Proposal;
+}
+
+/** What the model reads for a message: a proposal that was not applied never claims it was. */
+function requestText(message: ChatMessage): string {
+  const p = message.proposal;
+  if (!p) return message.content;
+  if (p.outcome === "allowed") return message.content;
+  return proposalHistoryText(p.outcome, p.items, p.detail);
+}
+
+/** The history in the shape the server accepts: only role and content. */
+const toRequestMessages = (list: ChatMessage[]) => list.map((m) => ({ role: m.role, content: requestText(m) }));
+
+/** The discreet line of a proposal that is no longer waiting (allowed has its own line under the reply). */
+function statusLine(p: Proposal): string {
+  const count = p.items.length;
+  switch (p.outcome) {
+    case "applying":
+      return tp("ai.panel.proposal.applying", count);
+    case "rejected":
+      return tp("ai.panel.proposal.rejected", count);
+    case "outdated":
+      return tp("ai.panel.proposal.outdated", count, { reason: p.detail ?? "" });
+    case "failed":
+      return tp("ai.panel.proposal.failed", count, { detail: p.detail ?? "", undo: formatCombo(["Mod", "Z"], isMacPlatform()) });
+    default:
+      return tp("ai.panel.proposal.dismissed", count);
+  }
 }
 
 /** The AI endpoint answered with an HTTP error; `status` lets the panel tell "not available" from other failures. */
@@ -35,7 +95,7 @@ class AIRequestError extends Error {
 }
 
 /** What the toolbar shows while the panel is hidden or minimized. */
-export type AIAssistantStatus = "idle" | "working" | "unread";
+export type AIAssistantStatus = "idle" | "working" | "unread" | "waiting";
 
 interface Props {
   onApplyPlan: (plan: AIGraphPlan) => Promise<string[]>;
@@ -102,11 +162,18 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
   const modelButtonRef = useRef<HTMLButtonElement>(null);
   // The current settings, read when a chat request ends (they may have loaded or changed while it ran).
   const settingsViewRef = useRef(settings.view);
+  const proposalIdRef = useRef(0);
+  const hintTokenRef = useRef(0);
+  // Id of the proposal already being decided: a second click does nothing.
+  const decidingRef = useRef<number | null>(null);
 
   const expanded = open && !minimized;
   // Seeing the conversation clears the unseen answer.
   if (expanded && unread) setUnread(false);
-  const status: AIAssistantStatus = loading ? "working" : unread ? "unread" : "idle";
+  const waitingProposal = messages.findLast((m) => m.proposal?.outcome === "waiting")?.proposal ?? null;
+  const applying = messages.some((m) => m.proposal?.outcome === "applying");
+  const busy = loading || applying;
+  const status: AIAssistantStatus = busy ? "working" : waitingProposal ? "waiting" : unread ? "unread" : "idle";
 
   useLayoutEffect(() => {
     expandedRef.current = expanded;
@@ -151,12 +218,14 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
 
   const announce = (text: string) => setAnnouncement((prev) => ({ token: (prev?.token ?? 0) + 1, text }));
 
-  const answerArrived = () => {
+  /** `proposal`: the answer is a change that waits for permission. */
+  const answerArrived = (proposal = false) => {
     if (!expandedRef.current) {
       setUnread(true);
-      announce(t("ai.panel.answerArrived"));
+      announce(t(proposal ? "ai.panel.proposal.arrivedHidden" : "ai.panel.answerArrived"));
       return;
     }
+    if (proposal) announce(t("ai.panel.proposal.arrived"));
     // Never pull focus away from the canvas or a step.
     const active = document.activeElement;
     if (!active || active === document.body || panelRef.current?.contains(active)) inputRef.current?.focus();
@@ -164,21 +233,26 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
 
   const sendMessage = async () => {
     const text = input.trim();
-    if (!text || loading) return;
+    if (!text || busy) return;
 
     const controller = new AbortController();
     requestRef.current = controller;
     const stale = () => controller.signal.aborted || !mountedRef.current;
 
     const newMessage: ChatMessage = { role: "user", content: text };
-    const updatedMessages = [...messages, newMessage];
+    // A proposal still waiting is not applied: writing another message leaves it as it was.
+    const base = messages.map((m) =>
+      m.proposal?.outcome === "waiting" ? { ...m, proposal: { ...m.proposal, outcome: "dismissed" as const, hint: undefined } } : m,
+    );
+    const updatedMessages = [...base, newMessage];
     setMessages(updatedMessages);
     setInput("");
     setLoading(true);
 
     try {
       const { nodes, edges } = dagStoreApi.getState();
-      const existingNodeContext = buildAIGraphContextNodes(nodes, canvasStoreApi.getState().currentPageId, edges);
+      const sentPageId = canvasStoreApi.getState().currentPageId;
+      const existingNodeContext = buildAIGraphContextNodes(nodes, sentPageId, edges);
       const codeContext = buildCodeChartContext({
         nodes,
         edges,
@@ -187,7 +261,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
         getReport: getCodeChartReport,
       });
       const payload = JSON.stringify({
-        messages: updatedMessages,
+        messages: toRequestMessages(updatedMessages),
         context: {
           tables: tables.map((table) => ({
             name: table.name,
@@ -250,27 +324,47 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
       const normalizedPlan = normalizeAIGraphPlan(data.plan, tables, existingNodeContext);
       const notes = normalizedPlan?.warnings ? [...normalizedPlan.warnings] : [];
 
-      if (normalizedPlan && normalizedPlan.nodes.length > 0) {
-        const applyWarnings = await onApplyPlan(normalizedPlan);
-        if (stale()) return;
-        notes.push(...applyWarnings);
-      }
-
-      const assistantReply =
-        typeof data.reply === "string" && data.reply.trim()
+      // The model writes its reply as if the plan were applied: when every step was dropped, it claims too much.
+      const allStepsDropped =
+        Array.isArray(data.plan?.nodes) && data.plan.nodes.length > 0 && normalizedPlan !== null && normalizedPlan.nodes.length === 0;
+      const assistantReply = allStepsDropped
+        ? t("ai.plan.summaryNone")
+        : typeof data.reply === "string" && data.reply.trim()
           ? data.reply.trim()
           : normalizedPlan?.summary ?? t("ai.panel.emptyReply");
 
-      const assistantMessage =
-        notes.length > 0
-          ? `${assistantReply}\n\n${t("ai.panel.notes")}\n${notes.map((note) => `- ${note}`).join("\n")}`
-          : assistantReply;
-
-      setMessages((prev) => [...prev, { role: "assistant", content: assistantMessage }]);
+      if (normalizedPlan && normalizedPlan.nodes.length > 0) {
+        // Nothing changes until «Permitir»: the card lists what would change, read from the canvas as it is now.
+        const { nodes: nowNodes, edges: nowEdges } = dagStoreApi.getState();
+        const page = canvasStoreApi.getState().pages.find((p) => p.id === sentPageId);
+        const { items, snapshot } = describeProposal(normalizedPlan, {
+          nodes: nowNodes,
+          edges: nowEdges,
+          sentNodes: nodes,
+          pageId: sentPageId,
+          pageName: page ? displayPageName(page.name) : "",
+          selectedNodeId: selectedNodeIdRef.current,
+        });
+        const proposal: Proposal = {
+          id: ++proposalIdRef.current,
+          plan: normalizedPlan,
+          reply: assistantReply,
+          snapshot,
+          items,
+          outcome: "waiting",
+        };
+        setMessages((prev) => [...prev, { role: "assistant", content: "", proposal }]);
+      } else {
+        const assistantMessage =
+          notes.length > 0
+            ? `${assistantReply}\n\n${t("ai.panel.notes")}\n${notes.map((note) => `- ${note}`).join("\n")}`
+            : assistantReply;
+        setMessages((prev) => [...prev, { role: "assistant", content: assistantMessage }]);
+      }
       if (data.usage) {
         setTokenCount((prev) => prev + data.usage.input_tokens + data.usage.output_tokens);
       }
-      answerArrived();
+      answerArrived(Boolean(normalizedPlan && normalizedPlan.nodes.length > 0));
     } catch (err) {
       if (stale()) return;
       const networkError = err instanceof TypeError && /fetch/i.test(err.message);
@@ -300,11 +394,85 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
     }
   };
 
+  /** Changes one proposal, found by its id (never by position). */
+  const updateProposal = (id: number, change: Partial<Proposal>, content?: string) =>
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.proposal?.id === id
+          ? { ...m, ...(content !== undefined ? { content } : {}), proposal: { ...m.proposal, ...change } }
+          : m,
+      ),
+    );
+
+  const allowProposal = async (id: number) => {
+    if (decidingRef.current === id) return;
+    const p = messages.find((m) => m.proposal?.id === id)?.proposal;
+    if (!p || p.outcome !== "waiting") return;
+    decidingRef.current = id;
+
+    const { nodes, edges } = dagStoreApi.getState();
+    const { currentPageId, pages } = canvasStoreApi.getState();
+    const check = checkProposal(p, {
+      nodes,
+      edges,
+      pageId: currentPageId,
+      pages,
+      tables: dataStoreApi.getState().tables,
+      selectedNodeId: selectedNodeIdRef.current,
+    });
+    if (!check.ok && !check.final) {
+      // One click fixes it (go back to the page, select a step): it keeps waiting and focus stays on «Permitir».
+      updateProposal(id, { hint: { token: ++hintTokenRef.current, text: check.hint } });
+      decidingRef.current = null;
+      return;
+    }
+    // Before the buttons disappear.
+    inputRef.current?.focus();
+    if (!check.ok) {
+      updateProposal(id, { outcome: "outdated", detail: check.reason, hint: undefined });
+      return;
+    }
+
+    updateProposal(id, { outcome: "applying", hint: undefined });
+    try {
+      const applyWarnings = await onApplyPlan(p.plan);
+      if (!mountedRef.current) return;
+      const notes = [...p.plan.warnings, ...applyWarnings];
+      const first = overclaims(p.plan.warnings) ? factualSummary(p.plan) : p.reply;
+      const content =
+        notes.length > 0 ? `${first}\n\n${t("ai.panel.notes")}\n${notes.map((note) => `- ${note}`).join("\n")}` : first;
+      updateProposal(id, { outcome: "allowed" }, content);
+      if (!expandedRef.current) {
+        setUnread(true);
+        announce(t("ai.panel.proposal.allowedHidden"));
+      }
+    } catch (err) {
+      if (!mountedRef.current) return;
+      const human = humanizeError(err);
+      updateProposal(id, { outcome: "failed", detail: human.detail ? `${human.title} ${human.detail}` : human.title });
+      if (!expandedRef.current) {
+        setUnread(true);
+        announce(t("ai.panel.proposal.failedHidden"));
+      }
+    }
+  };
+
+  const rejectProposal = (id: number) => {
+    if (decidingRef.current === id) return;
+    const p = messages.find((m) => m.proposal?.id === id)?.proposal;
+    if (!p || p.outcome !== "waiting") return;
+    decidingRef.current = id;
+    inputRef.current?.focus();
+    updateProposal(id, { outcome: "rejected", hint: undefined });
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key !== "Enter" || e.shiftKey) return;
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     // Also while waiting or with a blank draft: nothing is sent and no line break is added.
     e.preventDefault();
+    // A held Enter: «Rechazar» moves focus here in the same keydown, and the draft must not go with it.
+    if (e.repeat) return;
     void sendMessage();
   };
 
@@ -334,8 +502,15 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
   const headingId = useId();
   const contextId = useId();
   const hintId = useId();
+  const idBase = useId();
   const greeting = tables.length > 0 ? tp("ai.panel.greetingTables", tables.length) : t("ai.panel.greeting");
-  const barStatus = loading ? t("ai.panel.thinking") : unread ? t("ai.panel.unread") : null;
+  const barStatus = busy
+    ? t("ai.panel.thinking")
+    : waitingProposal
+      ? t("ai.panel.waiting")
+      : unread
+        ? t("ai.panel.unread")
+        : null;
   const settingsView = settings.view;
   // `env`: the account has no model of its own and uses the server's one.
   const modelText = settingsView?.active
@@ -344,6 +519,65 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
         provider: assistantProviderName(settingsView.active.provider),
       })
     : t("ai.panel.modelNone");
+
+  const renderProposal = (p: Proposal, content: string) => {
+    if (p.outcome === "allowed") {
+      return (
+        <>
+          {content}
+          <p className="m-0 mt-1 text-[11px] text-ink-muted">{tp("ai.panel.proposal.allowed", p.items.length)}</p>
+        </>
+      );
+    }
+    if (p.outcome !== "waiting") return <p className="m-0 text-[11px] text-ink-muted">{statusLine(p)}</p>;
+    const headingId = `${idBase}-p${p.id}`;
+    return (
+      <div role="group" aria-labelledby={headingId}>
+        <p id={headingId} className="m-0">{tp("ai.panel.proposal.heading", p.items.length)}</p>
+        <ul className="m-0 mt-1 list-disc space-y-1 pl-4">
+          {p.items.map((item) => (
+            <li key={item.key}>
+              {item.text}
+              {item.runsInBrowser ? <p className="m-0 mt-1 font-semibold">{t("ai.panel.proposal.runsInBrowser")}</p> : null}
+              {item.code ? (
+                <pre
+                  // A scrolling box must be reachable with Tab to scroll it with the keyboard.
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                  tabIndex={0}
+                  role="region"
+                  aria-label={item.code.label}
+                  className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-[11px] text-ink-secondary"
+                >
+                  {item.code.text}
+                </pre>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void allowProposal(p.id)}
+            className="rounded-lg border border-border-strong px-3 py-1.5 text-xs font-medium text-ink hover:bg-slate-100"
+          >
+            {t("ai.panel.proposal.allow")}
+          </button>
+          <button
+            type="button"
+            onClick={() => rejectProposal(p.id)}
+            className="rounded-lg border border-border-strong px-3 py-1.5 text-xs font-medium text-ink hover:bg-slate-100"
+          >
+            {t("ai.panel.proposal.reject")}
+          </button>
+        </div>
+        {p.hint ? (
+          <p key={p.hint.token} className="m-0 mt-1 text-[11px] text-ink-muted">
+            {p.hint.text}
+          </p>
+        ) : null}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -389,7 +623,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                     <button
                       type="button"
                       onClick={() => setConfirmingReset(true)}
-                      disabled={loading}
+                      disabled={busy}
                       className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-ink-secondary hover:bg-slate-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <NewConversationIcon className="h-3.5 w-3.5" aria-hidden="true" focusable="false" />
@@ -497,7 +731,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                       ) : (
                         <div className="chat-bubble-ai whitespace-pre-wrap break-words">
                           <span className="sr-only">{t("ai.panel.assistantSaid")} </span>
-                          {msg.content}
+                          {msg.proposal ? renderProposal(msg.proposal, msg.content) : msg.content}
                         </div>
                       )}
                     </div>
@@ -550,7 +784,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                         void sendMessage();
                         inputRef.current?.focus();
                       }}
-                      disabled={loading || !input.trim()}
+                      disabled={busy || !input.trim()}
                       aria-label={t("ai.panel.send")}
                       className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-strong text-white hover:bg-accent-strong-hover transition-colors disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-ink-subtle"
                     >

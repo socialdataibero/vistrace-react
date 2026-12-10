@@ -51,7 +51,45 @@ export const ai = {
     notConnectedReadOnly:
       "El asistente no tiene un modelo conectado y las cuentas de visitante no pueden conectar uno propio.",
     configure: "Configurar asistente",
+    waiting: "Espera tu permiso",
     proposal: {
+      heading: {
+        one: "Quiero hacer este cambio en tu análisis:",
+        other: "Quiero hacer estos {count} cambios en tu análisis:",
+      },
+      allow: "Permitir",
+      reject: "Rechazar",
+      applying: {
+        one: "Aplicando el cambio que permitiste…",
+        other: "Aplicando los {count} cambios que permitiste…",
+      },
+      allowed: {
+        one: "Permitiste el cambio que propuso el asistente.",
+        other: "Permitiste los {count} cambios que propuso el asistente.",
+      },
+      rejected: {
+        one: "Rechazaste el cambio que propuso el asistente. No se cambió nada en tu análisis.",
+        other: "Rechazaste los {count} cambios que propuso el asistente. No se cambió nada en tu análisis.",
+      },
+      dismissed: {
+        one: "No se aplicó el cambio que propuso el asistente porque enviaste otro mensaje. No se cambió nada en tu análisis.",
+        other:
+          "No se aplicaron los {count} cambios que propuso el asistente porque enviaste otro mensaje. No se cambió nada en tu análisis.",
+      },
+      outdated: {
+        one: "No se aplicó el cambio que propuso el asistente: {reason} No se cambió nada en tu análisis. Si todavía lo quieres, pídelo de nuevo.",
+        other:
+          "No se aplicaron los {count} cambios que propuso el asistente: {reason} No se cambió nada en tu análisis. Si todavía los quieres, pídelos de nuevo.",
+      },
+      failed: {
+        one: "Hubo un error al aplicar el cambio que permitiste: {detail} Revisa tu análisis: una parte pudo quedar hecha. Para deshacerla, haz clic en el lienzo y pulsa {undo}.",
+        other:
+          "Hubo un error al aplicar los {count} cambios que permitiste: {detail} Revisa tu análisis: una parte pudo quedar hecha. Para deshacerla, haz clic en el lienzo y pulsa {undo}.",
+      },
+      arrived: "El asistente quiere hacer cambios en tu análisis. Revisa la lista y elige «Permitir» o «Rechazar».",
+      arrivedHidden: "El asistente quiere hacer cambios en tu análisis y espera tu permiso. Abre la conversación para verlos.",
+      allowedHidden: "Se aplicaron los cambios que permitiste. Abre la conversación para leer la respuesta.",
+      failedHidden: "Hubo un error al aplicar los cambios que permitiste. Abre la conversación para verlo.",
       codeLabel: "Código del paso «{step}»",
       codeLabelNumbered: "Código del paso «{step}» ({n} de {total})",
       codeLabelReplace: "Código nuevo de la gráfica «{chart}»",

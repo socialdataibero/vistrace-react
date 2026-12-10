@@ -6,6 +6,7 @@ export const toolbar = {
   /** Descripción (no nombre) del botón del asistente cuando está oculto o minimizado. */
   aiAssistantWorking: "El asistente está preparando una respuesta.",
   aiAssistantUnread: "El asistente tiene una respuesta nueva.",
+  aiAssistantWaiting: "El asistente espera tu permiso para cambiar tu análisis.",
   /** Aviso para lectores de pantalla al agregar un paso desde la barra inferior. */
   stepAdded: "Se agregó el paso «{label}» y quedó seleccionado.",
   /** Aviso para lectores de pantalla cuando el paso agregado desde la barra quedó conectado al paso elegido. */
