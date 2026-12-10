@@ -194,6 +194,8 @@ describe("describeProposal: connections to existing steps", () => {
       key: "edge:s:chart-id:0",
       text: t("ai.panel.proposal.items.connectExisting", { from: kind("sql"), to: "Mapa" }),
     });
+    // The line says which way the data goes: the existing step takes it from the new one (B1).
+    expect(items[1].text).toBe(`Hacer que el paso «Mapa» tome sus datos del paso nuevo «${kind("sql")}».`);
     expect(snapshot.existingSteps).toEqual([
       { id: "ventas-id", name: "ventas" },
       { id: "chart-id", name: "Mapa" },
