@@ -926,6 +926,27 @@ describe("la reducción: ancho fijo, segunda medida y factor en la respuesta (pr
     expect((await dibujada(`Plot.plot({ marks: [${DOT}] })`)).reduccion).toBe(0.4);
   });
 
+  it("una sobra con NaN no cambia el factor ni lo vuelve NaN", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    gancho.medirSobrante = () => ({ ancho: 5, alto: NaN });
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta.reduccion).toBe(0.83);
+    expect(grafica().style.zoom).toBe("0.83");
+  });
+
+  it("una medida que lanza dentro del ajuste: sin reducción y sin ancho fijo", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    gancho.medirSobrante = () => {
+      throw new Error("medida rota");
+    };
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta.reduccion).toBe(1);
+    expect(grafica().style.zoom).toBe("");
+    expect(grafica().style.width).toBe("");
+  });
+
   it("si el dibujo cabe no mide la sobra", async () => {
     contenido(300, 200);
     caja(714, 249);

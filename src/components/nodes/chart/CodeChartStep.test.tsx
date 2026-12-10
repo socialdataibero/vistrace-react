@@ -88,6 +88,20 @@ vi.mock("./codeHeader", async (importOriginal) => {
   };
 });
 
+// Pass-through wrapper: records when the step asks for the line of a syntax error (it loads the grammar).
+const syntaxLineCalls = vi.hoisted(() => ({ enabled: [] as boolean[] }));
+
+vi.mock("./syntaxErrorLine", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./syntaxErrorLine")>();
+  return {
+    ...actual,
+    useSyntaxErrorLine: (...args: Parameters<typeof actual.useSyntaxErrorLine>) => {
+      syntaxLineCalls.enabled.push(args[0]);
+      return actual.useSyntaxErrorLine(...args);
+    },
+  };
+});
+
 import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, INPUT_NOTICE_DELAY_MS, buildCodeStepStarter, buildCodeStepStarterWithHeader, codeChartInputState } from "./CodeChartStep";
 import { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
 import { buildStarterHeader, SHOW_MISSING_FILAS_NOTE } from "./codeHeader";
@@ -1289,6 +1303,17 @@ describe("CodeChartStep waits for the rows of the previous step (problems 1 and 
     expect(screen.getByTestId("surface")).toBe(frame);
   });
 
+  it("under the box: the warnings of the drawing on screen go, also without a syntax error before", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    emit({ phase: "drawn", warnings: ["Some warning from Plot"] });
+    expect(screen.getByText(t("charts.warnings.title"))).toBeTruthy();
+    setUpstream("error", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(box()?.textContent).toBe(text("failed"));
+    expect(screen.queryByText(t("charts.warnings.title"))).toBeNull();
+  });
+
   it("under the box: no syntax error and no warnings of the drawing; the notes about the code stay", () => {
     const code = "// Filas: region (texto)\nconst ancho = 3\nx()";
     setUpstream("success", { rows: ROWS_A });
@@ -1329,11 +1354,14 @@ describe("CodeChartStep: a syntax error without a line says near which line (pro
     expect(screen.getByText(t("charts.errors.codeLine", { line: 2 }))).toBeTruthy();
   });
 
-  it("not in presentation", async () => {
+  it("not in presentation, where the grammar is not even loaded", async () => {
+    syntaxLineCalls.enabled = [];
     render(<CodeChartStep presentationMode node={node({ customCode: MISSING_PAREN })} />);
     emit({ phase: "error", error: { kind: "syntax", message: "x" }, hasDrawing: false });
     await settle();
     expect(screen.queryByText(near(2))).toBeNull();
+    expect(syntaxLineCalls.enabled.length).toBeGreaterThan(0);
+    expect(syntaxLineCalls.enabled).not.toContain(true);
   });
 });
 

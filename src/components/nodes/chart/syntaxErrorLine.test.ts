@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findSyntaxErrorLine } from "./syntaxErrorLine";
+import { act, renderHook } from "@testing-library/react";
+import { findSyntaxErrorLine, useSyntaxErrorLine } from "./syntaxErrorLine";
 
 describe("findSyntaxErrorLine (problem 6: a syntax error says near which line)", () => {
   it.each([
@@ -19,5 +20,23 @@ describe("findSyntaxErrorLine (problem 6: a syntax error says near which line)",
     ["empty code", "   \n"],
   ])("no line for %s", async (_name, code) => {
     expect(await findSyntaxErrorLine(code)).toBeUndefined();
+  });
+});
+
+describe("useSyntaxErrorLine", () => {
+  const settle = async () => {
+    for (let i = 0; i < 30; i += 1) await act(async () => { await Promise.resolve(); });
+  };
+
+  it("never gives the line computed for other code than the current one", async () => {
+    const first = "const a = 1\nconst b = Math.max(1, 2\nreturn a";
+    const second = "const a = 1 +* 2\nreturn a";
+    const { result, rerender } = renderHook(({ code }) => useSyntaxErrorLine(true, code), { initialProps: { code: first } });
+    await settle();
+    expect(result.current).toBe(2);
+    rerender({ code: second });
+    expect(result.current).toBeUndefined();
+    await settle();
+    expect(result.current).toBe(1);
   });
 });
