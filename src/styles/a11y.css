@@ -149,6 +149,35 @@
   color: var(--vt-accent-strong-hover);
 }
 
+/* Ficha de tipo de gráfica «gris hasta elegir» (decisión del dueño, 2026-12-10): reemplaza los colores de
+   globals.css .chart-type-btn, :hover y .selected en las fichas que se pueden elegir. Solo colores: tamaño,
+   relleno, borde de 1.5px, radio y separación siguen saliendo de globals.css. La que no se puede elegir queda
+   como hoy (con el ícono en gris). Los íconos leen --vt-chart-icon-strong/-soft (tokens.css). */
+.chart-type-btn:not([aria-disabled="true"]) {
+  background: var(--vt-surface);
+  border-color: var(--vt-chart-tile-border);
+  color: var(--vt-ink-subtle);
+}
+
+.chart-type-btn:not([aria-disabled="true"]):hover {
+  border-color: var(--vt-chart-icon-soft);
+  color: var(--vt-ink-secondary);
+}
+
+.chart-type-btn:not([aria-disabled="true"]).selected {
+  background: var(--vt-chart-tile-selected-bg);
+  border-color: var(--vt-accent-strong);
+  color: var(--vt-accent-ink);
+  font-weight: 700;
+}
+
+/* Ícono en gris mientras nadie toca la ficha; con el puntero, el foco de teclado o elegida, en color. */
+.chart-type-btn:not(:hover, :focus-visible, .selected),
+.chart-type-btn[aria-disabled="true"] {
+  --vt-chart-icon-strong: var(--vt-chart-icon-idle-strong);
+  --vt-chart-icon-soft: var(--vt-chart-icon-idle-soft);
+}
+
 /* globals.css .chat-bubble-user: texto blanco sobre var(--accent) = #14b8a6 */
 .chat-bubble-user {
   background: var(--vt-accent-strong);
