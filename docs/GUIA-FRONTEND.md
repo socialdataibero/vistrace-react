@@ -187,6 +187,60 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
   área `nodeTypes` del catálogo.
+- **Dónde cae un paso nuevo (`src/lib/canvasPlacement.ts`).** Una sola regla para todas las formas de agregar
+  pasos, a mano o con el asistente: el flujo sigue creciendo a la derecha desde el paso del que partes, y un flujo
+  nuevo empieza debajo del primero sin encimarse. Nada de lo que ya está se mueve.
+  - **La regla.** Un paso con entrada va `DOWNSTREAM_NODE_GAP_X` (96) a la derecha de su entrada, con el borde de
+    arriba alineado con ella (con dos entradas, a la derecha de la que llega más lejos y alineado con la entrada 0).
+    Si ese lugar está ocupado, baja por su columna hasta el primer hueco libre: queda `PLACEMENT_CLEARANCE` (48)
+    debajo del paso que lo estorbaba; nunca sube ni se corre de lado. Por eso un paso puede bajar mucho en una
+    columna llena, y la rama de un flujo puede caer en el renglón de otro flujo que empezó antes (se decidió así; ver
+    §7). Un paso sin entrada empieza un flujo nuevo `NEW_FLOW_GAP_Y` (160) debajo de todo lo que hay en la página
+    (pasos y marcos), en el margen izquierdo de la página (la `x` del paso que está más a la izquierda). En una
+    página sin pasos ni marcos va donde siempre ha ido el primer paso (`buildFirstNodeVerticalPosition`: `x` 360,
+    centrado en la altura de la ventana). Dos pasos cuentan como encimados si quedan a menos de 48 en los dos ejes.
+    Las posiciones siempre son enteras y no hay nada al azar. Funciones: `placeStep` (un paso), `placeBlock` (varios a
+    la vez) y `collectPlacementPage` (lee los pasos y marcos de la página actual, medidos en ese momento).
+  - **Alturas mínimas por tipo (`PLACEMENT_HEIGHT_FLOOR`).** Un paso recién creado es bajo (sin filas o cargando) y
+    crece cuando muestra datos; si se contara su altura de ese momento, el siguiente paso de la columna quedaría
+    tapado. Por eso cada tipo cuenta con una altura mínima: la mayor entre su altura del catálogo y la que alcanza con
+    datos. Fuente de datos 436, Consulta SQL 547, Unir tablas 683, Ver tabla 377, Agrupar y resumir 792, Quitar
+    duplicados 655, Filtro interactivo 476, Crear gráfica (las dos) 420, JavaScript 563. Se midieron el 2026-12-09
+    en la app corriendo, con `dev-local/verificacion-chrome/alturas.mjs` (una herramienta fuera del repositorio):
+    tamaño por omisión, 8 filas de vista previa, zoom 100 %. Hay que volver a medirlas cuando cambie el diseño de
+    un paso. Valen para el paso nuevo y para cada paso de la página que nadie redimensionó; un paso redimensionado a
+    mano cuenta con su tamaño guardado. Si el paso en pantalla mide más que eso, cuenta lo que mide.
+  - **Marcos.** Cuentan para un flujo nuevo (empieza debajo del marco más bajo, también en una página cuyo único
+    contenido es un marco) y para un bloque de varios pasos (solo si se encimaría con el marco: puede quedar
+    pegado a él). Un paso suelto junto a su entrada no los mira: el hijo de un paso enmarcado se queda junto a él,
+    aunque caiga dentro del rectángulo del marco. Colocar un paso nunca cambia los marcos ni sus miembros.
+  - **Cada forma de agregar, en una línea:**
+    - «+» de un paso y su menú: a la derecha del paso, conectado a él 50 ms después; una «Fuente de datos» no tiene
+      entrada, así que empieza un flujo nuevo sin conexión.
+    - Menú del paso («Crear gráfica», «Ver tabla»): igual que el «+».
+    - **Barra inferior:** si hay un paso elegido en esta página y el tipo nuevo acepta entrada, hace lo mismo que el
+      «+» de ese paso (a su derecha, conectado 50 ms después) y lo anuncia con `toolbar.stepAddedConnected` («Se
+      agregó el paso «…», conectado a «…», y quedó seleccionado.»); si no, empieza un flujo nuevo y anuncia
+      `toolbar.stepAdded`. El paso nuevo queda elegido, así que pulsar botones de la barra uno tras otro arma una
+      cadena conectada; para empezar otro flujo, haz clic en el lienzo vacío antes.
+    - «Agregar» y «Abrir … como paso de fuente de datos» del panel de datos y el botón de cargar del catálogo: flujo
+      nuevo debajo. Se calcula con los datos de ese momento, porque el botón del catálogo llama después de la
+      descarga.
+    - «Agregar fuente de datos» del lienzo vacío: la posición del primer paso, o debajo del marco si la página solo
+      tiene un marco.
+    - Tecla «A» (y Mayús+F10 sin nada elegido) y las letras f, s, t, g, j, c, d: el centro de la vista, y si está
+      ocupado, baja por esa columna al primer hueco.
+    - Clic derecho en el fondo → «Agregar paso de análisis»: el punto exacto del clic, aunque caiga sobre un paso.
+    - «Crear mapa» del panel de datos: sus cuatro pasos como un bloque que empieza un flujo nuevo debajo.
+    - El asistente: ver su paso 3, más abajo.
+    - Duplicar y pegar no usan esta regla (`findAvailableNodePosition`, como antes); abrir una versión, deshacer,
+      importar o duplicar una página devuelven las posiciones guardadas.
+  - **Bloques** (un plan del asistente, «Crear mapa»). Los pasos se acomodan entre sí con la misma regla y se colocan
+    como un bloque, sin partirlo. Si cuelga de un paso de la página, se pone donde la regla pondría su primer paso
+    conectado; si ahí se encima con algo, baja entero a la primera franja libre debajo, 160 por debajo de lo más bajo
+    que hay en su ancho. Si no cuelga de nada, empieza un flujo nuevo.
+  - En `CanvasApp.tsx` la regla entra por `handleAddNode`, `handleAddToolbarNode`, `handleToolbarAddStep` y
+    `handleAddFromNode`; en `InfiniteCanvas.tsx`, por `handleAddDownstreamFrom` y `handleAddNodeAtFreePoint`.
 - **Catálogo de datos (`public/catalogo/`).** Veintitrés tablas listas para agregar a un análisis y su
   `manifest.json` (nombre, descripción, columnas con tipo y unidad, filas, clave, procedencia y huella de cada
   archivo). Dos traen geometría (`estados` y `paises`); de las otras veintiuna, diecinueve son datos de muestra
@@ -591,7 +645,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
      sale de un paso reemplazado hacia un nodo nuevo se conserva, como cualquier conexión desde un paso existente.
      El resumen del plan dice «Propuse un cambio al código de la gráfica.» cuando solo hubo reemplazos.
   3. **Qué hace el orquestador** (`src/hooks/useAIPlanOrchestration.ts`), en este orden: crea los pasos nuevos
-     (sin los reemplazos), los coloca y los conecta (incluida la conexión automática al paso elegido); aplica cada
+     (sin los reemplazos), los coloca con la regla de `canvasPlacement.ts` (`placeBlock`, ver «Dónde cae un paso
+     nuevo») y los conecta (incluida la conexión automática al paso elegido); aplica cada
      reemplazo con `updateNodeConfig(id, { customCode, customEnabled: true, title? })` y pide con
      `requestCodeChartRerun` un sandbox limpio (el paso lo hace solo si su gráfica estaba detenida; si no, se redibuja
      por el cambio de código); corre `executeAll`; **da el foco** al paso que el plan marca (o al último) y lo muestra
@@ -717,6 +772,7 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 | El **contenido de la ayuda** | Los textos, en el área `help` de `src/i18n/es/help.ts`; el orden y la estructura, en `src/lib/helpContent.ts` | `npx vitest run src/components/help src/lib/helpContent.test.ts src/lib/shortcutsCatalog.test.ts` |
 | Un **control del paso de filtros** (o agregar uno nuevo) | El aspecto, en `src/components/nodes/controls/widgets/`; qué columnas lo admiten, en `src/lib/filterControls/columnKinds.ts`; cómo se guarda, en `encoding.ts`; su texto de solo lectura, en `describe.ts` y `controls/describeText.ts`. Solo puede guardar lo que el ejecutor entiende (`src/engine/executors/controls.ts`, protegido) | `npx vitest run src/lib/filterControls src/components/nodes/controls` y prueba en el navegador con datos reales |
 | Lo que el asistente **sabe de las gráficas desde código** (la guía, el ejemplo de la casa, cuándo se activa) | En el servidor, no en el frontend: `src/modules/ai/knowledge/` de `vistrace-server` (`chart-mode.ts` decide cuándo se activa, por palabras; `recipes/` guarda las recetas; el texto de la guía y de la herramienta están en el módulo). Es zona del dueño del backend: solo se cambia con su autorización, y el frontend solo arma el plan y el contexto (`src/lib/aiGraph.ts`, `src/lib/aiCodeChartContext.ts`) | `npx jest` en el backend; en el frontend, `npx vitest run src/lib/aiGraph.test.ts src/lib/aiCodeChartContext.test.ts src/hooks/useAIPlanOrchestration.test.ts` |
+| **Dónde cae un paso nuevo** (la separación, las alturas mínimas por tipo, cómo baja por la columna) | `src/lib/canvasPlacement.ts` (`placeStep`, `placeBlock`, `PLACEMENT_HEIGHT_FLOOR`); el asistente la usa a través de `src/lib/aiPlanLayout.ts`. Ver «Dónde cae un paso nuevo» en §3 | `npx vitest run src/lib/canvasPlacement.flow.test.ts src/lib/aiPlanLayout.test.ts src/components/canvas` |
 | Un **radio, sombra, capa o medida** | `src/styles/tokens.css` (`--vt-radius-*`, `--vt-shadow-*`, `--vt-z-*`) | |
 | Agregar un **tipo de gráfica nuevo** | Revisa [`catalogo_chart.md`](../catalogo_chart.md) (galería de Observable Plot con el ejemplo de cada gráfica); define la entrada en `src/lib/chartCatalog.ts` y sus campos en `chartFields.ts`; implementa el render en la familia correspondiente de `chartTypes/`; agrega su ícono en el selector y sus textos en el área `charts` | `npm run test` y revisión en el navegador |
 
@@ -797,6 +853,18 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
 - **Errores del motor en su origen.** Los mensajes en inglés que lanzan `src/engine/**` y `src/db/**` no se
   traducen en su origen; se traducen al mostrarlos con `humanizeError` (`src/lib/errorMessages.ts`). Si
   aparece un mensaje nuevo sin traducir, se agrega ahí.
+- **Colocación de pasos: lo que quedó para después.** Dos piezas se dejaron fuera a propósito y esperan la
+  decisión del dueño:
+  - **Un botón «Ordenar».** La regla solo coloca lo nuevo y nunca mueve lo que ya está. No cubre un paso que crece
+    más allá de su altura mínima (un filtro con varios controles, un mensaje de error, una agrupación con muchas
+    medidas), un paso redimensionado a mano más chico que su contenido, ni lo que ya estaba encimado antes. Tampoco
+    evita que una rama baje mucho por una columna llena o que caiga en el renglón de otro flujo que empezó antes
+    (con dos fuentes creadas primero, el segundo hijo de la primera queda junto a la segunda; se mantuvo así y lo
+    fija una prueba en `canvasPlacement.flow.test.ts`). Reacomodar un flujo entero a pedido resolvería eso.
+  - **Mostrar los pasos del asistente al lado de su panel.** Al aplicar un plan, la vista se mueve hasta el paso que
+    el plan marca, pero el área que se considera visible no descuenta el panel del asistente, así que el paso puede
+    quedar detrás de él. Arreglarlo pide tocar `requestReveal` de `CanvasApp.tsx` y `useCanvasViewport.ts`, y no se
+    hizo.
 - **Colores dentro de las reglas protegidas.** El color de las cabeceras de los pasos, de los puertos y el
   borde del paso "en ejecución" viven en `globals.css` (`--node-*`, `--warning`). Cambiarlos requiere
   autorización del dueño.
