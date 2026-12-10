@@ -224,9 +224,7 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
       agregó el paso «…», conectado a «…», y quedó seleccionado.»); si no, empieza un flujo nuevo y anuncia
       `toolbar.stepAdded`. El paso nuevo queda elegido, así que pulsar botones de la barra uno tras otro arma una
       cadena conectada; para empezar otro flujo, haz clic en el lienzo vacío antes.
-    - «Agregar» y «Abrir … como paso de fuente de datos» del panel de datos y el botón de cargar del catálogo: flujo
-      nuevo debajo. Se calcula con los datos de ese momento, porque el botón del catálogo llama después de la
-      descarga.
+    - «Agregar» y «Abrir … como paso de fuente de datos» del panel de datos: flujo nuevo debajo.
     - «Agregar fuente de datos» del lienzo vacío: la posición del primer paso, o debajo del marco si la página solo
       tiene un marco.
     - Tecla «A» (y Mayús+F10 sin nada elegido) y las letras f, s, t, g, j, c, d: el centro de la vista, y si está
@@ -242,29 +240,11 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
     que hay en su ancho. Si no cuelga de nada, empieza un flujo nuevo.
   - En `CanvasApp.tsx` la regla entra por `handleAddNode`, `handleAddToolbarNode`, `handleToolbarAddStep` y
     `handleAddFromNode`; en `InfiniteCanvas.tsx`, por `handleAddDownstreamFrom` y `handleAddNodeAtFreePoint`.
-- **Catálogo de datos (`public/catalogo/`).** Veintitrés tablas listas para agregar a un análisis y su
-  `manifest.json` (nombre, descripción, columnas con tipo y unidad, filas, clave, procedencia y huella de cada
-  archivo). Dos traen geometría (`estados` y `paises`); de las otras veintiuna, diecinueve son datos de muestra
-  sintéticos de la plantilla de la casa y dos, `diagrama_pobreza` y `fuentes_rasgos`, son tablas pequeñas que
-  describen diagramas de concepto (un esquema y una matriz de la galería): no son datos de muestra ni cifras, y no
-  describen a ninguna población, así que su procedencia no empieza con «Datos de muestra». Nueve de las veintiuna se
-  agregaron para las formas de gráfica que no tenían datos (encuesta de satisfacción, nacimientos por mes y por día,
-  trayectoria escolar, servicios de las viviendas, entre otras), entre ellas esas dos de concepto. Todas las tablas
-  por estado usan la misma clave, `cve_ent` como número del 1 al 32 (0 es «Nacional»), y el mismo nombre en
-  `entidad`, así que se cruzan con «Unir tablas» sin conversiones; las tablas por región dicen «Nacional» o una de
-  las cuatro regiones en `region`. Los tipos de columna del
-  manifiesto son `entero`, `decimal`, `texto`, `geometria` y `fecha` (una fecha AAAA-MM-DD que DuckDB lee como DATE).
-  `src/lib/catalogoDatos.ts` lee el manifiesto, sabe si la cuenta ya tiene una entrada (el servidor puede guardarla
-  como `<id>_<n>`: la reconoce por el nombre y por sus columnas) y la carga por la misma subida que usa «Cargar
-  datos de ejemplo». Después de subirla vuelve a pedir las tablas de la cuenta y usa la que reconoce ahí: los
-  nombres de tabla no se repiten en todo el servidor, y si dos cuentas suben el mismo archivo al mismo tiempo la
-  respuesta de la subida puede traer el nombre de la tabla de la otra cuenta. `src/hooks/useCatalogManifest.ts`
-  pide el manifiesto una sola vez. La sección «Catálogo de
-  datos» del panel es `panels/CatalogSection.tsx`. El paso «Fuente de datos» (`nodes/FromNode.tsx`) ofrece las
-  entradas que la cuenta todavía no tiene y solo sube una al pulsar «Cargar del catálogo». Los archivos no se
-  editan a mano: salen de la plantilla con `dev-local/catalogo-datos/construir.mjs` (una herramienta fuera del
-  repositorio; su `--comprobar` los reconstruye en memoria y los compara byte a byte), y
-  `src/lib/catalogoArchivos.test.ts` falla si un archivo no coincide con su manifiesto.
+- **Datos para subir a mano (carpeta `datos/` del proyecto).** La app ya no ofrece un catálogo de datos: las
+  veintitrés tablas que tenía (21 `.csv` y 2 `.geojson`) viven fuera del repositorio, en la carpeta `datos/` del
+  proyecto, con un `LEEME.md` que dice qué trae cada una, y se suben a mano desde el panel «Datos» (botón «Subir
+  archivo» o arrastrando). La tabla `estados` sale de `estados.geojson` y `paises` de `paises.geojson`; el
+  servidor nombra cada tabla con el nombre del archivo (si ya existe, la nueva recibe `_1`, `_2`…).
 - **Cajas de introducción (`shared/NodeIntroHeader.tsx`).** Las usan «Agrupar y resumir», «Unir tablas», «Quitar
   duplicados» y «Filtro interactivo». Son una superficie neutra con borde gris y sin barra de color a la izquierda
   (no recibe `nodeType`); el color de cada paso (`nodeColors.ts`) ya no se usa ahí.
@@ -889,14 +869,10 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   autorización del dueño.
 - **Dependencias.** `@anthropic-ai/sdk` y `copy-webpack-plugin` parecen no usarse; quitarlas requiere
   confirmación.
-- **Catálogo de datos.** La geometría de los estados (`public/catalogo/estados.geojson`) viene de la plantilla
-  de la casa, que no declara su fuente ni su licencia: hay que decidir su origen antes de un despliegue público
-  (la de los países sí lo declara: world-atlas, licencia ISC). Las veintiuna tablas son datos de muestra sintéticos y el
-  panel lo dice en cada una. Los nombres de tabla son globales en el servidor: la segunda cuenta que agrega
-  `estados` recibe `estados_1`; la interfaz muestra el nombre del catálogo junto al real. Cada tabla agregada se
-  guarda en la cuenta (las veintitrés suman unos 3.4 MB de archivos) y no hay cuota. Un catálogo de solo lectura con
-  nombres fijos tendría que vivir en el servidor (zona protegida). El asistente todavía no sabe que el catálogo
-  existe (también es del servidor).
+- **Geometría de los estados.** `estados.geojson` (en la carpeta `datos/`) viene de la plantilla de la casa, que no
+  declara su fuente ni su licencia: hay que decidir su origen antes de un despliegue público (la de los países sí
+  lo declara: world-atlas, licencia ISC). Las veintiuna tablas restantes son datos de muestra sintéticos. Los
+  nombres de tabla son globales en el servidor: la segunda cuenta que sube `estados` recibe `estados_1`.
 - **Paso de filtros: lo que el motor todavía no sabe hacer.** Buscar en todas las columnas a la vez; ignorar
   acentos (hoy «mexico» no encuentra «México»); tratar `%` y `_` como texto en vez de comodines; excluir
   valores o filtrar los vacíos; rangos con un solo extremo sin usar un tope artificial; y límites exactos por
@@ -947,8 +923,8 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   la gráfica se dibuja, la marca `vt-ui:chart-run:<id>` evita que se repita al recargar; si pasa después de que
   el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas reciben las filas ya cruzadas con
-  «Unir tablas» antes del paso, y los mapas toman la geometría de las tablas `estados` y `paises` del catálogo de
-  datos (`docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md` dice cómo). Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`). El 2026-12-08 las 88 recetas del catálogo de la casa se dibujaron en Chrome 135 con el documento de ese día, igual a este salvo un comentario de `runtime.js` (la cabecera de esa corrida también llevaba los hashes). El 2026-12-09, con este `index.html` y estas cabeceras, se dibujaron en Chrome 135 otras 117 recetas escritas con el estándar, cada una con tablas del catálogo de datos: todas quedaron «dibujada» y ninguna dejó en la consola del marco un aviso de script, manejador o dirección bloqueados. Con las cabeceras de este cambio, Plot y d3 dibujaron en Chrome 135 y 148, Firefox 161 y el WebKit del sistema.
+  «Unir tablas» antes del paso, y los mapas toman la geometría de las tablas `estados` y `paises`, que se suben a mano desde
+  `datos/estados.geojson` y `datos/paises.geojson` (`docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md` dice cómo). Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`). El 2026-12-08 las 88 recetas del catálogo de la casa se dibujaron en Chrome 135 con el documento de ese día, igual a este salvo un comentario de `runtime.js` (la cabecera de esa corrida también llevaba los hashes). El 2026-12-09, con este `index.html` y estas cabeceras, se dibujaron en Chrome 135 otras 117 recetas escritas con el estándar, cada una con tablas de muestra: todas quedaron «dibujada» y ninguna dejó en la consola del marco un aviso de script, manejador o dirección bloqueados. Con las cabeceras de este cambio, Plot y d3 dibujaron en Chrome 135 y 148, Firefox 161 y el WebKit del sistema.
   «Crear gráfica» se comparó punto por punto con el commit `f5aa173` servido aparte: las vistas «Tipo»,
   «Datos», «Opciones», «Código» y el panel oculto salen iguales (como mucho cuatro puntos con una diferencia
   de uno o dos niveles de 255 en una marca del eje) y el modo presentación tiene el mismo marcado y los mismos
