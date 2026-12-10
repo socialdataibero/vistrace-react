@@ -64,22 +64,22 @@ export const ai = {
         other: "Aplicando los {count} cambios que permitiste…",
       },
       allowed: {
-        one: "Permitiste el cambio que propuso el asistente.",
-        other: "Permitiste los {count} cambios que propuso el asistente.",
+        one: "Permitiste el cambio que propuse.",
+        other: "Permitiste los {count} cambios que propuse.",
       },
       rejected: {
-        one: "Rechazaste el cambio que propuso el asistente. No se cambió nada en tu análisis.",
-        other: "Rechazaste los {count} cambios que propuso el asistente. No se cambió nada en tu análisis.",
+        one: "Rechazaste el cambio que propuse. No se cambió nada en tu análisis.",
+        other: "Rechazaste los {count} cambios que propuse. No se cambió nada en tu análisis.",
       },
       dismissed: {
-        one: "No se aplicó el cambio que propuso el asistente porque enviaste otro mensaje. No se cambió nada en tu análisis.",
+        one: "No se aplicó el cambio que propuse porque enviaste otro mensaje. No se cambió nada en tu análisis.",
         other:
-          "No se aplicaron los {count} cambios que propuso el asistente porque enviaste otro mensaje. No se cambió nada en tu análisis.",
+          "No se aplicaron los {count} cambios que propuse porque enviaste otro mensaje. No se cambió nada en tu análisis.",
       },
       outdated: {
-        one: "No se aplicó el cambio que propuso el asistente: {reason} No se cambió nada en tu análisis. Si todavía lo quieres, pídelo de nuevo.",
+        one: "No se aplicó el cambio que propuse: {reason} No se cambió nada en tu análisis. Si todavía lo quieres, pídelo de nuevo.",
         other:
-          "No se aplicaron los {count} cambios que propuso el asistente: {reason} No se cambió nada en tu análisis. Si todavía los quieres, pídelos de nuevo.",
+          "No se aplicaron los {count} cambios que propuse: {reason} No se cambió nada en tu análisis. Si todavía los quieres, pídelos de nuevo.",
       },
       failed: {
         one: "Hubo un error al aplicar el cambio que permitiste: {detail} Revisa tu análisis: una parte pudo quedar hecha. Para deshacerla, haz clic en el lienzo y pulsa {undo}.",
