@@ -871,7 +871,7 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   confirmación.
 - **Geometría de los estados.** `estados.geojson` (en la carpeta `datos/`) viene de la plantilla de la casa, que no
   declara su fuente ni su licencia: hay que decidir su origen antes de un despliegue público (la de los países sí
-  lo declara: world-atlas, licencia ISC). Las veintiuna tablas restantes son datos de muestra sintéticos. Los
+  lo declara: world-atlas, licencia ISC). De las veintiuna restantes, diecinueve son datos de muestra sintéticos y dos (`diagrama_pobreza`, `fuentes_rasgos`) son tablas de concepto. Los
   nombres de tabla son globales en el servidor: la segunda cuenta que sube `estados` recibe `estados_1`.
 - **Paso de filtros: lo que el motor todavía no sabe hacer.** Buscar en todas las columnas a la vez; ignorar
   acentos (hoy «mexico» no encuentra «México»); tratar `%` y `_` como texto en vez de comodines; excluir
@@ -924,7 +924,7 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   el sandbox respondió (un temporizador) o cuando redibuja tras un cambio de tamaño, la marca no lo cubre. El paso «JavaScript (avanzado)» sigue ejecutando su código en la página (está
   en `src/stores/dagStore.ts`, protegido). Las recetas que necesitan dos tablas reciben las filas ya cruzadas con
   «Unir tablas» antes del paso, y los mapas toman la geometría de las tablas `estados` y `paises`, que se suben a mano desde
-  `datos/estados.geojson` y `datos/paises.geojson` (`docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md` dice cómo). Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`). El 2026-12-08 las 88 recetas del catálogo de la casa se dibujaron en Chrome 135 con el documento de ese día, igual a este salvo un comentario de `runtime.js` (la cabecera de esa corrida también llevaba los hashes). El 2026-12-09, con este `index.html` y estas cabeceras, se dibujaron en Chrome 135 otras 117 recetas escritas con el estándar, cada una con tablas de muestra: todas quedaron «dibujada» y ninguna dejó en la consola del marco un aviso de script, manejador o dirección bloqueados. Con las cabeceras de este cambio, Plot y d3 dibujaron en Chrome 135 y 148, Firefox 161 y el WebKit del sistema.
+  `datos/estados.geojson` y `datos/paises.geojson` (`docs/ESTANDAR-GRAFICAS-DESDE-CODIGO.md` dice cómo). Se revisó en Chrome 156 sin interfaz el 2026-11-21 con el documento anterior (`<script src>`, `script-src 'self'`). El 2026-12-08 las 88 recetas del catálogo de la casa se dibujaron en Chrome 135 con el documento de ese día, igual a este salvo un comentario de `runtime.js` (la cabecera de esa corrida también llevaba los hashes). El 2026-12-09, con este `index.html` y estas cabeceras, se dibujaron en Chrome 135 otras 117 recetas escritas con el estándar, cada una con las tablas que hoy están en `datos/`: todas quedaron «dibujada» y ninguna dejó en la consola del marco un aviso de script, manejador o dirección bloqueados. Con las cabeceras de este cambio, Plot y d3 dibujaron en Chrome 135 y 148, Firefox 161 y el WebKit del sistema.
   «Crear gráfica» se comparó punto por punto con el commit `f5aa173` servido aparte: las vistas «Tipo»,
   «Datos», «Opciones», «Código» y el panel oculto salen iguales (como mucho cuatro puntos con una diferencia
   de uno o dos niveles de 255 en una marca del eje) y el modo presentación tiene el mismo marcado y los mismos
