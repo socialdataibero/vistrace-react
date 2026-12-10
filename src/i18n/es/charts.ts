@@ -181,6 +181,11 @@ export const charts = {
       reservedNameItem: "«{name}» (línea {line})",
       reservedNameMore: "y {count} más",
       swallowedCode: "En la línea {line} parece haber código dentro de un comentario «//»: todo lo que sigue a «//» en ese renglón no corre.",
+      invalidMeasures: {
+        one: "Un elemento del dibujo tiene una medida inválida (NaN, Infinity o negativa). Suele salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
+        other: "{count} elementos del dibujo tienen medidas inválidas (NaN, Infinity o negativas). Suelen salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
+      },
+      reduced: "La gráfica se redujo a {percent} % para caber en el paso y su letra quedó chica. Agranda el paso para verla a su tamaño; si su alto no descuenta título, subtítulo, leyenda y pie, descuéntalos (por ejemplo, height - 80).",
     },
     help: {
       button: "Estructura del código",

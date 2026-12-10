@@ -1297,3 +1297,46 @@ describe("CodeChartStep: a syntax error without a line says near which line (pro
     expect(screen.queryByText(near(2))).toBeNull();
   });
 });
+
+describe("CodeChartStep notes from the frame (rule 2)", () => {
+  const notesList = () => screen.queryByRole("list", { name: t("charts.codeStep.header.notesLabel") });
+  const reduced = t("charts.codeStep.notes.reduced", { percent: "70" });
+
+  it("a drawing shrunk to 70 % shows the note under the card and counts in «N notas»", () => {
+    const { container } = render(<CodeChartStep node={node({ customCode: "// Filas: region (texto)\nx()" })} />);
+    emit({ phase: "drawn", warnings: [], reduction: 0.7 });
+    const item = screen.getByText(reduced);
+    expect(notesList()?.contains(item)).toBe(true);
+    expect(leftSide(container).contains(item)).toBe(true);
+    expect(screen.getByRole("button", { name: tp("charts.codeStep.header.notesJump", 1) })).toBeTruthy();
+  });
+
+  it("a drawing shrunk to 82 % shows no note", () => {
+    render(<CodeChartStep node={node({ customCode: "// Filas: region (texto)\nx()" })} />);
+    emit({ phase: "drawn", warnings: [], reduction: 0.82 });
+    expect(notesList()).toBeNull();
+  });
+
+  it("stays while the next drawing is computed over it, and goes with an error", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "drawn", warnings: [], reduction: 0.7 });
+    emit({ phase: "loading", hasDrawing: true });
+    expect(screen.getByText(reduced)).toBeTruthy();
+    emit({ phase: "error", error: { kind: "runtime", message: "boom" }, hasDrawing: false });
+    expect(screen.queryByText(reduced)).toBeNull();
+  });
+
+  it("not in presentation, and not under the box of the input", () => {
+    const first = render(<CodeChartStep presentationMode node={node({ customCode: "x()" })} />);
+    emit({ phase: "drawn", warnings: [], reduction: 0.7 });
+    expect(screen.queryByText(reduced)).toBeNull();
+    first.unmount();
+    setUpstream("success", { rows: [{ region: "a", ventas: 1 }] });
+    const { rerender } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "drawn", warnings: [], reduction: 0.7 });
+    expect(screen.getByText(reduced)).toBeTruthy();
+    setUpstream("error", null);
+    rerender(<CodeChartStep node={node({ customCode: "x()" })} />);
+    expect(screen.queryByText(reduced)).toBeNull();
+  });
+});

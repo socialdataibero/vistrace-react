@@ -17,7 +17,10 @@ import {
   codeStepNoteKey,
   describeCodeStepNote,
   findStepNameDeclarations,
+  frameNotes,
   orderCodeStepNotes,
+  REDUCED_NOTE_BELOW,
+  SHOW_INVALID_MEASURES_NOTE,
   type CodeStepNote,
   codeTypeOf,
   describeCodeHeaderNote,
@@ -826,5 +829,61 @@ describe("the notes of the step together", () => {
     expect(codeStepNoteKey(unknown("x"))).toBe("unknown-column:x");
     expect(codeStepNoteKey({ kind: "swallowed-code", line: 3 })).toBe("swallowed-code:3");
     expect(codeStepNoteKey({ kind: "reserved-name", names: [] })).toBe("reserved-name:");
+  });
+});
+
+describe("the notes from the frame's numbers (rule 2 and problem 7)", () => {
+  it("a shrink below 75 % gives a note with the percent rounded down; 75 % and above give none", () => {
+    expect(REDUCED_NOTE_BELOW).toBe(0.75);
+    expect(frameNotes({ reduction: 0.749 })).toEqual([{ kind: "reduced", percent: 74 }]);
+    expect(frameNotes({ reduction: 0.4 })).toEqual([{ kind: "reduced", percent: 40 }]);
+    expect(frameNotes({ reduction: 0.75 })).toEqual([]);
+    expect(frameNotes({ reduction: 0.78 })).toEqual([]);
+    expect(frameNotes({})).toEqual([]);
+    expect(frameNotes(null)).toEqual([]);
+  });
+
+  it("invalid measures give a note only when there are some, and only while the note is on", () => {
+    expect(frameNotes({ invalidMeasures: 0 }, true)).toEqual([]);
+    expect(frameNotes({ invalidMeasures: 1 }, true)).toEqual([{ kind: "invalid-measures", count: 1 }]);
+    expect(frameNotes({ invalidMeasures: 12 }, true)).toEqual([{ kind: "invalid-measures", count: 12 }]);
+    expect(frameNotes({ invalidMeasures: 12 }, false)).toEqual([]);
+    expect(frameNotes({ invalidMeasures: 12 })).toEqual(SHOW_INVALID_MEASURES_NOTE ? [{ kind: "invalid-measures", count: 12 }] : []);
+  });
+
+  it("texts of the notes of the frame", () => {
+    expect(describeCodeStepNote({ kind: "invalid-measures", count: 1 })).toBe(
+      "Un elemento del dibujo tiene una medida inválida (NaN, Infinity o negativa). Suele salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
+    );
+    expect(describeCodeStepNote({ kind: "invalid-measures", count: 12 })).toBe(
+      "12 elementos del dibujo tienen medidas inválidas (NaN, Infinity o negativas). Suelen salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
+    );
+    expect(describeCodeStepNote({ kind: "reduced", percent: 74 })).toBe(
+      "La gráfica se redujo a 74 % para caber en el paso y su letra quedó chica. Agranda el paso para verla a su tamaño; si su alto no descuenta título, subtítulo, leyenda y pie, descuéntalos (por ejemplo, height - 80).",
+    );
+  });
+
+  it("the four examples of the contract", () => {
+    const kinds = (notes: CodeStepNote[]) => orderCodeStepNotes(notes).map((n) => n.kind);
+    // 1. A step name, an unknown column and a chart shrunk to 70 %.
+    expect(kinds([{ kind: "reduced", percent: 70 }, { kind: "unknown-column", column: "x" }, { kind: "reserved-name", names: [{ name: "alto", line: 1 }] }])).toEqual([
+      "reserved-name",
+      "unknown-column",
+      "reduced",
+    ]);
+    // 2. Two names (one note), two unknown columns, a swallowed comment and four NaN.
+    const second = orderCodeStepNotes([
+      { kind: "unknown-column", column: "a" },
+      { kind: "unknown-column", column: "b" },
+      { kind: "reserved-name", names: [{ name: "ancho", line: 1 }, { name: "datos", line: 2 }] },
+      { kind: "swallowed-code", line: 5 },
+      ...frameNotes({ invalidMeasures: 4 }, true),
+    ]);
+    expect(second.map((n) => n.kind)).toEqual(["reserved-name", "invalid-measures", "unknown-column"]);
+    expect(second[2]).toEqual({ kind: "unknown-column", column: "a" });
+    // 3. Seven unknown columns: three notes.
+    expect(orderCodeStepNotes("abcdefg".split("").map((column) => ({ kind: "unknown-column" as const, column })))).toHaveLength(3);
+    // 4. A chart shrunk to 82 % and nothing else: no note.
+    expect(orderCodeStepNotes(frameNotes({ reduction: 0.82 }))).toEqual([]);
   });
 });

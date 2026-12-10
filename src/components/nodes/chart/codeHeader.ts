@@ -6,7 +6,7 @@
  * It never runs the code: everything here is plain text scanning.
  */
 import type { ColumnInfo } from "@/types/nodes";
-import { t } from "@/i18n";
+import { t, tp } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
 import { isTemporalType } from "./sandbox/sandboxProtocol";
 
@@ -820,15 +820,45 @@ export function checkCodeText(code: string): CodeTextNote[] {
 // ---------------------------------------------------------------------------------------------------------------
 // The notes of the step, together: one list under the code, at most MAX_HEADER_NOTES
 
-export type CodeStepNote = CodeHeaderNote | CodeTextNote;
+/** Notes from what the frame measured on the drawing on screen (its «dibujada» answer). */
+export type FrameNote = { kind: "invalid-measures"; count: number } | { kind: "reduced"; percent: number };
+
+export type CodeStepNote = CodeHeaderNote | CodeTextNote | FrameNote;
+
+/** Below this factor the letter of a shrunken chart reads badly (TIPO.valor 12.5 px × 0.75 ≈ 9.4 px). */
+export const REDUCED_NOTE_BELOW = 0.75;
+/**
+ * Whether the step shows the note about invalid measures. false until the frame's count is checked in a real browser
+ * against the approved recipes of the 127-form sweep (it could not be checked when it was built: see
+ * dev-local/cambios-2026-12-10/estandar/construccion.md); the frame sends the count either way.
+ */
+export const SHOW_INVALID_MEASURES_NOTE = false;
+
+/** The notes from the frame's numbers: invalid measures (when any) and a shrink below REDUCED_NOTE_BELOW. */
+export function frameNotes(
+  drawn: { reduction?: number; invalidMeasures?: number } | null,
+  showInvalidMeasures: boolean = SHOW_INVALID_MEASURES_NOTE,
+): FrameNote[] {
+  if (!drawn) return [];
+  const notes: FrameNote[] = [];
+  if (showInvalidMeasures && typeof drawn.invalidMeasures === "number" && drawn.invalidMeasures > 0) {
+    notes.push({ kind: "invalid-measures", count: drawn.invalidMeasures });
+  }
+  if (typeof drawn.reduction === "number" && drawn.reduction < REDUCED_NOTE_BELOW) {
+    notes.push({ kind: "reduced", percent: Math.floor(drawn.reduction * 100) });
+  }
+  return notes;
+}
 
 /** Lower comes first: what breaks the drawing before what only documents it. */
 const NOTE_PRIORITY: Record<CodeStepNote["kind"], number> = {
   "reserved-name": 1,
+  "invalid-measures": 2,
   "unknown-column": 3,
   "swallowed-code": 4,
   "type-mismatch": 5,
   "undeclared-column": 6,
+  reduced: 7,
   "missing-filas": 8,
 };
 
@@ -855,6 +885,10 @@ export function describeCodeStepNote(note: CodeStepNote): string {
     }
     case "swallowed-code":
       return t("charts.codeStep.notes.swallowedCode", { line: note.line });
+    case "invalid-measures":
+      return tp("charts.codeStep.notes.invalidMeasures", note.count, { count: formatInteger(note.count) });
+    case "reduced":
+      return t("charts.codeStep.notes.reduced", { percent: formatInteger(note.percent) });
     default:
       return describeCodeHeaderNote(note);
   }

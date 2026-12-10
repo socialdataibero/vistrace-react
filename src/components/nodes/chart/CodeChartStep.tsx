@@ -17,7 +17,7 @@ import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSur
 import { forgetCodeChartReport, onCodeChartRerunRequest, reportCodeChartState, type CodeChartInputPhase } from "./sandbox/codeChartReports";
 import CodeChartView, { PresentationEmptyState } from "./CodeChartView";
 import ChartCodeCard from "./ChartCodeCard";
-import { buildStarterHeader, checkCodeHeader, checkCodeText, codeStepNoteKey, describeCodeStepNote, orderCodeStepNotes, visibleCodeHeaderNotes, type CodeStepNote } from "./codeHeader";
+import { buildStarterHeader, checkCodeHeader, checkCodeText, codeStepNoteKey, describeCodeStepNote, frameNotes, orderCodeStepNotes, visibleCodeHeaderNotes, type CodeStepNote } from "./codeHeader";
 import CodeStructureHelp, { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
 import { useSyntaxErrorLine } from "./syntaxErrorLine";
 
@@ -62,6 +62,8 @@ export function buildCodeStepStarterWithHeader(columns: ColumnInfo[], rows: Reco
 }
 
 const NO_WARNINGS: string[] = [];
+/** What the frame measured on the drawing on screen (shrink factor, invalid measures); never sent to the assistant. */
+type DrawnMeasures = { reduction?: number; invalidMeasures?: number };
 const NO_ROWS: Record<string, unknown>[] = [];
 const NO_COLUMNS: ColumnInfo[] = [];
 
@@ -138,6 +140,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const [runToken, setRunToken] = useState(0);
   const [codeState, setCodeState] = useState<CodeChartState>({ phase: "loading", hasDrawing: false });
   const [drawnWarnings, setDrawnWarnings] = useState<string[]>(NO_WARNINGS);
+  const [drawnMeasures, setDrawnMeasures] = useState<DrawnMeasures | null>(null);
 
   // Latest values for the timer, the blur and the unmount (they run outside of a render).
   const draftRef = useRef(draft);
@@ -228,8 +231,13 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
     if (inputReadyRef.current) reportCodeChartState(node.id, state, effectiveCodeRef.current, { noPreviousStep: noPreviousStepRef.current });
     setCodeState(state);
     // The warnings of the drawing on screen stay while the next one is computed over it (no jump in the layout).
-    if (state.phase === "drawn") setDrawnWarnings(state.warnings);
-    else if (!(state.phase === "loading" && state.hasDrawing)) setDrawnWarnings(NO_WARNINGS);
+    if (state.phase === "drawn") {
+      setDrawnWarnings(state.warnings);
+      setDrawnMeasures({ reduction: state.reduction, invalidMeasures: state.invalidMeasures });
+    } else if (!(state.phase === "loading" && state.hasDrawing)) {
+      setDrawnWarnings(NO_WARNINGS);
+      setDrawnMeasures(null);
+    }
   };
 
   const handleChange = (value: string) => {
@@ -285,11 +293,15 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const inputKey = input === "error" ? "failed" : input === "loading" ? "loading" : "missing";
 
   // Notes of the code standard (codeHeader.ts): quiet, never block the drawing; they follow the saved code. The header
-  // notes compare it with the columns; the text notes (rules 3 and 4) read only the code. At most three, by priority.
+  // notes compare it with the columns; the text notes (rules 3 and 4) read only the code; the notes of the frame speak
+  // of the drawing on screen, so not under the box of the input. At most three, by priority.
   const showHeaderNotes = !presentationMode && emptyMessage === null;
+  const shownMeasures = showHeaderNotes && !boxShown ? drawnMeasures : null;
   const headerNotes = useMemo<CodeStepNote[]>(
-    () => (showHeaderNotes ? orderCodeStepNotes([...visibleCodeHeaderNotes(checkCodeHeader(effectiveCode, viewColumns)), ...checkCodeText(effectiveCode)]) : []),
-    [showHeaderNotes, effectiveCode, viewColumns],
+    () => (showHeaderNotes
+      ? orderCodeStepNotes([...visibleCodeHeaderNotes(checkCodeHeader(effectiveCode, viewColumns)), ...checkCodeText(effectiveCode), ...frameNotes(shownMeasures)])
+      : []),
+    [showHeaderNotes, effectiveCode, viewColumns, shownMeasures],
   );
 
   // A syntax error from the frame has no line: the page looks for one in the text (only then, and only in the editor).
