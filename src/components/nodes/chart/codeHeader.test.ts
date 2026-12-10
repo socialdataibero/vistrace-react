@@ -706,6 +706,7 @@ describe("checkCodeText, rule 3: names the step gives are not declared", () => {
     ["function f() { const T = 1; return T }", "T", 1],
     ["chart = {\n  const ancho = 3\n  return ancho\n}", "ancho", 2],
     ["function escala(datos) { return datos }\nreturn Plot.plot({})", "datos", 1],
+    ["const a = 1\nclass T {}\nreturn Plot.plot({})", "T", 2],
   ])("marks %j: «%s» on line %i", (code, name, line) => {
     expect(reserved(code)).toEqual([{ name, line }]);
   });
@@ -726,6 +727,8 @@ describe("checkCodeText, rule 3: names the step gives are not declared", () => {
     "const M = 4\nfunction wrap(text, width) { return text }\nreturn Plot.plot({})",
     "const M = 1\nfunction BarChart(data, { width = 640, height = 400 } = {}) { return 1 }\nreturn BarChart(datos)",
     "async function (datos) { return 1 }",
+    'svg.attr("class", "eje")\nconst o = { class: 1 }\nconst k = o.class',
+    "class Escala { punto() { return 1 } }",
   ])("does not mark %j", (code) => {
     expect(checkCodeText(code)).toEqual([]);
   });

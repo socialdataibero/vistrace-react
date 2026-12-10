@@ -529,6 +529,7 @@ const ID_PART = /[\p{L}\p{M}\p{N}_$]/u;
 const ID_AT = /[\p{L}_$][\p{L}\p{M}\p{N}_$]*/uy;
 const DECLARATION_WORD = /(?<![\p{L}\p{M}\p{N}_$.])(?:const|let|var)(?![\p{L}\p{M}\p{N}_$])/gu;
 const FUNCTION_NAME = /(?<![\p{L}\p{M}\p{N}_$.])function(?:\s*\*)?\s+([\p{L}_$][\p{L}\p{M}\p{N}_$]*)/gu;
+const CLASS_NAME = /(?<![\p{L}\p{M}\p{N}_$.])class\s+([\p{L}_$][\p{L}\p{M}\p{N}_$]*)/gu;
 const RETURN_WORD = /(?<![\p{L}\p{M}\p{N}_$.])return(?![\p{L}\p{M}\p{N}_$])/gu;
 const LEADING_BLANKS = /^\s*/;
 const FUNCTION_FORM = /^(?:function\b|async\b|\(|[A-Za-z_$][\w$]*\s*=>)/;
@@ -650,9 +651,10 @@ function parameterNames(list: string, offset: number): { name: string; index: nu
 }
 
 /**
- * Every declaration of a name the step gives (`const`, `let`, `var`, destructuring, `function NAME`, parameters),
- * with its brace depth; the parameters of the function form (the whole code is one function the frame calls with
- * datos, ancho, alto) are left out when their name fits their position. A heuristic over the text, linear in its length.
+ * Every declaration of a name the step gives (`const`, `let`, `var`, destructuring, `function NAME`, `class NAME`,
+ * parameters), with its brace depth; the parameters of the function form (the whole code is one function the frame
+ * calls with datos, ancho, alto) are left out when their name fits their position. A heuristic over the text, linear
+ * in its length.
  */
 export function findStepNameDeclarations(code: string): StepNameDeclaration[] {
   const blank = blankNonCode(code);
@@ -725,6 +727,7 @@ export function findStepNameDeclarations(code: string): StepNameDeclaration[] {
   }
 
   for (const m of blank.matchAll(FUNCTION_NAME)) add(m[1], m.index + m[0].length - m[1].length, depth(m.index));
+  for (const m of blank.matchAll(CLASS_NAME)) add(m[1], m.index + m[0].length - m[1].length, depth(m.index));
 
   // The first function of the code, when the whole code is that function (no `return` at the top: a `return` there
   // means the code is a body and its first function a helper nobody calls with those positions).
