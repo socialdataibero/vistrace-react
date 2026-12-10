@@ -268,3 +268,32 @@ describe("codeChartReports registry", () => {
     expect(two).not.toHaveBeenCalled();
   });
 });
+
+describe("reports while the step waits for its previous step", () => {
+  it("an «input» report is not a verdict; a «drawn» one after it is", async () => {
+    reportCodeChartState("n1", { phase: "input", input: "loading" }, CODE);
+    const verdict = track(waitForCodeChartVerdict("n1", { code: CODE, quietMs: 400 }));
+    await advance(1000);
+    expect(verdict.done).toBe(false);
+    reportCodeChartState("n1", { phase: "drawn", warnings: [] }, CODE);
+    await advance(400);
+    expect(verdict.done).toBe(true);
+    expect(verdict.value).toMatchObject({ status: "drawn" });
+  });
+
+  it("an «input» report keeps why the step waits and the code", () => {
+    reportCodeChartState("n1", { phase: "input", input: "error" }, CODE);
+    expect(getCodeChartReport("n1")).toEqual({ phase: "input", input: "error", code: CODE });
+  });
+
+  it("the numbers of the frame (shrink factor, invalid measures) never reach the report", () => {
+    const state = { phase: "drawn", warnings: ["w"], reduction: 0.7, invalidMeasures: 4 } as unknown as Parameters<typeof reportCodeChartState>[1];
+    reportCodeChartState("n1", state, CODE);
+    expect(Object.keys(getCodeChartReport("n1") ?? {}).sort()).toEqual(["code", "phase", "warnings"]);
+  });
+
+  it("without a previous step the report says so", () => {
+    reportCodeChartState("n1", { phase: "drawn", warnings: [] }, CODE, { noPreviousStep: true });
+    expect(getCodeChartReport("n1")).toEqual({ phase: "drawn", warnings: [], input: "none", code: CODE });
+  });
+});

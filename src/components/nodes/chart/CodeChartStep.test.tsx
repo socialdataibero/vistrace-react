@@ -31,9 +31,11 @@ vi.mock("./sandbox/CodeChartSurface", async (importOriginal) => {
   };
 });
 
-const { upstream, updateNodeConfig } = vi.hoisted(() => ({
+const { upstream, updateNodeConfig, links } = vi.hoisted(() => ({
+  links: { ids: ["up"] as string[] },
   upstream: {
     id: "up",
+    status: undefined as string | undefined,
     result: {
       columns: [{ name: "region", type: "VARCHAR" }, { name: "ventas", type: "DOUBLE" }] as { name: string; type: string }[],
       rows: [{ region: "a", ventas: 1 }, { region: "b", ventas: 2 }] as Record<string, unknown>[],
@@ -44,7 +46,7 @@ const { upstream, updateNodeConfig } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/stores/dagStore", () => {
-  const state = { updateNodeConfig, getUpstreamNodeIds: () => ["up"], nodes: { up: upstream } };
+  const state = { updateNodeConfig, getUpstreamNodeIds: () => links.ids, nodes: { up: upstream } };
   return { useDagStore: (selector: (s: typeof state) => unknown) => selector(state) };
 });
 
@@ -86,13 +88,20 @@ vi.mock("./codeHeader", async (importOriginal) => {
   };
 });
 
-import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, buildCodeStepStarter, buildCodeStepStarterWithHeader } from "./CodeChartStep";
+import CodeChartStep, { CODE_STEP_LIVE_DELAY_MS, INPUT_NOTICE_DELAY_MS, buildCodeStepStarter, buildCodeStepStarterWithHeader, codeChartInputState } from "./CodeChartStep";
 import { SHOW_CODE_STRUCTURE_HELP } from "./CodeStructureHelp";
 import { buildStarterHeader, SHOW_MISSING_FILAS_NOTE } from "./codeHeader";
 import ChartNodeBody from "./ChartNode";
 import ChartCodeCard from "./ChartCodeCard";
 
 const DEFAULT_RESULT = { ...upstream.result };
+const RESULT_OBJECT = upstream.result;
+/** Puts the previous step in a state of the store: its status and its result (null = no result). */
+const setUpstream = (status: string | undefined, result: { columns?: unknown[]; rows: Record<string, unknown>[] } | null) => {
+  const target = upstream as unknown as { status?: string; result: unknown };
+  target.status = status;
+  target.result = result === null ? null : { columns: DEFAULT_RESULT.columns, totalRows: undefined, ...result };
+};
 const node = (config: Record<string, unknown>) => ({ id: "c1", type: "chart", config: { variant: "code", customEnabled: true, ...config } } as unknown as DAGNode);
 const patches = () => updateNodeConfig.mock.calls.map((call) => call[1] as Record<string, unknown>);
 const editor = () => screen.getByLabelText(t("charts.code.editorLabel")) as HTMLTextAreaElement;
@@ -110,6 +119,9 @@ beforeEach(() => {
   generation.failure = null;
   notesFilter.showAll = false;
   window.localStorage.clear();
+  links.ids = ["up"];
+  upstream.status = undefined;
+  upstream.result = RESULT_OBJECT;
   Object.assign(upstream.result, DEFAULT_RESULT);
 });
 
@@ -1048,5 +1060,166 @@ describe("CodeChartStep drawing reports for the assistant", () => {
     emit({ phase: "paused" });
     act(() => requestCodeChartRerun("other"));
     expect(surface.props?.runToken).toBe(0);
+  });
+});
+
+describe("CodeChartStep waits for the rows of the previous step (problems 1 and 2)", () => {
+  const ROWS_A = [{ region: "a", ventas: 1 }];
+  const ROWS_B = [{ region: "b", ventas: 5 }, { region: "c", ventas: 7 }];
+  const text = (key: "loading" | "missing" | "failed") => t(`charts.codeStep.input.${key}`);
+  const box = () => screen.queryByRole("status");
+  const viewWrapper = () => screen.getByTestId("surface").closest(".h-full.relative")?.parentElement as HTMLElement;
+  const step = node({ customCode: "x()" });
+
+  it("codeChartInputState: one case per state of the store", () => {
+    const up = (status: string, result: unknown) => ({ id: "up", status, result } as unknown as DAGNode);
+    const result = { columns: [], rows: [{ a: 1 }] };
+    expect(codeChartInputState(false, undefined)).toBe("none");
+    expect(codeChartInputState(true, undefined)).toBe("none");
+    expect(codeChartInputState(true, up("idle", null))).toBe("missing");
+    expect(codeChartInputState(true, up("running", null))).toBe("loading");
+    expect(codeChartInputState(true, up("running", result))).toBe("ready");
+    expect(codeChartInputState(true, up("success", result))).toBe("ready");
+    expect(codeChartInputState(true, up("success", { columns: [], rows: [] }))).toBe("ready");
+    expect(codeChartInputState(true, up("error", null))).toBe("error");
+    expect(codeChartInputState(true, up("success", null))).toBe("missing");
+  });
+
+  it.each([
+    ["idle", "missing"],
+    ["running", "loading"],
+    ["error", "failed"],
+  ] as const)("not mounted yet and the previous step %s: the box says so, no frame (with or without saved code)", (status, key) => {
+    setUpstream(status, null);
+    const first = render(<CodeChartStep node={step} />);
+    expect(box()?.textContent).toBe(text(key));
+    expect(screen.queryByTestId("surface")).toBeNull();
+    first.unmount();
+    render(<CodeChartStep node={node({})} />);
+    expect(box()?.textContent).toBe(text(key));
+    expect(screen.queryByTestId("surface")).toBeNull();
+    expect(box()?.getAttribute("aria-busy")).toBeNull();
+  });
+
+  it("mounted, then the previous step runs again: the same frame keeps the same rows; the box only after the delay", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender, container } = render(<CodeChartStep node={step} />);
+    const frame = screen.getByTestId("surface");
+    const rows = surface.props!.rows;
+    setUpstream("idle", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(screen.getByTestId("surface")).toBe(frame);
+    expect(surface.props!.rows).toBe(rows);
+    advance(INPUT_NOTICE_DELAY_MS - 1);
+    expect(box()).toBeNull();
+    setUpstream("running", null);
+    rerender(<CodeChartStep node={step} />);
+    advance(1);
+    expect(box()?.textContent).toBe(text("loading"));
+    expect(screen.getByTestId("surface")).toBe(frame);
+    expect(viewWrapper().className).toContain("invisible");
+    expect(container.querySelector(".hidden, [style*='display: none']")).toBeNull();
+  });
+
+  it("the previous step fails: the box in the act, over the frame that stays", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    const frame = screen.getByTestId("surface");
+    setUpstream("error", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(box()?.textContent).toBe(text("failed"));
+    expect(screen.getByTestId("surface")).toBe(frame);
+    expect(viewWrapper().className).toContain("invisible");
+  });
+
+  it("back to success with new rows: the box goes, the view shows and the frame gets the new rows", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    setUpstream("error", null);
+    rerender(<CodeChartStep node={step} />);
+    setUpstream("success", { rows: ROWS_B });
+    rerender(<CodeChartStep node={step} />);
+    expect(box()).toBeNull();
+    expect(viewWrapper().className).not.toContain("invisible");
+    expect(surface.props!.rows).toEqual(ROWS_B);
+  });
+
+  it("a chart stopped by its time limit does not ask for a new frame while the previous step runs again", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    emit({ phase: "error", error: { kind: "timeout", message: "" }, hasDrawing: false });
+    window.localStorage.setItem(`${CHART_RUN_MARKER_PREFIX}c1`, "1");
+    for (const [status, result] of [["idle", null], ["running", null], ["success", { rows: ROWS_B }]] as const) {
+      setUpstream(status, result);
+      rerender(<CodeChartStep node={step} />);
+    }
+    expect(surface.props!.runToken).toBe(0);
+    expect(window.localStorage.getItem(`${CHART_RUN_MARKER_PREFIX}c1`)).toBe("1");
+  });
+
+  it("while not ready the report is the «input» one, with the code on screen; then the frame's last state again", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    emit({ phase: "drawn", warnings: [] });
+    setUpstream("running", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(getCodeChartReport("c1")).toEqual({ phase: "input", input: "loading", code: "x()" });
+    emit({ phase: "drawn", warnings: [] });
+    expect(getCodeChartReport("c1")).toEqual({ phase: "input", input: "loading", code: "x()" });
+    type("y()");
+    advance(CODE_STEP_LIVE_DELAY_MS);
+    rerender(<CodeChartStep node={node({ customCode: "y()" })} />);
+    expect(getCodeChartReport("c1")).toEqual({ phase: "input", input: "loading", code: "y()" });
+    setUpstream("success", { rows: ROWS_B });
+    rerender(<CodeChartStep node={node({ customCode: "y()" })} />);
+    expect(getCodeChartReport("c1")).toMatchObject({ phase: "drawn", code: "y()" });
+    expect(getCodeChartReport("c1")?.input).toBeUndefined();
+  });
+
+  it("a previous step running over its previous result: the frame gets those rows", () => {
+    setUpstream("running", { rows: ROWS_A });
+    render(<CodeChartStep node={step} />);
+    expect(surface.props!.rows).toEqual(ROWS_A);
+    expect(box()).toBeNull();
+  });
+
+  it("without a previous step, a drawn report says datos is empty", () => {
+    links.ids = [];
+    render(<CodeChartStep node={step} />);
+    emit({ phase: "drawn", warnings: [] });
+    expect(getCodeChartReport("c1")).toEqual({ phase: "drawn", warnings: [], input: "none", code: "x()" });
+  });
+
+  it("presentation: «Sin datos» with the presentation text, which never asks to run a step", () => {
+    setUpstream("idle", null);
+    render(<CodeChartStep presentationMode node={step} />);
+    expect(box()?.textContent).toContain(t("charts.states.presentationNoSource"));
+    expect(box()?.textContent).toContain(t("charts.codeStep.input.presentation.missing"));
+    expect(box()?.textContent).not.toContain("ejecútalo");
+    expect(screen.queryByTestId("surface")).toBeNull();
+  });
+
+  it("presentation with a mounted view: the box over it when the previous step fails", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep presentationMode node={step} />);
+    const frame = screen.getByTestId("surface");
+    setUpstream("error", null);
+    rerender(<CodeChartStep presentationMode node={step} />);
+    expect(box()?.textContent).toContain(t("charts.codeStep.input.presentation.failed"));
+    expect(screen.getByTestId("surface")).toBe(frame);
+  });
+
+  it("under the box: no syntax error and no warnings of the drawing; the notes about the code stay", () => {
+    const code = "// Filas: region (texto)\nconst ancho = 3\nx()";
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={node({ customCode: code })} />);
+    emit({ phase: "drawn", warnings: ["Some warning from Plot"] });
+    emit({ phase: "error", error: { kind: "syntax", message: "Unexpected token" }, hasDrawing: true });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    setUpstream("error", null);
+    rerender(<CodeChartStep node={node({ customCode: code })} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(t("charts.warnings.title"))).toBeNull();
+    expect(screen.getByText(t("charts.codeStep.notes.reservedNameOne", { line: 2, name: "ancho" }))).toBeTruthy();
   });
 });

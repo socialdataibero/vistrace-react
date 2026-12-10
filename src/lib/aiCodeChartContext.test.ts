@@ -96,6 +96,25 @@ function edge(from: string, to: string, toInputIndex = 0): DAGEdge {
 
 const none = () => undefined;
 
+describe("describeDrawState while the step waits for its previous step", () => {
+  it("one fixed line per reason, never «drawn»", () => {
+    expect(describeDrawState({ phase: "input", input: "loading" })).toBe("pending: waiting for the rows of the previous step");
+    expect(describeDrawState({ phase: "input", input: "missing" })).toBe(
+      "pending: the previous step has no rows yet (it may still run; if it does not, run it or check the steps above)",
+    );
+    expect(describeDrawState({ phase: "input", input: "error" })).toBe("not drawn: the previous step failed");
+  });
+
+  it("drawn without a previous step says datos is empty", () => {
+    expect(describeDrawState({ phase: "drawn", warnings: [], input: "none" })).toBe("drawn (no previous step: datos is empty)");
+    expect(describeDrawState({ phase: "drawn", warnings: ["first"], input: "none", code: "first" })).toBe("drawn with warnings: first (no previous step: datos is empty)");
+  });
+
+  it("the numbers of the frame in a state change nothing: the line is exactly «drawn»", () => {
+    expect(describeDrawState({ phase: "drawn", warnings: [], reduction: 0.5, invalidMeasures: 3 } as Parameters<typeof describeDrawState>[0])).toBe("drawn");
+  });
+});
+
 describe("buildCodeChartContext", () => {
   it("returns empty maps when the page has no code chart", () => {
     const nodes = { s: sourceNode("s", 3), c: { ...codeNode("c"), config: { chartType: "bar" } as DAGNode["config"] } };

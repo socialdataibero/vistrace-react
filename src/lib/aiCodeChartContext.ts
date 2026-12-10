@@ -15,6 +15,8 @@ export interface DrawReportLike {
   line?: number;
   name?: string;
   warnings?: string[];
+  /** "loading", "missing" or "error" with the phase "input"; "none" when the step has no previous step. */
+  input?: string;
   /** The code the step held when this state arrived. */
   code?: string;
 }
@@ -221,8 +223,15 @@ export function describeDrawState(report: DrawReportLike | undefined): string {
   if (report.phase === "drawn") {
     const first = report.warnings?.[0];
     const warning = typeof first === "string" ? oneLine(maskEngineMessage(first, code)) : "";
-    if (!warning) return "drawn";
-    return `drawn with warnings: ${cutUnits(warning, WARNING_MAX_CHARS)}`;
+    const noPreviousStep = report.input === "none" ? " (no previous step: datos is empty)" : "";
+    if (!warning) return `drawn${noPreviousStep}`;
+    return `drawn with warnings: ${cutUnits(warning, WARNING_MAX_CHARS)}${noPreviousStep}`;
+  }
+  // The step does not draw while its previous step is not ready (fixed texts, no value of the rows).
+  if (report.phase === "input") {
+    if (report.input === "loading") return "pending: waiting for the rows of the previous step";
+    if (report.input === "error") return "not drawn: the previous step failed";
+    return "pending: the previous step has no rows yet (it may still run; if it does not, run it or check the steps above)";
   }
   if (report.phase !== "error") return "pending";
   const kind = typeof report.kind === "string" ? report.kind : undefined;

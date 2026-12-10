@@ -1,12 +1,19 @@
 import type { CodeChartError, CodeChartState } from "./CodeChartSurface";
 
+/** The step is not drawing: its previous step is still running, has no rows yet, or failed. */
+export type CodeChartInputPhase = { phase: "input"; input: "loading" | "missing" | "error" };
+/** What the step reports: the state of its frame, or why it is waiting for its previous step. */
+export type CodeChartStepState = CodeChartState | CodeChartInputPhase;
+
 export interface CodeChartReport {
-  phase: CodeChartState["phase"];
+  phase: CodeChartStepState["phase"];
   kind?: CodeChartError["kind"];
   message?: string;
   line?: number;
   name?: string;
   warnings?: string[];
+  /** Why the step waits ("input" phase), or "none" when it has no previous step (`datos` is empty). */
+  input?: CodeChartInputPhase["input"] | "none";
   /** The code the step held when this state arrived. */
   code: string;
 }
@@ -30,9 +37,17 @@ function notifyReport(nodeId: string, report: CodeChartReport | undefined) {
   for (const listener of [...(reportListeners.get(nodeId) ?? [])]) listener(report);
 }
 
-/** Stores the latest drawing state of a code chart step, in memory only. */
-export function reportCodeChartState(nodeId: string, state: CodeChartState, code: string): void {
+/**
+ * Stores the latest drawing state of a code chart step, in memory only. Only the fields below are copied: what else
+ * the frame sends (a shrink factor, a count of invalid measures) never reaches the report nor the assistant.
+ */
+export function reportCodeChartState(nodeId: string, state: CodeChartStepState, code: string, options?: { noPreviousStep?: boolean }): void {
   const report: CodeChartReport = { phase: state.phase, code };
+  if (state.phase === "input") {
+    report.input = state.input;
+  } else if (options?.noPreviousStep) {
+    report.input = "none";
+  }
   if (state.phase === "error") {
     report.kind = state.error.kind;
     report.message = state.error.message;

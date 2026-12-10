@@ -165,6 +165,16 @@ export const charts = {
       undeclaredColumn: "El código lee la columna «{column}», que no está en «// Filas:».",
       starterGrain: "una fila por …",
     },
+    input: {
+      loading: "Esperando las filas del paso anterior…",
+      missing: "El paso anterior todavía no tiene filas. Si no llegan, ejecútalo o revisa los pasos de más arriba.",
+      failed: "El paso anterior falló; la gráfica se dibuja cuando vuelva a funcionar.",
+      presentation: {
+        loading: "Esperando las filas del paso anterior…",
+        missing: "El paso anterior todavía no tiene filas.",
+        failed: "El paso anterior falló; la gráfica se dibuja cuando vuelva a funcionar.",
+      },
+    },
     notes: {
       reservedNameOne: "La línea {line} declara «{name}», un nombre que ya da el paso, y así lo tapa. Usa otro nombre.",
       reservedNameMany: "El código declara nombres que ya da el paso, y así los tapa: {list}. Usa otros nombres.",
