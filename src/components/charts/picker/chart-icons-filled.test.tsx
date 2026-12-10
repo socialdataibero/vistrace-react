@@ -1,0 +1,57 @@
+import { render } from "@testing-library/react";
+import { createRef } from "react";
+import { describe, expect, it } from "vitest";
+import { chartIconRegistry, type ChartIconName } from "./chart-icons-filled";
+
+const PAINTS = ["var(--vt-chart-icon-strong)", "var(--vt-chart-icon-soft)"];
+const names = Object.keys(chartIconRegistry) as ChartIconName[];
+
+describe("filled chart-type icons", () => {
+  it("has one icon per chart type of the selector", () => {
+    expect(names).toHaveLength(26);
+  });
+
+  it.each(names)("%s is a 24×24 svg hidden from assistive technology, as before", (name) => {
+    const Icon = chartIconRegistry[name];
+    const { container } = render(<Icon />);
+    const svg = container.querySelector("svg")!;
+    expect(svg.getAttribute("viewBox")).toBe("0 0 24 24");
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(svg).toHaveAttribute("focusable", "false");
+    expect(svg).toHaveAttribute("width", "24");
+    expect(svg).toHaveAttribute("height", "24");
+  });
+
+  it.each(names)("%s passes className, ref and the other props through", (name) => {
+    const Icon = chartIconRegistry[name];
+    const ref = createRef<SVGSVGElement>();
+    const { container } = render(
+      <Icon ref={ref} className="h-[18px] w-[18px] shrink-0" data-testid="icono" aria-hidden="true" focusable="false" />,
+    );
+    const svg = container.querySelector("svg")!;
+    expect(svg).toHaveAttribute("class", "h-[18px] w-[18px] shrink-0");
+    expect(svg).toHaveAttribute("data-testid", "icono");
+    expect(ref.current).toBe(svg);
+  });
+
+  it.each(names)("%s paints only with the two chart-icon variables", (name) => {
+    const Icon = chartIconRegistry[name];
+    const { container } = render(<Icon />);
+    const svg = container.querySelector("svg")!;
+    expect(svg.hasAttribute("fill")).toBe(false);
+    expect(svg.hasAttribute("stroke")).toBe(false);
+    const shapes = [...svg.querySelectorAll("*")];
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const shape of shapes) {
+      const fill = shape.getAttribute("fill");
+      const stroke = shape.getAttribute("stroke");
+      // "none" is the absence of paint (lines are strokes with fill="none").
+      for (const paint of [fill, stroke]) {
+        if (paint !== null && paint !== "none") expect(PAINTS).toContain(paint);
+      }
+      expect([fill, stroke].some((paint) => paint !== null && PAINTS.includes(paint))).toBe(true);
+      expect(shape.getAttribute("style")).toBeNull();
+      expect(shape.getAttribute("opacity")).toBeNull();
+    }
+  });
+});

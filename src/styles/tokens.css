@@ -44,6 +44,15 @@
   --vt-surface-inverse-raised: #475569;
   --vt-on-inverse: #ffffff;
 
+  /* Íconos de tipo de gráfica: los dibujos solo leen --vt-chart-icon-strong y --vt-chart-icon-soft (en color por
+     defecto); la ficha del selector «Tipo» les da los grises -idle- mientras nadie la toca (src/styles/a11y.css). */
+  --vt-chart-icon-strong: var(--vt-accent-strong);
+  --vt-chart-icon-soft: #5aaea3;
+  --vt-chart-icon-idle-strong: #64748b;
+  --vt-chart-icon-idle-soft: #94a3b8;
+  --vt-chart-tile-border: #e2e8f0;
+  --vt-chart-tile-selected-bg: #f0fdfa;
+
   /* Radios */
   --vt-radius-sm: 6px;
   --vt-radius-md: 8px;
