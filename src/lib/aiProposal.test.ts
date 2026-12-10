@@ -341,6 +341,25 @@ describe("checkProposal", () => {
     );
   });
 
+  it("stops when a step deleted while the model answered is back, since the plan would connect it (H1)", () => {
+    const s = step("sql-id", "sql", { query: "SELECT 1" });
+    const plan = planOf([planNode("g", "group", {})], [["sql-id", "g"]]);
+    // Sent with the query on the canvas; the answer arrives after it was deleted.
+    const { items, snapshot } = describeProposal(plan, ctxOf([ventas], [], { sentNodes: { "ventas-id": ventas, "sql-id": s } }));
+    expect(items.map((i) => i.text)).toEqual([t("ai.panel.proposal.items.addStepConnected", { kind: kind("group"), sources: existing("ventas") })]);
+    expect(checkProposal({ snapshot }, nowOf([ventas]))).toEqual({ ok: true });
+    // Ctrl+Z brings it back before «Permitir»: the orchestrator would connect the new step to it.
+    expect(checkProposal({ snapshot }, nowOf([ventas, s]))).toEqual(
+      final(t("ai.panel.proposal.reasons.stepBack", { step: getStepDisplayName(s) })),
+    );
+    // Same for a step the new one would feed.
+    const toPlan = planOf([planNode("n", "sql", { query: "SELECT 2" })], [["ventas-id", "n"], ["n", "sql-id"]]);
+    const back = describeProposal(toPlan, ctxOf([ventas], [], { sentNodes: { "ventas-id": ventas, "sql-id": s } })).snapshot;
+    expect(checkProposal({ snapshot: back }, nowOf([ventas, s]))).toEqual(
+      final(t("ai.panel.proposal.reasons.stepBack", { step: getStepDisplayName(s) })),
+    );
+  });
+
   it("checks in the order of the contract: a missing step wins over a missing table and a page change", () => {
     const { proposal, nodes, edges } = full();
     const result = checkProposal(proposal, nowOf(nodes.filter((n) => n.id !== "ventas-id"), edges, { tables: [], pageId: "pagina-2" }));

@@ -30,6 +30,12 @@ export interface ProposalSnapshot {
   pageName: string;
   /** Existing steps that the plan's connections name (source or target). */
   existingSteps: { id: string; name: string }[];
+  /**
+   * Steps that a plan connection names but that were not on the canvas when the proposal arrived (deleted while the
+   * model was answering). The card leaves those connections out; if such a step is back, the orchestrator would make
+   * them, so the proposal no longer matches the card.
+   */
+  absentSteps: { id: string; name: string }[];
   /** For each connection to an existing step: who held that input when the proposal arrived. */
   existingInputs: { to: string; toName: string; index: number; from: string | null }[];
   /** Targets of `replaces`, with their code and first input when the proposal arrived. */
@@ -143,6 +149,15 @@ export function describeProposal(plan: AIGraphPlan, ctx: DescribeContext): { ite
     lastPerInput.set(key, { from: e.from, to: e.to, index: e.toInputIndex });
   }
   const connections = [...lastPerInput.values()];
+
+  const absentSteps: ProposalSnapshot["absentSteps"] = [];
+  for (const e of plan.edges) {
+    if (!newById.has(e.from) && !newById.has(e.to)) continue;
+    for (const id of [e.from, e.to]) {
+      if (newById.has(id) || ctx.nodes[id] || absentSteps.some((s) => s.id === id)) continue;
+      absentSteps.push({ id, name: nameOfExisting(id) });
+    }
+  }
 
   const auto = pickAIAutoConnectSource(ctx.nodes, ctx.pageId, new Set(), ctx.selectedNodeId);
   let autoNeeded = false;
@@ -270,6 +285,7 @@ export function describeProposal(plan: AIGraphPlan, ctx: DescribeContext): { ite
       pageId: ctx.pageId,
       pageName: ctx.pageName,
       existingSteps,
+      absentSteps,
       existingInputs,
       replacedCharts,
       tables,
@@ -292,6 +308,9 @@ export function checkProposal(proposal: { snapshot: ProposalSnapshot }, now: Pro
   if (!now.pages.some((p) => p.id === s.pageId)) return stop(t("ai.panel.proposal.reasons.pageGone", { page: s.pageName }));
   for (const named of [...s.existingSteps, ...(s.autoSource ? [s.autoSource] : [])]) {
     if (!onPage(named.id)) return stop(t("ai.panel.proposal.reasons.stepGone", { step: named.name }));
+  }
+  for (const absent of s.absentSteps) {
+    if (now.nodes[absent.id]) return stop(t("ai.panel.proposal.reasons.stepBack", { step: absent.name }));
   }
   for (const chart of s.replacedCharts) {
     const node = onPage(chart.id);

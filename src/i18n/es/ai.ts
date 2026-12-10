@@ -111,6 +111,7 @@ export const ai = {
       reasons: {
         pageGone: "ya no está la página «{page}».",
         stepGone: "ya no está el paso «{step}».",
+        stepBack: "el paso «{step}» volvió al lienzo después de la propuesta, y la lista no lo tenía en cuenta.",
         chartGone: "ya no está la gráfica «{chart}».",
         chartEdited: "la gráfica «{chart}» cambió después de la propuesta.",
         tableGone: "ya no está la tabla «{table}».",

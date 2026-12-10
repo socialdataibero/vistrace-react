@@ -632,7 +632,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
     y una foto de lo que nombran (página del envío, pasos existentes, quién ocupaba cada entrada, código y entrada de
     cada gráfica a cambiar, tablas, fuente automática), y `checkProposal` la compara con el lienzo al pulsar
     «Permitir». Si ya no está la página, un paso, la gráfica, la tabla, o cambió una conexión o el código de la
-    gráfica, la tarjeta pasa a «No se aplicó…» y no se aplica nada. Si solo cambió la página actual o la fuente a la
+    gráfica, o volvió (con Ctrl/⌘ + Z) un paso del plan que se había borrado mientras el asistente contestaba y que la
+    tarjeta no nombra (`absentSteps`), la tarjeta pasa a «No se aplicó…» y no se aplica nada. Si solo cambió la página actual o la fuente a la
     que se conectarían los pasos nuevos, la propuesta sigue esperando y dice qué hacer («vuelve a esa página»,
     «selecciona «ventas» en el lienzo»).
   - **«Permitir»** llama a `onApplyPlan` con el mismo plan y por el mismo camino de siempre
