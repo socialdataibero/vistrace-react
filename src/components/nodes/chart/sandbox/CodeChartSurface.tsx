@@ -28,7 +28,8 @@ export type CodeChartError = {
  */
 export type CodeChartState =
   | { phase: "loading"; hasDrawing: boolean }
-  | { phase: "drawn"; warnings: string[] }
+  /** `reduction` (0.4 to 1) and `invalidMeasures` (0 to 1000): what the frame measured, only when it sent them in range. */
+  | { phase: "drawn"; warnings: string[]; reduction?: number; invalidMeasures?: number }
   | { phase: "error"; error: CodeChartError; hasDrawing: boolean }
   | { phase: "paused" }
   /** El sandbox está en cuarentena (ver sandboxQuarantine.ts): sin iframe; vuelve a dibujar al terminar. */
@@ -274,7 +275,12 @@ export default function CodeChartSurface({
             hasDrawingRef.current = true;
             syntaxErrorRef.current = null;
             compiledIdRef.current = message.id;
-            onStateRef.current({ phase: "drawn", warnings: message.avisos });
+            onStateRef.current({
+              phase: "drawn",
+              warnings: message.avisos,
+              ...(message.reduccion !== undefined ? { reduction: message.reduccion } : {}),
+              ...(message.medidasInvalidas !== undefined ? { invalidMeasures: message.medidasInvalidas } : {}),
+            });
           } else {
             const error: CodeChartError = { kind: ERROR_KINDS[message.clase], message: message.mensaje };
             if (message.linea !== undefined) error.line = message.linea;

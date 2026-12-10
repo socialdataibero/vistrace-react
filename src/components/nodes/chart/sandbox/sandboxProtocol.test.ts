@@ -32,6 +32,28 @@ describe("builders", () => {
   });
 });
 
+describe("parseSandboxMessage: the two numbers of «dibujada»", () => {
+  const drawn = (extra: Record<string, unknown>) => parseSandboxMessage(msg({ tipo: "dibujada", id: "d1", avisos: [], ...extra }));
+
+  it("keeps a shrink factor from 0.4 to 1", () => {
+    expect(drawn({ reduccion: 0.83 })).toEqual({ tipo: "dibujada", id: "d1", avisos: [], reduccion: 0.83 });
+    expect(drawn({ reduccion: 1 })).toEqual({ tipo: "dibujada", id: "d1", avisos: [], reduccion: 1 });
+  });
+
+  it.each([0.39, 1.01, Number.NaN, Number.POSITIVE_INFINITY, "0.8", null])("leaves out the shrink factor %s", (reduccion) => {
+    expect(drawn({ reduccion })).toEqual({ tipo: "dibujada", id: "d1", avisos: [] });
+  });
+
+  it("keeps a whole count of invalid measures, capped at 1000", () => {
+    expect(drawn({ medidasInvalidas: 3 })).toEqual({ tipo: "dibujada", id: "d1", avisos: [], medidasInvalidas: 3 });
+    expect(drawn({ medidasInvalidas: 5000 })).toEqual({ tipo: "dibujada", id: "d1", avisos: [], medidasInvalidas: 1000 });
+  });
+
+  it.each([-1, 2.5, "3"])("leaves out the count %s", (medidasInvalidas) => {
+    expect(drawn({ medidasInvalidas })).toEqual({ tipo: "dibujada", id: "d1", avisos: [] });
+  });
+});
+
 describe("parseSandboxMessage", () => {
   it("accepts every tipo the sandbox sends", () => {
     expect(parseSandboxMessage(msg({ tipo: "lista" }))).toEqual({ tipo: "lista" });

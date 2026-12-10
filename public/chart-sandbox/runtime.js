@@ -39,6 +39,17 @@
   const ESPERA_REDIMENSION = 150;
   /** Reducción mínima para que la gráfica quepa en su marco (nunca se agranda). */
   const REDUCCION_MINIMA = 0.4;
+  /** Medidas extra tras reducir, si el documento todavía se desplaza. */
+  const PASADAS_EXTRA = 2;
+  /** Elementos que se revisan en busca de medidas inválidas, y tope del conteo que se responde. */
+  const TOPE_ELEMENTOS = 5000;
+  const TOPE_MEDIDAS = 1000;
+  const ATRIBUTOS_MEDIDA = [
+    "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "dx", "dy", "width", "height", "d", "points",
+    "transform", "viewBox",
+  ];
+  /** Atributos que el navegador rechaza si son negativos. */
+  const ATRIBUTOS_NO_NEGATIVOS = ["width", "height", "r", "rx", "ry"];
 
   const NOMBRES = [
     "Plot", "d3", "topojson", "datos", "data", "width", "ancho", "height", "alto", "columnas", "totalFilas",
@@ -290,25 +301,93 @@
     return { ancho: window.innerWidth - 16, alto: window.innerHeight - 16 };
   }
 
+  /** Lo que el documento todavía se puede desplazar (sin la barra: `innerWidth` la incluye y no sirve). */
+  function medirSobrante() {
+    const raiz = document.documentElement;
+    return {
+      ancho: Math.max(0, raiz.scrollWidth - raiz.clientWidth),
+      alto: Math.max(0, raiz.scrollHeight - raiz.clientHeight),
+    };
+  }
+
   const medidaValida = (valor) => typeof valor === "number" && Number.isFinite(valor) && valor > 0;
+
+  /** Quita el ancho fijo (y el atributo `style` si quedó vacío, como estaba). */
+  function quitarAncho(grafica) {
+    grafica.style.width = "";
+    if (grafica.getAttribute("style") === "") grafica.removeAttribute("style");
+  }
+  const haciaAbajo = (factor) => Math.floor(Math.max(REDUCCION_MINIMA, factor) * 1000) / 1000;
 
   /**
    * Reduce #grafica (con `zoom`, conservando proporciones) para que todo su contenido quepa en la caja del
    * documento: las recetas tienen alto fijo y un marco ancho y bajo cortaba el eje. Nunca agranda. Sin medidas
-   * válidas no reduce.
+   * válidas no reduce. El ancho de #grafica se fija antes de medir y mientras está reducida: la figura se reduce
+   * como una imagen, sin que el texto se reacomode ni la barra de desplazamiento cambie su alto. Si después de
+   * reducir el documento todavía se desplaza, el factor baja en proporción (a lo más dos veces). Devuelve el factor
+   * aplicado (1 si no redujo).
    */
-  function ajustarAlMarco(grafica) {
+  function ajustarAlMarco(grafica, anchoSinReducir) {
     grafica.style.zoom = "";
+    grafica.style.width = anchoSinReducir + "px";
     try {
       const contenido = gancho.medirContenido();
       const caja = gancho.medirCaja();
-      if (![contenido.ancho, contenido.alto, caja.ancho, caja.alto].every(medidaValida)) return;
-      const factor = Math.min(1, caja.ancho / contenido.ancho, caja.alto / contenido.alto);
+      if (![contenido.ancho, contenido.alto, caja.ancho, caja.alto].every(medidaValida)) {
+        quitarAncho(grafica);
+        return 1;
+      }
       // Hacia abajo: redondear hacia arriba podría dejar el contenido una fracción de píxel más alto que la caja.
-      if (factor < 1) grafica.style.zoom = String(Math.floor(Math.max(REDUCCION_MINIMA, factor) * 1000) / 1000);
+      let factor = Math.min(1, caja.ancho / contenido.ancho, caja.alto / contenido.alto);
+      if (factor >= 1) {
+        quitarAncho(grafica);
+        return 1;
+      }
+      factor = haciaAbajo(factor);
+      grafica.style.zoom = String(factor);
+      for (let pasada = 0; pasada < PASADAS_EXTRA && factor > REDUCCION_MINIMA; pasada += 1) {
+        const sobra = gancho.medirSobrante();
+        if (!(sobra.ancho > 0 || sobra.alto > 0)) break;
+        const proporcion = Math.min(caja.alto / (caja.alto + Math.max(0, sobra.alto)), caja.ancho / (caja.ancho + Math.max(0, sobra.ancho)));
+        if (!(proporcion > 0 && proporcion < 1)) break;
+        factor = haciaAbajo(factor * proporcion);
+        grafica.style.zoom = String(factor);
+      }
+      return factor;
     } catch {
       grafica.style.zoom = "";
+      quitarAncho(grafica);
+      return 1;
     }
+  }
+
+  const NO_VALIDA = /NaN|Infinity/;
+  const NEGATIVA = /^\s*-(?:\d|\.\d)/;
+
+  /**
+   * Cuántos elementos SVG de #grafica tienen una medida que el navegador rechaza (NaN, Infinity, o un ancho, alto o
+   * radio negativo): esos errores no lanzan y solo quedaban en la consola. Revisa a lo más TOPE_ELEMENTOS elementos.
+   */
+  function contarMedidasInvalidas(grafica) {
+    const SVG = "http://www.w3.org/2000/svg";
+    const recorrido = document.createTreeWalker(grafica, NodeFilter.SHOW_ELEMENT);
+    let revisados = 0;
+    let invalidos = 0;
+    while (revisados < TOPE_ELEMENTOS && invalidos < TOPE_MEDIDAS) {
+      const elemento = recorrido.nextNode();
+      if (!elemento) break;
+      revisados += 1;
+      if (elemento.namespaceURI !== SVG) continue;
+      for (const nombre of ATRIBUTOS_MEDIDA) {
+        const valor = elemento.getAttribute(nombre);
+        if (valor === null) continue;
+        if (NO_VALIDA.test(valor) || (ATRIBUTOS_NO_NEGATIVOS.includes(nombre) && NEGATIVA.test(valor))) {
+          invalidos += 1;
+          break;
+        }
+      }
+    }
+    return invalidos;
   }
 
   function quitarGlifoDeAviso(raiz) {
@@ -329,6 +408,7 @@
   function limpiarDocumento(grafica) {
     grafica.replaceChildren();
     grafica.style.zoom = "";
+    grafica.style.width = "";
     restaurarAtributos(grafica);
     restaurarAtributos(document.body);
     for (const raiz of [document.head, document.body]) {
@@ -460,8 +540,9 @@
       }
       ponerViewBox(grafica);
       quitarGlifoDeAviso(grafica);
-      ajustarAlMarco(grafica);
-      return { canal: CANAL, v: VERSION, tipo: "dibujada", id, avisos: contexto.avisos.slice() };
+      const medidasInvalidas = contarMedidasInvalidas(grafica);
+      const reduccion = ajustarAlMarco(grafica, tamano.ancho);
+      return { canal: CANAL, v: VERSION, tipo: "dibujada", id, avisos: contexto.avisos.slice(), reduccion, medidasInvalidas };
     } catch (err) {
       if (miTurno !== turno) return null;
       limpiarDocumento(grafica);
@@ -543,12 +624,15 @@
     clearTimeout(temporizador);
     temporizador = setTimeout(() => {
       if (!ultimoMensaje) return;
-      // Se mide sin la reducción del dibujo anterior y se devuelve en el acto (sin pintar entre medio).
+      // Se mide sin la reducción ni el ancho fijo del dibujo anterior y se devuelven en el acto (sin pintar entre medio).
       const grafica = contenedor();
       const reduccion = grafica.style.zoom;
+      const anchoFijo = grafica.style.width;
       grafica.style.zoom = "";
+      grafica.style.width = "";
       const tamano = gancho.medir();
       grafica.style.zoom = reduccion;
+      grafica.style.width = anchoFijo;
       if (ultimoTamano && tamano.ancho === ultimoTamano.ancho && tamano.alto === ultimoTamano.alto) return;
       ejecutar(ultimoMensaje).then(enviar);
     }, ESPERA_REDIMENSION);
@@ -584,6 +668,6 @@
     true,
   );
 
-  const gancho = { procesar, entorno, medir, medirContenido, medirCaja };
+  const gancho = { procesar, entorno, medir, medirContenido, medirCaja, medirSobrante };
   globalThis.__vtChartSandbox = gancho;
 })();

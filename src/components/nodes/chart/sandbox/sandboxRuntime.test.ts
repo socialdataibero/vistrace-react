@@ -28,6 +28,8 @@ type Respuesta = {
   mensaje?: string;
   linea?: number;
   nombre?: string;
+  reduccion?: number;
+  medidasInvalidas?: number;
 };
 
 type Tamano = { ancho: number; alto: number };
@@ -38,6 +40,7 @@ interface Gancho {
   medir: () => Tamano;
   medirContenido: () => Tamano;
   medirCaja: () => Tamano;
+  medirSobrante: () => Tamano;
 }
 
 type Global = typeof globalThis & {
@@ -62,6 +65,7 @@ let origenOriginal: () => string;
 let medirOriginal: () => Tamano;
 let medirContenidoOriginal: () => Tamano;
 let medirCajaOriginal: () => Tamano;
+let medirSobranteOriginal: () => Tamano;
 let n = 0;
 
 function dibujar(codigo: string, datos: object[] = [], extra: Record<string, unknown> = {}) {
@@ -132,6 +136,7 @@ beforeAll(() => {
   medirOriginal = gancho.medir;
   medirContenidoOriginal = gancho.medirContenido;
   medirCajaOriginal = gancho.medirCaja;
+  medirSobranteOriginal = gancho.medirSobrante;
 });
 
 afterAll(() => {
@@ -161,6 +166,7 @@ beforeEach(() => {
   gancho.medir = () => ({ ancho: 640, alto: 400 });
   gancho.medirContenido = medirContenidoOriginal;
   gancho.medirCaja = medirCajaOriginal;
+  gancho.medirSobrante = medirSobranteOriginal;
   delete g.__vtRan;
 });
 
@@ -197,7 +203,7 @@ describe("recetas del catálogo de la casa", () => {
     expect(texto).toContain("Mujeres · 2024 · Nacional");
     expect(figura.querySelector("figcaption")?.textContent).toMatch(/^INEGI, ENIGH 2024/);
     expect(respuesta).not.toHaveProperty("marco");
-    expect(Object.keys(respuesta).sort()).toEqual(["avisos", "canal", "id", "tipo", "v"]);
+    expect(Object.keys(respuesta).sort()).toEqual(["avisos", "canal", "id", "medidasInvalidas", "reduccion", "tipo", "v"]);
     expect(respuesta.avisos).toEqual([]);
   });
 
@@ -841,6 +847,161 @@ describe("la gráfica cabe en su marco", () => {
     await vi.advanceTimersByTimeAsync(300);
     expect(padre.postMessage).not.toHaveBeenCalled();
     expect(grafica().style.zoom).toBe("0.83");
+  });
+});
+
+describe("la reducción: ancho fijo, segunda medida y factor en la respuesta (problemas 3 y 4)", () => {
+  const contenido = (ancho: number, alto: number) => {
+    gancho.medirContenido = () => ({ ancho, alto });
+  };
+  const caja = (ancho: number, alto: number) => {
+    gancho.medirCaja = () => ({ ancho, alto });
+  };
+
+  it("un dibujo que cabe y está sano responde reduccion 1 y medidasInvalidas 0, sin ancho fijo", async () => {
+    contenido(300, 200);
+    caja(714, 249);
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta).toMatchObject({ reduccion: 1, medidasInvalidas: 0 });
+    expect(grafica().style.width).toBe("");
+  });
+
+  it("700×300 en una caja de 714×249: reduccion 0.83 y #grafica con el ancho medido sin reducir", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta.reduccion).toBe(0.83);
+    expect(grafica().style.zoom).toBe("0.83");
+    expect(grafica().style.width).toBe("640px");
+  });
+
+  it("el contenido se mide con el ancho ya puesto", async () => {
+    gancho.medirContenido = () => ({ ancho: 640, alto: grafica().style.width === "" ? 300 : 320 });
+    caja(714, 249);
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta.reduccion).toBe(Math.floor((249 / 320) * 1000) / 1000);
+  });
+
+  it("si el documento todavía se desplaza 7 px, el factor baja en proporción", async () => {
+    contenido(700, 752);
+    caja(714, 624);
+    gancho.medirSobrante = () => ({ ancho: 0, alto: grafica().style.zoom === "0.829" ? 7 : 0 });
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta.reduccion).toBe(Math.floor(((0.829 * 624) / 631) * 1000) / 1000);
+    expect(grafica().style.zoom).toBe(String(respuesta.reduccion));
+  });
+
+  it("de 0.83 con 7 px de sobra en una caja de 624 baja a 0.820", async () => {
+    let llamadas = 0;
+    gancho.medirSobrante = () => {
+      llamadas += 1;
+      return { ancho: 0, alto: llamadas === 1 ? 7 : 0 };
+    };
+    // Un contenido que da 0.83 en una caja de 624 de alto: floor(0.83 × 624 / 631 × 1000) / 1000 = 0.820.
+    caja(714, 624);
+    contenido(700, 624 / 0.83);
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(respuesta.reduccion).toBe(0.82);
+    expect(llamadas).toBe(2);
+  });
+
+  it("sin sobra no cambia; con una sobra que no se va se detiene a las dos pasadas; nunca baja de 0.4", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    gancho.medirSobrante = () => ({ ancho: 0, alto: 0 });
+    expect((await dibujada(`Plot.plot({ marks: [${DOT}] })`)).reduccion).toBe(0.83);
+
+    let llamadas = 0;
+    gancho.medirSobrante = () => {
+      llamadas += 1;
+      return { ancho: 0, alto: 50 };
+    };
+    const respuesta = await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(llamadas).toBe(2);
+    expect(respuesta.reduccion).toBeLessThan(0.83);
+
+    contenido(700, 300);
+    caja(714, 130);
+    gancho.medirSobrante = () => ({ ancho: 0, alto: 400 });
+    expect((await dibujada(`Plot.plot({ marks: [${DOT}] })`)).reduccion).toBe(0.4);
+  });
+
+  it("si el dibujo cabe no mide la sobra", async () => {
+    contenido(300, 200);
+    caja(714, 249);
+    const sobra = vi.fn(() => ({ ancho: 0, alto: 30 }));
+    gancho.medirSobrante = sobra;
+    expect((await dibujada(`Plot.plot({ marks: [${DOT}] })`)).reduccion).toBe(1);
+    expect(sobra).not.toHaveBeenCalled();
+  });
+
+  it("la sobra por omisión se mide en el documento, sin la barra", () => {
+    const raiz = document.documentElement;
+    expect(medirSobranteOriginal()).toEqual({
+      ancho: Math.max(0, raiz.scrollWidth - raiz.clientWidth),
+      alto: Math.max(0, raiz.scrollHeight - raiz.clientHeight),
+    });
+  });
+
+  it("un error después de un dibujo reducido no deja ancho fijo", async () => {
+    contenido(700, 300);
+    caja(714, 249);
+    await dibujada(`Plot.plot({ marks: [${DOT}] })`);
+    expect(grafica().style.width).toBe("640px");
+    await fallida('throw new Error("boom")');
+    expect(grafica().style.width).toBe("");
+  });
+
+  it("la medida tras un cambio de tamaño ve el ancho vacío y lo devuelve si no redibuja", async () => {
+    vi.useFakeTimers();
+    const padre = { postMessage: vi.fn() };
+    gancho.entorno.padre = () => padre;
+    gancho.entorno.origen = () => "null";
+    contenido(700, 300);
+    caja(714, 249);
+    await gancho.procesar(dibujar(`Plot.plot({ width, marks: [${DOT}] })`, puntos));
+    const anchoAlMedir: string[] = [];
+    gancho.medir = () => {
+      anchoAlMedir.push(grafica().style.width);
+      return { ancho: 640, alto: 400 };
+    };
+    window.dispatchEvent(new Event("resize"));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(padre.postMessage).not.toHaveBeenCalled();
+    expect(anchoAlMedir).toEqual([""]);
+    expect(grafica().style.width).toBe("640px");
+    expect(grafica().style.zoom).toBe("0.83");
+  });
+});
+
+describe("medidas inválidas en el dibujo (problema 7)", () => {
+  const svg = (cuerpo: string) => `const s = d3.create("svg").attr("width", 100).attr("height", 100);\n${cuerpo}\nreturn s.node();`;
+
+  it.each([
+    ["un rect con height NaN", 's.append("rect").attr("height", NaN);', 1],
+    ["un path con d con NaN", 's.append("path").attr("d", "M0,NaNL1,1");', 1],
+    ["un viewBox con -Infinity", 's.append("svg").attr("viewBox", "0 0 884 -Infinity");', 1],
+    ["un rect con height -102", 's.append("rect").attr("height", -102);', 1],
+    ["un circle con r -3", 's.append("circle").attr("r", -3);', 1],
+    ["un rect con x -5 (vale)", 's.append("rect").attr("x", -5).attr("width", 3);', 0],
+    ["un g con translate(-10,0) (vale)", 's.append("g").attr("transform", "translate(-10,0)");', 0],
+    ["dos atributos malos en un elemento", 's.append("rect").attr("x", NaN).attr("width", -1);', 1],
+    ["un dibujo sano", 's.append("rect").attr("x", 1).attr("width", 3).attr("height", 4);', 0],
+  ])("%s → %i", async (_caso, cuerpo, esperado) => {
+    const respuesta = await dibujada(svg(cuerpo));
+    expect(respuesta.medidasInvalidas).toBe(esperado);
+  });
+
+  it("6,000 elementos malos: cuenta hasta 1,000 y no mira más de 5,000", async () => {
+    const respuesta = await dibujada(svg('for (let i = 0; i < 6000; i++) s.append("rect").attr("height", NaN);'));
+    expect(respuesta.medidasInvalidas).toBe(1000);
+    const sanos = await dibujada(svg('for (let i = 0; i < 5000; i++) s.append("rect").attr("height", 1);\nfor (let i = 0; i < 10; i++) s.append("rect").attr("height", NaN);'));
+    expect(sanos.medidasInvalidas).toBe(0);
+  });
+
+  it("un div HTML con width NaN no cuenta", async () => {
+    const respuesta = await dibujada('const d = document.createElement("div"); d.setAttribute("width", "NaN"); d.append(d3.create("svg").node()); return d;');
+    expect(respuesta.medidasInvalidas).toBe(0);
   });
 });
 

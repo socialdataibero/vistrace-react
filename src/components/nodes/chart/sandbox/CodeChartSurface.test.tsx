@@ -121,6 +121,22 @@ describe("CodeChartSurface", () => {
     expect(lastState(onState)).toEqual({ phase: "drawn", warnings: ["<b>w1</b>"] });
   });
 
+  it("reports the shrink factor and the invalid measures when the frame sends them in range", () => {
+    const { container, onState } = setup();
+    const iframe = iframeOf(container)!;
+    const id = handshake(iframe, spyPost(iframe));
+    fromSandbox(iframe, { tipo: "dibujada", id, avisos: [], reduccion: 0.7, medidasInvalidas: 4 });
+    expect(lastState(onState)).toEqual({ phase: "drawn", warnings: [], reduction: 0.7, invalidMeasures: 4 });
+  });
+
+  it("without them (or out of range) the drawn state is the one of before", () => {
+    const { container, onState } = setup();
+    const iframe = iframeOf(container)!;
+    const id = handshake(iframe, spyPost(iframe));
+    fromSandbox(iframe, { tipo: "dibujada", id, avisos: [], reduccion: 7, medidasInvalidas: "3" });
+    expect(lastState(onState)).toEqual({ phase: "drawn", warnings: [] });
+  });
+
   it("hasDrawing follows the element on screen: drawn, loading, syntax error, runtime error, new element", () => {
     const { container, onState, rerender } = setup();
     const iframe = iframeOf(container)!;

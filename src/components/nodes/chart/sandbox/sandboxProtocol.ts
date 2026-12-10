@@ -15,7 +15,11 @@ export const SANDBOX_CAPS = {
   maxLine: 100000,
   idLength: 100,
   coordinate: 10000,
+  invalidMeasures: 1000,
 } as const;
+
+/** The shrink factor of a drawing (runtime.js REDUCCION_MINIMA to 1). */
+const MIN_REDUCTION = 0.4;
 
 export type SandboxErrorClass = "sintaxis" | "ejecucion" | "sin-elemento" | "ayudante-retirado" | "entorno";
 
@@ -38,7 +42,7 @@ export interface DrawMessage {
 
 export type SandboxMessage =
   | { tipo: "lista" }
-  | { tipo: "dibujada"; id: string | null; avisos: string[] }
+  | { tipo: "dibujada"; id: string | null; avisos: string[]; reduccion?: number; medidasInvalidas?: number }
   | { tipo: "error"; id: string | null; clase: SandboxErrorClass; mensaje: string; linea?: number; nombre?: string }
   | {
       tipo: "rueda";
@@ -107,7 +111,18 @@ export function parseSandboxMessage(data: unknown): SandboxMessage | null {
             .slice(0, SANDBOX_CAPS.warnings)
             .map((item) => item.slice(0, SANDBOX_CAPS.warningText))
         : [];
-      return { tipo: "dibujada", id: capId(data.id), avisos };
+      // Two numbers about the drawing, kept only when they are in range (the chart's code could send anything).
+      const reduccion = data.reduccion;
+      const medidasInvalidas = data.medidasInvalidas;
+      return {
+        tipo: "dibujada",
+        id: capId(data.id),
+        avisos,
+        ...(typeof reduccion === "number" && Number.isFinite(reduccion) && reduccion >= MIN_REDUCTION && reduccion <= 1 ? { reduccion } : {}),
+        ...(typeof medidasInvalidas === "number" && Number.isInteger(medidasInvalidas) && medidasInvalidas >= 0
+          ? { medidasInvalidas: Math.min(medidasInvalidas, SANDBOX_CAPS.invalidMeasures) }
+          : {}),
+      };
     }
     case "error": {
       const clase = ERROR_CLASSES.includes(data.clase as SandboxErrorClass) ? (data.clase as SandboxErrorClass) : "ejecucion";
