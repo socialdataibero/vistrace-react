@@ -481,7 +481,8 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   recarga en cada filtro, una gráfica detenida no vuelve a correr sola); a los 1.5 s (`INPUT_NOTICE_DELAY_MS`), en el
   acto si falló o si todavía no había vista, sale en el lugar de «sin datos» una caja con `role="status"`: «Esperando
   las filas del paso anterior…», «El paso anterior todavía no tiene filas…» o «El paso anterior falló…» (en
-  presentación, «Sin datos» con un texto que no pide ejecutar). La vista queda debajo con `invisible`, nunca con
+  presentación, «Sin datos» con un texto que no pide ejecutar). La caja que salió por un fallo no se va mientras el
+  paso anterior vuelve a correr: cambia al texto de espera, sin dejar ver antes el dibujo viejo. La vista queda debajo con `invisible`, nunca con
   `display: none` (el marco mediría 0 × 0 y volvería a dibujar). Bajo la caja no se muestran el error de sintaxis, los
   avisos ni las notas del marco; las notas del código sí. Con el paso anterior listo y cero filas, y con código
   guardado, dibuja con `datos = []` (la regla 1 del estándar pide que el código lo aguante); sin paso anterior también,

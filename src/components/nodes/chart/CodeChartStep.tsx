@@ -264,8 +264,11 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   }, [inputReady, input, effectiveCode, node.id]);
 
   // One timer per time the previous step stops being ready: after it, the box covers the drawing of the last rows.
+  // A failure shows the box in the act; it stays (with the new text) while the previous step runs again, so the drawing
+  // of the rows from before the failure does not come back without a word.
   const [noticeDue, setNoticeDue] = useState(false);
   if (inputReady && noticeDue) setNoticeDue(false);
+  if (!inputReady && input === "error" && !noticeDue) setNoticeDue(true);
   useEffect(() => {
     if (inputReady) return;
     const timer = window.setTimeout(() => setNoticeDue(true), INPUT_NOTICE_DELAY_MS);

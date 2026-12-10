@@ -1185,6 +1185,45 @@ describe("CodeChartStep waits for the rows of the previous step (problems 1 and 
     expect(surface.props!.rows).toEqual(ROWS_B);
   });
 
+  it("fails, then runs again before the delay: the box stays and says it waits; the old drawing does not come back", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    setUpstream("error", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(box()?.textContent).toBe(text("failed"));
+    advance(300);
+    setUpstream("idle", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(box()?.textContent).toBe(text("missing"));
+    setUpstream("running", null);
+    rerender(<CodeChartStep node={step} />);
+    advance(400);
+    expect(box()?.textContent).toBe(text("loading"));
+    expect(viewWrapper().className).toContain("invisible");
+    setUpstream("success", { rows: ROWS_B });
+    rerender(<CodeChartStep node={step} />);
+    expect(box()).toBeNull();
+  });
+
+  it("stops being ready twice: the delay starts again the second time", () => {
+    setUpstream("success", { rows: ROWS_A });
+    const { rerender } = render(<CodeChartStep node={step} />);
+    setUpstream("idle", null);
+    rerender(<CodeChartStep node={step} />);
+    advance(INPUT_NOTICE_DELAY_MS + 10);
+    expect(box()).not.toBeNull();
+    setUpstream("success", { rows: ROWS_B });
+    rerender(<CodeChartStep node={step} />);
+    expect(box()).toBeNull();
+    setUpstream("idle", null);
+    rerender(<CodeChartStep node={step} />);
+    expect(box()).toBeNull();
+    advance(INPUT_NOTICE_DELAY_MS - 1);
+    expect(box()).toBeNull();
+    advance(1);
+    expect(box()?.textContent).toBe(text("missing"));
+  });
+
   it("a chart stopped by its time limit does not ask for a new frame while the previous step runs again", () => {
     setUpstream("success", { rows: ROWS_A });
     const { rerender } = render(<CodeChartStep node={step} />);
