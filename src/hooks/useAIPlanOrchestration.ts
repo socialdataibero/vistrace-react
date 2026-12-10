@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { humanizeError } from "@/lib/errorMessages";
 import { dagStoreApi } from "@/stores/dagStore";
+import type { CanvasFrame } from "@/types/canvas";
 import { DataTable } from "@/types/data";
 import { ChartConfig, GroupConfig, NodeType } from "@/types/nodes";
 import { AIGraphNode, AIGraphPlan } from "@/lib/aiGraph";
-import { buildAIPlanLayout } from "@/lib/aiPlanLayout";
+import { AI_EMPTY_PAGE_POSITION, buildAIPlanLayout } from "@/lib/aiPlanLayout";
+import { collectPlacementPage } from "@/lib/canvasPlacement";
 import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import { getNodeKindLabel, isCodeChartNode } from "@/lib/nodeKinds";
 import { maskEngineMessage } from "@/lib/aiCodeChartContext";
@@ -72,11 +74,16 @@ function inputHasNoData(input: { status: string; result?: unknown } | undefined)
   return input !== undefined && (input.status !== "success" || !input.result);
 }
 
+/** Default for `frames` until every caller passes them: one constant, so the effect below does not rerun. */
+const EMPTY_FRAMES: CanvasFrame[] = [];
+
 interface Params {
   addNode: (type: NodeType, config: object, pageId: string) => string;
   currentPageId: string;
   nodePositions: Record<string, { x: number; y: number }>;
   nodeSizes: Record<string, { width: number; height: number }>;
+  /** Frames of every page; the layout keeps those of the current page. */
+  frames?: CanvasFrame[];
   selectedNodeId: string | null;
   tables: DataTable[];
   setNodePositions: React.Dispatch<React.SetStateAction<Record<string, { x: number; y: number }>>>;
@@ -90,12 +97,20 @@ export function useAIPlanOrchestration({
   currentPageId,
   nodePositions,
   nodeSizes,
+  frames = EMPTY_FRAMES,
   selectedNodeId,
   tables,
   setNodePositions,
   setSelectedNode,
   onRevealNode,
 }: Params) {
+  // The panel awaits the server and then calls the callback of the render in which «Enviar» was pressed: the
+  // layout reads the positions, sizes and frames of the latest render instead, so a step added or moved meanwhile counts.
+  const latestLayout = useRef({ nodePositions, nodeSizes, frames });
+  useEffect(() => {
+    latestLayout.current = { nodePositions, nodeSizes, frames };
+  }, [nodePositions, nodeSizes, frames]);
+
   return useCallback(
     async (plan: AIGraphPlan): Promise<string[]> => {
       const issues: string[] = [];
@@ -111,11 +126,19 @@ export function useAIPlanOrchestration({
       const existingNodesOnPage = Object.fromEntries(
         Object.entries(dagStoreApi.getState().nodes).filter(([, n]) => n.pageId === currentPageId),
       );
-      const plannedPositions = buildAIPlanLayout({ ...plan, nodes: newNodes }, {
+      // Measured now, when the plan is applied. The predicted source is the one connected below (same function,
+      // same arguments; created steps cannot be candidates yet), so the layout knows that connection.
+      const { nodePositions: positionsNow, nodeSizes: sizesNow, frames: framesNow } = latestLayout.current;
+      const page = collectPlacementPage({
         nodes: existingNodesOnPage,
-        positions: nodePositions,
-        sizes: nodeSizes,
+        pageId: currentPageId,
+        nodePositions: positionsNow,
+        nodeSizes: sizesNow,
+        frames: framesNow,
+        emptyPagePosition: AI_EMPTY_PAGE_POSITION,
       });
+      const predictedAutoSource = pickAIAutoConnectSource(dagStoreApi.getState().nodes, currentPageId, new Set(), selectedNodeId);
+      const plannedPositions = buildAIPlanLayout({ ...plan, nodes: newNodes }, { page, autoSourceId: predictedAutoSource?.id ?? null });
 
       const nodeIdMap: Record<string, string> = {};
       const planNodeById = new Map(newNodes.map((n) => [n.id, n]));
@@ -126,10 +149,7 @@ export function useAIPlanOrchestration({
         const realId = addNode(plannedNode.type, plannedNode.config, currentPageId);
         nodeIdMap[plannedNode.id] = realId;
         createdNodeIds.add(realId);
-        createdPositions[realId] = plannedPositions[plannedNode.id] ?? {
-          x: 200 + Math.random() * 300,
-          y: 200 + Math.random() * 200,
-        };
+        createdPositions[realId] = plannedPositions[plannedNode.id];
       }
 
       setNodePositions((prev) => ({ ...prev, ...createdPositions }));
@@ -305,6 +325,6 @@ export function useAIPlanOrchestration({
 
       return issues;
     },
-    [addNode, currentPageId, nodePositions, nodeSizes, onRevealNode, selectedNodeId, setNodePositions, setSelectedNode, tables],
+    [addNode, currentPageId, onRevealNode, selectedNodeId, setNodePositions, setSelectedNode, tables],
   );
 }

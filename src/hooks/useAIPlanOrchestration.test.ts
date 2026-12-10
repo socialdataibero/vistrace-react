@@ -12,6 +12,8 @@ import { humanizeError } from "@/lib/errorMessages";
 import { formatCombo, isMacPlatform } from "@/lib/shortcutsCatalog";
 import { buildAIPlanLayout } from "@/lib/aiPlanLayout";
 import { maskEngineMessage } from "@/lib/aiCodeChartContext";
+import { placeBlock } from "@/lib/canvasPlacement";
+import type { CanvasFrame } from "@/types/canvas";
 import {
   forgetCodeChartReport,
   onCodeChartRerunRequest,
@@ -27,6 +29,11 @@ vi.mock("@/lib/aiCodeChartContext", async (importOriginal) => {
 vi.mock("@/lib/aiPlanLayout", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/aiPlanLayout")>();
   return { ...actual, buildAIPlanLayout: vi.fn(actual.buildAIPlanLayout) };
+});
+
+vi.mock("@/lib/canvasPlacement", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/canvasPlacement")>();
+  return { ...actual, placeBlock: vi.fn(actual.placeBlock) };
 });
 
 const originalExecuteAll = dagStoreApi.getState().executeAll;
@@ -672,5 +679,196 @@ describe("useAIPlanOrchestration — code charts", () => {
     await promise;
     expect(setSelectedNode.mock.calls).toEqual([["chart_x"]]);
     expect(onRevealNode.mock.calls).toEqual([["chart_x"]]);
+  });
+});
+
+describe("useAIPlanOrchestration — layout", () => {
+  type LayoutProps = {
+    nodePositions: Record<string, { x: number; y: number }>;
+    nodeSizes?: Record<string, { width: number; height: number }>;
+    frames?: CanvasFrame[];
+    selectedNodeId?: string | null;
+  };
+
+  const putStep = (node: Partial<DAGNode> & { id: string; type: NodeType }) => {
+    dagStoreApi.setState({
+      nodes: { ...dagStoreApi.getState().nodes, [node.id]: { inputIds: [], result: null, status: "idle", pageId: "p1", config: {}, ...node } as DAGNode },
+    });
+  };
+
+  function renderLayoutHook(initial: LayoutProps) {
+    const setNodePositions = vi.fn();
+    const hook = renderHook((props: LayoutProps) =>
+      useAIPlanOrchestration({
+        addNode: (type, config, pageId) => dagStoreApi.getState().addNode(type, config as never, pageId),
+        currentPageId: "p1",
+        nodePositions: props.nodePositions,
+        nodeSizes: props.nodeSizes ?? {},
+        frames: props.frames,
+        selectedNodeId: props.selectedNodeId ?? null,
+        tables: [],
+        setNodePositions,
+        setSelectedNode: vi.fn(),
+        onRevealNode: vi.fn(),
+      }), { initialProps: initial });
+    return { ...hook, setNodePositions };
+  }
+
+  /** The positions the hook wrote for the new steps (the updater applied to an empty map). */
+  const writtenPositions = (setNodePositions: ReturnType<typeof vi.fn>) =>
+    (setNodePositions.mock.calls[0][0] as (prev: Record<string, unknown>) => Record<string, { x: number; y: number }>)({});
+
+  const oneTable: AIGraphPlan = {
+    summary: "",
+    warnings: [],
+    nodes: [{ id: "t", type: "table", config: { hiddenColumns: [] } as never }],
+    edges: [],
+  };
+
+  beforeEach(() => {
+    vi.mocked(buildAIPlanLayout).mockClear();
+    vi.mocked(placeBlock).mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reads positions when the plan is applied, not when it was requested", async () => {
+    putStep({ id: "src", type: "from", config: { tableName: "ventas", filters: [] } as never });
+    const { result, rerender } = renderLayoutHook({ nodePositions: { src: { x: 0, y: 0 } } });
+    const applyCapturedAtSend = result.current;
+    rerender({ nodePositions: { src: { x: 500, y: 600 } }, nodeSizes: { src: { width: 320, height: 450 } } });
+
+    await act(async () => {
+      await applyCapturedAtSend(oneTable);
+    });
+
+    const steps = vi.mocked(buildAIPlanLayout).mock.calls[0][1].page.steps;
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toMatchObject({ id: "src", x: 500, y: 600, width: 320, height: 450 });
+  });
+
+  it("a plan edge from an existing step reaches the layout", async () => {
+    putStep({ id: "src1", type: "from", config: { tableName: "ventas", filters: [] } as never });
+    putStep({ id: "src2", type: "from", config: { tableName: "estados", filters: [] } as never });
+    const { result, setNodePositions } = renderLayoutHook({
+      nodePositions: { src1: { x: 100, y: 100 }, src2: { x: 100, y: 1000 } },
+    });
+
+    await act(async () => {
+      await result.current({ ...oneTable, edges: [{ from: "src2", to: "t", toInputIndex: 0 }] });
+    });
+
+    expect(vi.mocked(placeBlock).mock.calls[0][0].steps[0].inputs).toContainEqual({ id: "src2", inputIndex: 0 });
+    // Two sources and no selection: nothing is predicted, so the place comes from the plan edge alone.
+    expect(vi.mocked(buildAIPlanLayout).mock.calls[0][1].autoSourceId).toBeNull();
+    expect(Object.values(writtenPositions(setNodePositions))).toEqual([{ x: 516, y: 1000 }]);
+  });
+
+  it("never draws a random position", async () => {
+    putStep({ id: "src", type: "from", config: { tableName: "ventas", filters: [] } as never });
+    const random = vi.spyOn(Math, "random");
+    const { result, setNodePositions } = renderLayoutHook({ nodePositions: { src: { x: 100, y: 100 } } });
+
+    await act(async () => {
+      await result.current({
+        ...oneTable,
+        nodes: [...oneTable.nodes, { id: "u", type: "table", config: { hiddenColumns: [] } as never }],
+      });
+    });
+
+    expect(random).not.toHaveBeenCalled();
+    const written = Object.values(writtenPositions(setNodePositions));
+    expect(written).toHaveLength(2);
+    for (const point of written) {
+      expect(Number.isInteger(point.x) && Number.isInteger(point.y)).toBe(true);
+    }
+  });
+
+  it("frames of another page do not reach the layout", async () => {
+    putStep({ id: "src", type: "from", config: { tableName: "ventas", filters: [] } as never });
+    const frames: CanvasFrame[] = [
+      { id: "f1", pageId: "p1", name: "Marco", x: 72, y: 56, width: 400, height: 520, nodeIds: ["src"] },
+      { id: "f2", pageId: "p2", name: "Otro", x: 0, y: 2000, width: 500, height: 300, nodeIds: [] },
+    ];
+    const { result } = renderLayoutHook({ nodePositions: { src: { x: 100, y: 100 } }, frames });
+
+    await act(async () => {
+      await result.current(oneTable);
+    });
+
+    expect(vi.mocked(buildAIPlanLayout).mock.calls[0][1].page.frames).toEqual([{ x: 72, y: 56, width: 400, height: 520 }]);
+  });
+
+  it("the predicted automatic source is the one the orchestrator connects", async () => {
+    putStep({
+      id: "src",
+      type: "from",
+      status: "success",
+      result: { columns: [], rows: [], totalRows: 0, sql: "" } as never,
+      config: { tableName: "ventas", filters: [] } as never,
+    });
+    const { result, setNodePositions } = renderLayoutHook({ nodePositions: { src: { x: 100, y: 100 } }, selectedNodeId: "src" });
+
+    await act(async () => {
+      await result.current(oneTable);
+    });
+
+    const predicted = vi.mocked(buildAIPlanLayout).mock.calls[0][1].autoSourceId;
+    const newId = Object.keys(dagStoreApi.getState().nodes).find((id) => id !== "src")!;
+    const connection = dagStoreApi.getState().edges.find((e) => e.toNodeId === newId);
+    expect(predicted).toBe("src");
+    expect(connection?.fromNodeId).toBe(predicted);
+    expect(writtenPositions(setNodePositions)).toEqual({ [newId]: { x: 516, y: 100 } });
+  });
+
+  it("with two sources, the prediction and the connection both take the selected one", async () => {
+    const ran = { status: "success" as const, result: { columns: [], rows: [], totalRows: 0, sql: "" } as never };
+    putStep({ id: "src1", type: "from", ...ran, config: { tableName: "ventas", filters: [] } as never });
+    putStep({ id: "src2", type: "from", ...ran, config: { tableName: "estados", filters: [] } as never });
+    const { result, setNodePositions } = renderLayoutHook({
+      nodePositions: { src1: { x: 100, y: 100 }, src2: { x: 100, y: 1000 } },
+      selectedNodeId: "src2",
+    });
+
+    await act(async () => {
+      await result.current(oneTable);
+    });
+
+    const predicted = vi.mocked(buildAIPlanLayout).mock.calls[0][1].autoSourceId;
+    const newId = Object.keys(dagStoreApi.getState().nodes).find((id) => id !== "src1" && id !== "src2")!;
+    const connection = dagStoreApi.getState().edges.find((e) => e.toNodeId === newId);
+    expect(predicted).toBe("src2");
+    expect(connection?.fromNodeId).toBe("src2");
+    expect(writtenPositions(setNodePositions)).toEqual({ [newId]: { x: 516, y: 1000 } });
+  });
+
+  it("a step the plan edits does not move", async () => {
+    putStep({ id: "src", type: "from", config: { tableName: "ventas", filters: [] } as never });
+    putStep({ id: "chart_x", type: "chart", config: { variant: "code", customEnabled: true, customCode: "viejo()" } as never });
+    const { result, setNodePositions } = renderLayoutHook({
+      nodePositions: { src: { x: 100, y: 100 }, chart_x: { x: 516, y: 100 } },
+    });
+    const plan: AIGraphPlan = {
+      summary: "",
+      warnings: [],
+      nodes: [
+        { id: "g", type: "chart", replaces: "chart_x", config: { variant: "code", customEnabled: true, customCode: "nuevo()" } as never },
+        { id: "t", type: "table", config: { hiddenColumns: [] } as never },
+      ],
+      edges: [{ from: "src", to: "t", toInputIndex: 0 }],
+    };
+
+    await act(async () => {
+      const done = result.current(plan);
+      reportCodeChartState("chart_x", { phase: "drawn", warnings: [] }, "nuevo()");
+      await done;
+    });
+    forgetCodeChartReport("chart_x");
+
+    const written = writtenPositions(setNodePositions);
+    expect(Object.keys(written)).not.toContain("chart_x");
+    expect(Object.keys(written)).toHaveLength(1);
   });
 });
