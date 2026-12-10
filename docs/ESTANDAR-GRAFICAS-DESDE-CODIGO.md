@@ -119,13 +119,14 @@ Va al inicio, antes de cualquier línea de código. Una clave por renglón, cada
 - No declares con los nombres que da el paso (`datos`, `data`, `width`, `height`, `ancho`, `alto`, `columnas`,
   `totalFilas`, `T`, `TEMAS`, `ESTILO`, `TIPO`, `punto`, `formatear`, `bloque`, `titulo`, `subtitulo`, `pie`…), ni
   arriba, ni dentro de una función, ni como parámetro: las tapas. `const datos = datos.filter(…)` falla al
-  ejecutarse («Cannot access 'datos' before initialization») y `const ancho = rA + rB` cambia el ancho sin avisar.
+  ejecutarse («Cannot access 'datos' before initialization») y `const ancho = rA + rB` cambia el ancho sin dar error
+  (el paso solo lo señala con una nota).
   `alto`, `ancho` y `columnas` son nombres naturales para una celda o una rejilla: usa `altoCelda` o `nCol`.
 - Aquí no existen `import`, `require`, `html`, `md`, `Inputs` ni `FileAttachment`, y no hay red: `fetch` no puede
   conectarse. No uses `innerHTML` con datos.
 - Un comentario `//` llega hasta el final del renglón: escríbelo en su propio renglón o al final de uno que ya
   terminó. En `height: Math.max(60, …), // sin filas style: ESTILO,` la clave `style` quedó dentro del comentario y
-  la gráfica sale con la letra de Plot, sin aviso.
+  la gráfica sale con la letra de Plot, sin dar error (el paso solo lo señala con una nota).
 
 ## 4. Ejemplos
 
