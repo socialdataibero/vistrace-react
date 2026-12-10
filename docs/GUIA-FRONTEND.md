@@ -314,7 +314,9 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   `--vt-accent-strong` y `--vt-accent-ink`. Ese aspecto («gris hasta elegir») sobrescribe los colores de las reglas
   `.chart-type-btn` de `globals.css` (protegido, sin editarlo) por decisión del dueño del 2026-12-10; la geometría
   de la ficha sigue saliendo de `globals.css`. `src/styles/chartTypeTile.test.ts` fija las variables y las reglas,
-  y `chart-icons-filled.test.tsx` que cada tipo tenga su ícono y que los dibujos solo usen esas dos variables.
+  y `chart-icons-filled.test.tsx` que cada tipo tenga su ícono, que los dibujos solo usen esas dos variables y que
+  cada tipo dibuje exactamente su archivo aprobado de `src/components/charts/picker/__fixtures__/aprobados/<id>.svg`
+  (y ningún otro ícono lo haga). Si el dueño aprueba un dibujo nuevo, cambia el componente y ese archivo juntos.
 - **«Crear gráfica» es el paso del catálogo** (pestañas «Tipo», «Datos», «Opciones» con Título, Pie y «Ajustes de la
   gráfica», y «Código»). Su pestaña «Código» usa la tarjeta (ahora la dibuja `chart/ChartCodeCard.tsx`,
   que comparte con «Crear gráfica desde código»; el marcado no cambia), pero el código ya no corre en la

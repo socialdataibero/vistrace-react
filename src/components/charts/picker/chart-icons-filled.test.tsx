@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { render } from "@testing-library/react";
 import { createRef } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CHART_CATALOG } from "@/lib/chartCatalog";
 import { chartIconRegistry, type ChartIconName } from "./chart-icons-filled";
@@ -62,4 +65,36 @@ describe("filled chart-type icons", () => {
       expect(shape.getAttribute("opacity")).toBeNull();
     }
   });
+});
+
+// The approved drawings, copied byte for byte from the owner's set (one file per chart type id, 2026-12-10).
+const APPROVED_DIR = path.resolve(__dirname, "__fixtures__/aprobados");
+type Shape = { tag: string; attrs: [string, string][]; children: Shape[] };
+const shape = (el: Element): Shape => ({
+  tag: el.tagName.toLowerCase(),
+  attrs: [...el.attributes].map((a): [string, string] => [a.name, a.value]),
+  children: [...el.children].map(shape),
+});
+const parseSvg = (text: string): Element => {
+  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  expect(doc.querySelector("parsererror")).toBeNull();
+  return doc.documentElement;
+};
+const drawing = (name: ChartIconName): Shape[] => {
+  const Icon = chartIconRegistry[name];
+  return shape(parseSvg(renderToStaticMarkup(<Icon />))).children;
+};
+
+describe("filled chart-type icons are the approved drawings", () => {
+  it.each(CHART_CATALOG.map((entry) => [entry.id, entry.iconName] as const))(
+    "%s draws %s exactly as its approved file, and no other icon does",
+    (id, iconName) => {
+      const approved = parseSvg(readFileSync(path.join(APPROVED_DIR, `${id}.svg`), "utf8"));
+      expect(approved.getAttribute("viewBox")).toBe("0 0 24 24");
+      const expected = shape(approved).children;
+      expect(drawing(iconName)).toEqual(expected);
+      const lookalikes = names.filter((other) => other !== iconName && JSON.stringify(drawing(other)) === JSON.stringify(expected));
+      expect(lookalikes).toEqual([]);
+    },
+  );
 });
