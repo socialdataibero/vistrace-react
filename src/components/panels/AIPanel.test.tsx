@@ -1161,7 +1161,7 @@ describe("AIPanel asks before changing the analysis", () => {
       </>,
     );
     send("Crea una fuente");
-    await screen.findByRole("group", { name: /Quiero hacer/ });
+    await screen.findByRole("group", { name: /Si lo permites/ });
     return { onApplyPlan, ...view };
   }
 
@@ -1169,15 +1169,54 @@ describe("AIPanel asks before changing the analysis", () => {
     const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
     expect(card()).toHaveTextContent(fuenteItem());
     expect(onApplyPlan).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Agregué/)).toBeNull();
+    // The model's words show, but only under the fixed line that says nothing changed yet.
+    expect(screen.getByText("Agregué la fuente")).toBeInTheDocument();
 
     fireEvent.click(allowButton());
     await screen.findByText(tp("ai.panel.proposal.allowed", 1));
     expect(onApplyPlan).toHaveBeenCalledTimes(1);
     expect(onApplyPlan.mock.calls[0][0]).toMatchObject({ nodes: [{ id: "fuente", type: "from", config: { tableName: "ventas" } }] });
     expect(screen.getByText(/Agregué la fuente/)).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /Quiero hacer/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: /Si lo permites/ })).toBeNull();
     expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
+    // Allowed: as before, the reply and the notes, with no fixed line.
+    const bubble = screen.getByText(tp("ai.panel.proposal.allowed", 1)).closest(".chat-bubble-ai")!;
+    expect(bubble.textContent).not.toContain(t("ai.panel.proposal.notYet"));
+    expect(bubble.textContent).not.toContain(t("ai.panel.proposal.wasProposed"));
+  });
+
+  it("puts a fixed line before the assistant's words while it waits and after it is rejected (M2)", async () => {
+    await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    const bubble = () => screen.getByText("Agregué la fuente").closest(".chat-bubble-ai")!;
+    let text = bubble().textContent ?? "";
+    expect(text.indexOf(t("ai.panel.proposal.notYet"))).toBeGreaterThan(-1);
+    expect(text.indexOf(t("ai.panel.proposal.notYet"))).toBeLessThan(text.indexOf("Agregué la fuente"));
+    expect(text.indexOf("Agregué la fuente")).toBeLessThan(text.indexOf(tp("ai.panel.proposal.heading", 1)));
+    expect(text.indexOf(tp("ai.panel.proposal.heading", 1))).toBeLessThan(text.indexOf(t("ai.panel.proposal.allow")));
+
+    fireEvent.click(rejectButton());
+    text = bubble().textContent ?? "";
+    expect(text).not.toContain(t("ai.panel.proposal.notYet"));
+    expect(text.indexOf(t("ai.panel.proposal.wasProposed"))).toBe(0 + t("ai.panel.assistantSaid").length + 1);
+    expect(text.indexOf(t("ai.panel.proposal.wasProposed"))).toBeLessThan(text.indexOf("Agregué la fuente"));
+    expect(text.indexOf("Agregué la fuente")).toBeLessThan(text.indexOf(tp("ai.panel.proposal.rejected", 1)));
+  });
+
+  it("says «esto fue lo que propuse» before the words of a proposal dismissed by another message (M2)", async () => {
+    await propose({ reply: "Agregué la fuente", plan: fuentePlan });
+    vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Otra respuesta" }));
+    send("Otra cosa");
+    const text = screen.getByText("Agregué la fuente").closest(".chat-bubble-ai")!.textContent ?? "";
+    expect(text.indexOf(t("ai.panel.proposal.wasProposed"))).toBeLessThan(text.indexOf("Agregué la fuente"));
+    expect(text.indexOf("Agregué la fuente")).toBeLessThan(text.indexOf(tp("ai.panel.proposal.dismissed", 1)));
+    await screen.findByText("Otra respuesta");
+  });
+
+  it("does not show the model's words of a trimmed plan while it waits (M2)", async () => {
+    const plan = { nodes: [{ id: "fuente", type: "from", config: { tableName: "ventas" } }, { id: "p", type: "pivot", config: {} }], edges: [] };
+    await propose({ reply: "Agregué la fuente y un pivote", plan });
+    expect(screen.queryByText(/pivote/)).toBeNull();
+    expect(screen.getByText(t("ai.panel.proposal.notYet"))).toBeInTheDocument();
   });
 
   it("never applies a rejected proposal (7.3-2)", async () => {
@@ -1197,7 +1236,7 @@ describe("AIPanel asks before changing the analysis", () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué otra", plan: fuentePlan }));
     send("Otra cosa");
     expect(screen.getByText(tp("ai.panel.proposal.dismissed", 1))).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("group", { name: /Quiero hacer/ })).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole("group", { name: /Si lo permites/ })).toHaveLength(1));
     expect(screen.getAllByRole("button", { name: t("ai.panel.proposal.allow") })).toHaveLength(1);
     expect(onApplyPlan).not.toHaveBeenCalled();
   });
@@ -1207,8 +1246,7 @@ describe("AIPanel asks before changing the analysis", () => {
     fireEvent.click(rejectButton());
     vi.mocked(apiFetch).mockResolvedValueOnce(json({ reply: "Agregué la fuente", plan: fuentePlan }));
     send("Mejor no");
-    await waitFor(() => expect(screen.getAllByRole("group", { name: /Quiero hacer/ })).toHaveLength(1));
-    expect(screen.queryByText(/Agregué/)).toBeNull();
+    await waitFor(() => expect(screen.getAllByRole("group", { name: /Si lo permites/ })).toHaveLength(1));
     const second = bodyOf(1).messages;
     expect(second[1]).toEqual({ role: "assistant", content: t("ai.panel.proposal.history.rejected", { changes: fuenteItem() }) });
 
@@ -1223,13 +1261,40 @@ describe("AIPanel asks before changing the analysis", () => {
 
   it("shows the code of a JavaScript step and the plain warning (7.3-5)", async () => {
     await propose({ reply: "Agregué el paso", plan: { nodes: [{ id: "js", type: "javascript", config: { code: "return input;" } }], edges: [] } });
-    const box = screen.getByRole("region", { name: t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("javascript") }) });
+    const summary = screen.getByText(t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("javascript") }));
+    const details = summary.closest("details")!;
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(details).not.toHaveAttribute("open");
+    const box = details.querySelector("pre")!;
     expect(box).toHaveTextContent("return input;");
-    expect(box.tagName).toBe("PRE");
     expect(box).toHaveAttribute("tabindex", "0");
+    expect(box).not.toHaveAttribute("role", "region");
+    // The warning is always in view: next to the step's line, outside the closed «details».
     const warning = screen.getByText(t("ai.panel.proposal.runsInBrowser"));
     expect(card()).toContainElement(warning);
+    expect(details).not.toContainElement(warning);
+    expect(warning.closest("details")).toBeNull();
     expect(t("ai.panel.proposal.runsInBrowser")).not.toMatch(/página/);
+  });
+
+  it("brings every code box closed, opens to the whole code as text, and has no code region (M1)", async () => {
+    const sql = "SELECT '<b>x</b>' AS a\nFROM ventas";
+    await propose({
+      reply: "Agregué dos pasos",
+      plan: { nodes: [{ id: "s", type: "sql", config: { query: sql } }, { id: "js", type: "javascript", config: { code: "return input;" } }], edges: [] },
+    });
+    const all = Array.from(card(2).querySelectorAll("details"));
+    expect(all).toHaveLength(2);
+    for (const d of all) expect(d.open).toBe(false);
+    expect(screen.queryByRole("region", { name: /código/i })).toBeNull();
+    const summary = screen.getByText(t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("sql") }));
+    fireEvent.click(summary);
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(true);
+    const pre = details.querySelector("pre")!;
+    expect(pre.textContent).toBe(sql);
+    expect(pre.querySelector("b")).toBeNull();
+    expect(all[1].open).toBe(false);
   });
 
   it("draws an answer without changes exactly as before (7.3-6)", async () => {
@@ -1369,7 +1434,7 @@ describe("AIPanel asks before changing the analysis", () => {
       );
       act(() => selectStep("ventas-id"));
       send("Agrupa");
-      await screen.findByRole("group", { name: /Quiero hacer/ });
+      await screen.findByRole("group", { name: /Si lo permites/ });
       expect(card()).toHaveTextContent(t("ai.panel.proposal.sourceExisting", { name: "ventas" }));
 
       act(() => selectStep("clientes-id"));
@@ -1513,10 +1578,14 @@ describe("AIPanel asks before changing the analysis", () => {
   describe("keyboard (7.3-14)", () => {
     const sqlPlan = { nodes: [{ id: "s", type: "sql", config: { query: "SELECT * FROM ventas" } }], edges: [] };
 
-    it("reaches the code box, «Permitir» and «Rechazar» in order, and Enter on «Rechazar» rejects", async () => {
+    it("reaches the code summary, «Permitir» and «Rechazar» in order, and Enter on «Rechazar» rejects", async () => {
       const user = userEvent.setup();
       const { onApplyPlan } = await propose({ reply: "Agregué la consulta", plan: sqlPlan });
-      const box = screen.getByRole("region", { name: t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("sql") }) });
+      const summary = screen.getByText(t("ai.panel.proposal.codeLabel", { step: getNodeKindLabel("sql") }));
+      fireEvent.click(summary);
+      // Open: the code box is focusable (to scroll it) and «Permitir» comes next.
+      const box = summary.closest("details")!.querySelector("pre")!;
+      expect(box).toHaveAttribute("tabindex", "0");
       act(() => box.focus());
       await user.tab();
       expect(allowButton()).toHaveFocus();
@@ -1551,7 +1620,7 @@ describe("AIPanel asks before changing the analysis", () => {
     const { onApplyPlan } = await propose({ reply: "Agregué la fuente", plan: fuentePlan });
     fireEvent.click(screen.getByRole("button", { name: t("ai.panel.newConversation") }));
     fireEvent.click(screen.getByRole("button", { name: t("ai.panel.newConversationConfirm") }));
-    expect(screen.queryByRole("group", { name: /Quiero hacer/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: /Si lo permites/ })).toBeNull();
     expect(screen.queryByRole("button", { name: t("ai.panel.proposal.allow") })).toBeNull();
     expect(onApplyPlan).not.toHaveBeenCalled();
   });

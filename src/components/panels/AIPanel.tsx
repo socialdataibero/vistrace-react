@@ -40,7 +40,7 @@ interface Proposal {
   id: number;
   /** The normalized plan, passed as is to onApplyPlan. */
   plan: AIGraphPlan;
-  /** The model's reply: shown (and sent back) only once the plan is applied. */
+  /** The model's reply: sent back only once the plan is applied; shown meanwhile under a fixed line that says nothing changed yet. */
   reply: string;
   snapshot: ProposalSnapshot;
   /** Lines of the card, computed once when the answer arrives. */
@@ -520,6 +520,9 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
       })
     : t("ai.panel.modelNone");
 
+  /** The assistant's own words about a proposal that was not applied: never when the plan was cut down (they would claim too much). */
+  const proposalReply = (p: Proposal) => (overclaims(p.plan.warnings) ? "" : p.reply);
+
   const renderProposal = (p: Proposal, content: string) => {
     if (p.outcome === "allowed") {
       return (
@@ -529,30 +532,55 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
         </>
       );
     }
-    if (p.outcome !== "waiting") return <p className="m-0 text-[11px] text-ink-muted">{statusLine(p)}</p>;
+    if (p.outcome === "failed") return <p className="m-0 text-[11px] text-ink-muted">{statusLine(p)}</p>;
+    const waiting = p.outcome === "waiting" || p.outcome === "applying";
+    const reply = proposalReply(p);
+    const lead = (
+      <>
+        <p className="m-0">{t(waiting ? "ai.panel.proposal.notYet" : "ai.panel.proposal.wasProposed")}</p>
+        {reply ? <p className="m-0 mt-1">{reply}</p> : null}
+      </>
+    );
+    if (p.outcome !== "waiting") {
+      return (
+        <>
+          {lead}
+          <p className="m-0 mt-1 text-[11px] text-ink-muted">{statusLine(p)}</p>
+        </>
+      );
+    }
     const headingId = `${idBase}-p${p.id}`;
     return (
       <div role="group" aria-labelledby={headingId}>
-        <p id={headingId} className="m-0">{tp("ai.panel.proposal.heading", p.items.length)}</p>
+        {lead}
+        <p id={headingId} className="m-0 mt-1">{tp("ai.panel.proposal.heading", p.items.length)}</p>
         <ul className="m-0 mt-1 list-disc space-y-1 pl-4">
-          {p.items.map((item) => (
-            <li key={item.key}>
-              {item.text}
-              {item.runsInBrowser ? <p className="m-0 mt-1 font-semibold">{t("ai.panel.proposal.runsInBrowser")}</p> : null}
-              {item.code ? (
-                <pre
-                  // A scrolling box must be reachable with Tab to scroll it with the keyboard.
-                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                  tabIndex={0}
-                  role="region"
-                  aria-label={item.code.label}
-                  className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-[11px] text-ink-secondary"
-                >
-                  {item.code.text}
-                </pre>
-              ) : null}
-            </li>
-          ))}
+          {p.items.map((item) => {
+            const summaryId = `${headingId}-c${item.key}`;
+            return (
+              <li key={item.key}>
+                {item.text}
+                {item.runsInBrowser ? <p className="m-0 mt-1 font-semibold">{t("ai.panel.proposal.runsInBrowser")}</p> : null}
+                {item.code ? (
+                  <details className="mt-1">
+                    <summary id={summaryId} className="cursor-pointer text-[11px] text-ink-muted">
+                      {item.code.label}
+                    </summary>
+                    <pre
+                      // A scrolling box must be reachable with Tab to scroll it with the keyboard.
+                      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                      tabIndex={0}
+                      role="group"
+                      aria-labelledby={summaryId}
+                      className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-[11px] text-ink-secondary"
+                    >
+                      {item.code.text}
+                    </pre>
+                  </details>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
         <div className="mt-2 flex items-center gap-2">
           <button

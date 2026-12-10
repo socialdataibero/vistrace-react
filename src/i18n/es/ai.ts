@@ -54,9 +54,11 @@ export const ai = {
     waiting: "Espera tu permiso",
     proposal: {
       heading: {
-        one: "Quiero hacer este cambio en tu análisis:",
-        other: "Quiero hacer estos {count} cambios en tu análisis:",
+        one: "Si lo permites, haré este cambio:",
+        other: "Si lo permites, haré estos {count} cambios:",
       },
+      notYet: "Todavía no cambié nada en tu análisis. Esto es lo que propongo:",
+      wasProposed: "Esto fue lo que propuse:",
       allow: "Permitir",
       reject: "Rechazar",
       applying: {
@@ -90,9 +92,9 @@ export const ai = {
       arrivedHidden: "El asistente quiere hacer cambios en tu análisis y espera tu permiso. Abre la conversación para verlos.",
       allowedHidden: "Se aplicaron los cambios que permitiste. Abre la conversación para leer la respuesta.",
       failedHidden: "Hubo un error al aplicar los cambios que permitiste. Abre la conversación para verlo.",
-      codeLabel: "Código del paso «{step}»",
-      codeLabelNumbered: "Código del paso «{step}» ({n} de {total})",
-      codeLabelReplace: "Código nuevo de la gráfica «{chart}»",
+      codeLabel: "Ver el código del paso «{step}»",
+      codeLabelNumbered: "Ver el código del paso «{step}» ({n} de {total})",
+      codeLabelReplace: "Ver el código nuevo de la gráfica «{chart}»",
       runsInBrowser:
         "Al permitirlo, este paso ejecuta su código en tu navegador, con tu sesión abierta: puede leer tus datos y enviarlos a otro sitio. Permítelo solo si entiendes lo que hace el código.",
       sourceExisting: "a «{name}»",
