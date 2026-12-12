@@ -213,19 +213,48 @@ describe("TitleCard", () => {
     expect(dialog.textContent).not.toMatch(/\.\./);
   });
 
-  it("gives the «Viendo versión» strip a tooltip with the full name, also on keyboard focus", async () => {
-    const original = Element.prototype.matches;
-    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
-      return selector === ":focus-visible" ? true : original.call(this, selector);
-    });
+  describe("«Viendo versión» strip", () => {
     const longName = "Cierre de ventas del segundo trimestre con ajustes de la dirección";
-    canvasStoreApi.setState({ snapshots: [{ id: "long", timestamp: "2026-02-01T10:00:00.000Z", label: longName, data: ownData }] });
-    render(<TitleCard activeVersionId="long" />);
-    const strip = screen.getByRole("status");
-    expect(strip).toHaveAttribute("tabindex", "0");
-    act(() => strip.focus());
-    expect(document.querySelector(".vt-tooltip")).toHaveTextContent(t("shell.versions.viewing", { label: longName }));
-    vi.restoreAllMocks();
+    const setWidths = (scroll: number, client: number) => {
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scroll);
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(client);
+    };
+    const mountStrip = () => {
+      canvasStoreApi.setState({ snapshots: [{ id: "long", timestamp: "2026-02-01T10:00:00.000Z", label: longName, data: ownData }] });
+      render(<TitleCard activeVersionId="long" />);
+      return screen.getByRole("status");
+    };
+    const focusVisible = () => {
+      const original = Element.prototype.matches;
+      vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+        return selector === ":focus-visible" ? true : original.call(this, selector);
+      });
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it("when the name is cut, takes the focus and shows the full name in a tooltip", () => {
+      focusVisible();
+      setWidths(300, 120);
+      const strip = mountStrip();
+      expect(strip).toHaveAttribute("tabindex", "0");
+      act(() => strip.focus());
+      expect(document.querySelector(".vt-tooltip")).toHaveTextContent(t("shell.versions.viewing", { label: longName }));
+    });
+
+    it("when the name fits, adds no tab stop and no tooltip", () => {
+      focusVisible();
+      setWidths(100, 120);
+      const strip = mountStrip();
+      expect(strip).not.toHaveAttribute("tabindex");
+      act(() => strip.focus());
+      expect(document.querySelector(".vt-tooltip")).toBeNull();
+    });
+
+    it("does not make a screen reader read the name twice", () => {
+      setWidths(300, 120);
+      const strip = mountStrip();
+      expect(strip).not.toHaveAttribute("aria-describedby");
+    });
   });
 
   it("asks for the version name", () => {

@@ -29,6 +29,38 @@ import Tooltip from "@/components/ui/Tooltip";
 import SaveVersionDialog from "@/components/ui/SaveVersionDialog";
 import type { VersionSnapshot } from "@/types/canvas";
 
+/**
+ * The «Viendo versión» strip. Its text is cut with «…» when the name is long: only then it takes the keyboard focus
+ * and shows the tooltip with the full text (the strip already holds the same text, so the tooltip adds nothing to a screen reader).
+ */
+function ViewingStrip({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [truncated, setTruncated] = useState(false);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => setTruncated(node.scrollWidth > node.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <Tooltip label={text} disabled={!truncated}>
+      <span
+        ref={ref}
+        role="status"
+        // Focusable only when cut, on purpose: the tooltip with the full name must open with the keyboard too.
+        tabIndex={truncated ? 0 : undefined}
+        className="max-w-full truncate rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink ring-1 ring-amber-200"
+      >
+        {text}
+      </span>
+    </Tooltip>
+  );
+}
+
 interface TitleCardProps {
   onSaveSnapshot?: (label: string) => void;
   onRestoreSnapshot?: (snapshotId: string) => void;
@@ -308,17 +340,7 @@ export default function TitleCard({
           </span>
           {saveStatus}
           {activeSnapshot ? (
-            <Tooltip label={t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })} mode="description">
-              <span
-                role="status"
-                // Focusable on purpose: the tooltip with the full version name must open with the keyboard too.
-                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                tabIndex={0}
-                className="max-w-full truncate rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink ring-1 ring-amber-200"
-              >
-                {t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })}
-              </span>
-            </Tooltip>
+            <ViewingStrip text={t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })} />
           ) : null}
         </div>
       ) : null}
