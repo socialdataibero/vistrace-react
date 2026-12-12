@@ -32,9 +32,9 @@ interface ZoomControlsProps {
 /** Wait before announcing a new zoom level, so a wheel gesture is announced once, not on every tick. */
 const ANNOUNCE_DELAY_MS = 600;
 
-// Compact variant (< 1100px, same breakpoint as --vt-zoom-w: 10rem) — "Ajustar" moves into the
-// percentage menu.
-const BUTTON_CLASS = "max-[1099px]:h-6 max-[1099px]:w-6";
+// Compact variant (up to 1099px inclusive, same breakpoint as --vt-zoom-w: 10rem) — "Ajustar" moves into the
+// percentage menu. Tailwind max-* is an exclusive "<", so 1099.98px is what includes a 1099px window.
+const BUTTON_CLASS = "max-[1099.98px]:h-6 max-[1099.98px]:w-6";
 const MENU_GAP = 8;
 const VIEWPORT_PADDING = 8;
 
@@ -153,7 +153,7 @@ export default function ZoomControls({
             className={BUTTON_CLASS}
             onClick={() => onToolChange("hand")}
           />
-          <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-slate-200 max-[1099px]:hidden" />
+          <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-slate-200 max-[1099.98px]:hidden" />
         </>
       ) : null}
 
@@ -174,7 +174,7 @@ export default function ZoomControls({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             aria-label={t("canvas.zoom.menuButton", { percent })}
-            className="h-8 w-12 rounded-md text-xs font-medium tabular-nums text-ink-secondary hover:bg-slate-100 hover:text-ink max-[1099px]:h-6 max-[1099px]:w-10"
+            className="h-8 w-12 rounded-md text-xs font-medium tabular-nums text-ink-secondary hover:bg-slate-100 hover:text-ink max-[1099.98px]:h-6 max-[1099.98px]:w-10"
             onClick={() => setMenuOpen((open) => !open)}
             onKeyDown={(event) => {
               if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -237,7 +237,7 @@ export default function ZoomControls({
         shortcut={keyLabel(["Shift", "1"])}
         ariaKeyShortcuts="Shift+1"
         disabled={!canFit}
-        className="max-[1099px]:hidden"
+        className="max-[1099.98px]:hidden"
         onClick={onFitToScreen}
       />
 

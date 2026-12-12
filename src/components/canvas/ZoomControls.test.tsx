@@ -1,5 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import { formatPercent } from "@/i18n/format";
@@ -135,8 +137,8 @@ describe("ZoomControls", () => {
   it("uses the compact variant below 1100px (same breakpoint as --vt-zoom-w: 10rem)", () => {
     setup();
     const fit = screen.getByRole("button", { name: t("canvas.zoom.fit") });
-    expect(fit.className).toContain("max-[1099px]:hidden");
-    expect(screen.getByRole("button", { name: t("canvas.zoom.zoomIn") }).className).toContain("max-[1099px]:h-6");
+    expect(fit.className).toContain("max-[1099.98px]:hidden");
+    expect(screen.getByRole("button", { name: t("canvas.zoom.zoomIn") }).className).toContain("max-[1099.98px]:h-6");
   });
 
   it("formats the shortcut hints for the platform", async () => {
@@ -157,5 +159,16 @@ describe("ZoomControls", () => {
     } finally {
       platform.mockRestore();
     }
+  });
+
+  it("turns compact at the same width as the stylesheet: a 1099px window is compact in both", () => {
+    const css = readFileSync(path.resolve(__dirname, "../../styles/canvas-chrome.css"), "utf8");
+    const source = readFileSync(path.resolve(__dirname, "ZoomControls.tsx"), "utf8");
+    const cssMax = Number(/@media \(max-width: (\d+)px\) \{\s*\.vt-app \{\s*--vt-zoom-w/.exec(css)?.[1]);
+    const tailwindMax = Number(/max-\[(\d+(?:\.\d+)?)px\]:hidden/.exec(source)?.[1]);
+    // Tailwind's max-[X] means "width < X": it must be above the CSS limit (inclusive) and below the next pixel.
+    expect(cssMax).toBe(1099);
+    expect(tailwindMax).toBeGreaterThan(cssMax);
+    expect(tailwindMax).toBeLessThan(cssMax + 1);
   });
 });
