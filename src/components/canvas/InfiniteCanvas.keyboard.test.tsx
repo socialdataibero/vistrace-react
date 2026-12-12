@@ -78,6 +78,8 @@ const isSelected = (id: string) => stepRoot(id).classList.contains("selected");
 const focusStep = (id: string) => act(() => stepRoot(id).focus());
 /** Text of the polite live region of the canvas. */
 const status = () => document.querySelector('p[role="status"]')!.textContent;
+/** The node holding the current announcement: a new announcement is a new node, even with the same text. */
+const announcementNode = () => document.querySelector('p[role="status"] span');
 const edgesNow = () =>
   dagStoreApi.getState().edges.map(({ fromNodeId, toNodeId, toInputIndex }) => ({ fromNodeId, toNodeId, toInputIndex }));
 const openStepMenu = async (id: string) => {
@@ -146,6 +148,25 @@ describe("connect two existing steps from the step menu", () => {
     await user.keyboard("{Enter}");
     await act(async () => {});
     expect(edgesNow()).toEqual([{ fromNodeId: A, toNodeId: B, toInputIndex: 0 }]);
+  });
+
+  it("the first Enter of the next step menu counts, after Enter chose a target and closed the last one", async () => {
+    const user = userEvent.setup();
+    renderCanvas();
+    await openStepMenu(A);
+    act(() => connectItem().focus());
+    await user.keyboard("{Enter}");
+    await act(async () => {});
+    // Choose the first target and close the menu with the key still down: its key-up reaches no menu.
+    await user.keyboard("{Enter>}");
+    await act(async () => {});
+    expect(screen.queryByRole("menu")).toBeNull();
+    await user.keyboard("{/Enter}");
+    await openStepMenu(B);
+    act(() => connectItem().focus());
+    await user.keyboard("{Enter}");
+    await act(async () => {});
+    expect(screen.getByRole("menu", { name: t("canvas.connect.title", { from: NAME(B) }) })).toBeTruthy();
   });
 
   it("says so when the connection cannot be made", async () => {
@@ -262,6 +283,21 @@ describe("every connection of a step is reachable from its menu", () => {
     expect(screen.getAllByRole("menuitem", { name: /Quitar conexión hacia/ }).map((item) => item.textContent)).toEqual([
       t("canvas.contextMenu.removeOutgoingEdge", { to: NAME(B) }),
       t("canvas.contextMenu.removeOutgoingEdge", { to: NAME(C) }),
+    ]);
+  });
+
+  it("two connections from one step to both inputs of a join are listed by input", async () => {
+    renderCanvas(
+      [{ id: A }, { id: B, type: "join" }],
+      [
+        { id: "e-ab-2", fromNodeId: A, toNodeId: B, toInputIndex: 1 },
+        { id: "e-ab-1", fromNodeId: A, toNodeId: B, toInputIndex: 0 },
+      ]
+    );
+    await openStepMenu(A);
+    expect(screen.getAllByRole("menuitem", { name: /Quitar conexión hacia/ }).map((item) => item.textContent)).toEqual([
+      t("canvas.contextMenu.removeOutgoingEdgeInput", { to: NAME(B, "join"), n: 1 }),
+      t("canvas.contextMenu.removeOutgoingEdgeInput", { to: NAME(B, "join"), n: 2 }),
     ]);
   });
 
@@ -438,6 +474,20 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
     expect(status()).toBe(t("canvas.resize.minHeight", { name: NAME(A), height: 120 }));
   });
 
+  it("keeps the browser from scrolling or selecting text, and ignores the arrows with Ctrl or ⌘ held too", () => {
+    const { onNodeResize } = renderCanvas();
+    focusStep(A);
+    const event = new KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, shiftKey: true, bubbles: true, cancelable: true });
+    act(() => {
+      stepRoot(A).dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    expect(onNodeResize).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(stepRoot(A), { key: "ArrowRight", altKey: true, shiftKey: true, ctrlKey: true });
+    fireEvent.keyDown(stepRoot(A), { key: "ArrowRight", altKey: true, shiftKey: true, metaKey: true });
+    expect(onNodeResize).toHaveBeenCalledTimes(1);
+  });
+
   it("does nothing in presentation mode", () => {
     const { onNodeResize, rerenderWith } = renderCanvas(undefined, [], { presentationMode: true });
     // With the only selected step, the keys resize it from the canvas (checked below, out of presentation).
@@ -533,6 +583,18 @@ describe("select several steps from the keyboard", () => {
     expect(selected()).toEqual([false, true, false]);
   });
 
+  it("a kept selection replaced by another of the same size is forgotten", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    // A right click selects B alone without going through the keyboard selection.
+    fireEvent.contextMenu(stepRoot(B));
+    expect(selected()).toEqual([false, true, false]);
+    fireEvent.keyDown(document.querySelector("[role='menu']")!, { key: "Escape" });
+    focusStep(C);
+    expect(selected()).toEqual([false, false, true]);
+  });
+
   it("a click on a step of the kept selection also ends it", () => {
     renderCanvas();
     focusStep(A);
@@ -569,6 +631,17 @@ describe("select several steps from the keyboard", () => {
     focusStep(A);
     focusStep(B);
     expect(selected()).toEqual([true, false, true]);
+  });
+
+  it("Ctrl/⌘+A on the canvas keeps the browser from selecting the text of the page", () => {
+    renderCanvas();
+    focusStep(B);
+    const event = new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
+    act(() => {
+      stepRoot(B).dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    expect(selected()).toEqual([true, true, true]);
   });
 
   it("Ctrl/⌘+A in a text field is left to the field", () => {
@@ -649,9 +722,10 @@ describe("select several steps from the keyboard", () => {
     expect(status()).toBe("Se eliminó 1 paso seleccionado.");
     fireEvent.keyDown(stepRoot(B), { key: "Escape" });
     focusStep(C);
-    const before = status();
+    // Each announcement is a new node (keyed by its token): the same text again would still be a new one.
+    const before = announcementNode();
     fireEvent.keyDown(stepRoot(C), { key: "Delete" });
-    expect(status()).toBe(before);
+    expect(announcementNode()).toBe(before);
   });
 
   it("with focus on a step outside it, Ctrl/⌘+D duplicates the selection", () => {
