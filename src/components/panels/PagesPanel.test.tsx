@@ -83,6 +83,17 @@ describe("PagesPanel", () => {
     expect(more).toHaveFocus();
   });
 
+  it("does not steal focus when the list scrolls and focus is somewhere outside the menu", () => {
+    renderPanel();
+    const more = screen.getByRole("button", { name: t("shell.pages.moreActions", { name: "Costos" }) });
+    fireEvent.click(more);
+    const other = screen.getByRole("button", { name: t("shell.pages.add") });
+    act(() => other.focus());
+    fireEvent.scroll(row("Costos").closest("ul")!);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(other).toHaveFocus();
+  });
+
   it("shows the search field only with more than 8 pages and filters by name", () => {
     renderPanel();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
