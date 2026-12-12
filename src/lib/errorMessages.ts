@@ -189,24 +189,43 @@ function isNearWriteStart(word: string, readDistance: number): boolean {
   return false;
 }
 
+const readOnlyCopy = (): Copy => ({ kind: "readonly", title: msg("errors.readOnly.title"), hint: msg("errors.readOnly.hint") });
+
+/**
+ * What the first word of the person's query says, when the server refused it: a write word (or one slip from
+ * one) gets the "only reading" message, a word that is neither read nor write gets "not recognised" with the
+ * likely read word. A read word, or a query that is not known, gives null.
+ */
+function firstWordCopy(word: string | undefined): Copy | null {
+  if (!word || SQL_READ_STARTS.includes(word)) return null;
+  if (SQL_WRITE_STARTS.has(word)) return readOnlyCopy();
+  const closest = closestReadStart(word);
+  if (isNearWriteStart(word, closest ? closest.distance : Infinity)) return readOnlyCopy();
+  const suggestion = closest?.start;
+  return {
+    kind: "readonly",
+    title: msg("errors.unknownStart.title"),
+    detail: msg("errors.unknownStart.detail", { word }),
+    hint: suggestion ? msg("errors.unknownStart.hintSuggest", { suggestion }) : msg("errors.unknownStart.hint"),
+  };
+}
+
 /** "Only read-only queries": a first word that is neither read nor write is a typo, not a write attempt. */
 const readOnlyRule: Rule = (text, ctx) => {
   if (!/Only read-only queries/i.test(text)) return null;
-  const word = ctx.sql ? firstSqlWord(ctx.sql) : undefined;
-  if (word && !SQL_READ_STARTS.includes(word) && !SQL_WRITE_STARTS.has(word)) {
-    const closest = closestReadStart(word);
-    if (isNearWriteStart(word, closest ? closest.distance : Infinity)) {
-      return { kind: "readonly", title: msg("errors.readOnly.title"), hint: msg("errors.readOnly.hint") };
-    }
-    const suggestion = closest?.start;
-    return {
-      kind: "readonly",
-      title: msg("errors.unknownStart.title"),
-      detail: msg("errors.unknownStart.detail", { word }),
-      hint: suggestion ? msg("errors.unknownStart.hintSuggest", { suggestion }) : msg("errors.unknownStart.hint"),
-    };
-  }
-  return { kind: "readonly", title: msg("errors.readOnly.title"), hint: msg("errors.readOnly.hint") };
+  return firstWordCopy(ctx.sql ? firstSqlWord(ctx.sql) : undefined) ?? readOnlyCopy();
+};
+
+/**
+ * A SQL step with an input goes to the server wrapped in WITH, so a misspelled or write first word comes back
+ * as a syntax error at that word instead of "Only read-only queries". When the error points at the first word
+ * the person wrote, say the same as without an input.
+ */
+const firstWordSyntaxRule: Rule = (text, ctx) => {
+  const token = /syntax error at or near "(.+?)"/i.exec(text)?.[1];
+  if (!token || !ctx.sql) return null;
+  const word = firstSqlWord(ctx.sql);
+  return word && word === token.toUpperCase() ? firstWordCopy(word) : null;
 };
 
 function httpStatus(text: string): number | null {
@@ -375,6 +394,7 @@ const RULES: Rule[] = [
     };
   }),
   simple(/must appear in the GROUP BY clause|must be part of an aggregate/i, "group-by", "errors.groupBy.title", "errors.groupBy.hint"),
+  firstWordSyntaxRule,
   (text) => {
     const match = /syntax error at or near "(.+?)"/i.exec(text);
     if (match) {

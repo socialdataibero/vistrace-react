@@ -339,3 +339,38 @@ describe("humanizeError — read-only SQL error", () => {
     expect(humanizeError(SERVER, { nodeType: "sql" }).title).toBe(t("errors.readOnly.title"));
   });
 });
+
+describe("humanizeError — misspelled first word in a SQL step with an input", () => {
+  // Real server answers when the step is connected: the frontend wraps the query in WITH "_node_…" AS (…).
+  const server = (token: string) => `Consulta no permitida: syntax error at or near "${token}"`;
+  const ctx = (sql: string): ErrorContext => ({ nodeType: "sql", sql });
+
+  it("names the word and proposes SELECT, as without an input", () => {
+    const human = humanizeError(server("SELEC"), ctx("SELEC * FROM input"));
+    expect(human.title).toBe(t("errors.unknownStart.title"));
+    expect(human.detail).toBe(t("errors.unknownStart.detail", { word: "SELEC" }));
+    expect(human.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "SELECT" }));
+  });
+
+  it("proposes WITH for «WIHT»", () => {
+    const human = humanizeError(server("WIHT"), ctx("WIHT x AS (SELECT 1) SELECT * FROM x"));
+    expect(human.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "WITH" }));
+  });
+
+  it("proposes nothing odd for «xyz»", () => {
+    const human = humanizeError(server("xyz"), ctx("xyz"));
+    expect(human.title).toBe(t("errors.unknownStart.title"));
+    expect(human.hint).toBe(t("errors.unknownStart.hint"));
+  });
+
+  it("keeps the syntax message for an error elsewhere in the query", () => {
+    const human = humanizeError(server("input"), ctx("SELECT * FORM input"));
+    expect(human.title).toBe(t("errors.syntax.title"));
+    expect(human.detail).toBe(t("errors.syntax.detail", { token: "input" }));
+  });
+
+  it("keeps the syntax message when the query text is not known", () => {
+    expect(humanizeError(server("SELEC")).title).toBe(t("errors.syntax.title"));
+    expect(humanizeError(server("SELEC"), { nodeType: "sql" }).title).toBe(t("errors.syntax.title"));
+  });
+});
