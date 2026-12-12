@@ -303,6 +303,16 @@ describe("DataPanel upload notices", () => {
     expect(dialog).not.toHaveTextContent("Espera un minuto");
   });
 
+  it("keeps the too-big warning when another file of the batch fails to upload", async () => {
+    dataStoreApi.setState({
+      uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); }),
+    });
+    await upload([file("enorme.csv", 600 * 1024 * 1024), file("bien.csv")]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("enorme.csv");
+    expect(dialog).toHaveTextContent("No se subió bien.csv");
+  });
+
   it("shows both problems when a batch has a too-big file and an unsupported one", async () => {
     const uploadFile = vi.fn(async (f: File) => table(f.name));
     dataStoreApi.setState({ uploadFile });
