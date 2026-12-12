@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { t } from "@/i18n";
 import type { QueryResult } from "@/types/nodes";
 import TablePreview from "./TablePreview";
@@ -90,5 +90,42 @@ describe("TablePreview", () => {
     expect(screen.getByRole("menu")).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("TablePreview tooltips (no native title)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the column name and the frequent-value counts with the app tooltip", () => {
+    vi.useFakeTimers();
+    const onSort = vi.fn();
+    const { container } = render(<TablePreview result={makeResult(4)} onSort={onSort} />);
+    expect(container.querySelectorAll("[title]")).toHaveLength(0);
+    // The accessible names do not change.
+    expect(screen.getByRole("columnheader", { name: /name/ })).toBeInTheDocument();
+
+    const header = screen.getByRole("columnheader", { name: /name/ });
+    fireEvent.pointerEnter(header, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(150));
+    expect(document.querySelector(".vt-tooltip")?.textContent).toBe("name");
+
+    // Clicking to sort closes the bubble and still sorts.
+    const sort = screen.getByRole("button", { name: t("nodes.preview.sortBy", { column: "name" }) });
+    fireEvent.pointerDown(sort);
+    fireEvent.click(sort);
+    expect(document.querySelector(".vt-tooltip")).toBeNull();
+    expect(onSort).toHaveBeenCalledWith("name");
+
+    const chip = container.querySelector(".preview-chip") as HTMLElement;
+    fireEvent.pointerEnter(chip, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(150));
+    expect(document.querySelector(".vt-tooltip")?.textContent).toMatch(/^n\d+: 1$/);
+  });
+
+  it("makes one tooltip per column, not per data cell", () => {
+    const { container } = render(<TablePreview result={makeResult(8)} />);
+    // No bubble nodes exist until hovered, and no title attributes anywhere in the grid.
+    expect(container.querySelectorAll("td [title]")).toHaveLength(0);
+    expect(document.querySelectorAll(".vt-tooltip")).toHaveLength(0);
   });
 });

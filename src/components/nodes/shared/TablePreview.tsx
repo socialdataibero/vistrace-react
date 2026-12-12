@@ -4,6 +4,7 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LuArrowDownNarrowWide, LuArrowUpNarrowWide, LuChartColumnBig, LuCopy, LuEllipsisVertical } from "react-icons/lu";
 import IconButton from "@/components/ui/IconButton";
+import Tooltip from "@/components/ui/Tooltip";
 import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
 import { t, tp } from "@/i18n";
 import { formatCompact, formatInteger, formatNumber } from "@/i18n/format";
@@ -242,9 +243,8 @@ export default function TablePreview({
                   </>
                 );
                 return (
+                  <Tooltip key={col.name} label={col.name}>
                   <th
-                    key={col.name}
-                    title={col.name}
                     aria-sort={onSort ? (isSorted ? (sortDirection === "desc" ? "descending" : "ascending") : "none") : undefined}
                     onContextMenu={(e) => handleColRightClick(e, col.name)}
                     className={isSorted ? "sorted" : ""}
@@ -313,13 +313,9 @@ export default function TablePreview({
                                 <>
                                   <div className="preview-chip-row">
                                     {topN.map((c) => (
-                                      <span
-                                        key={c.label}
-                                        className="preview-chip"
-                                        title={`${c.label}: ${c.count}`}
-                                      >
-                                        {c.label.slice(0, 14)}
-                                      </span>
+                                      <Tooltip key={c.label} label={`${c.label}: ${c.count}`}>
+                                        <span className="preview-chip">{c.label.slice(0, 14)}</span>
+                                      </Tooltip>
                                     ))}
                                     {distinctCount > topN.length && (
                                       <span className="preview-chip-more">+{distinctCount - topN.length}</span>
@@ -340,6 +336,7 @@ export default function TablePreview({
                       </div>
                     )}
                   </th>
+                  </Tooltip>
                 );
               })}
             </tr>

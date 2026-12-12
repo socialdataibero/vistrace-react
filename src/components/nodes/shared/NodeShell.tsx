@@ -6,6 +6,7 @@ import type { IconType } from "react-icons";
 import { LuChevronDown, LuChevronRight, LuEllipsisVertical, LuPlus } from "react-icons/lu";
 import ContextMenu from "@/components/ui/ContextMenu";
 import IconButton from "@/components/ui/IconButton";
+import Tooltip from "@/components/ui/Tooltip";
 import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
 import { useJoinErrorContext } from "@/hooks/useJoinErrorContext";
 import { t } from "@/i18n";
@@ -288,33 +289,38 @@ export default function NodeShell({
     >
       {/* Input port */}
       {showInputPort && Array.from({ length: inputPortCount }).map((_, inputIndex) => (
-        <div
+        <Tooltip
           key={`input-${inputIndex}`}
-          className="port input"
-          data-input-index={inputIndex}
-          style={{
-            background: headerColor,
-            top: `${getInputPortOffsetPercent(inputPortCount, inputIndex)}%`,
-          }}
-          title={
+          label={
             inputPortCount > 1
               ? t("nodes.shell.portInputN", { n: inputIndex + 1 })
               : t("nodes.shell.portInput")
           }
-        />
+          placement="left"
+        >
+          <div
+            className="port input"
+            data-input-index={inputIndex}
+            style={{
+              background: headerColor,
+              top: `${getInputPortOffsetPercent(inputPortCount, inputIndex)}%`,
+            }}
+          />
+        </Tooltip>
       ))}
 
       {/* Output port */}
       {showOutputPort && (
-        <div
-          className="port output"
-          style={{ background: headerColor }}
-          onMouseDown={(e) => {
-            e.stopPropagation();
-            onPortDragStart();
-          }}
-          title={t("nodes.shell.portOutput")}
-        />
+        <Tooltip label={t("nodes.shell.portOutput")} placement="right">
+          <div
+            className="port output"
+            style={{ background: headerColor }}
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              onPortDragStart();
+            }}
+          />
+        </Tooltip>
       )}
 
       {/* [+] Add downstream button */}
@@ -420,7 +426,7 @@ export default function NodeShell({
           )}
 
           {/* Node name */}
-          <span className="node-name" title={displayName}>{displayName}</span>
+          <Tooltip label={displayName}><span className="node-name">{displayName}</span></Tooltip>
 
           {/* Status */}
           {!presentationMode && status === "running" && (

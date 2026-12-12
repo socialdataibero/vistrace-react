@@ -1,6 +1,6 @@
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { t } from "@/i18n";
 import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
 import NodeShell from "./NodeShell";
@@ -298,5 +298,41 @@ describe("NodeShell keyboard access", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     rerender(<NodeShell {...props} status="error" error="Error: Join node requires two input connections"><div /></NodeShell>);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});
+
+describe("NodeShell tooltips (no native title)", () => {
+  afterEach(() => vi.useRealTimers());
+  const bubbleText = () => document.querySelector(".vt-tooltip")?.textContent ?? null;
+
+  it("uses the app tooltip on both ports and on the step name, with no title attribute", () => {
+    vi.useFakeTimers();
+    const { container } = renderShell({ showInputPort: true, showOutputPort: true });
+    expect(container.querySelectorAll("[title]")).toHaveLength(0);
+
+    const output = container.querySelector(".port.output") as HTMLElement;
+    expect(output).toHaveAttribute("aria-label", t("nodes.shell.portOutput"));
+    fireEvent.pointerEnter(output, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(150));
+    expect(bubbleText()).toBe(t("nodes.shell.portOutput"));
+    fireEvent.pointerDown(output);
+    expect(bubbleText()).toBeNull();
+
+    const input = container.querySelector(".port.input") as HTMLElement;
+    fireEvent.pointerEnter(input, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(150));
+    expect(bubbleText()).toBe(t("nodes.shell.portInput"));
+
+    const name = container.querySelector(".node-name") as HTMLElement;
+    fireEvent.pointerEnter(name, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(150));
+    expect(bubbleText()).toBe("juegos");
+  });
+
+  it("still starts a connection drag from the output port", () => {
+    const onPortDragStart = vi.fn();
+    const { container } = renderShell({ showOutputPort: true, onPortDragStart });
+    fireEvent.mouseDown(container.querySelector(".port.output") as HTMLElement);
+    expect(onPortDragStart).toHaveBeenCalledTimes(1);
   });
 });
