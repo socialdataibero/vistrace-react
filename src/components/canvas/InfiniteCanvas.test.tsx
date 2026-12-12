@@ -657,3 +657,26 @@ describe("InfiniteCanvas — a connection can be picked and removed", () => {
     expect(document.querySelector("[data-edge-hit]")).toBeTruthy();
   });
 });
+
+describe("InfiniteCanvas — a presentation opens framed on its page", () => {
+  const surface = () => document.querySelector<HTMLElement>("[style*='scale(']")!;
+
+  it("fits the page when there is no frame or linked step, and leaves the edit canvas at 100 %", () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("canvas-bg") || this.querySelector(":scope > .canvas-bg")) {
+        return { x: 0, y: 0, top: 0, left: 0, width: 1000, height: 800, right: 1000, bottom: 800, toJSON: () => ({}) } as DOMRect;
+      }
+      return original.call(this);
+    });
+    try {
+      const edit = renderCanvas();
+      expect(surface().style.transform).toContain("scale(1)");
+      edit.unmount();
+      renderCanvas({ presentationMode: true });
+      expect(surface().style.transform).not.toContain("scale(1)");
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});

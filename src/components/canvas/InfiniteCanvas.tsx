@@ -320,7 +320,7 @@ export default function InfiniteCanvas({
   const canFit = Object.keys(visibleNodes).length > 0 || visibleFrames.length > 0;
 
   const fitToScreen = useCallback(() => {
-    fitToBounds([
+    return fitToBounds([
       getSelectionBounds(Object.keys(visibleNodes)),
       ...visibleFrames.map((frame) => ({
         minX: frame.x,
@@ -330,6 +330,15 @@ export default function InfiniteCanvas({
       })),
     ]);
   }, [fitToBounds, getSelectionBounds, visibleFrames, visibleNodes]);
+
+  // A presentation (a shared view included) with no frame or steps to focus opens framed on its whole page,
+  // once per page: whoever opens the link sees the content, not the empty corner at 100 %.
+  const framedPageRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!presentationMode || activePresentationFrame || activeLinkedNodeIds.length > 0) return;
+    if (!canFit || framedPageRef.current === currentPageId) return;
+    if (fitToScreen()) framedPageRef.current = currentPageId;
+  }, [activeLinkedNodeIds, activePresentationFrame, canFit, currentPageId, fitToScreen, presentationMode]);
 
   const zoomReset = useCallback(() => zoomAtCenter(1), [zoomAtCenter]);
 
