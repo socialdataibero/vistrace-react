@@ -703,7 +703,18 @@ describe("save status and leaving the page", () => {
     window.history.replaceState({}, "", "/?mode=present");
     try {
       startWithHandoff();
-      expect(await screen.findByRole("button", { name: t("shell.app.presentationExit") })).toBeInTheDocument();
+      const exit = await screen.findByRole("button", { name: t("shell.app.presentationExit") });
+      expect(exit).toBeInTheDocument();
+      // Leaving goes to the same address without the presentation parameters.
+      const assign = vi.fn();
+      const realLocation = window.location;
+      vi.stubGlobal("location", { href: "http://localhost/?mode=present&frame=f1&nodes=a&x=1", assign });
+      try {
+        fireEvent.click(exit);
+      } finally {
+        vi.stubGlobal("location", realLocation);
+      }
+      expect(assign).toHaveBeenCalledWith("http://localhost/?x=1");
     } finally {
       window.history.replaceState({}, "", "/");
     }
