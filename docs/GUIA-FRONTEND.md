@@ -233,7 +233,8 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   área `nodeTypes` del catálogo. Los globos de los pasos usan `Tooltip`, nunca `title`: los puertos y el nombre del
   paso en `NodeShell.tsx`, y los encabezados de columna y los chips de valores frecuentes en `TablePreview.tsx` (el
   chip muestra sus primeros 14 caracteres y el lector de pantalla lee el valor completo con su cuenta). Los puertos
-  son solo de ratón y llevan `aria-hidden`. Los globos de los puertos y del nombre se apagan mientras haya un botón
+  son solo de ratón y llevan `aria-hidden` (con teclado se conecta desde «Conectar con…» del menú del paso; ver
+  «Teclado en el lienzo»). Los globos de los puertos y del nombre se apagan mientras haya un botón
   presionado en cualquier parte de la ventana (`usePointerHeld` en `shared/usePointerHeld.ts`), para no tapar el
   destino de una conexión ni estorbar el arrastre.
 - **Mensajes de error** (`humanizeError` en `src/lib/errorMessages.ts`, textos en el área `errors`). Cada regla
@@ -333,13 +334,57 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   paso o un marco, o que la conexión desaparezca, la deseleccionan. Con una conexión elegida y el foco en el lienzo,
   Supr o Retroceso la quitan con `removeEdge` del almacén (nunca borran pasos) y el paso de destino se
   vuelve a ejecutar sin esa entrada. Clic derecho sobre una conexión la selecciona y abre un menú con «Quitar
-  conexión». Por teclado (el `<svg>` es `aria-hidden` y las conexiones no reciben foco), el menú de un paso (clic
-  derecho o Mayús+F10) trae «Quitar conexión desde «origen»» por cada entrada. No son interactivas en modo
+  conexión». Por teclado (el `<svg>` es `aria-hidden` y las conexiones no son paradas de Tab, a propósito: irían
+  todas antes del primer paso), cada conexión se alcanza desde cualquiera de sus dos pasos: el menú del paso (clic
+  derecho o Mayús+F10) trae «Quitar conexión desde «origen»» por cada entrada y «Quitar conexión hacia «destino»» por
+  cada salida (con «, entrada N» si el destino tiene dos entradas), y «Conectar con…» para crear una (ver «Teclado en
+  el lienzo»). No son interactivas en modo
   presentación, con la mano o Espacio, mientras se dibuja una conexión nueva ni mientras se arrastra o cambia de
   tamaño un paso o un marco. Tras quitar una, una región `role="status"` del lienzo lo anuncia. Ctrl/⌘ + Z la
   recupera por el historial del lienzo (`dag.edges` va en cada instantánea).
   <!-- TODO orquestador: comprobar en un navegador real el clic sobre el trazo bajo zoom, el resaltado y que Ctrl/⌘ + Z devuelve la conexión -->
   `removeEdge` no actualiza `inputIds` del paso (`addEdge` sí); es del almacén (protegido) y queda así.
+- **Teclado en el lienzo (U12): conectar, cambiar tamaño y seleccionar varios pasos.** Los gestos de ratón que no
+  tenían camino de teclado ya lo tienen. Todo vive en la capa de interfaz y llama a lo que ya existía (`addEdge` y
+  `removeEdge` del almacén, `onNodeResize` de `CanvasApp`, `setNodeSelection` de `useCanvasSelection`); cada acción
+  se anuncia en la región `role="status"` de `InfiniteCanvas`. Las teclas están en `useCanvasShortcuts.ts` y, para la
+  ayuda, en `shortcutsCatalog.ts` (ficha de tecla `Arrows` → «Flechas»).
+  - **Conectar.** El menú de un paso trae «Conectar con…» (solo con un paso, no con una selección, y solo si hay algún
+    destino). Al elegirlo, el mismo menú cambia de vista (`view: "connect"` en `NodeContextMenuState`) y lista los
+    destinos posibles (`src/lib/connectTargets.ts`): los demás pasos de la página que aceptan entrada, sin los que
+    cerrarían un ciclo ni la entrada que ya recibe de este paso. «Unir tablas» sale una vez por entrada («entrada 1
+    (tabla izquierda)», «entrada 2 (tabla derecha)») y una entrada ocupada avisa «reemplaza la conexión desde «…»» (el
+    almacén la reemplaza, igual que al soltar con el ratón). Una «Fuente de datos» nunca es destino.
+    `CanvasMenusOverlay` monta cada vista como un menú distinto (`key` por vista): si solo cambiaran los elementos,
+    `ContextMenu` devolvería el foco al paso y la lista quedaría abierta sin foco. Mientras Intro está abajo, en el
+    menú del paso solo cuenta la primera pulsación (`CanvasMenusOverlay.tsx`): mantener Intro sobre «Conectar con…»
+    abre la lista sin elegir destino. El menú del paso tiene alto máximo y se recoloca para caber en la ventana, como
+    el de «Agregar paso».
+  - **Cambiar el tamaño.** Alt + Mayús + flechas sobre el paso enfocado (o el único seleccionado, con el foco en el
+    lienzo): ← → cambian el ancho y ↑ ↓ el alto, de 20 en 20 (un cuadro de la cuadrícula), con la esquina de arriba a
+    la izquierda fija. Mínimos: ancho 300 (640 en gráficas), que es el mayor entre el mínimo del tipo y el `min-width`
+    de `.data-node` en `globals.css` (el arrastre con ratón conserva 260), y el alto base del tipo
+    (`getBaseCanvasNodeHeight`), no el 140 del arrastre, para que el efecto de `CanvasApp` que restaura alturas no
+    tenga que corregir. Un ancho guardado menor a 300 (lo puede dejar el arrastre) cuenta como 300, que es lo que se
+    ve. Si el paso ya es más chico que el mínimo de su tipo, el aviso dice el tamaño que tiene. No hay máximo, igual
+    que con el ratón. El anuncio espera 400 ms para decir solo el tamaño final. Función pura: `resizeNodeBy` en
+    `src/lib/canvasResize.ts`; el tamaño de partida y el aviso, en `resizeStepBy` de `InfiniteCanvas.tsx`.
+  - **Seleccionar varios.** Mayús + Espacio sobre un paso enfocado lo marca o lo desmarca; Ctrl/⌘ + A selecciona
+    todos los pasos de la página (solo con el foco en el lienzo). El foco de teclado sigue seleccionando al paso al
+    que llega, salvo cuando la selección es la que se armó con esas teclas: `useCanvasSelection` recuerda sus ids.
+    Mientras la selección siga siendo la armada con Mayús + Espacio o Ctrl/⌘ + A, Tab solo mueve el foco, y Supr y
+    las flechas actúan sobre esa selección aunque el foco esté en un paso que no está en ella (para actuar sobre un
+    paso suelto, Esc primero). Ctrl/⌘ + C y Ctrl/⌘ + D actúan siempre sobre la selección, la haya armado el teclado o
+    el ratón (con Mayús + clic el foco puede quedar en un paso recién sacado de ella); solo si no hay ninguna, sobre el
+    paso enfocado. Si Supr borra pasos y el paso enfocado no está entre ellos, el foco no se mueve y la región viva
+    dice cuántos se eliminaron («Se eliminaron 2 pasos seleccionados.», `canvas.selection.deleted`; lo hace
+    `handleDeleteNodes`). Mayús + F10 y Alt + Mayús + flechas actúan sobre el paso enfocado, y borrar ese paso desde
+    su menú no suelta la selección: el foco pasa al paso siguiente sin seleccionarlo. Cualquier otro cambio de
+    selección (clic, recuadro, Esc, borrar un paso seleccionado, agregar, pegar) la olvida (`useCanvasSelection.ts`)
+    y regresa la regla de siempre. La raíz de un paso seleccionado lleva la descripción accesible «Seleccionado»
+    (`nodes.shell.selected`, por `aria-describedby`); su nombre accesible no cambia. Sobre un paso enfocado, Mayús +
+    Espacio ya no enciende la mano temporal; Espacio solo, sí. La ayuda («Atajos y gestos») dice esta regla en el
+    gesto «Seleccionar varios pasos».
 - **Paso de filtros («Filtro interactivo», tipo `controls`).** El cuerpo es `ControlsNode.tsx` con dos vistas:
   «Usar filtros» (`controls/FilterBar.tsx`, la barra) y «Configurar» (`controls/FilterEditor.tsx`). Cada
   control está en `controls/widgets/`. Lo que se guarda y el SQL que resulta se deciden en
@@ -1030,6 +1075,27 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   encabezados de columna de la vista previa de un paso no reciben el foco, así que su globo no sale con el teclado;
   el nombre completo sí llega al lector de pantalla en el botón «Ordenar por {columna}» cuando la columna se puede
   ordenar.
+- **Teclado en el lienzo: lo que quedó fuera a propósito.** Conectar dos pasos, quitar una conexión, cambiar el
+  tamaño de un paso y seleccionar varios ya se pueden con teclado (ver «Teclado en el lienzo» en §3), pero el punto
+  U12 del registro de usabilidad no queda cerrado del todo:
+  - Los marcos no reciben foco: se pueden crear con teclado, pero moverlos, cambiarles el nombre, borrarlos o copiar
+    su enlace pide ratón.
+  - Las conexiones no reciben foco con Tab: se quitan y se crean desde el menú de sus pasos. No hay «Conectar
+    desde…» (elegir el origen estando en el destino): se conecta siempre desde el paso de origen.
+  - En la lista de destinos de «Conectar con…», ← no regresa a las acciones del paso (Esc y Tab cierran el menú).
+  - Ctrl/⌘ + A seguido de Supr o Retroceso borra todos los pasos de la página (se deshace con Ctrl/⌘ + Z); conservar
+    o no Ctrl/⌘ + A lo decide el dueño. Para quitarlo basta borrar su rama en `useCanvasShortcuts.ts` y su renglón en
+    `shortcutsCatalog.ts`.
+  - Con una selección armada, el menú de un paso que no está en ella muestra «Duplicar paso Ctrl+D», pero esa tecla
+    duplica la selección. Un doble clic sobre «Conectar con…» con ocho destinos o más puede elegir un destino con el
+    segundo clic. Ninguna prueba fija que el menú del paso vuelva a su posición al cambiar de vista.
+  - El almacén (`addEdge`, protegido) no revisa cuántas entradas tiene el destino, así que acepta una conexión hacia
+    una «Fuente de datos»: el menú de teclado no la ofrece, pero el arrastre con el ratón no lo impide.
+  - Nada de esto se ha visto en un navegador real (solo en jsdom). Falta ver en Chrome: Intro mantenido sobre
+    «Conectar con…»; Alt + Mayús + flechas en Chrome, Firefox y Safari, y el ancho mínimo de 300 con su aviso; que
+    el lector de pantalla diga «Seleccionado» al llegar con Tab a un paso marcado y lea los avisos de la región viva;
+    Mayús + clic para sacar un paso y luego Ctrl/⌘ + D; el menú del paso cerca del borde inferior; y que el anillo de
+    foco y el borde de selección se distingan.
 - **El aviso del límite de subidas depende del texto del error.** El panel «Datos» reconoce el 429 del servidor
   (30 archivos por minuto) por el texto («Error 429», «Too Many Requests» o «ThrottlerException»); si el servidor
   cambia su mensaje, se ve el aviso genérico de subida fallida.
