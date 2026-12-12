@@ -71,6 +71,11 @@ function maxAbs(numbers: number[]): number {
   return m;
 }
 
+/** A missing value: null, undefined or empty text (what `toFiniteNumber` reads as no number). */
+const isBlank = (v: unknown): boolean => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+/** The printed form of "not blank" for the expression `e`. */
+const blankTest = (e: string): string => `${e} != null && String(${e}).trim() !== ""`;
+
 const flatOrUndefined = (doc: CodeDoc | undefined): string | undefined => (doc === undefined ? undefined : flatText(doc));
 
 /** A constructed formatter and its `.format…` part, which may go to a line of its own. */
@@ -318,12 +323,16 @@ export function pointsPrepDoc(input: {
     const c = d[cat];
     const v = d[val];
     if (typeof v !== "number") needPlus = true;
-    const kept = c !== null && c !== undefined && Number.isFinite(Number(v));
+    const kept = c !== null && c !== undefined && !isBlank(v) && Number.isFinite(Number(v));
     if (!kept) needFilter = true;
     else if (typeof c !== "string") catStrings = false;
   }
   const value = needPlus ? `+${accessor(val)}` : accessor(val);
-  const src = needFilter ? `${input.rowsName}.filter((d) => ${accessor(cat)} != null && Number.isFinite(${value}))` : input.rowsName;
+  // `+null` and `+""` are 0: a row without a value is dropped, not counted as zero.
+  const blank = rows.some((d) => isBlank(d[val])) ? `${blankTest(accessor(val))} && ` : "";
+  const src = needFilter
+    ? `${input.rowsName}.filter((d) => ${accessor(cat)} != null && ${blank}Number.isFinite(${value}))`
+    : input.rowsName;
   const catItem = conv(cat, accessor(cat, "v[0]"));
   const catKey = conv(cat, accessor(cat));
   const properties = [`categoria: ${catStrings ? catItem.bare : `String(${catItem.bare})`}`, `valor: d3.${input.reducer}(v, (d) => ${value})`];
@@ -375,17 +384,18 @@ export function cellsPrepCode(
     return { rename: { x, y, valor: val, etiqueta: label ?? null } };
   }
   const num = (c: string) => (lenientRows.every((d) => typeof d[c] === "number") ? accessor(c) : `+${accessor(c)}`);
-  const valid = lenientRows.every((d) =>
-    [x, y, val].every((c) => d[c] !== null && d[c] !== undefined && Number.isFinite(Number(d[c]))),
-  );
+  const valid = lenientRows.every((d) => [x, y, val].every((c) => !isBlank(d[c]) && Number.isFinite(Number(d[c]))));
   const labelText =
     label === undefined
       ? "null"
       : labelsAreText
         ? accessor(label)
         : `${accessor(label)} == null ? null : String(${accessor(label)})`;
-  const map = `${rowsName}.map((d) => ({ x: ${num(x)}, y: ${num(y)}, valor: ${num(val)}, etiqueta: ${labelText} }))`;
-  const doc = valid ? map : chainDoc(map, ".filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y) && Number.isFinite(d.valor))");
+  const map = `.map((d) => ({ x: ${num(x)}, y: ${num(y)}, valor: ${num(val)}, etiqueta: ${labelText} }))`;
+  // A blank (null, undefined, empty text) must be dropped before `+` turns it into 0.
+  const blankCols = [x, y, val].filter((c) => lenientRows.some((d) => isBlank(d[c])));
+  const test = (c: string) => `${blankCols.includes(c) ? `${blankTest(accessor(c))} && ` : ""}Number.isFinite(${num(c)})`;
+  const doc = valid ? `${rowsName}${map}` : chainDoc(`${rowsName}.filter((d) => ${[x, y, val].map(test).join(" && ")})`, map);
   return { code: flatText(doc), doc };
 }
 

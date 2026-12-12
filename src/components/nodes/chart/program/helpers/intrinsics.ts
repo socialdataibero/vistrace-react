@@ -182,6 +182,7 @@ function resumirPorCategoria(
     const bruto = fila[valor];
     const v = typeof bruto === "number" ? bruto : Number(bruto);
     if (clave === undefined || clave === null) continue;
+    if (bruto === undefined || bruto === null || (typeof bruto === "string" && bruto.trim() === "")) continue;
     if (!Number.isFinite(v)) continue;
     const g = grupo && fila[grupo] !== undefined && fila[grupo] !== null ? String(fila[grupo]) : undefined;
     const llave = String(clave) + "__" + (g ?? "");

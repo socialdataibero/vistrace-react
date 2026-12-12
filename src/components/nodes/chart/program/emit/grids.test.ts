@@ -131,7 +131,7 @@ describe("grid-cartogram", () => {
     const rows = ROWS.map((row, i) => (i === 0 ? { ...row, ventas: null } : row));
     const code = flat("grid-cartogram", cartogram, {}, rows);
     expect(code).toContain(
-      "const celdas = datos.map((d) => ({ x: d.lon, y: d.lat, valor: +d.ventas, etiqueta: null })).filter((d) => Number.isFinite(d.x) && Number.isFinite(d.y) && Number.isFinite(d.valor));",
+      'const celdas = datos.filter((d) => Number.isFinite(d.lon) && Number.isFinite(d.lat) && d.ventas != null && String(d.ventas).trim() !== "" && Number.isFinite(+d.ventas)).map((d) => ({ x: d.lon, y: d.lat, valor: +d.ventas, etiqueta: null }));',
     );
     expect(code).toContain('Plot.cell(celdas, { x: "x", y: "y", fill: "valor",');
   });

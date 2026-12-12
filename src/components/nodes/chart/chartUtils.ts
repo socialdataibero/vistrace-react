@@ -321,7 +321,9 @@ export function isNumericType(type: string): boolean {
   return /int|float|double|decimal|numeric|real|bigint|smallint|tinyint/i.test(type);
 }
 
+/** A finite number or null. A missing value (null, undefined, empty text) is null, never 0 (`Number(null)` is 0). */
 export function toFiniteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) return null;
   const numericValue = typeof value === "number" ? value : Number(value);
   return Number.isFinite(numericValue) ? numericValue : null;
 }

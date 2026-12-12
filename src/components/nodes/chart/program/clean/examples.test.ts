@@ -1038,7 +1038,7 @@ Plot.plot({
     "dot-comparison with blanks, colour, order and values",
     "golden data dot-comparison cats16 {\"xColumn\":\"categoria\",\"yColumn\":\"valor\",\"colorColumn\":\"grupo\"} {\"order\":\"desc\",\"showValues\":true}",
     `const puntos = d3.rollups(
-  datos.filter((d) => d.categoria != null && Number.isFinite(+d.valor)),
+  datos.filter((d) => d.categoria != null && d.valor != null && String(d.valor).trim() !== "" && Number.isFinite(+d.valor)),
   (v) => ({
     categoria: v[0].categoria,
     valor: d3.sum(v, (d) => +d.valor),

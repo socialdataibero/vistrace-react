@@ -9,6 +9,8 @@ import {
   buildDateTickFormat,
   type ChartSetupErrorCode,
   formatAxisTickValue,
+  toFiniteNumber,
+  buildGridCartogramData,
 } from "./chartUtils";
 import { charts } from "@/i18n/es/charts";
 import { t } from "@/i18n";
@@ -128,5 +130,21 @@ describe("formatAxisTickValue on years", () => {
     expect(formatAxisTickValue(2000, "ventas", years)).toBe("2K");
     expect(formatAxisTickValue(2000, "anio", [2018, 2019, 45000])).toBe("2K");
     expect(formatAxisTickValue(2000, "anio", [2018.5, 2019])).toBe("2K");
+  });
+});
+
+describe("a missing value is not a zero", () => {
+  it("reads null, undefined and empty text as no number", () => {
+    expect(toFiniteNumber(null)).toBeNull();
+    expect(toFiniteNumber(undefined)).toBeNull();
+    expect(toFiniteNumber("")).toBeNull();
+    expect(toFiniteNumber("  ")).toBeNull();
+    expect(toFiniteNumber(0)).toBe(0);
+    expect(toFiniteNumber("7")).toBe(7);
+  });
+
+  it("gives no cartogram cells for columns that are all null", () => {
+    const rows = [{ gx: null, gy: null, v: null }, { gx: null, gy: null, v: null }];
+    expect(buildGridCartogramData(rows, "gx", "gy", "v")).toEqual([]);
   });
 });
