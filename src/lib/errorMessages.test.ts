@@ -260,6 +260,7 @@ describe("humanizeError — technical details in Spanish", () => {
       "JavaScript nodes must return an array of objects.",
       "Only one SQL statement is allowed per query",
       "Only read-only queries (SELECT/WITH) are allowed",
+      'SUM requires a numeric column. "nombre" is not numeric.',
     ]) {
       const human = humanizeError(raw);
       expect(human.technical).toContain(`(original: ${raw})`);
@@ -269,6 +270,11 @@ describe("humanizeError — technical details in Spanish", () => {
 
   it("keeps the row number of a JavaScript row error", () => {
     expect(humanizeError("JavaScript row 3 is not an object.").technical).toContain("La fila 3 no es un objeto.");
+  });
+
+  it("separates the title from the detail with a line break", () => {
+    const technical = humanizeError("JavaScript row 3 is not an object.").technical;
+    expect(technical).toContain("devolver una lista de filas\nLa fila 3");
   });
 
   it("shows an unknown message exactly as it came", () => {
@@ -290,7 +296,9 @@ describe("humanizeError — read-only SQL error", () => {
   });
 
   it("proposes WITH for a swapped-letter slip, ignoring case, comments and parentheses", () => {
-    expect(humanizeError(SERVER, ctx("-- nota\n(wiht a as (select 1) select * from a)")).hint).toContain("WITH");
+    expect(humanizeError(SERVER, ctx("-- nota\n(wiht a as (select 1) select * from a)")).hint).toBe(
+      t("errors.unknownStart.hintSuggest", { suggestion: "WITH" }),
+    );
   });
 
   it("asks to check the word when nothing looks like it", () => {
@@ -304,6 +312,25 @@ describe("humanizeError — read-only SQL error", () => {
       const human = humanizeError(SERVER, ctx(sql));
       expect(human.title).toBe(t("errors.readOnly.title"));
       expect(human.hint).toBe(t("errors.readOnly.hint"));
+    }
+  });
+
+  it("keeps today's message for valid read SQL the server does not accept", () => {
+    for (const sql of ["PIVOT t ON a", "VALUES (1),(2)", "TABLE t", "unpivot t on a", "PREPARE q AS SELECT 1", "ANALYZE"]) {
+      const human = humanizeError(SERVER, ctx(sql));
+      expect(human.title).toBe(t("errors.readOnly.title"));
+    }
+  });
+
+  it("keeps today's message for a misspelled write statement", () => {
+    for (const sql of ["DELET FROM t", "updat t set a = 1", "DROPP TABLE t"]) {
+      expect(humanizeError(SERVER, ctx(sql)).title).toBe(t("errors.readOnly.title"));
+    }
+  });
+
+  it("keeps today's message when the first word is not plain ASCII letters or has one letter", () => {
+    for (const sql of ["SÉLECT * FROM t", "* FROM t", "S * FROM t", "1 + 1"]) {
+      expect(humanizeError(SERVER, ctx(sql)).title).toBe(t("errors.readOnly.title"));
     }
   });
 

@@ -133,10 +133,13 @@ function fixed(rule: Rule): Rule {
 }
 
 const SQL_READ_STARTS = ["SELECT", "WITH", "FROM", "DESCRIBE", "SUMMARIZE", "SHOW", "EXPLAIN"];
+/** Writes and other statements: known words that are not misspelled, so the "only reading" message stays. */
 const SQL_WRITE_STARTS = new Set([
   "INSERT", "UPDATE", "DELETE", "DROP", "CREATE", "ALTER", "TRUNCATE", "REPLACE", "MERGE", "COPY", "ATTACH",
   "DETACH", "INSTALL", "LOAD", "PRAGMA", "SET", "CALL", "EXPORT", "IMPORT", "VACUUM", "CHECKPOINT", "GRANT",
   "REVOKE", "USE", "BEGIN", "COMMIT", "ROLLBACK",
+  // Valid DuckDB statements that read, but the server only admits SELECT/WITH/FROM/DESCRIBE/SUMMARIZE/SHOW/EXPLAIN.
+  "VALUES", "PIVOT", "UNPIVOT", "TABLE", "PREPARE", "EXECUTE", "DEALLOCATE", "ANALYZE", "FORCE", "RESET", "ABORT",
 ]);
 
 /** First word of a query, read the way the server reads it (no strings, comments or opening parentheses). */
@@ -148,7 +151,8 @@ function firstSqlWord(sql: string): string | undefined {
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .trim()
     .replace(/^\(+\s*/, "")
-    .match(/^[a-zA-Z]+/)?.[0]
+    // A word with an accent or digit right after it, or a single letter, is not read as a word here.
+    .match(/^([a-zA-Z]{2,})(?![\p{L}\p{N}_])/u)?.[1]
     ?.toUpperCase();
 }
 
@@ -166,14 +170,23 @@ function editDistance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
-function closestReadStart(word: string): string | undefined {
+function closestReadStart(word: string): { start: string; distance: number } | undefined {
   const limit = word.length <= 4 ? 1 : 2;
   let best: { start: string; distance: number } | undefined;
   for (const start of SQL_READ_STARTS) {
     const distance = editDistance(word, start);
     if (distance <= limit && (!best || distance < best.distance)) best = { start, distance };
   }
-  return best?.start;
+  return best;
+}
+
+/** A word one slip away from a write word ("DELET") is a write attempt: it is not offered a read word. */
+function isNearWriteStart(word: string, readDistance: number): boolean {
+  if (word.length < 4) return false;
+  for (const start of SQL_WRITE_STARTS) {
+    if (start.length >= 4 && editDistance(word, start) <= Math.min(1, readDistance - 1)) return true;
+  }
+  return false;
 }
 
 /** "Only read-only queries": a first word that is neither read nor write is a typo, not a write attempt. */
@@ -181,7 +194,11 @@ const readOnlyRule: Rule = (text, ctx) => {
   if (!/Only read-only queries/i.test(text)) return null;
   const word = ctx.sql ? firstSqlWord(ctx.sql) : undefined;
   if (word && !SQL_READ_STARTS.includes(word) && !SQL_WRITE_STARTS.has(word)) {
-    const suggestion = closestReadStart(word);
+    const closest = closestReadStart(word);
+    if (isNearWriteStart(word, closest ? closest.distance : Infinity)) {
+      return { kind: "readonly", title: msg("errors.readOnly.title"), hint: msg("errors.readOnly.hint") };
+    }
+    const suggestion = closest?.start;
     return {
       kind: "readonly",
       title: msg("errors.unknownStart.title"),
@@ -347,7 +364,7 @@ const RULES: Rule[] = [
       hint: msg("errors.function.hint"),
     };
   },
-  (text) => {
+  fixed((text) => {
     const match = /^(\w+) requires a numeric column\. "(.+?)" is not numeric/i.exec(text);
     if (!match) return null;
     const fn = describeFunction(match[1]);
@@ -356,7 +373,7 @@ const RULES: Rule[] = [
       title: msg("errors.numericColumn.title", { column: match[2] }),
       hint: msg("errors.numericColumn.hint", { fn }),
     };
-  },
+  }),
   simple(/must appear in the GROUP BY clause|must be part of an aggregate/i, "group-by", "errors.groupBy.title", "errors.groupBy.hint"),
   (text) => {
     const match = /syntax error at or near "(.+?)"/i.exec(text);
@@ -458,7 +475,7 @@ function isSpanish(text: string): boolean {
 
 /** Spanish technical text of a known fixed message, with the English original in parentheses. */
 function withOriginal(copy: Copy, raw: string): string {
-  const message = [copy.title, copy.detail].filter(Boolean).join(" ");
+  const message = [copy.title, copy.detail].filter(Boolean).join("\n");
   return msg("errors.technical.withOriginal", { message, raw });
 }
 
