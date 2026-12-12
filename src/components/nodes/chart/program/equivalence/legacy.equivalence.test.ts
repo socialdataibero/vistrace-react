@@ -20,14 +20,16 @@ import { renderDirectChart } from "../renderDirectChart";
  * exemption for the compact legend or the root colours: the long code is exact. The one exception is the Spanish
  * label the page now gives the counts (the fixtures were recorded with the English words Plot supplies).
  */
-const COUNT_LABELS_NOW_IN_SPANISH: [RegExp, string][] = [
-  [/>↑ Frecuencia</g, ">↑ Frequency<"],
-  [/>Conteo</g, ">count<"],
-];
+const COUNT_LABELS_NOW_IN_SPANISH: Record<string, [RegExp, string]> = {
+  histogram: [/>↑ Frecuencia</g, ">↑ Frequency<"],
+  heatmap: [/>Conteo</g, ">count<"],
+};
 
-/** The page's markup with its Spanish count labels turned back into the English ones the recorded code draws. */
-const withRecordedCountLabels = (markup: string): string =>
-  COUNT_LABELS_NOW_IN_SPANISH.reduce((text, [spanish, english]) => text.replace(spanish, english), markup);
+/** The page's markup with its Spanish count label turned back into the English one the recorded code draws, only for the chart type that has it. */
+const withRecordedCountLabels = (markup: string, chartType: string): string => {
+  const swap = COUNT_LABELS_NOW_IN_SPANISH[chartType];
+  return swap ? markup.replace(swap[0], swap[1]) : markup;
+};
 
 interface LegacyEntry {
   fixture: string;
@@ -82,7 +84,7 @@ describe("legacy long-form code still draws what the page draws", () => {
       const drawn = await sandbox.draw({ codigo: code, datos: frameRows, columnas: dataset.columns, totalFilas: dataset.rows.length, size: entry.size });
       const page = renderDirectChart({ Plot, program: program.program, datos: canonical, columns: dataset.columns, plotSize: entry.size, scaleColumns: program.scaleColumns });
       expect(drawn.answer, JSON.stringify(drawn.answer)).toMatchObject({ canal: "vistrace-grafica", v: 1, tipo: "dibujada" });
-      const pageMarkup = normalizeForEquivalence(withRecordedCountLabels(page.markup));
+      const pageMarkup = normalizeForEquivalence(withRecordedCountLabels(page.markup, entry.chartType));
       const sandboxMarkup = normalizeForEquivalence(restoreRootStyle(drawn.html, page.markup));
       expect(sandboxMarkup === pageMarkup, "sandbox markup differs from page markup").toBe(true);
       expect(drawn.answer?.avisos).toEqual(page.rawWarnings);
