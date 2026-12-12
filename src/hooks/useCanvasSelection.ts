@@ -89,13 +89,15 @@ export function useCanvasSelection({
   }, []);
 
   const setNodeSelection = useCallback((nodeIds: string[]) => {
-    const deduped = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId]));
+    // Not filtered by the steps on view: a step added in this same tick (a new or copied step) is not among
+    // them yet. `selectedNodeIds` drops what is not on view when it reads the selection.
+    const deduped = Array.from(new Set(nodeIds));
     setRawSelectedNodeIds((current) => (
       areNodeSelectionsEqual(current, deduped) ? current : deduped
     ));
     setRawSelectedFrameId(null);
     setSelectedNode(deduped[deduped.length - 1] ?? null);
-  }, [setSelectedNode, visibleNodes]);
+  }, [setSelectedNode]);
 
   const clearNodeSelection = useCallback(() => {
     setRawSelectedNodeIds([]);
