@@ -76,7 +76,7 @@ la rama base: es lo esperado.
 | 2026-11-25 | Repositorio `vistrace-server`: `src/modules/duckdb/**`, `src/modules/query/dto/execute-query.dto.ts`, `test/duckdb-memory-service.ts` y `docs/SEGURIDAD-SQL.md` | Cierre de los huecos de seguridad del SQL que encontró la evaluación de ese día. Una consulta solo puede leer tablas de la cuenta o nombres de `WITH` que estén en alcance (antes pasaban rutas de archivo, vistas internas de DuckDB y un `WITH` con el nombre de una tabla ajena); se rechazan doce funciones que revelan rutas o ajustes del servidor; importar una tabla vacía ya no puede ejecutar instrucciones; no se crean tablas con nombres de vistas internas; los nombres de tabla se comparan como lo hace DuckDB (otra cuenta ya no puede reemplazar `ventas` importando `Ventas`); `/query/execute` devuelve como máximo 10 000 filas; el servidor no arranca sin el candado de DuckDB; los errores ya no muestran carpetas del servidor. Un commit por arreglo. No resuelve que una consulta pesada congele el SQL de todas las cuentas. Autorizado por el dueño con «Venga cierra los huecos de seguridad» y, para los tres hallazgos extra de la auditoría, «Sí, también». Detalle: `docs/SEGURIDAD-SQL.md` del backend. En el frontend solo cambió `src/lib/errorMessages.ts`, que muestra tal cual los mensajes nuevos (`5a7042f`) | `d764060` a `917beeb` (en `vistrace-server`) |
 | 2026-12-07 | `src/stores/dagStore.ts` (y sus pruebas) | Las consultas de los pasos encadenados se arman como una sola lista `WITH` en lugar de anidarse. Antes cada paso envolvía la consulta completa del anterior y DuckDB 1.4 tardaba unas 3.5 veces más por cada nivel: en la app, una cadena de 12 pasos tardaba 60 s (43 s el último paso) y, como todas las cuentas comparten un DuckDB, dejaba sin SQL a todos mientras tanto; ahora tarda 4 s en total y 25 pasos tardan 5 s. Cada paso recuerda cómo se armó su consulta (fuera del estado del almacén, sin guardarse) y los pasos siguientes declaran cada ancestro una sola vez; lo recordado solo vale mientras su texto sea igual al `result.sql` del paso, así que tras «deshacer», al cargar un análisis o con un paso JavaScript se arma como antes. `result.sql` sigue siendo la consulta completa. Una «Consulta SQL» con entrada que empieza con `WITH`, que antes fallaba siempre, ahora se envuelve en una subconsulta. Autorizado por el dueño con «Sí, autorizo» a la pregunta «¿Autorizas cambiar dagStore.ts para que las cadenas largas de pasos no congelen la app?» | `c677bfc` |
 | 2026-12-08 | Repositorio `vistrace-server`: solo `src/modules/ai/**` (código, pruebas, `knowledge/` y `README.md` del módulo) | Para que el asistente pueda crear el paso «Crear gráfica desde código» y cambiar su código en el mismo paso. El módulo agrega a las instrucciones una guía de esas gráficas y un ejemplo de la casa, solo cuando el mensaje habla de gráficas o en la página ya hay una; extiende la herramienta del plan con `variant: "code"` y `replaces`; imprime el estado de dibujo y el código que manda la app; sube el límite de respuesta por defecto de Anthropic de 1400 a 4096 tokens; y una respuesta cortada por ese límite es un error cuando no se puede leer el plan o cuando el proveedor es Anthropic (con otro proveedor, un plan completo se acepta aunque la respuesta se haya cortado). Un mensaje ordinario lleva 406 caracteres más de instrucciones fijas y la misma herramienta de antes. No se tocaron el controlador, la guarda JWT, DuckDB ni otro módulo. Autorizado por el dueño el 2026-12-08 para este propósito. Detalle: sección «Gráficas desde código» de `src/modules/ai/README.md` del backend | `401f0a4`, `63d8c9a`, `9b35cd2` (en `vistrace-server`) |
-| 2026-12-10 | `src/app/globals.css` **sin editarlo**: sus reglas `.chart-type-btn`, `.chart-type-btn:hover` y `.chart-type-btn.selected` quedan sobrescritas desde `src/styles/a11y.css` | Aspecto «gris hasta elegir» de las fichas de la pestaña «Tipo» de «Crear gráfica»: blanca con borde gris y el ícono y el nombre en gris sin tocar; con el puntero o el foco de teclado el ícono pasa a color; la elegida lleva tinte claro, borde de color y nombre en negritas. Solo cambian colores y el grosor de letra de la elegida; tamaño, relleno, borde de 1.5px, radio y separación siguen saliendo de `globals.css`, y la ficha que no se puede elegir conserva sus reglas. Las negritas ensanchan el nombre: con la cuadrícula de 243 px (barras de desplazamiento superpuestas) ninguna fila cambia, pero con 236 px o menos (una barra clásica de 7 px o más) «Caja y bigotes» y, con 234 px o menos, «Mapa de calor» pasan a dos renglones al elegirlas y su fila crece de 46 a 57.5 px. Decisión del dueño del 2026-12-10, que eligió este aspecto sabiendo que significa sobrescribir esas reglas desde otra hoja. Detalle en «Íconos y fichas de tipo de gráfica» (§3) | `083a389` |
+| 2026-12-10 | `src/app/globals.css` **sin editarlo**: sus reglas `.chart-type-btn`, `.chart-type-btn:hover` y `.chart-type-btn.selected` quedan sobrescritas desde `src/styles/a11y.css` | Aspecto «gris hasta elegir» de las fichas de la pestaña «Tipo» de «Crear gráfica»: blanca con borde gris y el ícono y el nombre en gris sin tocar; con el puntero o el foco de teclado el ícono pasa a color; la elegida lleva tinte claro, borde de color y nombre en negritas. Solo cambian colores y el grosor de letra de la elegida; tamaño, relleno, borde de 1.5px, radio y separación siguen saliendo de `globals.css`, y la ficha que no se puede elegir conserva sus reglas. Las negritas ensanchan el nombre: con la cuadrícula de 243 px (barras de desplazamiento superpuestas) ninguna fila cambia, pero con 236 px o menos (una barra clásica de 7 px o más) «Caja y bigotes» y, con 234 px o menos, «Mapa de calor» pasan a dos renglones al elegirlas y su fila crece de 46 a 57.5 px. Decisión del dueño del 2026-12-10, que eligió este aspecto sabiendo que significa sobrescribir esas reglas desde otra hoja. Detalle en «Íconos y fichas de tipo de gráfica» (§3) | `04b007c` |
 
 > **Cuidado al editar `src/stores/**` o `src/engine/**` con la app abierta.** Mientras corre `npm run dev`,
 > cualquier cambio que haga reevaluar `dagStore.ts` (el propio archivo, el motor o algo que importen) recrea
@@ -152,8 +152,12 @@ heredado y después los archivos nuevos; así lo nuevo gana a lo heredado sin ed
 |---|---|
 | `tokens.css` | **Único lugar para colores**, radios, sombras, capas (z-index) y medidas. Define variables `--vt-*` y las expone como utilidades de Tailwind (`text-ink-muted`, `bg-accent-strong`, `border-border-strong`, `bg-surface`…) |
 | `a11y.css` | Anillo de foco global, burbuja de los tooltips (`.vt-tooltip`), movimiento reducido, correcciones de contraste de reglas heredadas y el aspecto de las fichas de tipo de gráfica (sobrescribe `.chart-type-btn` de `globals.css` por decisión del dueño del 2026-12-10) |
-| `canvas-chrome.css` | Disposición del marco de la app: barra lateral, barra inferior y reglas responsivas |
+| `canvas-chrome.css` | Disposición del marco de la app: barra lateral, barra inferior (incluido su desvanecido al desplazarse, `.toolbar-scroll`) y reglas responsivas |
 | `index.css` | Entrada que ordena los anteriores |
+
+**No agregues una hoja nueva con `@import`:** en `next dev`, Turbopack no entrega un archivo CSS recién importado
+hasta que se borra la carpeta `.next`, ni aunque se reinicie. Pon las reglas nuevas en la hoja de esta tabla que les
+corresponda (por eso el desvanecido de la barra inferior vive en `canvas-chrome.css`).
 
 No redefinas en `tokens.css` las variables antiguas de `globals.css` (`--accent`, `--node-*`, `--port-color`,
 `--canvas-*`, `--warning`, `--edge-color`): las usan reglas protegidas.
@@ -179,15 +183,69 @@ anteriores: `src/i18n/display.ts`. Reglas completas y glosario: [`src/i18n/READM
 
 Como los íconos son decorativos por defecto, **todo botón de solo ícono necesita nombre accesible**.
 
+`Tooltip` tiene dos modos. Con `mode="label"` (el de siempre) el texto del globo nombra al hijo, pero solo si el hijo
+no tiene nombre propio (`aria-label`, `aria-labelledby` o texto): si lo tiene, el globo solo se ve y el nombre no
+cambia. Con `mode="description"` el texto se enlaza con `aria-describedby`; sirve solo cuando el hijo ya tiene su
+nombre y el globo es un extra. `disabled` lo apaga (por ejemplo, la franja «Viendo versión» solo lo enciende cuando
+el texto está cortado). Un botón de solo ícono usa `IconButton` y su globo dice el nombre del botón; una explicación
+larga no va en el globo sino como descripción accesible, con `aria-describedby` hacia un texto oculto (así quedó
+«Agregar página» en `PagesPanel.tsx`, con un `<span hidden>`).
+
 ### Marco, pasos y gráficas
 
 - **Marco de la app.** `CanvasApp.tsx` arma la pantalla. La barra lateral (`CanvasSidebar.tsx`) contiene el
   título (`TitleCard`), las páginas (`PagesPanel.tsx`) y los datos (`DataPanel.tsx`). La barra inferior es
   `Toolbar.tsx`; el zoom, `ZoomControls.tsx`; el lienzo, `InfiniteCanvas.tsx`. Las medidas del marco viven en
   `canvas-chrome.css` (`--vt-sidebar-w`, `--vt-zoom-w`); la barra lateral no debe pasar de 320 px.
+  - **Barra inferior que no cabe.** En ventanas angostas la barra se desplaza de lado. `Toolbar.tsx` marca su
+    contenedor (`.toolbar-scroll`) con `data-more-start` y `data-more-end` según el lado que todavía oculta botones
+    (lo recalcula al desplazarse, con un `ResizeObserver` y al cambiar el tamaño de la ventana) y quita la marca al
+    llegar al extremo. `canvas-chrome.css` desvanece ese borde con `mask-image` (28 px, `--toolbar-fade`) y usa
+    `scroll-padding-inline` del mismo ancho para que el botón que recibe el foco con las flechas no quede bajo la
+    franja. Una máscara no se anima, así que no hay movimiento que apagar con `prefers-reduced-motion`.
+  - **Franja «Viendo versión»** (`ViewingStrip` en `TitleCard.tsx`). Cuando el nombre de la versión no cabe y sale
+    cortado con «…», la franja toma el foco (`tabIndex` 0) y muestra un `Tooltip` con el texto completo; si cabe, no
+    es enfocable ni tiene globo. La confirmación de abrir una versión (`shell.versions.openMessage`) pone la fecha
+    entre paréntesis («(guardada el {date})») para que nunca termine en dos puntos seguidos tras «a.m.» o «p.m.».
+  - **Menú «…» de una página** (`PagesPanel.tsx`). Está fijo en la ventana, así que al desplazarse la lista de
+    páginas (`handleListScroll`) se cierra; el foco vuelve al botón «…» que lo abrió solo si se había perdido o
+    estaba dentro del menú.
+  - **Nombres de tabla en el panel «Datos»** (`TableName` en `DataPanel.tsx`). El nombre se recorta al final, pero
+    el sufijo que el servidor agrega a un nombre repetido (`_1`, `_2`…, de 1 a 3 dígitos, `NAME_SUFFIX`) queda
+    fijo y visible, así que `estados_1` y `estados_2` siempre se distinguen. No hay umbral de letras: se recorta
+    solo lo que no cabe. Cada fila lleva un `Tooltip` (modo `label`) con el nombre entero, con el cursor y con el
+    foco; el nombre accesible de la fila sigue siendo «{tabla} [Geo] {N} cols.» (el nombre va completo en un
+    `VisuallyHidden`).
+  - **Avisos de subida en el panel «Datos».** Una tanda de archivos muestra un solo diálogo que junta todos sus
+    problemas (demasiado grande, formato no admitido y subidas fallidas; `joinProblems`), con el título «Algunos
+    archivos no se pudieron subir» cuando hay más de uno. El límite del servidor (30 archivos por minuto, HTTP 429)
+    se reconoce por el texto del error (`isRateLimited`: empieza con «Error 429», o contiene «Too Many Requests» o
+    «ThrottlerException»); el aviso nombra los archivos que faltaron (los primeros 5 y «y N más») y pide esperar un
+    minuto (`sidebar.data.errors.rateLimited`).
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
-  área `nodeTypes` del catálogo.
+  área `nodeTypes` del catálogo. Los globos de los pasos usan `Tooltip`, nunca `title`: los puertos y el nombre del
+  paso en `NodeShell.tsx`, y los encabezados de columna y los chips de valores frecuentes en `TablePreview.tsx` (el
+  chip muestra sus primeros 14 caracteres y el lector de pantalla lee el valor completo con su cuenta). Los puertos
+  son solo de ratón y llevan `aria-hidden`. Los globos de los puertos y del nombre se apagan mientras haya un botón
+  presionado en cualquier parte de la ventana (`usePointerHeld` en `shared/usePointerHeld.ts`), para no tapar el
+  destino de una conexión ni estorbar el arrastre.
+- **Mensajes de error** (`humanizeError` en `src/lib/errorMessages.ts`, textos en el área `errors`). Cada regla
+  convierte un mensaje técnico en título, detalle y pista en español. `HumanError` trae dos textos técnicos: `raw`,
+  el original tal como llegó, que es lo que copia «Copiar detalles» (`NodeErrorNotice.tsx`), y `technical`, lo que
+  muestra la caja «Detalles técnicos». Para los mensajes fijos conocidos del motor y del servidor (las reglas
+  envueltas con `fixed()`: falta de entradas o de resultados arriba, tabla, consulta o código vacíos, la variable
+  `input`, el resultado del paso JavaScript, ciclos, paréntesis sin cerrar, una sola instrucción, solo lectura y
+  «X requires a numeric column») `technical` es el mensaje en español, con título y detalle en renglones aparte,
+  seguido de «(original: …)»; para cualquier otro es el original. Un mensaje fijo nuevo del motor se agrega como
+  regla `fixed(simple(...))` con su texto en el área `errors`. `ErrorContext` acepta `sql`, la consulta de un paso
+  SQL (la llena `useJoinErrorContext`, que también da las columnas de una unión). Con ella, el error «Only read-only
+  queries» nombra una primera palabra que no reconoce («No se reconoce la primera palabra de la consulta»,
+  `errors.unknownStart`) y propone SELECT, WITH u otra palabra de lectura si se le parece. Conservan «Solo se
+  permiten consultas de lectura» las órdenes de escritura (también con una letra de menos, como «DELET»), las
+  palabras de DuckDB que leen pero el servidor no admite (VALUES, PIVOT, TABLE, EXECUTE, ANALYZE…; están en
+  `SQL_WRITE_STARTS`), las palabras de una letra y las que llevan pegado un acento o un dígito; sin `sql` se ve el
+  mensaje de siempre.
 - **Dónde cae un paso nuevo (`src/lib/canvasPlacement.ts`).** Una sola regla para todas las formas de agregar
   pasos, a mano o con el asistente: el flujo sigue creciendo a la derecha desde el paso del que partes, y un flujo
   nuevo empieza debajo del primero sin encimarse. Nada de lo que ya está se mueve.
@@ -682,7 +740,9 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
     `replaceNeedsNewChart`, `replaceNoCode`), la primera línea tras «Permitir» es un resumen que sí es cierto
     (`summaryCreated` o `summaryReplaced`); si quitó todos los pasos, se ve `summaryNone`.
   - **Estado y anuncios.** `AIAssistantStatus` tiene `"waiting"`: la barra inferior describe el botón del asistente
-    con «El asistente espera tu permiso para cambiar tu análisis.» y la barra minimizada dice «Espera tu permiso». La
+    con «El asistente espera tu permiso para cambiar tu análisis.» y la barra minimizada dice «Espera tu permiso» (la
+    barra minimizada pone el título y, debajo, el estado —«Pensando…», «Espera tu permiso», «Respuesta nueva»— en
+    dos renglones, con un alto mínimo fijo de 37 px para que no salte al aparecer el estado). La
     llegada se anuncia con el anunciador del panel (`ai.panel.proposal.arrived` o `arrivedHidden`); el foco no se
     mueve a la tarjeta. Con teclado: Tab pasa por cada «Ver el código…» y, si está abierto, por su caja (que se
     desplaza con teclado); luego «Permitir» y «Rechazar»; Intro o Espacio los activan. No hay «permitir siempre» ni atajos.
@@ -809,7 +869,18 @@ Como los íconos son decorativos por defecto, **todo botón de solo ícono neces
   ausente se conservan los mensajes de antes. `assistantProviderName` da el nombre visible del proveedor. Los textos
   están en `ai.panel` y `ai.settings` de `src/i18n/es/ai.ts`.
 - **Ayuda.** El contenido se arma en `src/lib/helpContent.ts` con textos del área `help`; el estado
-  (`openHelp`, `closeHelp`) en `src/lib/helpState.ts`; los componentes en `src/components/help/`.
+  (`openHelp`, `closeHelp`) en `src/lib/helpState.ts`; los componentes en `src/components/help/`. La ayuda también
+  explica el asistente: el sexto de «Primeros pasos» (`STEP_IDS`), el bloque «Con el asistente» de «Tipos de paso»
+  (`getAssistantConcepts`: la tarjeta de permiso y el aviso del paso JavaScript), la sección «En el asistente» de
+  «Atajos» y tres de las diez preguntas frecuentes (`FAQ_IDS`). El panel de estilo va en «Para ordenar tu trabajo»
+  (`getExtraConcepts`), no en «Con el asistente», y se describe como todavía sin controles. Las teclas del cuadro de
+  mensaje del asistente (Intro envía, Mayús + Intro agrega una línea) viven en `ASSISTANT_SHORTCUTS` de
+  `src/lib/shortcutsCatalog.ts`, junto a las demás; las maneja `handleKeyDown` de `AIPanel.tsx`, y ninguna prueba une
+  las dos, así que se cambian juntas. `src/lib/helpContent.test.ts` comprueba que la ayuda cite con su texto exacto
+  los botones del asistente y de «Configurar asistente» (`ai.panel.proposal.allow` y `reject`, `ai.settings.test` y
+  `save`, `toolbar.aiAssistant`, `toolbar.stylePanel`) y «Cargar datos de ejemplo», y falla si menciona un catálogo
+  de datos o «Sube o elige». Cuando cambien esos botones, el permiso o el panel de estilo, hay que actualizar la
+  ayuda.
 
 ### Preferencias de la interfaz en este dispositivo (`vt-ui:*`)
 
@@ -840,7 +911,8 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 | Un **ícono de tipo de gráfica** | El dibujo en `src/components/charts/picker/chart-icons-filled.tsx` (solo con `var(--vt-chart-icon-strong)` y `var(--vt-chart-icon-soft)`); sus colores y los de la ficha, en las variables `--vt-chart-icon-*` y `--vt-chart-tile-*` de `src/styles/tokens.css` | `npx vitest run src/components/charts src/styles` |
 | Un **tooltip** | La propiedad `label` del `IconButton`, o envuelve el elemento en `<Tooltip label="…">`. Nunca uses `title=""` en un elemento interactivo | |
 | La **disposición** de un panel o de la barra inferior | El componente en `src/components/panels/` o `src/components/canvas/`, y las medidas en `src/styles/canvas-chrome.css`. En `CanvasApp.tsx` solo el JSX, nunca los bloques de persistencia | `npm run check:zones` |
-| Un **atajo de teclado** | El comportamiento, en `src/hooks/useCanvasShortcuts.ts`; la lista que se muestra a las personas, en `src/lib/shortcutsCatalog.ts` (es la única fuente: la ayuda la lee). Cambia las dos juntas | Prueba el atajo a mano, fuera de campos de texto |
+| Un **atajo de teclado** | El comportamiento, en `src/hooks/useCanvasShortcuts.ts`; la lista que se muestra a las personas, en `src/lib/shortcutsCatalog.ts` (es la única fuente: la ayuda la lee). Cambia las dos juntas. Las teclas del cuadro de mensaje del asistente: `handleKeyDown` de `AIPanel.tsx` y `ASSISTANT_SHORTCUTS` | Prueba el atajo a mano, fuera de campos de texto |
+| Un **mensaje de error** que se ve en inglés o poco claro | Una regla en `src/lib/errorMessages.ts` y su texto en `src/i18n/es/errors.ts`; si es un mensaje fijo del motor o del servidor, envuelve la regla con `fixed()` para que «Detalles técnicos» también salga en español. Ver «Mensajes de error» en §3 | `npx vitest run src/lib/errorMessages.test.ts src/components/nodes/shared` |
 | El **contenido de la ayuda** | Los textos, en el área `help` de `src/i18n/es/help.ts`; el orden y la estructura, en `src/lib/helpContent.ts` | `npx vitest run src/components/help src/lib/helpContent.test.ts src/lib/shortcutsCatalog.test.ts` |
 | Un **control del paso de filtros** (o agregar uno nuevo) | El aspecto, en `src/components/nodes/controls/widgets/`; qué columnas lo admiten, en `src/lib/filterControls/columnKinds.ts`; cómo se guarda, en `encoding.ts`; su texto de solo lectura, en `describe.ts` y `controls/describeText.ts`. Solo puede guardar lo que el ejecutor entiende (`src/engine/executors/controls.ts`, protegido) | `npx vitest run src/lib/filterControls src/components/nodes/controls` y prueba en el navegador con datos reales |
 | Lo que el asistente **sabe de las gráficas desde código** (la guía, el ejemplo de la casa, cuándo se activa) | En el servidor, no en el frontend: `src/modules/ai/knowledge/` de `vistrace-server` (`chart-mode.ts` decide cuándo se activa, por palabras; `recipes/` guarda las recetas; el texto de la guía y de la herramienta están en el módulo). Es zona del dueño del backend: solo se cambia con su autorización, y el frontend solo arma el plan y el contexto (`src/lib/aiGraph.ts`, `src/lib/aiCodeChartContext.ts`) | `npx jest` en el backend; en el frontend, `npx vitest run src/lib/aiGraph.test.ts src/lib/aiCodeChartContext.test.ts src/hooks/useAIPlanOrchestration.test.ts` |
@@ -853,7 +925,10 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 Antes de abrir un PR, revisa cada punto en la pantalla que tocaste:
 
 1. **Contraste.** Los colores salen solo de los tokens. Texto: 4.5:1 como mínimo (3:1 solo si mide 24 px o
-   más, o 18.66 px en negritas). Bordes de controles y gráficos de interfaz: 3:1. Corre el test de tokens.
+   más, o 18.66 px en negritas). Bordes de controles y gráficos de interfaz: 3:1. Corre el test de tokens. El
+   texto de ejemplo (`placeholder`) también cuenta: todo `<input>` o `<textarea>` que lo tenga lleva
+   `placeholder:text-ink-subtle` (5.9:1 sobre blanco). `src/components/placeholderContrast.test.ts` recorre todo
+   `src/components` y lo exige, así que un campo nuevo queda vigilado sin tocar la prueba.
 2. **Foco visible.** Nunca quites un `outline` sin dejar otro visible. Recorre la pantalla con Tab. Lo que
    aparece al pasar el cursor también debe aparecer al enfocar (`group-focus-within:opacity-100`,
    `focus-visible:opacity-100`).
@@ -924,7 +999,23 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   servidor; traducirlos todos requiere tocar su lógica o el backend.
 - **Errores del motor en su origen.** Los mensajes en inglés que lanzan `src/engine/**` y `src/db/**` no se
   traducen en su origen; se traducen al mostrarlos con `humanizeError` (`src/lib/errorMessages.ts`). Si
-  aparece un mensaje nuevo sin traducir, se agrega ahí.
+  aparece un mensaje nuevo sin traducir, se agrega ahí. La caja «Detalles técnicos» sale en español (con el original
+  entre paréntesis) solo para los mensajes fijos conocidos (`fixed()`); siguen en inglés los de DuckDB (Binder,
+  Conversion, Catalog…), los errores del código que escribe la persona en un paso JavaScript (`TypeError`…), los
+  «Error 500» y demás respuestas HTTP sin texto propio, y los mensajes en inglés de otros módulos del servidor.
+  «Copiar detalles» copia siempre el original en inglés.
+- **Globos con el dedo y con el teclado.** `Tooltip` ignora los toques (`pointerType` `touch`), así que en una
+  pantalla táctil ningún globo se abre con el dedo: tampoco los que muestran un nombre completo (la franja «Viendo
+  versión», las tablas del panel «Datos», los encabezados de columna). Cambiarlo toca el componente compartido. Los
+  encabezados de columna de la vista previa de un paso no reciben el foco, así que su globo no sale con el teclado;
+  el nombre completo sí llega al lector de pantalla en el botón «Ordenar por {columna}» cuando la columna se puede
+  ordenar.
+- **El aviso del límite de subidas depende del texto del error.** El panel «Datos» reconoce el 429 del servidor
+  (30 archivos por minuto) por el texto («Error 429», «Too Many Requests» o «ThrottlerException»); si el servidor
+  cambia su mensaje, se ve el aviso genérico de subida fallida.
+- **Nombres de tabla largos sin sufijo.** El panel «Datos» solo mantiene a la vista el sufijo `_1`…`_999` del
+  servidor; un nombre largo sin él se recorta al final, así que `indicadores_2020` e `indicadores_2021` pueden verse
+  iguales en una barra angosta. El nombre completo está en el globo y en el lector de pantalla.
 - **Colocación de pasos: lo que quedó para después.** Dos piezas se dejaron fuera a propósito y esperan la
   decisión del dueño:
   - **Un botón «Ordenar».** La regla solo coloca lo nuevo y nunca mueve lo que ya está. No cubre un paso que crece
