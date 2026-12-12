@@ -137,8 +137,8 @@ describe("ZoomControls", () => {
   it("uses the compact variant below 1100px (same breakpoint as --vt-zoom-w: 10rem)", () => {
     setup();
     const fit = screen.getByRole("button", { name: t("canvas.zoom.fit") });
-    expect(fit.className).toContain("max-[1099.98px]:hidden");
-    expect(screen.getByRole("button", { name: t("canvas.zoom.zoomIn") }).className).toContain("max-[1099.98px]:h-6");
+    expect(fit.className).toContain("max-[1100px]:hidden");
+    expect(screen.getByRole("button", { name: t("canvas.zoom.zoomIn") }).className).toContain("max-[1100px]:h-6");
   });
 
   it("formats the shortcut hints for the platform", async () => {
@@ -161,14 +161,14 @@ describe("ZoomControls", () => {
     }
   });
 
-  it("turns compact at the same width as the stylesheet: a 1099px window is compact in both", () => {
+  it("turns compact at the same width as the stylesheet, in every class that depends on it", () => {
     const css = readFileSync(path.resolve(__dirname, "../../styles/canvas-chrome.css"), "utf8");
     const source = readFileSync(path.resolve(__dirname, "ZoomControls.tsx"), "utf8");
-    const cssMax = Number(/@media \(max-width: (\d+)px\) \{\s*\.vt-app \{\s*--vt-zoom-w/.exec(css)?.[1]);
-    const tailwindMax = Number(/max-\[(\d+(?:\.\d+)?)px\]:hidden/.exec(source)?.[1]);
-    // Tailwind's max-[X] means "width < X": it must be above the CSS limit (inclusive) and below the next pixel.
-    expect(cssMax).toBe(1099);
-    expect(tailwindMax).toBeGreaterThan(cssMax);
-    expect(tailwindMax).toBeLessThan(cssMax + 1);
+    // Both are an exclusive "width < N", so they agree at fractional widths (zoomed browser) as well.
+    const cssLimit = Number(/@media \(width < (\d+)px\) \{\s*\.vt-app \{\s*--vt-zoom-w/.exec(css)?.[1]);
+    const limits = [...source.matchAll(/max-\[(\d+(?:\.\d+)?)px\]:/g)].map((m) => Number(m[1]));
+    expect(cssLimit).toBe(1100);
+    expect(limits.length).toBeGreaterThanOrEqual(6);
+    for (const limit of limits) expect(limit).toBe(cssLimit);
   });
 });
