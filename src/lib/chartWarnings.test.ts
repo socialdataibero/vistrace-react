@@ -83,3 +83,12 @@ describe("describePlotWarnings with Plot's real messages", () => {
     expect(describePlotWarnings([...raw, ...raw], { x: "fecha" })).toHaveLength(1);
   });
 });
+
+describe("describePlotWarnings in a code step", () => {
+  it("does not send to a Datos tab the step does not have", () => {
+    const [warning] = describePlotWarnings(["something unexpected"], {}, {}, true);
+    expect(warning.message).not.toMatch(/pestaña Datos/);
+    const [chartWarning] = describePlotWarnings(["something unexpected"]);
+    expect(chartWarning.message).toMatch(/pestaña Datos/);
+  });
+});

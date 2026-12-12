@@ -70,8 +70,8 @@ function describeSubject(scale: string, column: string | undefined) {
   return t("charts.warnings.subjectOther");
 }
 
-/** Convierte los mensajes de Plot en avisos en español, sin repetir el mismo aviso para la misma columna. */
-export function describePlotWarnings(raw: string[], scaleColumns: PlotScaleColumns = {}, columnTypes: PlotColumnTypes = {}): ChartWarning[] {
+/** Convierte los mensajes de Plot en avisos en español, sin repetir el mismo aviso para la misma columna. `fromCode`: el paso de código no tiene pestaña Datos, así que el aviso genérico habla del código. */
+export function describePlotWarnings(raw: string[], scaleColumns: PlotScaleColumns = {}, columnTypes: PlotColumnTypes = {}, fromCode = false): ChartWarning[] {
   const result: ChartWarning[] = [];
   const seen = new Set<string>();
   const unknown: string[] = [];
@@ -106,7 +106,7 @@ export function describePlotWarnings(raw: string[], scaleColumns: PlotScaleColum
   }
 
   if (unknown.length > 0) {
-    result.push({ kind: "other", message: t("charts.warnings.other"), details: unknown.join("\n") });
+    result.push({ kind: "other", message: t(fromCode ? "charts.warnings.otherCode" : "charts.warnings.other"), details: unknown.join("\n") });
   }
   return result;
 }

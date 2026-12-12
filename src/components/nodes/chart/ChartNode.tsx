@@ -581,7 +581,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
 
   // ── Code chart (drawn in the sandbox) ──
   const isCodeChart = Boolean(customEnabled && savedCode !== undefined && data.length > 0);
-  const displayedWarnings = isCodeChart ? (codeState.phase === "drawn" ? describePlotWarnings(codeState.warnings) : []) : chartWarnings;
+  const displayedWarnings = isCodeChart ? (codeState.phase === "drawn" ? describePlotWarnings(codeState.warnings, {}, {}, true) : []) : chartWarnings;
   const codeChartView = (surfaceClassName: string, variant: "editor" | "presentation") => (
     <CodeChartView
       nodeId={node.id}

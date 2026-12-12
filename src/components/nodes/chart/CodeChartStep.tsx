@@ -367,7 +367,7 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   const inputTruncated = viewTotalRows > viewRows.length;
   // Without a chart mounted (blank saved code) the last state is stale; under the box of the input, so is the drawing.
   const syntaxNote = emptyMessage === null && !boxShown && codeState.phase === "error" && codeState.error.kind === "syntax" && codeState.hasDrawing ? codeState.error : null;
-  const warnings = emptyMessage === null && !boxShown ? describePlotWarnings(drawnWarnings) : [];
+  const warnings = emptyMessage === null && !boxShown ? describePlotWarnings(drawnWarnings, {}, {}, true) : [];
   // The notes sit under the editor, which grows with the code: a slim row above the card says how many there are and
   // its button scrolls the code column down to them (the column is `relative`, so offsetTop is measured from it).
   // The same row holds the «Estructura» help on the right; the card itself stays as in the «Código» tab.

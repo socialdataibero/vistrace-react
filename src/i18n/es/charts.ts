@@ -266,6 +266,7 @@ export const charts = {
     numericStrings:
       "{subject} tiene números guardados como texto. Conviértela a número, por ejemplo en un paso «Consulta SQL»: CAST({sqlColumn} AS DOUBLE), para que el eje se ordene bien.",
     other: "La gráfica se dibujó con un aviso técnico. Revisa las columnas elegidas en la pestaña Datos.",
+    otherCode: "La gráfica se dibujó con un aviso técnico. Revisa en el código las columnas que usa.",
     detailsLabel: "Ver detalle técnico",
     sqlColumnFallback: "columna",
   },
