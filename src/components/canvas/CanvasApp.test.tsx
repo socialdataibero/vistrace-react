@@ -260,6 +260,21 @@ describe("adding steps from the bottom toolbar", () => {
     expect(button).toHaveFocus();
   });
 
+  it("announces a step added from the canvas itself (keys, «+», context menu) like the toolbar does", async () => {
+    startWithHandoff();
+    const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
+    const before = Object.keys(dagStoreApi.getState().nodes);
+    const onAddNode = canvasProps.current?.onAddNode as (type: string) => string;
+
+    act(() => { onAddNode("join"); });
+
+    const [nodeId] = newNodeIds(before);
+    expect(dagStoreApi.getState().nodes[nodeId]?.type).toBe("join");
+    expect(within(tools).getByRole("status")).toHaveTextContent(
+      t("toolbar.stepAdded", { label: t("nodeTypes.types.join.label") }),
+    );
+  });
+
   it("adds «Crear gráfica desde código» as one chart step created with the code variant, and announces its name", async () => {
     const user = userEvent.setup();
     startWithHandoff();
@@ -335,7 +350,10 @@ describe("adding steps from the bottom toolbar", () => {
     expect(canvasProps.current?.revealRequest).toEqual(expect.objectContaining({ nodeId }));
     expect((canvasProps.current?.revealRequest as { select?: boolean }).select).toBeFalsy();
     expect(selectedNodeId()).toBeNull();
-    expect(within(tools).getByRole("status")).toBeEmptyDOMElement();
+    // Announced like the toolbar does, but the selection and the focus stay where they were.
+    expect(within(tools).getByRole("status")).toHaveTextContent(
+      t("toolbar.stepAdded", { label: t("nodeTypes.types.table.label") }),
+    );
   });
 });
 

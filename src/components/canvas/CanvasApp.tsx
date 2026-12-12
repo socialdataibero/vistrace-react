@@ -540,6 +540,14 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     return nodeId;
   }, [addNode, currentPageId, frames, nodePositions, nodeSizes, nodes, requestReveal]);
 
+  // The canvas adds steps (F and C keys, the «+» of a step, the context menu, the empty-page card): same
+  // polite announcement as the toolbar, without moving the selection or the focus.
+  const handleCanvasAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>) => {
+    const nodeId = handleAddNode(type, position, initialConfig);
+    announceStepAdded(revealTokenRef.current, type, initialConfig);
+    return nodeId;
+  }, [announceStepAdded, handleAddNode]);
+
   // Bottom toolbar: like the «+» of the selected step when the new type takes an input (to its right, connected
   // 50 ms later); otherwise, or with no selected step on this page, a new flow below.
   const handleAddToolbarNode = useCallback((type: NodeType, config?: Partial<NodeConfig>) => {
@@ -1325,7 +1333,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           onNodeMove={handleNodeMove}
           onNodeResize={handleNodeResize}
           onDeleteNode={handleDeleteNode}
-          onAddNode={handleAddNode}
+          onAddNode={handleCanvasAddNode}
           onCreateFrameFromSelection={createFrameFromNodeIds}
           onMoveFrame={handleMoveFrame}
           onDeleteFrame={handleDeleteFrame}
