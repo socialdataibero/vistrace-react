@@ -93,6 +93,22 @@ describe("NodeShell header", () => {
     expect(plus).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("keeps the add menu inside the window when the step sits near the bottom", () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("role") === "menu") return { height: 600, width: 250, top: 0, left: 0, right: 250, bottom: 600, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      if (this.getAttribute("aria-haspopup") === "menu") return { height: 24, width: 24, top: 800, left: 100, right: 124, bottom: 824, x: 100, y: 800, toJSON: () => ({}) } as DOMRect;
+      return original.call(this);
+    });
+    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "juegos" }) }));
+    const menu = screen.getByRole("menu", { name: t("nodes.shell.addMenuTitle") });
+    // 900 - 12 (padding) - 600 (menu) = 288, not 826.
+    expect(menu.style.top).toBe("288px");
+    vi.restoreAllMocks();
+  });
+
   it("closes the actions menu with Escape and on an outside click", () => {
     renderShell();
     const more = screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) });

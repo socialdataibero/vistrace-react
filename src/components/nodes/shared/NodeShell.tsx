@@ -171,7 +171,12 @@ export default function NodeShell({
       const left = fitsRight
         ? preferredLeft
         : Math.max(viewportPadding, rect.left - gap - menuWidth);
-      const top = rect.top + 26;
+      // Keep the whole menu inside the window: it is taller than the room below a step near the bottom.
+      const menuHeight = addMenuContentRef.current?.getBoundingClientRect().height ?? 0;
+      const top = Math.max(
+        viewportPadding,
+        Math.min(rect.top + 26, window.innerHeight - viewportPadding - menuHeight)
+      );
 
       setAddMenuPosition({ left, top });
     };
@@ -372,7 +377,12 @@ export default function NodeShell({
           tabIndex={-1}
           aria-label={t("nodes.shell.addMenuTitle")}
           className="context-menu node-add-dropdown fixed"
-          style={{ top: addMenuPosition.top, left: addMenuPosition.left }}
+          style={{
+            top: addMenuPosition.top,
+            left: addMenuPosition.left,
+            maxHeight: "calc(100vh - 24px)",
+            overflowY: "auto",
+          }}
           onKeyDown={onAddMenuKeyDown}
         >
           <div className="context-menu-label" aria-hidden="true">{t("nodes.shell.addMenuTitle")}</div>
