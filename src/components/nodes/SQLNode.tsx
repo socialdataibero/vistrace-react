@@ -43,7 +43,7 @@ export default function SQLNodeBody({ node, expandTablePreview = false }: Props)
           }}
           placeholder="SELECT * FROM input"
           rows={4}
-          className="mt-0.5 w-full rounded-md border border-border-strong px-2 py-1.5 text-xs font-mono resize-y"
+          className="mt-0.5 w-full rounded-md border border-border-strong px-2 py-1.5 text-xs font-mono placeholder:text-ink-subtle resize-y"
           spellCheck={false}
         />
       </div>

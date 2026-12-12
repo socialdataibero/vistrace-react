@@ -57,7 +57,7 @@ function attr(value: string): string {
   return value.replace(/["\\]/g, "\\$&");
 }
 
-const inputClass = "mt-0.5 min-h-6 w-full rounded border border-border-strong bg-white px-1.5 py-1 text-[11px] text-ink";
+const inputClass = "mt-0.5 min-h-6 w-full rounded border border-border-strong bg-white px-1.5 py-1 text-[11px] text-ink placeholder:text-ink-subtle";
 
 /**
  * Visible field label plus, for screen readers and voice control, which filter it belongs to: every card has

@@ -237,7 +237,7 @@ export default function UserMenu() {
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     placeholder="Tu nombre"
-                    className="rounded-lg border border-border-strong px-3.5 py-2.5 text-sm text-slate-800 transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                    className="rounded-lg border border-border-strong px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
                   />
                 </div>
 
