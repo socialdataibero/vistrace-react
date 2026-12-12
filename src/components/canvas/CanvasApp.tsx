@@ -540,12 +540,14 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   }, [addNode, currentPageId, frames, nodePositions, nodeSizes, nodes, requestReveal]);
 
   // The canvas adds steps (F and C keys, the «+» of a step, the context menu, the empty-page card): same
-  // polite announcement as the toolbar, without moving the selection or the focus.
+  // selection and polite announcement as the toolbar ("and it was selected" has to be true), without moving
+  // the focus.
   const handleCanvasAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>) => {
     const nodeId = handleAddNode(type, position, initialConfig);
-    announceStepAdded(revealTokenRef.current, type, initialConfig);
+    setSelectedNode(nodeId);
+    announceStepAdded(requestReveal(nodeId, { select: true }), type, initialConfig);
     return nodeId;
-  }, [announceStepAdded, handleAddNode]);
+  }, [announceStepAdded, handleAddNode, requestReveal, setSelectedNode]);
 
   // Bottom toolbar: like the «+» of the selected step when the new type takes an input (to its right, connected
   // 50 ms later); otherwise, or with no selected step on this page, a new flow below.

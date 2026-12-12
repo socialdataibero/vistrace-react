@@ -338,7 +338,7 @@ describe("adding steps from the bottom toolbar", () => {
     expect(dagStoreApi.getState().nodes[nodeId].config).toMatchObject({ variant: "code", customEnabled: true });
   });
 
-  it("reveals steps added in other ways without changing what they select", async () => {
+  it("selects, reveals and announces the steps the canvas adds, as the toolbar does", async () => {
     startWithHandoff();
     const tools = await screen.findByRole("region", { name: t("shell.app.toolsLabel") });
     const before = Object.keys(dagStoreApi.getState().nodes);
@@ -349,9 +349,9 @@ describe("adding steps from the bottom toolbar", () => {
     });
     expect(newNodeIds(before)).toEqual([nodeId]);
     expect(canvasProps.current?.revealRequest).toEqual(expect.objectContaining({ nodeId }));
-    expect((canvasProps.current?.revealRequest as { select?: boolean }).select).toBeFalsy();
-    expect(selectedNodeId()).toBeNull();
-    // Announced like the toolbar does, but the selection and the focus stay where they were.
+    expect(canvasProps.current?.revealRequest).toMatchObject({ nodeId, select: true });
+    expect(selectedNodeId()).toBe(nodeId);
+    // Announced as the toolbar does, and what the announcement says is true.
     expect(within(tools).getByRole("status")).toHaveTextContent(
       t("toolbar.stepAdded", { label: t("nodeTypes.types.table.label") }),
     );
