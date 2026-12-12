@@ -232,3 +232,22 @@ export function getIncompatibleChartConfigPatch(
 
   return patch;
 }
+
+/**
+ * Keeps from an autofill patch only the columns the field's selector would list, so the drawing never
+ * uses a column the selector shows as «Elegir…».
+ */
+export function keepSelectableDefaults(
+  config: ChartConfig,
+  patch: Partial<ChartConfig>,
+  entry: ChartCatalogEntry | null,
+  allColumns: ColumnInfo[]
+): Partial<ChartConfig> {
+  const rejected = getIncompatibleChartConfigPatch({ ...config, ...patch } as ChartConfig, entry, allColumns);
+  const kept: Partial<ChartConfig> = { ...patch };
+  for (const key of Object.keys(rejected)) {
+    if ((patch as Record<string, unknown>)[key] === undefined) continue;
+    (kept as Record<string, unknown>)[key] = (config as Record<string, unknown>)[key];
+  }
+  return kept;
+}

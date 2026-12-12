@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getChartCatalogEntry } from "@/lib/chartCatalog";
-import { getIncompatibleChartConfigPatch } from "@/lib/chartFields";
+import { getIncompatibleChartConfigPatch, keepSelectableDefaults } from "@/lib/chartFields";
+import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
 import type { ChartConfig, ColumnInfo } from "@/types/nodes";
 
 describe("getIncompatibleChartConfigPatch", () => {
@@ -98,5 +99,28 @@ describe("getIncompatibleChartConfigPatch", () => {
         columns
       )
     ).toEqual({});
+  });
+});
+
+describe("keepSelectableDefaults", () => {
+  const columns: ColumnInfo[] = [
+    { name: "entidad", type: "VARCHAR", nullable: false },
+    { name: "anio", type: "INTEGER", nullable: false },
+  ];
+
+  it("drops autofilled columns the selectors of Bars do not list", () => {
+    const config: ChartConfig = { chartType: "barX", chartCatalogId: "horizontal-bar" };
+    const entry = getChartCatalogEntry(config.chartCatalogId, config.chartType);
+    const patch = inferChartConfigDefaults(config, columns);
+    const kept = keepSelectableDefaults(config, patch, entry, columns);
+    expect(getIncompatibleChartConfigPatch({ ...config, ...kept } as ChartConfig, entry, columns)).toEqual({});
+    expect(kept.xColumn).toBeUndefined();
+  });
+
+  it("keeps a default the selector lists", () => {
+    const config: ChartConfig = { chartType: "bar", chartCatalogId: "vertical-bar" };
+    const entry = getChartCatalogEntry(config.chartCatalogId, config.chartType);
+    const kept = keepSelectableDefaults(config, { xColumn: "entidad", yColumn: "anio" }, entry, columns);
+    expect(kept).toEqual({ xColumn: "entidad", yColumn: "anio" });
   });
 });

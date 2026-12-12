@@ -19,7 +19,7 @@ import {
   type ChartCatalogEntry,
   type ChartFieldKey,
 } from "@/lib/chartCatalog";
-import { getColumnOptions, getFieldOrder, getIncompatibleChartConfigPatch } from "@/lib/chartFields";
+import { getColumnOptions, getFieldOrder, getIncompatibleChartConfigPatch, keepSelectableDefaults } from "@/lib/chartFields";
 import { chartIconRegistry } from "@/components/charts/picker/chart-icons-filled";
 import { findGeometryColumn } from "@/lib/geospatial";
 import { inferChartConfigDefaults } from "@/lib/aiChartDefaults";
@@ -256,7 +256,10 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     const incompatiblePatch = getCompatibleConfigPatch(config);
     const sanitizedConfig = { ...config, ...incompatiblePatch } as ChartConfig;
     const defaultsPatch = inferChartConfigDefaults(sanitizedConfig, columns);
-    const merged = { ...incompatiblePatch, ...defaultsPatch };
+    // Only a field the person left empty is held to the selector's list; a column set before (by the assistant, say) stays as it was.
+    const emptyDefaults = Object.fromEntries(Object.entries(defaultsPatch).filter(([key]) => !(config as Record<string, unknown>)[key])) as Partial<ChartConfig>;
+    const selectableDefaults = { ...defaultsPatch, ...keepSelectableDefaults(sanitizedConfig, emptyDefaults, getChartCatalogEntry(sanitizedConfig.chartCatalogId, sanitizedConfig.chartType), columns) };
+    const merged = { ...incompatiblePatch, ...selectableDefaults };
     const configPatch: Partial<ChartConfig> = {};
     for (const [key, value] of Object.entries(merged)) {
       if (!Object.is((config as Record<string, unknown>)[key], value)) {
