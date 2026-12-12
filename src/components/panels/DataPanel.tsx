@@ -114,7 +114,7 @@ function TableName({ name }: { name: string }) {
 /** True when the server refused an upload for going over its per-minute limit (HTTP 429). */
 function isRateLimited(err: unknown): boolean {
   const text = err instanceof Error ? err.message : String(err);
-  return /\b429\b|Too Many Requests|ThrottlerException/i.test(text);
+  return /^Error 429\b|Too Many Requests|ThrottlerException/i.test(text);
 }
 
 const MAX_LISTED_NAMES = 5;

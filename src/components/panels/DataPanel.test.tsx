@@ -294,6 +294,15 @@ describe("DataPanel upload notices", () => {
     expect(dialog).toHaveTextContent("Espera un minuto");
   });
 
+  it("does not take a file name containing 429 for the rate limit", async () => {
+    dataStoreApi.setState({
+      uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 500 al subir ${f.name}`); }),
+    });
+    await upload([file("datos-429.csv")]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).not.toHaveTextContent("Espera un minuto");
+  });
+
   it("shows both problems when a batch has a too-big file and an unsupported one", async () => {
     const uploadFile = vi.fn(async (f: File) => table(f.name));
     dataStoreApi.setState({ uploadFile });
