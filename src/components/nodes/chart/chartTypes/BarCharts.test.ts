@@ -1,5 +1,6 @@
 import * as Plot from "@observablehq/plot";
 import { describe, expect, it } from "vitest";
+import { getMarginBottomForLabels } from "@/lib/chartBarUtils";
 import { buildWaffleChart, buildWaterfallChart, type ChartContext } from "./BarCharts";
 
 const LONG = ["Solicitudes recibidas", "Solicitudes revisadas", "Solicitudes aprobadas", "Solicitudes cerradas"];
@@ -31,5 +32,13 @@ describe("the names on the x axis of the waffle and the waterfall", () => {
     const waterfall = contextOf(short);
     buildWaterfallChart(waterfall);
     expect(waterfall.plotOptions.x).toEqual({ tickRotate: 0 });
+  });
+
+  it("leave room under the axis for the names they turned, as ChartNode reckons the bottom margin from the turn", () => {
+    const ctx = contextOf(rows);
+    buildWaffleChart(ctx);
+    const turn = (ctx.plotOptions.x as { tickRotate: number }).tickRotate;
+    const labels = rows.map((row) => row.etapa);
+    expect(getMarginBottomForLabels(labels, turn, ctx.plotSize.height)).toBeGreaterThan(getMarginBottomForLabels(labels, 0, ctx.plotSize.height));
   });
 });
