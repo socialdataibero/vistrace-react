@@ -328,6 +328,11 @@ export function toFiniteNumber(value: unknown): number | null {
   return Number.isFinite(numericValue) ? numericValue : null;
 }
 
+/** True when no row has a value in the column (all null, undefined or empty text): a bar of it would be a bar of 0. */
+export function columnHasNoValues(rows: Record<string, unknown>[], column: string): boolean {
+  return rows.every((row) => toFiniteNumber(row[column]) === null);
+}
+
 export function alignSvgTopLeft(markup: string) {
   if (!markup.includes("<svg") || typeof document === "undefined") return markup;
   const container = document.createElement("div");

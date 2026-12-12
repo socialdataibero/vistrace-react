@@ -232,6 +232,18 @@ describe("ChartNode", () => {
     expect(screen.getByText(/Elige una columna/)).toBeTruthy();
   });
 
+  it("says in an alert that columns with no values draw no marks", async () => {
+    const saved = upstream.result.rows;
+    upstream.result.rows = [{ fecha: "a", v: null }, { fecha: "b", v: null }] as never;
+    try {
+      render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" })} />);
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe(t("charts.states.noMarks"));
+    } finally {
+      upstream.result.rows = saved;
+    }
+  });
+
   it("exposes chart type buttons with aria-pressed and tabs with the tabs pattern", () => {
     render(<ChartNodeBody node={node({ chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" })} />);
     const line = screen.getByRole("button", { name: "Línea" });

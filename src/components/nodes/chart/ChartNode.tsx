@@ -53,6 +53,7 @@ import {
   coerceTemporalColumns,
   ChartSetupError,
   type ChartSetupErrorCode,
+  columnHasNoValues,
 } from "./chartUtils";
 import { chartTheme } from "./chartTheme";
 import { clearChartRunMarker, type CodeChartState } from "./sandbox/CodeChartSurface";
@@ -120,6 +121,8 @@ type ChartFailure =
   | { type: "setup"; code: ChartSetupErrorCode; message: string }
   | { type: "runtime"; human: HumanError };
 
+/** Bar charts that sum their values on Y (the horizontal one sums on X). */
+const BAR_VALUE_ON_Y = new Set<string>(["vertical-bar", "grouped-bar", "stacked-bar"]);
 const TEMPORAL_X_VARIANTS = ["line-chart", "line", "multi-series-line", "area-chart", "area", "temporal-histogram", "scatterplot", "color-scatterplot", "scatter", "bubble-chart"];
 // Variants whose x axis is a band/point scale: crowded labels are thinned out for these.
 const ORDINAL_X_VARIANTS = ["vertical-bar", "bar", "barY", "stacked-bar", "dot-comparison", "dot", "box-plot", "box", "waffle-chart", "waterfall-chart", "heatmap"];
@@ -298,6 +301,15 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
 
         // ── Direct chart path: the program the «Código» tab prints is the one that is run ──
         if (programResult.kind === "program") {
+          // A bar of a column with no values would be a bar of 0 (Plot sums nulls to 0): say there is nothing to draw.
+          const valueColumn = programResult.chart === "horizontal-bar" ? xColumn : BAR_VALUE_ON_Y.has(programResult.chart) ? yColumn : undefined;
+          if (valueColumn && columnHasNoValues(preparedRows, valueColumn)) {
+            setChartMarkup("");
+            setChartFailure(null);
+            setChartEmpty(true);
+            setChartWarnings([]);
+            return;
+          }
           const drawn = renderDirectChart({ Plot, program: programResult.program, datos: preparedRows, columns, plotSize, scaleColumns: programResult.scaleColumns });
           if (!cancelled) {
             setChartMarkup(drawn.markup);
@@ -616,9 +628,10 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
     );
   }
 
-  const statePill = (message: string) => (
+  // `alert`: the pill says why nothing is drawn (no geometries, no marks), so a screen reader announces it.
+  const statePill = (message: string, alert = false) => (
     <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-border-strong bg-gray-50/60 px-4">
-      <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/90 px-3 py-1.5 text-[11px] font-medium text-ink-muted shadow-sm">
+      <div role={alert ? "alert" : undefined} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white/90 px-3 py-1.5 text-[11px] font-medium text-ink-muted shadow-sm">
         <LuChartColumnBig className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{message}</span>
       </div>
     </div>
@@ -758,7 +771,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
               {data.length === 0 ? (
                 statePill(emptySourceMessage)
               ) : !isCodeChart && geoGuidance ? (
-                statePill(geoGuidance)
+                statePill(geoGuidance, true)
               ) : !previewReady ? (
                 statePill(setupMessage)
               ) : isCodeChart ? (
@@ -780,7 +793,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
                   )}
                 </div>
               ) : chartEmpty ? (
-                statePill(t("charts.states.noMarks"))
+                statePill(t("charts.states.noMarks"), true)
               ) : !chartMarkup ? (
                 <div aria-busy="true" className="flex h-40 items-center justify-center text-[11px] text-ink-muted">{t("charts.chart.drawing")}</div>
               ) : (
