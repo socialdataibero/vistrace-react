@@ -1082,8 +1082,9 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
   const handleAddSourceStep = useCallback(() => {
     const nodeId = handleAddNode("from");
+    announceStepAdded(revealTokenRef.current, "from");
     pendingFocusRef.current = () => document.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
-  }, [handleAddNode]);
+  }, [announceStepAdded, handleAddNode]);
 
   // AI assistant: AIPanel stays mounted and keeps the conversation; here only what is shown (UI state).
   const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);

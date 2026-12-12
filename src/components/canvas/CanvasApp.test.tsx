@@ -12,6 +12,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useIberoStore } from "@/stores/iberoStore";
 import { t } from "@/i18n";
 import { getStepDisplayName } from "@/lib/stepDisplayName";
+import { getNodeKindLabel } from "@/lib/nodeKinds";
 import { WELCOME_DISMISSED_KEY } from "@/components/help/WelcomeDialog";
 import { SIDEBAR_STORAGE_KEY } from "./CanvasSidebar";
 
@@ -499,6 +500,20 @@ describe("where the bottom toolbar puts a new step", () => {
     expect(dagStoreApi.getState().nodes[nodeId].type).toBe("from");
     // x = FIRST_NODE_X (360), y = 700 + 160: outside the frame.
     expect(positionOf(nodeId)).toEqual({ x: 360, y: 860 });
+  });
+});
+
+describe("the empty-page card", () => {
+  it("«Agregar fuente de datos» announces the new step, like every other way of adding one", async () => {
+    startWithHandoff((state) => {
+      state.dag = { nodes: {}, edges: [] };
+      state.nodePositions = {};
+      state.nodeSizes = {};
+      state.frames = [];
+    });
+    await screen.findByText("Canvas surface");
+    fireEvent.click(screen.getByRole("button", { name: t("help.emptyHint.addSource") }));
+    expect(await screen.findByText(t("toolbar.stepAdded", { label: getNodeKindLabel("from") }))).toBeInTheDocument();
   });
 });
 
