@@ -109,7 +109,7 @@ export const errors = {
   },
   range: {
     title: "Un cálculo dio un resultado fuera de rango",
-    detail: "Un número salió demasiado grande o hubo una división entre cero.",
+    detail: "Un valor quedó fuera del rango que admite el cálculo, por ejemplo un número demasiado grande o una división entre cero.",
     hint: "Revisa divisiones entre cero o números muy grandes.",
   },
   memory: {

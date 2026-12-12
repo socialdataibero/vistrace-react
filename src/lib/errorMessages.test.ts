@@ -531,7 +531,7 @@ describe("humanizeError — every «Consulta SQL» error carries a detail and a 
     ["two queries, server words", "Consulta no permitida: una sola sentencia SQL por consulta", "Cada paso ejecuta una sola consulta", "Quita el punto y coma"],
     ["denied function", "Consulta no permitida: getenv", "una tabla, un esquema o una función que tu cuenta no puede usar", "Usa solo tablas de tu cuenta"],
     ["GROUP BY", 'Binder Error: column "x" must appear in the GROUP BY clause or must be part of an aggregate function.', "no está en el GROUP BY", "agrega la columna al GROUP BY"],
-    ["out of range", "Out of Range Error: Overflow in multiplication of INT32", "demasiado grande", "Revisa divisiones entre cero"],
+    ["out of range", "Out of Range Error: Overflow in multiplication of INT32", "fuera del rango", "Revisa divisiones entre cero"],
     ["input without an upstream table", 'Error: Connect an input table first. "SELECT * FROM input" only works when this SQL node has an upstream table.', "solo existe cuando este paso recibe datos", "Conecta una tabla a la entrada"],
   ];
   it.each(cases)("%s", (_name, raw, detail, hint) => {
@@ -540,4 +540,9 @@ describe("humanizeError — every «Consulta SQL» error carries a detail and a 
     expect(human.hint).toContain(hint);
   });
 
+  it("does not name a single cause for a range error that is not an overflow", () => {
+    const human = humanizeError("Out of Range Error: Date out of range", sql);
+    expect(human.detail).toContain("fuera del rango");
+    expect(human.detail).not.toMatch(/hubo una división/);
+  });
 });
