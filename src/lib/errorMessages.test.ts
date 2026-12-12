@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/i18n";
-import { describeType, humanizeError, joinSentences, typeFamily, type ErrorContext, type ErrorKind } from "./errorMessages";
+import { describeType, humanizeError, humanizeShareError, joinSentences, typeFamily, type ErrorContext, type ErrorKind } from "./errorMessages";
 
 const EVIDENCE =
   "Conversion Error: Could not convert string 'Counter-Strike 2' to INT64 when casting from source column name LINE 1: ...\" LEFT JOIN \"_node_015c13b4-492c-4614-b55f-84b6107e9100\" ON ...";
@@ -488,5 +488,18 @@ describe("joinSentences", () => {
     expect(joinSentences("¿Quieres seguir?", undefined, "")).toBe("¿Quieres seguir?");
     expect(joinSentences("Se llama «x».", "Otra (nota).")).toBe("Se llama «x». Otra (nota).");
     expect(joinSentences("Termina en «x»", "Sigue")).toBe("Termina en «x». Sigue.");
+  });
+});
+
+describe("humanizeShareError", () => {
+  it("talks about the link, not about «este paso», for an error nothing recognises", () => {
+    const message = humanizeShareError(new Error("Internal Server Error"));
+    expect(message).toBe(t("shell.share.failedMessage"));
+    expect(message).not.toMatch(/este paso|configuración/i);
+  });
+
+  it("keeps the clear texts for the connection and the server", () => {
+    expect(humanizeShareError(new Error("Failed to fetch"))).toContain(t("errors.network.title"));
+    expect(humanizeShareError(new Error("Error 500 al crear el enlace"))).toContain(t("errors.server.title"));
   });
 });

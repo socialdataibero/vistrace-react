@@ -578,3 +578,13 @@ export function humanizeError(error: unknown, ctx: ErrorContext = {}): HumanErro
   }
   return { kind: "unknown", title: msg("errors.fallback.title"), hint: msg("errors.fallback.hint"), raw, technical: raw };
 }
+
+/**
+ * Copy for a failed «Compartir página»: what the connection, the session or the server say as they are, and a
+ * sentence about the link where the generic fallback would talk about «este paso» and «la configuración».
+ */
+export function humanizeShareError(error: unknown): string {
+  const human = humanizeError(error);
+  if (human.kind === "unknown" && human.title === msg("errors.fallback.title")) return msg("shell.share.failedMessage");
+  return joinSentences(human.title, human.hint);
+}

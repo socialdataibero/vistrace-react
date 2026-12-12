@@ -93,6 +93,7 @@ export const shell = {
       "Se creó un enlace de solo lectura a una copia de esta página tal como está ahora. El enlace se puede abrir una sola vez, dentro de las próximas 24 horas: si quien lo recibe recarga o cierra la página, ya no podrá volver a verla.\n\nEnlace copiado al portapapeles:\n\n{url}",
     createdMessageManual: "Se creó un enlace de solo lectura a una copia de esta página tal como está ahora. El enlace se puede abrir una sola vez, dentro de las próximas 24 horas: si quien lo recibe recarga o cierra la página, ya no podrá volver a verla.\n\nCopia el enlace:\n\n{url}",
     failedTitle: "No se pudo compartir",
+    failedMessage: "No se pudo crear el enlace de solo lectura. Inténtalo de nuevo en unos minutos.",
   },
   pages: {
     heading: "Páginas",

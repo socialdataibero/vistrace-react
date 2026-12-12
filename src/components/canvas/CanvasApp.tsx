@@ -51,7 +51,7 @@ import {
 import { fetchRemoteCanvasState, saveRemoteCanvasState } from "@/db/canvasState";
 import { createShare } from "@/db/shares";
 import { clearHydratedNodeExecution, hasReferencedSampleData } from "@/lib/canvasAIHelpers";
-import { humanizeError, joinSentences } from "@/lib/errorMessages";
+import { humanizeError, humanizeShareError } from "@/lib/errorMessages";
 import { copyText } from "@/lib/clipboard";
 import { useCanvasHistory } from "@/hooks/useCanvasHistory";
 import { presentationExitUrl, useCanvasPresentation } from "@/hooks/useCanvasPresentation";
@@ -436,11 +436,10 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
         message: t(copied ? "shell.share.createdMessageCopied" : "shell.share.createdMessageManual", { url }),
       });
     } catch (err) {
-      const human = humanizeError(err);
       setDialog({
         type: "error",
         title: t("shell.share.failedTitle"),
-        message: joinSentences(human.title, human.hint),
+        message: humanizeShareError(err),
       });
     }
   }, [canvasId, currentPageId, edges, frames, nodePositions, nodeSizes, pages, title]);
