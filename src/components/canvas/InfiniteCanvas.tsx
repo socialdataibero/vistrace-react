@@ -50,6 +50,8 @@ const MIN_NODE_WIDTH: Partial<Record<string, number>> = {
 };
 const DEFAULT_MIN_NODE_WIDTH = 260;
 const MIN_NODE_HEIGHT = 140;
+/** Every step is drawn at least this wide (`.data-node` in globals.css): the keyboard never goes under it. */
+const DRAWN_MIN_NODE_WIDTH = 300;
 /** Wait before announcing a keyboard resize, so a held key is announced once, with the final size. */
 const RESIZE_ANNOUNCE_DELAY_MS = 400;
 
@@ -753,15 +755,16 @@ export default function InfiniteCanvas({
       size: current,
       dWidth,
       dHeight,
-      minWidth: getMinNodeWidth(node.type),
+      minWidth: Math.max(getMinNodeWidth(node.type), DRAWN_MIN_NODE_WIDTH),
       minHeight: getNodeHeight(node.type),
     });
     const name = getStepDisplayName(node);
     let message: string;
+    // A step can already be under the minimum (one that fits its content); then it says the size it has.
     if (dWidth < 0 && next.width >= current.width) {
-      message = t("canvas.resize.minWidth", { name, width: next.width });
+      message = t("canvas.resize.minWidth", { name, width: Math.min(next.width, current.width) });
     } else if (dHeight < 0 && next.height >= current.height) {
-      message = t("canvas.resize.minHeight", { name, height: next.height });
+      message = t("canvas.resize.minHeight", { name, height: Math.min(next.height, current.height) });
     } else {
       onNodeResize(nodeId, next);
       message = t("canvas.resize.changed", { name, width: next.width, height: next.height });

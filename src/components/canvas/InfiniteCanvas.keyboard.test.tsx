@@ -296,7 +296,7 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
       vi.advanceTimersByTime(400);
     });
     expect(status()).toBe(t("canvas.resize.minHeight", { name: NAME(A), height: 315 }));
-    // A table cannot be narrower than 260; a chart, than 640 (but it can still lose height down to 420).
+    // A table cannot be narrower than 300 (no step is drawn narrower); a chart, than 640 (but it can still lose height down to 420).
     rerenderWith({ nodeSizes: { [A]: { width: 260, height: 400 }, [B]: { width: 640, height: 500 } } });
     press(A, "ArrowLeft");
     focusStep(B);
@@ -308,6 +308,35 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
     expect(status()).toBe(t("canvas.resize.minWidth", { name: NAME(B, "chart"), width: 640 }));
     press(B, "ArrowUp");
     expect(onNodeResize).toHaveBeenLastCalledWith(B, { width: 640, height: 480 });
+  });
+
+  it("never announces a width the step cannot show (every step is drawn at least 300 wide)", () => {
+    vi.useFakeTimers();
+    const { onNodeResize, rerenderWith } = renderCanvas(undefined, [], { nodeSizes: { [A]: { width: 320, height: 400 } } });
+    focusStep(A);
+    press(A, "ArrowLeft");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 300, height: 400 });
+    onNodeResize.mockClear();
+    rerenderWith({ nodeSizes: { [A]: { width: 300, height: 400 } } });
+    press(A, "ArrowLeft");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.minWidth", { name: NAME(A), width: 300 }));
+  });
+
+  it("a step shorter than the minimum height says the height it has", () => {
+    vi.useFakeTimers();
+    const { onNodeResize } = renderCanvas();
+    Object.defineProperty(stepRoot(A), "offsetHeight", { configurable: true, value: 120 });
+    focusStep(A);
+    press(A, "ArrowUp");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.minHeight", { name: NAME(A), height: 120 }));
   });
 
   it("does nothing in presentation mode", () => {
