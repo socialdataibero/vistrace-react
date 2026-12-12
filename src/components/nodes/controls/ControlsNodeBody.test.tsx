@@ -1579,4 +1579,26 @@ describe("half-typed numbers and dates never reach the stored filter", () => {
     expect(stored()[0].value).toEqual([1, 9]);
   });
 
+  it("the warning goes away when the stored value changes from outside", () => {
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "atLeast", value: [5, OPEN_MAX] }] });
+    render(<Body />);
+    const box = screen.getByRole("spinbutton", { name: "pct" });
+    typeHalf(box);
+    fireEvent.blur(box);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    outside([{ id: "a", type: "slider", column: "pct", widget: "atLeast", value: [7, OPEN_MAX] }]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(box).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("the range warning goes away when the stored range changes from outside", () => {
+    seed({ controls: [{ id: "a", type: "date", column: "fecha", widget: "dateRange", value: ["2020-01-01", "2020-12-31"] }] });
+    render(<Body />);
+    const from = screen.getByLabelText(t("nodes.controls.from"));
+    typeHalf(from);
+    fireEvent.blur(from);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    outside([{ id: "a", type: "date", column: "fecha", widget: "dateRange", value: ["2020-02-01", "2020-12-31"] }]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

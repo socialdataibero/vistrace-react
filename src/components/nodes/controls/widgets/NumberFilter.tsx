@@ -51,6 +51,12 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
     if (unfinished) take();
     else flush();
   };
+  // Undo or «Quitar filtros» replaced the stored value: the half-typed box is gone, so is its warning.
+  const [seenCommitted, setSeenCommitted] = useState(committed);
+  if (seenCommitted !== committed) {
+    setSeenCommitted(committed);
+    if (unfinished) setUnfinished(false);
+  }
 
   const parsed = parseNumberInput(draft);
   const min = typeof profile.min === "number" ? profile.min : null;

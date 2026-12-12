@@ -69,6 +69,12 @@ function useBoundsDraft(props: WidgetProps, toState: (bounds: Bounds) => WidgetS
     draft.change({ ...draft.draft, [side]: value }, { delay: stillUnfinished ? null : delay });
     if (stillUnfinished) draft.take();
   };
+  // Undo or «Quitar filtros» replaced the stored range: the half-typed side is gone, so is its warning.
+  const [seenKey, setSeenKey] = useState(boundsKey(committed));
+  if (seenKey !== boundsKey(committed)) {
+    setSeenKey(boundsKey(committed));
+    if (anyUnfinished) setUnfinished({ from: false, to: false });
+  }
   const flush = () => {
     if (anyUnfinished) draft.take();
     else draft.flush();
