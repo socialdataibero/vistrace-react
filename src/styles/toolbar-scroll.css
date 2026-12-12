@@ -3,6 +3,8 @@
    so there is no motion to turn off under prefers-reduced-motion; the rule below only drops smooth scrolling. */
 .toolbar-scroll {
   --toolbar-fade: 28px;
+  /* Focus scrolling keeps the focused button out of the faded strip. */
+  scroll-padding-inline: var(--toolbar-fade);
 }
 
 .toolbar-scroll[data-more-end] {
