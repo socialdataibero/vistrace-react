@@ -85,5 +85,11 @@ export const sidebar = {
     close: "Cerrar el panel de estilo",
     soon: "Los controles de estilo llegarán pronto.",
     hint: "Selecciona un paso para personalizar su apariencia.",
+    theme: {
+      heading: "Apariencia",
+      mono: "Escala de grises",
+      monoHint:
+        "Muestra la interfaz en blanco, negro y grises. Lo que eliges, los colores de las gráficas, los errores y los avisos no cambian.",
+    },
   },
 } as const;
