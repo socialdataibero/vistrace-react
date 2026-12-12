@@ -9,6 +9,7 @@ export const nodes = {
     rootLabel: "{type}: {name}",
     rootLabelError: "{type}: {name}, con error",
     rootLabelRunning: "{type}: {name}, ejecutándose",
+    selected: "Seleccionado",
     statusRunning: "Ejecutando",
     statusError: "Este paso tiene un error",
     portInput: "Suelta la conexión aquí",

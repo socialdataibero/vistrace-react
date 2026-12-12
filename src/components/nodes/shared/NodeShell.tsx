@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import type { IconType } from "react-icons";
 import { LuChevronDown, LuChevronRight, LuEllipsisVertical, LuPlus } from "react-icons/lu";
@@ -250,6 +250,10 @@ export default function NodeShell({
       ? "nodes.shell.rootLabelRunning"
       : "nodes.shell.rootLabel";
   const rootLabel = t(rootLabelKey, { type: typeLabel ?? label, name: displayName });
+  // The selection is drawn with a border only: a screen reader hears it as the step's description (the name
+  // stays the same), since keyboard focus can be on a step outside a selection of several.
+  const selectedDescriptionId = useId();
+  const describeSelected = isSelected && !presentationMode;
   const actionsLabel = t("nodes.shell.actions", { name: displayName });
   const optionsMenuItems = buildNodeOptionsMenuItems({
     scope,
@@ -286,12 +290,18 @@ export default function NodeShell({
       data-node-id={nodeId}
       role="group"
       aria-label={rootLabel}
+      aria-describedby={describeSelected ? selectedDescriptionId : undefined}
       tabIndex={presentationMode ? undefined : 0}
       onMouseDownCapture={handleRootMouseDownCapture}
       onFocus={handleRootFocus}
       className={`data-node ${presentationMode ? "presentation-node" : ""} ${isSelected ? "selected" : ""} ${status === "error" ? "error" : ""} ${status === "running" ? "running" : ""}`}
       style={{ position: "relative", width: "100%", height: fillParent ? "100%" : undefined }}
     >
+      {describeSelected ? (
+        <span id={selectedDescriptionId} hidden>
+          {t("nodes.shell.selected")}
+        </span>
+      ) : null}
       {/* Input port */}
       {showInputPort && Array.from({ length: inputPortCount }).map((_, inputIndex) => (
         <Tooltip

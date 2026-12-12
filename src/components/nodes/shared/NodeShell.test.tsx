@@ -30,6 +30,33 @@ function renderShell(props: Partial<React.ComponentProps<typeof NodeShell>> = {}
   );
 }
 
+describe("NodeShell selected state", () => {
+  it("a selected step says so in its description, and its name stays the same", () => {
+    const { container, rerender } = renderShell();
+    const root = () => container.querySelector<HTMLElement>("[data-node-id]")!;
+    const name = root().getAttribute("aria-label");
+    expect(root()).not.toHaveAccessibleDescription(t("nodes.shell.selected"));
+    rerender(
+      <NodeShell
+        nodeType="from"
+        nodeId="abcdef123"
+        nodeName="juegos"
+        status="idle"
+        isSelected
+        onDragStart={vi.fn()}
+        onPortDragStart={vi.fn()}
+        onDelete={vi.fn()}
+        onAddDownstream={vi.fn()}
+        onToggleCollapse={vi.fn()}
+      >
+        <div>cuerpo</div>
+      </NodeShell>
+    );
+    expect(root()).toHaveAccessibleDescription(t("nodes.shell.selected"));
+    expect(root().getAttribute("aria-label")).toBe(name);
+  });
+});
+
 describe("NodeShell header", () => {
   it("names every header button and uses no title attribute on them", () => {
     const { container } = renderShell();
