@@ -13,9 +13,9 @@ import {
   LuUpload,
   LuX,
 } from "react-icons/lu";
-import { useDataStore } from "@/stores/dataStore";
+import { dataStoreApi, useDataStore } from "@/stores/dataStore";
 import { useUIStore } from "@/stores/uiStore";
-import { isSupported } from "@/db/fileLoader";
+import { isSupported, loadDataFile } from "@/db/fileLoader";
 import { cn, formatBytes } from "@/lib/utils";
 import { t, tp } from "@/i18n";
 import { humanizeError, joinSentences } from "@/lib/errorMessages";
@@ -29,6 +29,7 @@ import {
   hasGeometryColumn,
 } from "@/lib/columnSemantics";
 import type { ColumnInfo } from "@/types/nodes";
+import type { DataTable } from "@/types/data";
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
 
@@ -136,6 +137,27 @@ function joinProblems(problems: { type: DialogState["type"]; title: string; mess
   };
 }
 
+/**
+ * Uploads every file of a batch and then adds the tables that made it to the data store in ONE update, followed
+ * by one request for map suggestions. The store's `uploadFile` changes the table list twice per file, and every
+ * change of that list re-runs all the steps of the analysis: a large batch started dozens of full runs at once
+ * (React's "Maximum update depth exceeded", and more queries than the server takes per minute).
+ */
+async function uploadBatch(files: File[]): Promise<PromiseSettledResult<DataTable>[]> {
+  const results = await Promise.allSettled(files.map((file) => loadDataFile(file)));
+  const uploaded = new Map<string, DataTable>();
+  for (const result of results) {
+    if (result.status === "fulfilled") uploaded.set(result.value.name, result.value);
+  }
+  if (uploaded.size > 0) {
+    dataStoreApi.setState((state) => ({
+      tables: [...state.tables.filter((table) => !uploaded.has(table.name)), ...uploaded.values()],
+    }));
+    void dataStoreApi.getState().refreshMapFlows();
+  }
+  return results;
+}
+
 export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }: Props) {
   const tables = useDataStore((s) => s.tables);
   const uploadFile = useDataStore((s) => s.uploadFile);
@@ -190,7 +212,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
 
     setUploading(true);
     try {
-      const results = await Promise.allSettled(supported.map((f) => uploadFile(f)));
+      const results = await uploadBatch(supported);
       const rateLimited: File[] = [];
       const otherReasons: string[] = [];
       let failedCount = 0;

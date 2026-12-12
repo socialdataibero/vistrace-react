@@ -228,6 +228,14 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
     se reconoce por el texto del error (`isRateLimited`: empieza con «Error 429», o contiene «Too Many Requests» o
     «ThrottlerException»); el aviso nombra los archivos que faltaron (los primeros 5 y «y N más») y pide esperar un
     minuto (`sidebar.data.errors.rateLimited`).
+  - **Subida en tanda en el panel «Datos»** (`uploadBatch` en `DataPanel.tsx`). Los archivos elegidos o soltados
+    de una vez se suben a la par con `loadDataFile` y, cuando terminan todos, las tablas que sí subieron entran al
+    almacén de datos en **un solo cambio** de la lista (en el orden en que se eligieron), seguido de una sola
+    petición de sugerencias de mapa (`refreshMapFlows`). No se usa `uploadFile` del almacén para la tanda porque
+    cambia la lista dos veces por archivo, y cada cambio de la lista vuelve a ejecutar todos los pasos del
+    análisis (ver la sección 7): con 23 archivos eran 46 ejecuciones completas a la vez. Por eso las tablas de una
+    tanda aparecen juntas al final, no una por una. «Cargar datos de ejemplo» sigue usando `uploadFile`.
+    Diagnóstico completo (fuera del repositorio): `dev-local/cambios-2026-12-11/subida-masiva/DIAGNOSTICO.md`.
 - **Pasos.** Cada tipo de paso es un componente en `src/components/nodes/` sobre `shared/NodeShell.tsx`.
   Nombre, ícono y descripción de cada tipo salen de `src/lib/nodeConfig.ts`, `src/lib/iconography.ts` y el
   área `nodeTypes` del catálogo. Los globos de los pasos usan `Tooltip`, nunca `title`: los puertos y el nombre del
@@ -1107,6 +1115,14 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
     el lector de pantalla diga «Seleccionado» al llegar con Tab a un paso marcado y lea los avisos de la región viva;
     Mayús + clic para sacar un paso y luego Ctrl/⌘ + D; el menú del paso cerca del borde inferior; y que el anillo de
     foco y el borde de selección se distingan.
+- **Cada cambio de la lista de tablas vuelve a ejecutar todos los pasos, y las ejecuciones no se esperan entre
+  sí.** El efecto protegido de `CanvasApp.tsx` llama a `executeAll` cada vez que cambia la lista de tablas del
+  almacén de datos (también cuando solo cambian las sugerencias de mapa), y `executeAll` (`src/stores/dagStore.ts`)
+  no espera a la ejecución anterior ni la cancela. Varias ejecuciones completas a la vez se pisan entre sí, gastan
+  el límite de 300 consultas por minuto del servidor y, si son decenas, React corta con «Maximum update depth
+  exceeded» (cuenta más de 50 pintados seguidos que dejan trabajo pendiente). El panel «Datos» lo evita para las
+  subidas cambiando la lista una sola vez por tanda; quitar la causa (que `executeAll` espere a la ejecución en
+  curso y repita una sola vez) exige cambiar el almacén.
 - **El aviso del límite de subidas depende del texto del error.** El panel «Datos» reconoce el 429 del servidor
   (30 archivos por minuto) por el texto («Error 429», «Too Many Requests» o «ThrottlerException»); si el servidor
   cambia su mensaje, se ve el aviso genérico de subida fallida.

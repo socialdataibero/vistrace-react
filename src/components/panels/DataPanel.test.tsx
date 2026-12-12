@@ -5,8 +5,14 @@ import { t, tp } from "@/i18n";
 import { dataStoreApi } from "@/stores/dataStore";
 import DataPanel from "./DataPanel";
 import StylePanel from "./StylePanel";
-import { isSupported } from "@/db/fileLoader";
+import { isSupported, loadDataFile } from "@/db/fileLoader";
 import type { DataTable } from "@/types/data";
+
+vi.mock("@/db/fileLoader", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/fileLoader")>()),
+  loadDataFile: vi.fn(),
+}));
+const loadDataFileMock = vi.mocked(loadDataFile);
 
 const table = (name: string, extra: Partial<DataTable> = {}): DataTable => ({
   name,
@@ -35,6 +41,7 @@ const geoTable = table("estados", {
 const deleteFile = vi.fn(async (name: string) => {
   dataStoreApi.setState((s) => ({ tables: s.tables.filter((x) => x.name !== name) }));
 });
+const refreshMapFlows = vi.fn(async () => {});
 
 function renderPanel(props: Partial<React.ComponentProps<typeof DataPanel>> = {}) {
   return render(<DataPanel onAddFromNode={vi.fn()} onCreateMapFlow={vi.fn()} {...props} />);
@@ -42,7 +49,9 @@ function renderPanel(props: Partial<React.ComponentProps<typeof DataPanel>> = {}
 
 beforeEach(() => {
   deleteFile.mockClear();
-  dataStoreApi.setState({ tables: [table("ventas"), table("clientes")], deleteFile });
+  refreshMapFlows.mockClear();
+  loadDataFileMock.mockReset();
+  dataStoreApi.setState({ tables: [table("ventas"), table("clientes")], deleteFile, refreshMapFlows });
 });
 
 afterEach(() => {
@@ -272,11 +281,10 @@ describe("DataPanel upload notices", () => {
   };
 
   it("names the files left out by the per-minute limit and says to wait a minute", async () => {
-    const uploadFile = vi.fn(async (f: File) => {
+    loadDataFileMock.mockImplementation(async (f: File) => {
       if (/^a[0-6]\./.test(f.name)) throw new Error("ThrottlerException: Too Many Requests");
       return table(f.name);
     });
-    dataStoreApi.setState({ uploadFile });
     await upload(["a0", "a1", "a2", "a3", "a4", "a5", "a6", "ok"].map((n) => file(`${n}.csv`)));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(tp("sidebar.data.errors.uploadTitle", 7));
@@ -287,7 +295,7 @@ describe("DataPanel upload notices", () => {
   });
 
   it("recognises an HTTP 429 text too", async () => {
-    dataStoreApi.setState({ uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); }) });
+    loadDataFileMock.mockImplementation(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); });
     await upload([file("solo.csv")]);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("No se subió solo.csv");
@@ -295,9 +303,7 @@ describe("DataPanel upload notices", () => {
   });
 
   it("does not take a file name containing 429 for the rate limit", async () => {
-    dataStoreApi.setState({
-      uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 500 al subir ${f.name}`); }),
-    });
+    loadDataFileMock.mockImplementation(async (f: File) => { throw new Error(`Error 500 al subir ${f.name}`); });
     await upload([file("datos-429.csv")]);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).not.toHaveTextContent("Espera un minuto");
@@ -307,7 +313,7 @@ describe("DataPanel upload notices", () => {
     // Real server answer (400) for a broken .json upload.
     const server =
       'Invalid Input Error: Malformed JSON in file "./uploads/1797040589041-952e21d1-datos_429.json", at byte 2 in record/value 2: unexpected end of data. \n\nLINE 1: CREATE OR REPLACE TABLE "datos_429" AS SELECT * FROM read_json(\'./...\n                                                     ';
-    dataStoreApi.setState({ uploadFile: vi.fn(async () => { throw new Error(server); }) });
+    loadDataFileMock.mockImplementation(async () => { throw new Error(server); });
     await upload([file("datos_429.json")]);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(`${t("errors.fileRead.title", { format: "JSON" })}. ${t("errors.fileRead.hint")}`);
@@ -315,9 +321,7 @@ describe("DataPanel upload notices", () => {
   });
 
   it("keeps the too-big warning when another file of the batch fails to upload", async () => {
-    dataStoreApi.setState({
-      uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); }),
-    });
+    loadDataFileMock.mockImplementation(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); });
     await upload([file("enorme.csv", 600 * 1024 * 1024), file("bien.csv")]);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("enorme.csv");
@@ -325,13 +329,105 @@ describe("DataPanel upload notices", () => {
   });
 
   it("shows both problems when a batch has a too-big file and an unsupported one", async () => {
-    const uploadFile = vi.fn(async (f: File) => table(f.name));
-    dataStoreApi.setState({ uploadFile });
+    loadDataFileMock.mockImplementation(async (f: File) => table(f.name));
     await upload([file("enorme.csv", 600 * 1024 * 1024), file("notas.docx"), file("bien.csv")]);
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("enorme.csv");
     expect(dialog).toHaveTextContent("notas.docx");
-    expect(uploadFile).toHaveBeenCalledTimes(1);
+    expect(loadDataFileMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DataPanel batch upload", () => {
+  const file = (name: string) => new File(["x"], name, { type: "text/csv" });
+  const tableOf = (f: File) => table(f.name.replace(/\.csv$/, ""));
+  /** Uploads through the file input and reports how many times the table list changed meanwhile. */
+  const uploadCounting = async (files: File[]) => {
+    const user = userEvent.setup({ applyAccept: false });
+    const { container } = renderPanel();
+    let listChanges = 0;
+    let last = dataStoreApi.getState().tables;
+    const unsubscribe = dataStoreApi.subscribe(() => {
+      const next = dataStoreApi.getState().tables;
+      if (next !== last) listChanges += 1;
+      last = next;
+    });
+    await user.upload(container.querySelector("input[type='file']") as HTMLInputElement, files);
+    await waitFor(() => expect(screen.getByRole("button", { name: t("sidebar.data.upload") })).toBeInTheDocument());
+    unsubscribe();
+    return listChanges;
+  };
+
+  it("adds every table of a batch in one change of the list and asks for map suggestions once", async () => {
+    loadDataFileMock.mockImplementation(async (f: File) => tableOf(f));
+    const names = Array.from({ length: 23 }, (_, i) => `t${i + 1}`);
+    const listChanges = await uploadCounting(names.map((n) => file(`${n}.csv`)));
+    expect(loadDataFileMock).toHaveBeenCalledTimes(23);
+    expect(listChanges).toBe(1);
+    expect(refreshMapFlows).toHaveBeenCalledTimes(1);
+    // The tables that were there stay first; the new ones follow in the order the files were chosen.
+    expect(dataStoreApi.getState().tables.map((x) => x.name)).toEqual(["ventas", "clientes", ...names]);
+    expect(screen.getByText(tp("common.counts.tables", 25))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^t23 / })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the tables that did upload when a file in the middle fails, and still reports the failure", async () => {
+    loadDataFileMock.mockImplementation(async (f: File) => {
+      if (f.name === "roto.csv") throw new Error("Error 500 al subir roto.csv");
+      return tableOf(f);
+    });
+    const listChanges = await uploadCounting([file("uno.csv"), file("roto.csv"), file("dos.csv")]);
+    expect(listChanges).toBe(1);
+    expect(refreshMapFlows).toHaveBeenCalledTimes(1);
+    expect(dataStoreApi.getState().tables.map((x) => x.name)).toEqual(["ventas", "clientes", "uno", "dos"]);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(tp("sidebar.data.errors.uploadTitle", 1));
+  });
+
+  it("leaves the list alone and asks for nothing when every file fails", async () => {
+    loadDataFileMock.mockImplementation(async (f: File) => { throw new Error(`Error 500 al subir ${f.name}`); });
+    const before = dataStoreApi.getState().tables;
+    const listChanges = await uploadCounting([file("a.csv"), file("b.csv")]);
+    expect(listChanges).toBe(0);
+    expect(dataStoreApi.getState().tables).toBe(before);
+    expect(refreshMapFlows).not.toHaveBeenCalled();
+    expect(await screen.findByRole("dialog")).toHaveTextContent(tp("sidebar.data.errors.uploadTitle", 2));
+  });
+
+  it("replaces a table that comes back with a name already listed instead of listing it twice", async () => {
+    loadDataFileMock.mockImplementation(async () => table("ventas", { rowCount: 99 }));
+    const listChanges = await uploadCounting([file("ventas.csv"), file("otra.csv")]);
+    expect(listChanges).toBe(1);
+    const tables = dataStoreApi.getState().tables;
+    expect(tables.map((x) => x.name)).toEqual(["clientes", "ventas"]);
+    expect(tables[1].rowCount).toBe(99);
+  });
+
+  it("uploads a single file the same way", async () => {
+    loadDataFileMock.mockImplementation(async (f: File) => tableOf(f));
+    const listChanges = await uploadCounting([file("sola.csv")]);
+    expect(listChanges).toBe(1);
+    expect(refreshMapFlows).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /^sola / })).toBeInTheDocument();
+  });
+
+  it("uploads dropped files through the same batch", async () => {
+    loadDataFileMock.mockImplementation(async (f: File) => tableOf(f));
+    renderPanel();
+    let listChanges = 0;
+    let last = dataStoreApi.getState().tables;
+    const unsubscribe = dataStoreApi.subscribe(() => {
+      const next = dataStoreApi.getState().tables;
+      if (next !== last) listChanges += 1;
+      last = next;
+    });
+    fireEvent.drop(screen.getByRole("region", { name: t("sidebar.data.heading") }), {
+      dataTransfer: { files: [file("x.csv"), file("y.csv"), file("z.csv")] },
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: /^z / })).toBeInTheDocument());
+    unsubscribe();
+    expect(listChanges).toBe(1);
+    expect(refreshMapFlows).toHaveBeenCalledTimes(1);
   });
 });
 
