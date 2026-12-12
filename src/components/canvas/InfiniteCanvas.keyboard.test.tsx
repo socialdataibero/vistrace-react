@@ -679,6 +679,9 @@ describe("select several steps from the keyboard", () => {
     await act(async () => {});
     expect(onDeleteNode.mock.calls.map((call) => call[0])).toEqual([B]);
     expect([A, C].map(isSelected)).toEqual([true, true]);
+    // Focus leaves the deleted step for the next one, without taking the selection.
+    expect(document.activeElement).toBe(stepRoot(C));
+    expect(selected()).toEqual([true, false, true]);
   });
 
   /** Click on A, Shift+click on B and C, then Shift+click on C again: A and B stay selected, focus stays on C. */
