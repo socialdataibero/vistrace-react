@@ -94,22 +94,18 @@ function describeError(err: unknown): string {
   return hint ? `${title} ${hint}` : title;
 }
 
-/** Names up to this many characters fit the row whole; longer ones are cut in the middle and get a tooltip. */
-const SHORT_NAME_CHARS = 16;
-/** Characters of the end that stay visible: the server's "_1", "_2" suffix lives there. */
-const NAME_TAIL_CHARS = 8;
+/** The server's "_1", "_2" suffix for a repeated name: it stays visible when the rest is clipped. */
+const NAME_SUFFIX = /_\d{1,3}$/;
 
-/** Table name that, when it does not fit, loses its middle and keeps its end. Screen readers get the whole name. */
+/** Table name that, when it does not fit, loses its middle and keeps the server suffix. Screen readers get the whole name. */
 function TableName({ name }: { name: string }) {
-  if (name.length <= SHORT_NAME_CHARS) {
-    return <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{name}</span>;
-  }
+  const tail = NAME_SUFFIX.exec(name)?.[0] ?? "";
   return (
     <>
       <VisuallyHidden>{name}</VisuallyHidden>
-      <span aria-hidden="true" className="flex min-w-0 flex-1 text-xs font-medium text-ink">
-        <span className="truncate">{name.slice(0, -NAME_TAIL_CHARS)}</span>
-        <span className="flex-shrink-0">{name.slice(-NAME_TAIL_CHARS)}</span>
+      <span aria-hidden="true" className="flex min-w-0 flex-1 overflow-hidden text-xs font-medium text-ink">
+        <span className="truncate">{name.slice(0, name.length - tail.length)}</span>
+        {tail && <span className="flex-shrink-0">{tail}</span>}
       </span>
     </>
   );
@@ -396,7 +392,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                   return (
                     <div key={table.name} className="overflow-hidden rounded-lg border border-slate-200">
                       <div className="group flex items-center gap-1 px-1 py-1 hover:bg-surface-subtle focus-within:bg-surface-subtle">
-                        <Tooltip label={table.name} mode="description" disabled={table.name.length <= SHORT_NAME_CHARS}>
+                        <Tooltip label={table.name}>
                           <button
                             type="button"
                             ref={(el) => {

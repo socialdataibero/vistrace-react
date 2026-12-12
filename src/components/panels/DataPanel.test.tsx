@@ -212,7 +212,7 @@ describe("DataPanel long table names", () => {
     expect(row).toHaveAccessibleName(`${long} ${tp("sidebar.data.row.columns", 2)}`);
     // The end of the name (the server's _1 suffix) is its own, never-clipped piece.
     const tail = Array.from(container.querySelectorAll("[aria-hidden='true'] > span")).map((el) => el.textContent);
-    expect(tail.at(-1)).toBe(long.slice(-8));
+    expect(tail.at(-1)).toBe("_1");
     expect(tail.at(-1)).toMatch(/_1$/);
   });
 
@@ -241,13 +241,18 @@ describe("DataPanel long table names", () => {
     }
   });
 
-  it("does not open a tooltip for short names", () => {
+  it("also opens the tooltip for a short name, keeps its suffix apart and adds no description", () => {
     vi.useFakeTimers();
     try {
-      renderPanel();
-      fireEvent.pointerEnter(screen.getByRole("button", { name: /^ventas / }), { pointerType: "mouse" });
-      act(() => vi.advanceTimersByTime(300));
-      expect(document.querySelector(".vt-tooltip")).toBeNull();
+      dataStoreApi.setState({ tables: [table("estados_2")] });
+      const { container } = renderPanel();
+      const row = screen.getByRole("button", { name: /^estados_2 / });
+      expect(row).not.toHaveAttribute("aria-describedby");
+      const parts = Array.from(container.querySelectorAll("[aria-hidden='true'] > span")).map((el) => el.textContent);
+      expect(parts).toEqual(["estados", "_2"]);
+      fireEvent.pointerEnter(row, { pointerType: "mouse" });
+      act(() => vi.advanceTimersByTime(150));
+      expect(document.querySelector(".vt-tooltip")?.textContent).toBe("estados_2");
     } finally {
       vi.useRealTimers();
     }
