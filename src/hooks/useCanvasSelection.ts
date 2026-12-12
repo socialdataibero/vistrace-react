@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CanvasFrame } from "@/types/canvas";
 import { DAGNode } from "@/engine/types";
 import {
@@ -57,7 +57,7 @@ export function useCanvasSelection({
   const marqueeBaseSelectionRef = useRef<string[]>([]);
   // The selection last built from the keyboard (Shift+Space, Ctrl/⌘+A). While the selection still is that
   // one, keyboard focus moving to another step does not replace it. Any other selection change (a click, a
-  // marquee, Escape, a deleted step, a new step…) makes the two differ, so the usual rule applies again.
+  // marquee, Escape, a deleted selected step, a new step…) forgets it, so the usual rule applies again.
   const keyboardSelectionRef = useRef<string[] | null>(null);
 
   const selectedFrameId = useMemo(
@@ -76,6 +76,13 @@ export function useCanvasSelection({
 
     return selectedNodeId && visibleNodes[selectedNodeId] ? [selectedNodeId] : [];
   }, [rawSelectedNodeIds, selectedNodeId, visibleNodes]);
+
+  // Once the selection is no longer the one built from the keyboard, forget it: if the same steps are selected
+  // again some other way, focus moving to another step replaces them as usual.
+  useEffect(() => {
+    const kept = keyboardSelectionRef.current;
+    if (kept && !haveSameMembers(kept, selectedNodeIds)) keyboardSelectionRef.current = null;
+  }, [selectedNodeIds]);
 
   const setSelectedFrameId = useCallback((frameId: string | null) => {
     setRawSelectedFrameId(frameId);

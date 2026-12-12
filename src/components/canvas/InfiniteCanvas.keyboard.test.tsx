@@ -384,6 +384,19 @@ describe("select several steps from the keyboard", () => {
     expect(selected()).toEqual([false, false, true]);
   });
 
+  it("a selection changed any other way is forgotten, even if it later comes back the same", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    // Another way of changing the selection (here, the store), then the same selection again.
+    const { result, unmount } = renderHook(() => useUIStore((state) => state));
+    act(() => result.current.setSelectedNode(null));
+    act(() => result.current.setSelectedNode(A));
+    unmount();
+    focusStep(B);
+    expect(selected()).toEqual([false, true, false]);
+  });
+
   it("Shift+Space on a step does not start the temporary hand, a held key toggles once, and plain Space still pans", () => {
     renderCanvas();
     const background = document.querySelector<HTMLElement>(".canvas-bg")!;
