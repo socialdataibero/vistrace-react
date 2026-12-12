@@ -2,13 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { t } from "@/i18n";
 import { generateChartCode, type ChartCodeResult } from "./program/generate";
 import { prepareRows } from "./sandbox/sandboxProtocol";
 import type { ChartSettings } from "./chartSettings";
 import { getChartSetupMessage } from "./chartUtils";
 import { getChartCatalogEntry } from "@/lib/chartCatalog";
+import { getIncompatibleChartConfigPatch } from "@/lib/chartFields";
 import { computePlotSize } from "@/lib/chartBarUtils";
 import type { ChartConfig, ColumnInfo } from "@/types/nodes";
 import type { DAGNode } from "@/engine/types";
@@ -308,6 +309,26 @@ describe("ChartNode code tab", () => {
     fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
     fireEvent.click(screen.getByRole("button", { name: t("charts.code.run") }));
     expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("autofill writes only columns the selectors of the type list, and leaves a filled field alone", () => {
+    const entry = getChartCatalogEntry("horizontal-bar", "barX");
+    const columns = upstream.result.columns as ColumnInfo[];
+    updateNodeConfig.mockClear();
+    render(<ChartNodeBody node={node({ chartType: "barX", chartCatalogId: "horizontal-bar" })} />);
+    const written = Object.assign({}, ...patches()) as Record<string, unknown>;
+    expect(getIncompatibleChartConfigPatch({ chartType: "barX", chartCatalogId: "horizontal-bar", ...written } as ChartConfig, entry, columns)).toEqual({});
+    expect(written).not.toHaveProperty("xColumn");
+
+    cleanup();
+    updateNodeConfig.mockClear();
+    render(<ChartNodeBody node={node({ chartType: "bar", chartCatalogId: "vertical-bar", xColumn: "fecha", yColumn: "v" })} />);
+    for (const patch of patches()) expect(patch).not.toHaveProperty("xColumn");
+
+    cleanup();
+    updateNodeConfig.mockClear();
+    render(<ChartNodeBody node={node({ chartType: "barX", chartCatalogId: "horizontal-bar", xColumn: "fecha" })} />);
+    for (const patch of patches()) expect(patch).not.toHaveProperty("xColumn");
   });
 
   it("changing a column in «Datos» never writes the code", () => {
