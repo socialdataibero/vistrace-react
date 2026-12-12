@@ -8,11 +8,22 @@ import {
 } from "@/lib/contextMenuActions";
 import { getStepDisplayName } from "@/lib/stepDisplayName";
 import { getInputPortCount } from "@/lib/inputPorts";
-import { t } from "@/i18n";
+import type { ConnectTarget } from "@/lib/connectTargets";
+import type { ContextMenuItem } from "@/lib/contextMenu";
+import { getNodeKindIcon } from "@/lib/nodeKinds";
+import { t, type MessageKey } from "@/i18n";
 import { getFrameMenuTitle, getMenuScope, getMenuTitle } from "@/lib/contextMenuLabels";
 
 interface UseCanvasContextMenusParams {
   nodeContextMenuNodeId: string | null;
+  /** "connect": the step menu shows the steps the step can be connected to instead of its actions. */
+  nodeContextMenuView?: "actions" | "connect";
+  /** Where the step of the menu can be connected (src/lib/connectTargets.ts). */
+  connectTargets?: ConnectTarget[];
+  /** Switches the step menu to the "connect" view. Without it the menu has no «Conectar con…». */
+  onOpenConnectView?: () => void;
+  /** Connects two steps, closes the menu and says so. */
+  onConnect?: (fromNodeId: string, toNodeId: string, toInputIndex: number) => void;
   frameContextMenuFrameId: string | null;
   edgeContextMenuEdgeId: string | null;
   /** Connections between the steps on view. */
@@ -38,8 +49,22 @@ interface UseCanvasContextMenusParams {
   closeMenus: () => void;
 }
 
+/** Name of a target in the "connect" view: the step, its input when it has two, and what it would replace. */
+function connectTargetLabel(target: ConnectTarget, visibleNodes: Record<string, DAGNode>): string {
+  const to = getStepDisplayName(visibleNodes[target.nodeId]);
+  const old = target.replacesFromNodeId ? getStepDisplayName(visibleNodes[target.replacesFromNodeId]) : null;
+  if (target.inputCount < 2) return old ? t("canvas.connect.targetReplaces", { to, old }) : to;
+  const side = target.inputIndex === 0 ? "Left" : "Right";
+  if (!old) return t(`canvas.connect.target${side}` satisfies MessageKey, { to });
+  return t(`canvas.connect.target${side}Replaces` satisfies MessageKey, { to, old });
+}
+
 export function useCanvasContextMenus({
   nodeContextMenuNodeId,
+  nodeContextMenuView = "actions",
+  connectTargets = [],
+  onOpenConnectView,
+  onConnect,
   frameContextMenuFrameId,
   edgeContextMenuEdgeId,
   edges,
@@ -70,13 +95,31 @@ export function useCanvasContextMenus({
     [nodeContextScope.length]
   );
 
+  const connectView = nodeContextMenuView === "connect" && Boolean(nodeContextMenuNodeId);
+
   const nodeContextMenuTitle = useMemo(
-    () => getMenuTitle(nodeMenuScope),
-    [nodeMenuScope]
+    () =>
+      connectView && nodeContextMenuNodeId
+        ? t("canvas.connect.title", { from: getStepDisplayName(visibleNodes[nodeContextMenuNodeId]) })
+        : getMenuTitle(nodeMenuScope),
+    [connectView, nodeContextMenuNodeId, nodeMenuScope, visibleNodes]
   );
 
   const nodeContextMenuItems = useMemo(() => {
     if (!nodeContextMenuNodeId) return [];
+
+    // «Conectar con…» was chosen: the menu lists where the step can be connected, nothing else.
+    if (connectView) {
+      return connectTargets.map((target): ContextMenuItem => {
+        const node = visibleNodes[target.nodeId];
+        return {
+          type: "item",
+          icon: node ? getNodeKindIcon(node.type, node.config) : undefined,
+          label: connectTargetLabel(target, visibleNodes),
+          onSelect: () => onConnect?.(nodeContextMenuNodeId, target.nodeId, target.inputIndex),
+        };
+      });
+    }
 
     const createConnectedNode = (type: NodeType) => {
       const node = visibleNodes[nodeContextMenuNodeId];
@@ -120,6 +163,7 @@ export function useCanvasContextMenus({
       scope: nodeMenuScope,
       incomingConnections,
       outgoingConnections,
+      onConnect: onOpenConnectView && connectTargets.length > 0 ? onOpenConnectView : undefined,
       onDuplicate: () => {
         handleDuplicateSelection(getSelectionScope(nodeContextMenuNodeId));
         closeMenus();
@@ -157,6 +201,8 @@ export function useCanvasContextMenus({
     addDownstreamNode,
     addEdge,
     closeMenus,
+    connectTargets,
+    connectView,
     copyNodeLink,
     edges,
     getSelectionScope,
@@ -167,6 +213,8 @@ export function useCanvasContextMenus({
     nodeContextMenuNodeId,
     nodeMenuScope,
     nodePositions,
+    onConnect,
+    onOpenConnectView,
     onRemoveEdge,
     visibleNodes,
   ]);

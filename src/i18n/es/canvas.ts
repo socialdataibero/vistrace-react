@@ -40,6 +40,18 @@ export const canvas = {
     removeIncomingEdge: "Quitar conexión desde «{from}»",
     removeOutgoingEdge: "Quitar conexión hacia «{to}»",
     removeOutgoingEdgeInput: "Quitar conexión hacia «{to}», entrada {n}",
+    connectTo: "Conectar con…",
+  },
+  connect: {
+    title: "Conectar «{from}» con…",
+    targetReplaces: "{to} (reemplaza la conexión desde «{old}»)",
+    targetLeft: "{to}, entrada 1 (tabla izquierda)",
+    targetRight: "{to}, entrada 2 (tabla derecha)",
+    targetLeftReplaces: "{to}, entrada 1 (tabla izquierda; reemplaza la conexión desde «{old}»)",
+    targetRightReplaces: "{to}, entrada 2 (tabla derecha; reemplaza la conexión desde «{old}»)",
+    done: "Se conectó «{from}» con «{to}».",
+    doneInput: "Se conectó «{from}» con «{to}», en la entrada {n}.",
+    failed: "No se pudo conectar «{from}» con «{to}».",
   },
   edge: {
     removed: "Se quitó la conexión de «{from}» a «{to}».",
@@ -107,7 +119,7 @@ export const canvas = {
     connect: "Conectar pasos",
     connectGesture: "Arrastrar desde el punto de salida de un paso hasta otro paso",
     connectKeyboard:
-      "no hay equivalente para conectar dos pasos que ya existen; para crear un paso ya conectado usa «Agregar paso después de…» en el paso",
+      "lleva el foco al paso de origen con Tab, abre su menú con Mayús + F10 o la tecla de menú, elige «Conectar con…» y luego el paso de destino",
     removeConnection: "Quitar una conexión",
     removeConnectionGesture: "Clic sobre la conexión y luego Supr o Retroceso; o clic derecho sobre ella",
     removeConnectionKeyboard:

@@ -132,3 +132,56 @@ describe("useCanvasContextMenus — the other end of the connections (U12)", () 
     expect(params.closeMenus).toHaveBeenCalled();
   });
 });
+
+describe("useCanvasContextMenus — «Conectar con…» (U12)", () => {
+  const labelsOf = (items: ReturnType<typeof useCanvasContextMenus>["nodeContextMenuItems"]) =>
+    items.flatMap((item) => (item.type === "item" ? [item.label] : []));
+  const targets = [
+    { nodeId: "bbbbb-2", inputIndex: 0, inputCount: 1, replacesFromNodeId: null },
+    { nodeId: "ccccc-3", inputIndex: 0, inputCount: 2, replacesFromNodeId: "bbbbb-2" },
+    { nodeId: "ccccc-3", inputIndex: 1, inputCount: 2, replacesFromNodeId: null },
+  ];
+  const JOIN = `${t("nodes.defaultNames.join")}_ccccc`;
+  const TABLE = `${t("nodes.defaultNames.table")}_bbbbb`;
+
+  it("offers «Conectar con…» only for one step with somewhere to connect, and it opens the list without closing the menu", () => {
+    const onOpenConnectView = vi.fn();
+    const { params, result } = setup({ nodeContextMenuNodeId: "aaaaa-1", connectTargets: targets, onOpenConnectView });
+    const item = result.current.nodeContextMenuItems.find(
+      (candidate) => candidate.type === "item" && candidate.label === t("canvas.contextMenu.connectTo")
+    );
+    if (!item || item.type !== "item") throw new Error("no «Conectar con…»");
+    item.onSelect();
+    expect(onOpenConnectView).toHaveBeenCalledTimes(1);
+    expect(params.closeMenus).not.toHaveBeenCalled();
+
+    const none = setup({ nodeContextMenuNodeId: "aaaaa-1", connectTargets: [], onOpenConnectView });
+    expect(labelsOf(none.result.current.nodeContextMenuItems)).not.toContain(t("canvas.contextMenu.connectTo"));
+    const selection = setup({
+      nodeContextMenuNodeId: "aaaaa-1",
+      connectTargets: targets,
+      onOpenConnectView,
+      getSelectionScope: () => ["aaaaa-1", "bbbbb-2"],
+    });
+    expect(labelsOf(selection.result.current.nodeContextMenuItems)).not.toContain(t("canvas.contextMenu.connectTo"));
+  });
+
+  it("the connect view is titled with the step and lists each target input with what it would replace", () => {
+    const onConnect = vi.fn();
+    const { result } = setup({
+      nodeContextMenuNodeId: "aaaaa-1",
+      nodeContextMenuView: "connect",
+      connectTargets: targets,
+      onConnect,
+    });
+    expect(result.current.nodeContextMenuTitle).toBe(t("canvas.connect.title", { from: "juegos" }));
+    expect(labelsOf(result.current.nodeContextMenuItems)).toEqual([
+      TABLE,
+      t("canvas.connect.targetLeftReplaces", { to: JOIN, old: TABLE }),
+      t("canvas.connect.targetRight", { to: JOIN }),
+    ]);
+    const last = result.current.nodeContextMenuItems[2];
+    if (last.type === "item") last.onSelect();
+    expect(onConnect).toHaveBeenCalledWith("aaaaa-1", "ccccc-3", 1);
+  });
+});

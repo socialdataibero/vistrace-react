@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import type { DAGEdge, DAGNode } from "@/engine/types";
@@ -72,6 +73,7 @@ function renderCanvas(specs: Spec[] = [{ id: A }, { id: B }, { id: C }], edges: 
 }
 
 const stepRoot = (id: string) => document.querySelector<HTMLElement>(`[data-node-id="${id}"]`)!;
+const isSelected = (id: string) => stepRoot(id).classList.contains("selected");
 /** What Tab does when it reaches a step: keyboard focus on its root. */
 const focusStep = (id: string) => act(() => stepRoot(id).focus());
 /** Text of the polite live region of the canvas. */
@@ -98,6 +100,98 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   dagStoreApi.setState({ nodes: {}, edges: [] });
+});
+
+describe("connect two existing steps from the step menu", () => {
+  const connectItem = () => screen.getByRole("menuitem", { name: t("canvas.contextMenu.connectTo") });
+
+  it("Shift+F10 → «Conectar con…» → target: connects, says so and returns focus to the source step", async () => {
+    const user = userEvent.setup();
+    renderCanvas();
+    await openStepMenu(A);
+    act(() => connectItem().focus());
+    await user.keyboard("{Enter}");
+    await act(async () => {});
+    expect(screen.getByRole("menu", { name: t("canvas.connect.title", { from: NAME(A) }) })).toBeTruthy();
+    const targets = screen.getAllByRole("menuitem");
+    expect(targets.map((item) => item.textContent)).toEqual([NAME(B), NAME(C)]);
+    expect(targets[0]).toHaveFocus();
+    await user.keyboard("{ArrowDown}{Enter}");
+    await act(async () => {});
+    expect(edgesNow()).toEqual([{ fromNodeId: A, toNodeId: C, toInputIndex: 0 }]);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(stepRoot(A));
+    expect(isSelected(A)).toBe(true);
+    expect(status()).toBe(t("canvas.connect.done", { from: NAME(A), to: NAME(C) }));
+  });
+
+  it("Escape in the list closes it without connecting and returns focus to the step", async () => {
+    const user = userEvent.setup();
+    renderCanvas();
+    await openStepMenu(A);
+    fireEvent.click(connectItem());
+    await act(async () => {});
+    expect(screen.getAllByRole("menuitem")[0]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await act(async () => {});
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(edgesNow()).toEqual([]);
+    expect(document.activeElement).toBe(stepRoot(A));
+  });
+
+  it("never offers a «Fuente de datos», a step that would close a cycle, or the input it already feeds; a taken input says what it replaces", async () => {
+    renderCanvas(
+      [{ id: A, type: "from", config: { tableName: "ventas" } }, { id: B }, { id: C }],
+      [
+        { id: "e-ab", fromNodeId: A, toNodeId: B, toInputIndex: 0 },
+        { id: "e-bc", fromNodeId: B, toNodeId: C, toInputIndex: 0 },
+      ]
+    );
+    // From C: A is a source and B is upstream of C, so there is nowhere to connect and no item.
+    await openStepMenu(C);
+    expect(screen.queryByRole("menuitem", { name: t("canvas.contextMenu.connectTo") })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await act(async () => {});
+    // From A: it already feeds B, and C's only input is taken by B.
+    await openStepMenu(A);
+    fireEvent.click(connectItem());
+    await act(async () => {});
+    const targets = screen.getAllByRole("menuitem");
+    expect(targets.map((item) => item.textContent)).toEqual([t("canvas.connect.targetReplaces", { to: NAME(C), old: NAME(B) })]);
+    fireEvent.click(targets[0]);
+    await act(async () => {});
+    expect(edgesNow()).toEqual([
+      { fromNodeId: A, toNodeId: B, toInputIndex: 0 },
+      { fromNodeId: A, toNodeId: C, toInputIndex: 0 },
+    ]);
+  });
+
+  it("a step with two inputs is offered once per input, and the chosen input is the one connected and announced", async () => {
+    renderCanvas([{ id: A }, { id: B }, { id: C, type: "join" }], [{ id: "e-bc", fromNodeId: B, toNodeId: C, toInputIndex: 0 }]);
+    await openStepMenu(A);
+    fireEvent.click(connectItem());
+    await act(async () => {});
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      NAME(B),
+      t("canvas.connect.targetLeftReplaces", { to: NAME(C, "join"), old: NAME(B) }),
+      t("canvas.connect.targetRight", { to: NAME(C, "join") }),
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: t("canvas.connect.targetRight", { to: NAME(C, "join") }) }));
+    await act(async () => {});
+    expect(edgesNow()).toHaveLength(2);
+    expect(edgesNow()).toContainEqual({ fromNodeId: A, toNodeId: C, toInputIndex: 1 });
+    expect(status()).toBe(t("canvas.connect.doneInput", { from: NAME(A), to: NAME(C, "join"), n: 2 }));
+  });
+
+  it("the menu of a selection of several steps has no «Conectar con…»", async () => {
+    renderCanvas();
+    fireEvent.click(stepRoot(A));
+    fireEvent.click(stepRoot(B), { shiftKey: true });
+    fireEvent.keyDown(stepRoot(B), { key: "F10", shiftKey: true });
+    await act(async () => {});
+    expect(screen.getByRole("menu", { name: t("canvas.contextMenu.selectionTitle") })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: t("canvas.contextMenu.connectTo") })).toBeNull();
+  });
 });
 
 describe("every connection of a step is reachable from its menu", () => {

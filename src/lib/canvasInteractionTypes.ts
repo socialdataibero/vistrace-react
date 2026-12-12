@@ -23,6 +23,8 @@ export type NodeContextMenuState = {
   x: number;
   y: number;
   nodeId: string;
+  /** "connect": the menu lists the steps this one can be connected to (opened from «Conectar con…»). */
+  view?: "connect";
 };
 
 export type FrameContextMenuState = {

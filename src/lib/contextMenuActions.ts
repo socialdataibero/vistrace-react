@@ -1,4 +1,4 @@
-import { LuUnlink } from "react-icons/lu";
+import { LuSpline, LuUnlink } from "react-icons/lu";
 import { createContextMenuSeparator, ContextMenuItem } from "@/lib/contextMenu";
 import {
   getCopyLabel,
@@ -94,6 +94,8 @@ interface BuildNodeContextMenuItemsParams {
   incomingConnections?: IncomingConnectionItem[];
   /** Outgoing connections of the step (single step only): one «Quitar conexión hacia…» item each. */
   outgoingConnections?: OutgoingConnectionItem[];
+  /** Opens the list of steps this one can be connected to (single step only). Without it there is no «Conectar con…». */
+  onConnect?: () => void;
 }
 
 export function buildNodeContextMenuItems({
@@ -108,11 +110,15 @@ export function buildNodeContextMenuItems({
   onDelete,
   incomingConnections = [],
   outgoingConnections = [],
+  onConnect,
 }: BuildNodeContextMenuItemsParams): ContextMenuItem[] {
   const hints = shortcutHints();
   const connectionEntries: ContextMenuItem[] =
     scope === "node"
       ? [
+          ...(onConnect
+            ? [{ type: "item", icon: LuSpline, label: t("canvas.contextMenu.connectTo"), onSelect: onConnect } satisfies ContextMenuItem]
+            : []),
           ...incomingConnections.map((connection): ContextMenuItem => ({
             type: "item",
             icon: LuUnlink,

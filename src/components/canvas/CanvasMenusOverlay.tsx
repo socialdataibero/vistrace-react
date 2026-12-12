@@ -27,6 +27,11 @@ interface CanvasMenusOverlayProps {
     x: number;
     y: number;
   } | null;
+  /**
+   * "connect": the step menu lists where the step can be connected. Each view is mounted as its own menu,
+   * so focus goes to its first item (a menu that only swapped its items would lose focus to the step).
+   */
+  nodeContextMenuView?: "actions" | "connect";
   nodeContextMenuTitle: string;
   nodeContextMenuItems: ContextMenuItem[];
   frameContextMenuTitle: string;
@@ -85,6 +90,7 @@ export default function CanvasMenusOverlay({
   nodeContextMenu,
   frameContextMenu,
   edgeContextMenu = null,
+  nodeContextMenuView = "actions",
   nodeContextMenuTitle,
   nodeContextMenuItems,
   frameContextMenuTitle,
@@ -98,8 +104,9 @@ export default function CanvasMenusOverlay({
   const open = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu || edgeContextMenu);
   const { returnFocusRef, focusHandlers } = useMenuFocusReturn(open);
 
-  // The step menu grows with the connections of the step: keep it whole inside the window (same rule as
-  // the add-step menu), so every item can be seen when it is reached with the arrow keys.
+  // The step menu grows with the connections of the step and its "connect" view can be long: keep it whole
+  // inside the window (same rule as the add-step menu), so every item can be seen when it is reached with
+  // the arrow keys.
   const nodeMenuHostRef = useRef<HTMLDivElement>(null);
   const nodeMenuX = nodeContextMenu?.x;
   const nodeMenuY = nodeContextMenu?.y;
@@ -114,7 +121,7 @@ export default function CanvasMenusOverlay({
     const overflowX = rect.right - (window.innerWidth - VIEWPORT_MARGIN);
     if (overflowY > 0) menu.style.top = `${Math.max(VIEWPORT_MARGIN, nodeMenuY - overflowY)}px`;
     if (overflowX > 0) menu.style.left = `${Math.max(VIEWPORT_MARGIN, nodeMenuX - overflowX)}px`;
-  }, [nodeMenuX, nodeMenuY, nodeMenuItemCount]);
+  }, [nodeMenuX, nodeMenuY, nodeContextMenuView, nodeMenuItemCount]);
 
   return (
     <>
@@ -136,9 +143,12 @@ export default function CanvasMenusOverlay({
       {nodeContextMenu ? (
         <div {...focusHandlers} ref={nodeMenuHostRef}>
           <ContextMenu
+            key={nodeContextMenuView}
             title={nodeContextMenuTitle}
             items={nodeContextMenuItems}
-            className="context-menu absolute z-50 max-h-[min(80vh,36rem)] overflow-y-auto"
+            className={`context-menu absolute z-50 max-h-[min(80vh,36rem)] overflow-y-auto${
+              nodeContextMenuView === "connect" ? " max-w-[22rem]" : ""
+            }`}
             style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
             onClick={(event) => event.stopPropagation()}
             onClose={onCloseMenus}

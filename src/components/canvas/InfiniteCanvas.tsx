@@ -15,6 +15,7 @@ import { NodeConfig, NodeType } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
 import { t } from "@/i18n";
 import { getStepDisplayName } from "@/lib/stepDisplayName";
+import { listConnectTargets } from "@/lib/connectTargets";
 import { CONTEXT_MENU_NODE_GROUPS, NODE_SHORTCUTS, type AddNodeHandler } from "@/lib/nodeConfig";
 import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
 import {
@@ -446,6 +447,10 @@ export default function InfiniteCanvas({
   // Where EdgeRenderer draws the connections' hit paths: above the frames, under the steps.
   const [edgeHitHost, setEdgeHitHost] = useState<HTMLDivElement | null>(null);
 
+  const announce = useCallback((text: string) => {
+    setAnnouncement((current) => ({ token: current.token + 1, text }));
+  }, []);
+
   const removeConnection = useCallback((edgeId: string) => {
     const edge = edges.find((candidate) => candidate.id === edgeId);
     if (!edge) return;
@@ -455,8 +460,30 @@ export default function InfiniteCanvas({
     });
     removeEdge(edgeId);
     setSelectedEdgeId(null);
-    setAnnouncement((current) => ({ token: current.token + 1, text: message }));
-  }, [edges, nodes, removeEdge, setSelectedEdgeId]);
+    announce(message);
+  }, [announce, edges, nodes, removeEdge, setSelectedEdgeId]);
+
+  // Keyboard path of dragging from the output port: the step menu's «Conectar con…» lists these targets
+  // and connects with the same store action the drop uses.
+  const connectMenuNodeId = nodeContextMenu?.nodeId ?? null;
+  const connectTargets = React.useMemo(
+    () => (connectMenuNodeId ? listConnectTargets({ sourceId: connectMenuNodeId, nodes: visibleNodes, edges }) : []),
+    [connectMenuNodeId, edges, visibleNodes]
+  );
+
+  const openConnectView = useCallback(() => {
+    setNodeContextMenu((menu) => (menu ? { ...menu, view: "connect" } : menu));
+  }, [setNodeContextMenu]);
+
+  const connectSteps = useCallback((fromNodeId: string, toNodeId: string, toInputIndex: number) => {
+    const names = { from: getStepDisplayName(nodes[fromNodeId]), to: getStepDisplayName(nodes[toNodeId]) };
+    const twoInputs = getInputPortCount(nodes[toNodeId]?.type ?? "") > 1;
+    const edgeId = presentationMode ? null : addEdge(fromNodeId, toNodeId, toInputIndex);
+    closeMenus();
+    if (!edgeId) announce(t("canvas.connect.failed", names));
+    else if (twoInputs) announce(t("canvas.connect.doneInput", { ...names, n: toInputIndex + 1 }));
+    else announce(t("canvas.connect.done", names));
+  }, [addEdge, announce, closeMenus, nodes, presentationMode]);
 
   // A connection stays picked only while it is on view.
   useEffect(() => {
@@ -706,6 +733,10 @@ export default function InfiniteCanvas({
     edgeContextMenuItems,
   } = useCanvasContextMenus({
     nodeContextMenuNodeId: nodeContextMenu?.nodeId ?? null,
+    nodeContextMenuView: nodeContextMenu?.view === "connect" ? "connect" : "actions",
+    connectTargets,
+    onOpenConnectView: openConnectView,
+    onConnect: connectSteps,
     frameContextMenuFrameId: frameContextMenu?.frameId ?? null,
     edgeContextMenuEdgeId: edgeContextMenu?.edgeId ?? null,
     edges: visibleEdges,
@@ -830,6 +861,7 @@ export default function InfiniteCanvas({
         nodeContextMenu={nodeContextMenu}
         frameContextMenu={frameContextMenu}
         edgeContextMenu={edgeContextMenu}
+        nodeContextMenuView={nodeContextMenu?.view === "connect" ? "connect" : "actions"}
         nodeContextMenuTitle={nodeContextMenuTitle}
         nodeContextMenuItems={nodeContextMenuItems}
         frameContextMenuTitle={frameContextMenuTitle}
