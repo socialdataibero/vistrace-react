@@ -117,6 +117,20 @@ export default function TablePreview({
   const [colMenu, setColMenu] = useState<ColumnContextMenu | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+
+  // Measures whether the rows or columns do not fit: only then does the area need a stop in the Tab order.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [result, maxRows, fillAvailableHeight, initialVisibleRows]);
 
   const closeMenu = useCallback(() => setColMenu(null), []);
   const onMenuKeyDown = useMenuKeyboard({
@@ -225,10 +239,11 @@ export default function TablePreview({
             }
       }
     >
-      {/* Without sortable headers nothing inside takes focus: the scrolling area itself must, or the keyboard cannot reach the rows that do not fit. */}
+      {/* Without sortable headers nothing inside takes focus: when the rows do not fit, the scrolling area itself must, or the keyboard cannot reach them. */}
       <div
+        ref={scrollRef}
         className="subtle-scrollbar min-h-0 flex-1 overflow-auto"
-        {...(onSort ? {} : { tabIndex: 0, role: "region", "aria-label": t("nodes.preview.scrollRegion") })}
+        {...(onSort || !overflows ? {} : { tabIndex: 0, role: "region", "aria-label": t("nodes.preview.scrollRegion") })}
       >
         <table className="preview-table">
           <thead>

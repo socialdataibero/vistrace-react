@@ -34,12 +34,21 @@ describe("TablePreview", () => {
     expect(screen.getByText("3 filas")).toBeInTheDocument();
   });
 
+  it("adds no tab stop to a table without sort buttons that fits without scrolling", () => {
+    render(<TablePreview result={makeResult(3)} readOnly />);
+    expect(screen.queryByRole("region", { name: t("nodes.preview.scrollRegion") })).not.toBeInTheDocument();
+  });
+
   it("makes the scrolling area reachable with the keyboard when there are no sort buttons inside", () => {
+    const heights = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(500);
+    const visible = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
     const { rerender } = render(<TablePreview result={makeResult(30)} readOnly presentation />);
     const region = screen.getByRole("region", { name: t("nodes.preview.scrollRegion") });
     expect(region).toHaveAttribute("tabindex", "0");
     rerender(<TablePreview result={makeResult(30)} onSort={vi.fn()} />);
     expect(screen.queryByRole("region", { name: t("nodes.preview.scrollRegion") })).not.toBeInTheDocument();
+    heights.mockRestore();
+    visible.mockRestore();
   });
 
   it("makes sortable headers buttons with aria-sort", () => {
