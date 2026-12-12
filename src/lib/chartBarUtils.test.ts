@@ -30,6 +30,12 @@ describe("getXTickRotationForLabels", () => {
     expect(getXTickRotationForLabels(Array.from({ length: 9 }, (_, i) => `e${i}`), 2000)).toBe(-45);
   });
 
+  it("takes the room of the y axis off the width, so five names of 12 characters turn when the figures are long", () => {
+    const names = ["abcdefghijkl", "bcdefghijklm", "cdefghijklmn", "defghijklmno", "efghijklmnop"];
+    expect(getXTickRotationForLabels(names, 451)).toBe(0);
+    expect(getXTickRotationForLabels(names, 451, 80)).toBe(-45);
+  });
+
   it("counts each name once", () => {
     expect(getXTickRotationForLabels(["Sí", "Sí", "Sí", "No"], 400)).toBe(0);
   });
