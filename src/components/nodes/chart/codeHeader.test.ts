@@ -888,6 +888,8 @@ describe("the notes from the frame's numbers (rule 2 and problem 7)", () => {
     const text = describeCodeStepNote({ kind: "reduced", percent: 40, atMinimum: true });
     expect(text).toContain("aun así no cabe");
     expect(text).not.toContain("para caber");
+    expect(text).toContain("puede verse cortada");
+    expect(text).not.toContain("se ve cortada");
   });
 
   it("the four examples of the contract", () => {
