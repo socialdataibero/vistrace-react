@@ -57,7 +57,7 @@ interface UseCanvasPointerHandlersParams {
   screenToCanvas: (screenX: number, screenY: number) => CanvasPoint;
   getNodeRect: (nodeId: string) => SelectionRect | null;
   getMinNodeWidth: (type: string) => number;
-  minNodeHeight: number;
+  getMinNodeHeight: (type: string) => number;
   rectanglesOverlap: (
     a: { x: number; y: number; width: number; height: number },
     b: { x: number; y: number; width: number; height: number },
@@ -113,7 +113,7 @@ export function useCanvasPointerHandlers({
   screenToCanvas,
   getNodeRect,
   getMinNodeWidth,
-  minNodeHeight,
+  getMinNodeHeight,
   rectanglesOverlap,
   addEdge,
   onMoveFrame,
@@ -244,7 +244,7 @@ export function useCanvasPointerHandlers({
         dragStartNodeSize,
         canvasPos,
         minWidth: getMinNodeWidth(nodeType),
-        minHeight: minNodeHeight,
+        minHeight: getMinNodeHeight(nodeType),
       });
 
       onNodeResize(
@@ -301,7 +301,7 @@ export function useCanvasPointerHandlers({
     isPanning,
     lastMouse,
     marqueeStart,
-    minNodeHeight,
+    getMinNodeHeight,
     nodes,
     onMoveFrame,
     onNodeMove,

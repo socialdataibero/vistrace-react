@@ -8,6 +8,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
 import { getDefaultNodeConfig } from "@/lib/nodeConfig";
 import type { NodeConfig, NodeType } from "@/types/nodes";
+import { getCanvasNodeHeight } from "@/lib/canvasLayout";
 import InfiniteCanvas from "./InfiniteCanvas";
 
 // The real nodes layer, but it keeps the add callback InfiniteCanvas hands it, so a test can call it the
@@ -709,5 +710,18 @@ describe("InfiniteCanvas — a presentation opens framed on its page", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("InfiniteCanvas — mouse resize never goes under the size a step is drawn at", () => {
+  it.each(["w", "nw", "sw", "n"])("dragging the %s handle all the way in stops at 300 wide and the base height", (direction) => {
+    const onNodeResize = vi.fn();
+    renderCanvas({ nodeSizes: { "aaaaa-1": { width: 500, height: 600 } }, onNodeResize });
+    const handle = stepRoot("aaaaa-1")!.querySelector<HTMLElement>(`.resize-${direction}`)!;
+    fireEvent.mouseDown(handle, { clientX: 100, clientY: 100 });
+    fireEvent.mouseMove(handle, { clientX: 100 + 900, clientY: 100 + 900 });
+    const [, size] = onNodeResize.mock.calls.at(-1)!;
+    expect(size.width).toBeGreaterThanOrEqual(300);
+    expect(size.height).toBeGreaterThanOrEqual(getCanvasNodeHeight("table", "", {}));
   });
 });

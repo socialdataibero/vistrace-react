@@ -49,7 +49,6 @@ const MIN_NODE_WIDTH: Partial<Record<string, number>> = {
   chart: 640,
 };
 const DEFAULT_MIN_NODE_WIDTH = 260;
-const MIN_NODE_HEIGHT = 140;
 /** Every step is drawn at least this wide (`.data-node` in globals.css): the keyboard never goes under it. */
 const DRAWN_MIN_NODE_WIDTH = 300;
 /** Wait before announcing a keyboard resize, so a held key is announced once, with the final size. */
@@ -65,6 +64,11 @@ function getNodeHeight(type: string): number {
 
 function getMinNodeWidth(type: string): number {
   return MIN_NODE_WIDTH[type] ?? DEFAULT_MIN_NODE_WIDTH;
+}
+
+/** The narrowest a step is ever drawn: dragging a handle under it would make the step jump when released. */
+function getDrawnMinNodeWidth(type: string): number {
+  return Math.max(getMinNodeWidth(type), DRAWN_MIN_NODE_WIDTH);
 }
 
 /** Where the first step of a page with no step and no frame goes (same point as CanvasApp's). */
@@ -640,8 +644,9 @@ export default function InfiniteCanvas({
     getNodeRect,
     getNodeWidth,
     getNodeHeight,
-    getMinNodeWidth,
-    minNodeHeight: MIN_NODE_HEIGHT,
+    getMinNodeWidth: getDrawnMinNodeWidth,
+    // A step with a stored height is drawn at least as tall as its base height (CanvasNodesLayer minHeight).
+    getMinNodeHeight: getNodeHeight,
     rectanglesOverlap,
     addEdge,
     onMoveFrame,
@@ -768,7 +773,7 @@ export default function InfiniteCanvas({
       size: current,
       dWidth,
       dHeight,
-      minWidth: Math.max(getMinNodeWidth(node.type), DRAWN_MIN_NODE_WIDTH),
+      minWidth: getDrawnMinNodeWidth(node.type),
       minHeight: getNodeHeight(node.type),
     });
     const name = getStepDisplayName(node);

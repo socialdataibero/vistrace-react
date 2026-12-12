@@ -67,7 +67,7 @@ interface UseCanvasInteractionsParams {
   getNodeWidth: (type: string) => number;
   getNodeHeight: (type: string) => number;
   getMinNodeWidth: (type: string) => number;
-  minNodeHeight: number;
+  getMinNodeHeight: (type: string) => number;
   rectanglesOverlap: (
     a: { x: number; y: number; width: number; height: number },
     b: { x: number; y: number; width: number; height: number },
@@ -135,7 +135,7 @@ export function useCanvasInteractions({
   getNodeWidth,
   getNodeHeight,
   getMinNodeWidth,
-  minNodeHeight,
+  getMinNodeHeight,
   rectanglesOverlap,
   addEdge,
   onMoveFrame,
@@ -198,7 +198,7 @@ export function useCanvasInteractions({
     screenToCanvas,
     getNodeRect,
     getMinNodeWidth,
-    minNodeHeight,
+    getMinNodeHeight,
     rectanglesOverlap,
     addEdge,
     onMoveFrame,
