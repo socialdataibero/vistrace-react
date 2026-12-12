@@ -359,7 +359,8 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
     `ContextMenu` devolvería el foco al paso y la lista quedaría abierta sin foco. Mientras Intro está abajo, en el
     menú del paso solo cuenta la primera pulsación (`CanvasMenusOverlay.tsx`): mantener Intro sobre «Conectar con…»
     abre la lista sin elegir destino. El menú del paso tiene alto máximo y se recoloca para caber en la ventana, como
-    el de «Agregar paso».
+    el de «Agregar paso»; como él, no deja pasar al lienzo la pulsación del ratón fuera de sus elementos (título,
+    barra de desplazamiento), que con la mano lo cerraría y movería el lienzo.
   - **Cambiar el tamaño.** Alt + Mayús + flechas sobre el paso enfocado (o el único seleccionado, con el foco en el
     lienzo): ← → cambian el ancho y ↑ ↓ el alto, de 20 en 20 (un cuadro de la cuadrícula), con la esquina de arriba a
     la izquierda fija. Mínimos: ancho 300 (640 en gráficas), que es el mayor entre el mínimo del tipo y el `min-width`
@@ -378,10 +379,12 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
     el ratón (con Mayús + clic el foco puede quedar en un paso recién sacado de ella); solo si no hay ninguna, sobre el
     paso enfocado. Si Supr borra pasos y el paso enfocado no está entre ellos (o el foco está en el lienzo, como
     después de Ctrl/⌘ + A), el foco no se mueve y la región viva dice cuántos se eliminaron («Se eliminaron 2 pasos
-    seleccionados.», `canvas.selection.deleted`; lo hace `handleDeleteNodes`). Mayús + F10 y Alt + Mayús + flechas actúan sobre el paso enfocado, y borrar ese paso desde
-    su menú no suelta la selección: el foco pasa al paso siguiente sin seleccionarlo. Cualquier otro cambio de
-    selección (clic, recuadro, Esc, borrar un paso seleccionado, agregar, pegar) la olvida (`useCanvasSelection.ts`)
-    y regresa la regla de siempre. La raíz de un paso seleccionado lleva la descripción accesible «Seleccionado»
+    seleccionados.», `canvas.selection.deleted`; lo hace `handleDeleteNodes`). Mayús + F10 y Alt + Mayús + flechas
+    actúan sobre el paso enfocado, y borrar ese paso desde su menú no suelta la selección: el foco pasa al paso
+    siguiente sin seleccionarlo. Cualquier otro cambio que deje otra selección (clic, recuadro, Esc, borrar un paso
+    seleccionado, agregar, pegar) la olvida y regresa la regla de siempre. Un clic y Esc la sueltan siempre; los demás
+    caminos los decide `useCanvasSelection.ts` comparando los pasos, así que un recuadro que deja justo los mismos
+    pasos no la olvida. La raíz de un paso seleccionado lleva la descripción accesible «Seleccionado»
     (`nodes.shell.selected`, por `aria-describedby`); su nombre accesible no cambia. Sobre un paso enfocado, Mayús +
     Espacio ya no enciende la mano temporal; Espacio solo, sí. La ayuda («Atajos y gestos») dice esta regla en el
     gesto «Seleccionar varios pasos».
@@ -1084,8 +1087,16 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
     desde…» (elegir el origen estando en el destino): se conecta siempre desde el paso de origen.
   - En la lista de destinos de «Conectar con…», ← no regresa a las acciones del paso (Esc y Tab cierran el menú).
   - Ctrl/⌘ + A seguido de Supr o Retroceso borra todos los pasos de la página (se deshace con Ctrl/⌘ + Z); conservar
-    o no Ctrl/⌘ + A lo decide el dueño. Para quitarlo basta borrar su rama en `useCanvasShortcuts.ts` y su renglón en
-    `shortcutsCatalog.ts`.
+    o no Ctrl/⌘ + A lo decide el dueño. Para quitarlo: su rama en `useCanvasShortcuts.ts` (y `selectAllSteps` en
+    `InfiniteCanvas.tsx`), su renglón en `shortcutsCatalog.ts` y su texto `canvas.shortcuts.selectAll`, la frase «Ctrl
+    o ⌘ + A selecciona todos los pasos de la página» de la ayuda (gesto «Seleccionar varios pasos» en
+    `src/i18n/es/canvas.ts`) y sus pruebas en `useCanvasShortcuts.test.tsx`, `shortcutsCatalog.test.ts` e
+    `InfiniteCanvas.keyboard.test.tsx`.
+  - Después de duplicar o pegar no queda nada seleccionado (los pasos nuevos todavía no existen cuando se pide
+    seleccionarlos), así que un segundo Ctrl/⌘ + D duplica el paso enfocado aunque se hubiera sacado de la selección
+    con Mayús + clic. Supr y Retroceso no ignoran la tecla mantenida: con pasos marcados y el foco en otro paso,
+    mantener Supr borra los marcados y después el enfocado. Las dos cosas se deshacen con Ctrl/⌘ + Z; cambiarlas lo
+    decide el dueño.
   - Con una selección armada, el menú de un paso que no está en ella muestra «Duplicar paso Ctrl+D», pero esa tecla
     duplica la selección. Un doble clic sobre «Conectar con…» con ocho destinos o más puede elegir un destino con el
     segundo clic. Ninguna prueba fija que el menú del paso vuelva a su posición al cambiar de vista.
