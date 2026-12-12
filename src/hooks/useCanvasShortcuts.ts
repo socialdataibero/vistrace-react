@@ -51,6 +51,11 @@ interface UseCanvasShortcutsParams {
   toggleStepSelection?: (nodeId: string) => void;
   /** Ctrl/⌘+A with focus on the canvas: selects every step of the page. */
   selectAllSteps?: () => void;
+  /**
+   * Whether the selection is still the one built with Shift+Space or Ctrl/⌘+A. While it is, the keys that act
+   * on steps act on it even with focus on a step outside it (Escape first to act on a single step).
+   */
+  isKeyboardSelectionKept?: () => boolean;
 }
 
 const ARROW_STEP = 10;
@@ -181,6 +186,7 @@ export function useCanvasShortcuts({
   resizeStep,
   toggleStepSelection,
   selectAllSteps,
+  isKeyboardSelectionKept,
 }: UseCanvasShortcutsParams) {
   const lastPointerOutsideCanvasRef = useRef(false);
 
@@ -222,7 +228,10 @@ export function useCanvasShortcuts({
       const focusedStep = onCanvas && target instanceof Element ? target.closest<HTMLElement>("[data-node-id]") : null;
       const focusedStepId =
         focusedStep && canvas?.contains(focusedStep) ? focusedStep.getAttribute("data-node-id") : null;
-      const keyScope = () => (focusedStepId ? getSelectionScope(focusedStepId) : getSelectionScope());
+      // Delete, the arrows, Ctrl/⌘+C and Ctrl/⌘+D share this scope. A selection built with the keyboard wins
+      // over the focused step, so a step that only has focus (or was just taken out) is never the one acted on.
+      const keyScope = () =>
+        focusedStepId && !isKeyboardSelectionKept?.() ? getSelectionScope(focusedStepId) : getSelectionScope();
 
       // Shift+Space on a focused step builds a selection of several steps; plain Space keeps the temporary hand.
       if (
@@ -360,7 +369,7 @@ export function useCanvasShortcuts({
 
       if (!isEditing && (e.metaKey || e.ctrlKey) && !e.altKey) {
         const key = e.key.toLowerCase();
-        const scope = getSelectionScope();
+        const scope = keyScope();
 
         // Only with focus on the canvas: anywhere else Ctrl/⌘+A keeps what the browser does with it.
         if (key === "a" && onCanvas && !e.shiftKey && selectAllSteps) {
@@ -471,6 +480,7 @@ export function useCanvasShortcuts({
     handleCopySelection,
     handleDeleteNodes,
     handleDuplicateSelection,
+    isKeyboardSelectionKept,
     handlePasteSelection,
     isEditingTarget,
     menuOpen,

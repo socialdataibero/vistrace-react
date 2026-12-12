@@ -250,6 +250,7 @@ export default function InfiniteCanvas({
     selectAllWithKeyboard,
     selectOnKeyboardFocus,
     releaseKeyboardSelection,
+    isKeyboardSelectionKept,
     getNodeRect,
     getSelectionScope,
     getSelectionBounds,
@@ -437,15 +438,24 @@ export default function InfiniteCanvas({
 
     const canvas = canvasRef.current;
     const focusOwner = getStepOwningFocus(canvas, menuReturnFocusRef.current);
+    // A selection built with the keyboard outlives the deletion of a step that only had focus (its menu).
+    const keptSelection = isKeyboardSelectionKept()
+      ? selectedNodeIds.filter((nodeId) => !scope.includes(nodeId))
+      : [];
     for (const nodeId of scope) {
       onDeleteNode(nodeId);
+    }
+    if (keptSelection.length > 0) {
+      // Focus goes on to the next step without taking the selection.
+      if (focusOwner && scope.includes(focusOwner)) focusNearestStepAfterRemoval(canvas, scope, focusOwner);
+      return;
     }
     clearNodeSelection();
     if (focusOwner && scope.includes(focusOwner)) {
       const nextStepId = focusNearestStepAfterRemoval(canvas, scope, focusOwner);
       if (nextStepId) setNodeSelection([nextStepId]);
     }
-  }, [canvasRef, clearNodeSelection, onDeleteNode, setNodeSelection, visibleNodes]);
+  }, [canvasRef, clearNodeSelection, isKeyboardSelectionKept, onDeleteNode, selectedNodeIds, setNodeSelection, visibleNodes]);
 
   // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
   // how a screen reader hears that the key press or menu item did something).
@@ -797,6 +807,7 @@ export default function InfiniteCanvas({
     resizeStep: resizeStepBy,
     toggleStepSelection,
     selectAllSteps,
+    isKeyboardSelectionKept,
   });
 
   const nodesArray = Object.entries(visibleNodes);

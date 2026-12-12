@@ -178,6 +178,7 @@ export function useCanvasSelection({
     selectAllWithKeyboard,
     selectOnKeyboardFocus,
     releaseKeyboardSelection,
+    isKeyboardSelectionKept,
     getNodeRect,
     getSelectionScope,
     getSelectionBounds,

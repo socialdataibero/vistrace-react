@@ -441,6 +441,60 @@ describe("select several steps from the keyboard", () => {
     expect(selected()).toEqual([true, false, true]);
   });
 
+  it("Delete acts on the selection built with the keyboard, not on the step just taken out of it", () => {
+    const onDeleteNode = vi.fn();
+    renderCanvas(undefined, [], { onDeleteNode });
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    toggle(C);
+    expect(selected()).toEqual([true, false, false]);
+    fireEvent.keyDown(stepRoot(C), { key: "Delete" });
+    expect(onDeleteNode.mock.calls.map((call) => call[0])).toEqual([A]);
+  });
+
+  it("with focus on a step outside it, the arrows and Delete act on the selection", () => {
+    const onDeleteNode = vi.fn();
+    const { onNodeMove } = renderCanvas(undefined, [], { onDeleteNode });
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "ArrowDown" });
+    expect(onNodeMove.mock.calls.map((call) => call[0]).sort()).toEqual([A, C]);
+    fireEvent.keyDown(stepRoot(B), { key: "Delete" });
+    expect(onDeleteNode.mock.calls.map((call) => call[0]).sort()).toEqual([A, C]);
+  });
+
+  it("with focus on a step outside it, Ctrl/⌘+D duplicates the selection", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "d", ctrlKey: true });
+    expect(Object.keys(dagStoreApi.getState().nodes)).toHaveLength(5);
+  });
+
+  it("deleting a step that only has focus, from its menu, keeps the selection built with the keyboard", async () => {
+    const onDeleteNode = vi.fn();
+    renderCanvas(undefined, [], { onDeleteNode });
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "F10", shiftKey: true });
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("menuitem", { name: t("canvas.contextMenu.deleteNode") }));
+    await act(async () => {});
+    expect(onDeleteNode.mock.calls.map((call) => call[0])).toEqual([B]);
+    expect([A, C].map(isSelected)).toEqual([true, true]);
+  });
+
   it("resizing acts on the focused step only, also inside a selection of several", () => {
     const { onNodeResize } = renderCanvas();
     focusStep(A);
