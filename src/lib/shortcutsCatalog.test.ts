@@ -98,6 +98,11 @@ describe("shortcutsCatalog", () => {
     expect(byId.connect.keyboardAlternative).toMatch(/«Conectar con…»/);
     expect(byId.resize.keyboardAlternative).toMatch(/Alt \+ Mayús \+ flechas/);
     expect(byId["multi-select"].keyboardAlternative).toMatch(/Mayús \+ Espacio/);
+    // The rule of a selection built this way: the keys act on it even with focus on another step.
+    expect(byId["multi-select"].keyboardAlternative).toMatch(
+      /Supr, las flechas, copiar y duplicar actúan sobre ellos aunque el foco esté en otro paso/
+    );
+    expect(byId["multi-select"].keyboardAlternative).not.toMatch(/;/);
     // A connection is removed from the menu of either of its two steps.
     expect(byId["remove-connection"].keyboardAlternative).toMatch(/«Quitar conexión hacia…»/);
   });

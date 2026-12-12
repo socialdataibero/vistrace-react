@@ -159,7 +159,7 @@ export const canvas = {
     multiSelect: "Seleccionar varios pasos",
     multiSelectGesture: "Arrastrar un recuadro en el lienzo, o Mayús + clic",
     multiSelectKeyboard:
-      "lleva el foco a cada paso con Tab y pulsa Mayús + Espacio para marcarlo o desmarcarlo; Ctrl o ⌘ + A selecciona todos los pasos de la página y Esc quita la selección",
+      "lleva el foco a cada paso con Tab y pulsa Mayús + Espacio para marcarlo o desmarcarlo. Ctrl o ⌘ + A selecciona todos los pasos de la página y Esc quita la selección. Mientras haya pasos marcados así, Supr, las flechas, copiar y duplicar actúan sobre ellos aunque el foco esté en otro paso",
     resize: "Cambiar el tamaño de un paso",
     resizeGesture: "Arrastrar sus bordes",
     resizeKeyboard:
