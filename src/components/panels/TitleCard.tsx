@@ -487,7 +487,7 @@ export default function TitleCard({
                 tabIndex={-1}
                 className={menuItemClass}
                 onClick={() => {
-                  setMenuOpen(false);
+                  leaveMenu();
                   openHelp("primeros-pasos");
                 }}
               >

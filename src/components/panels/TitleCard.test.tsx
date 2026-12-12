@@ -6,6 +6,7 @@ import { canvasStoreApi } from "@/stores/canvasStore";
 import { useIberoStore } from "@/stores/iberoStore";
 import { closeHelp, useHelpStore } from "@/lib/helpState";
 import { iberoContext } from "@/test/iberoFixtures";
+import HelpCenter from "@/components/help/HelpCenter";
 import TitleCard from "./TitleCard";
 
 const stateOf = (id?: string) => JSON.stringify({ canvas: id ? { id, pages: [] } : { pages: [] }, dag: { nodes: {}, edges: [] }, nodePositions: {} });
@@ -315,6 +316,20 @@ describe("TitleCard", () => {
     fireEvent.click(within(openMenu()).getByRole("menuitem", { name: t("shell.titleCard.help") }));
     const { result } = renderHook(() => useHelpStore((state) => state));
     expect(result.current).toEqual({ open: true, tab: "primeros-pasos" });
+  });
+
+  it("gives focus back to the menu button when the help opened from the menu closes", () => {
+    render(
+      <>
+        <TitleCard />
+        <HelpCenter enableWelcome={false} />
+      </>,
+    );
+    fireEvent.click(within(openMenu()).getByRole("menuitem", { name: t("shell.titleCard.help") }));
+    const dialog = screen.getByRole("dialog", { name: t("help.dialog.title") });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("shell.titleCard.menu") })).toHaveFocus();
   });
 
   it("renders the save status slot", () => {
