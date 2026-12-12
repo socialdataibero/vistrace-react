@@ -393,8 +393,10 @@ class Resolver {
       full = [...new Set(present)];
     }
     const spacing = Math.max(1, getOrdinalTickSpacing(full.map(String), rotation));
-    const space = this.stmts.get(this.refName(expr.args[1]))?.value;
-    if (!space || space.kind !== "sub") throw new Error("The tick space is not anchoGrafica minus a margin");
+    const spaceName = this.refName(expr.args[1]);
+    const vertical = spaceName === "altoDelEje";
+    const space = this.stmts.get(spaceName)?.value;
+    if (!space || space.kind !== "sub") throw new Error("The tick space is not anchoGrafica or altoGrafica minus a margin");
     const margin = this.evaluate(space.right) as number;
     const text = ticksDoc({
       base,
@@ -402,7 +404,8 @@ class Resolver {
       margin,
       spacing,
       withNulls: values.length !== present.length || (withOrder && this.ordenNullTail),
-      fitsAtMinimum: ticksFitAtMinimum(full.length, margin, spacing),
+      fitsAtMinimum: ticksFitAtMinimum(full.length, margin, spacing, vertical ? NOMINAL.height : NOMINAL.width),
+      size: vertical ? "height" : "width",
     });
     return text === undefined ? OMIT : ccode(text);
   }

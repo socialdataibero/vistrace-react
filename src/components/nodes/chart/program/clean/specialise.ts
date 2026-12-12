@@ -186,8 +186,8 @@ export const cellTitleCode = (
 ): string => flatText(cellTitleDoc(ratio, cells, fields, labelled));
 
 /** True when every label fits at the page's minimum width: the tick key is then left out. */
-export function ticksFitAtMinimum(count: number, margin: number, spacing: number): boolean {
-  return count <= Math.max(1, Math.floor((340 - margin) / spacing));
+export function ticksFitAtMinimum(count: number, margin: number, spacing: number, minimum = 340): boolean {
+  return count <= Math.max(1, Math.floor((minimum - margin) / spacing));
 }
 
 /**
@@ -204,9 +204,11 @@ export function ticksDoc(input: {
   spacing: number;
   withNulls: boolean;
   fitsAtMinimum: boolean;
+  /** The size the labels thin with: `width` for an X axis (the default), `height` for a Y axis. */
+  size?: "width" | "height";
 }): CodeDoc | undefined {
   if (input.fitsAtMinimum) return undefined;
-  const capacity = `Math.floor((width - ${input.margin}) / ${input.spacing})`;
+  const capacity = `Math.floor((${input.size ?? "width"} - ${input.margin}) / ${input.spacing})`;
   const thinned = chainDoc(input.base, `.filter((d, i, a) => i % Math.ceil(a.length / ${capacity}) === 0)`);
   if (!input.withNulls) return thinned;
   if (input.count === undefined) throw new Error("The thinning with blanks needs the count of the labels");

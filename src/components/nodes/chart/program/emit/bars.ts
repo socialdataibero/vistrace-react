@@ -2,8 +2,13 @@ import type { Expr, ObjEntry, Stmt } from "../ast";
 import {
   P, e, h, k, n, s, has, arrayRef, arrayStmt, rowsRef, fillOrBase, reducerLit, axisWidthStmt, rotationStmt,
   legendValue, legendOption, ticksExpr, orderStmt, barTextStmt, zeroRule, isNumericRole,
-  arr, cond, lit, obj, ref, stmt, type EmitCtx, type PlotParts,
+  arr, cond, lit, obj, ref, stmt, sub, type EmitCtx, type PlotParts,
 } from "./common";
+
+/** Top (20) and bottom (36) margins of the plot: what the Y axis of a horizontal bar does not get. */
+const Y_AXIS_MARGINS = 56;
+/** A non-zero turn makes etiquetasQueCaben leave the room of a label line (14 px), not the width of its text. */
+const Y_TICK_ROTATION = 90;
 
 function pushColourArray(auto: Stmt[], leg: { stmt?: Stmt }): void {
   if (leg.stmt) auto.push(leg.stmt);
@@ -73,6 +78,9 @@ export function emitHorizontalBar(c: EmitCtx): PlotParts {
   auto.push(arrayStmt(c, "x"), arrayStmt(c, "y"));
   pushColourArray(auto, colour);
   auto.push(stmt("margenIzquierdo", h("margenParaNombres", arrayRef(c, "y"))));
+  // Text categories on Y thin out to the height left by the margins: 32 names no longer print over one another.
+  const ticks = !isNumericRole(c, "y");
+  if (ticks) auto.push(stmt("altoDelEje", sub(ref("altoGrafica"), lit(Y_AXIS_MARGINS))));
   const order = orderStmt(c, rowsRef(c), k(c, "y"), k(c, "x"), reducerLit(c), has(c, "color") ? k(c, "color") : undefined);
   if (order) auto.push(order);
   if (c.resolved.showValues) auto.push(barTextStmt(c, "x"));
@@ -81,6 +89,7 @@ export function emitHorizontalBar(c: EmitCtx): PlotParts {
   const yEntries: ObjEntry[] = [];
   if (order) yEntries.push(e("domain", ref("orden")));
   yEntries.push(e("label", lit(null)), e("tickFormat", h("formatoDeEje", k(c, "y"), arrayRef(c, "y"))));
+  if (ticks) yEntries.push(e("ticks", h("etiquetasQueCaben", arrayRef(c, "y"), ref("altoDelEje"), lit(Y_TICK_ROTATION), ...(order ? [ref("orden")] : []))));
 
   const marks: Expr[] = [
     P("barX", rowsRef(c), P("groupY", obj([e("x", R)]), obj([e("y", k(c, "y")), e("x", k(c, "x")), e("fill", fillOrBase(c))]))),

@@ -145,7 +145,7 @@ describe("horizontal-bar", () => {
     const code = flat("horizontal-bar", { xColumn: "price", yColumn: "estado" });
     expect(code).toContain('Plot.barX(datos, Plot.groupY({ x: "mean" }, { y: "estado", x: "price", fill: "#14b8a6" }))');
     expect(code).toContain("marginBottom: 36, marginLeft: 110,");
-    expect(code).toContain('x: { label: "price" }, y: { label: null }');
+    expect(code).toContain('x: { label: "price" }, y: { label: null, ticks: d3.sort(new Set(datos.map((d) => d.estado)))');
     expect(code).toContain('Plot.ruleX([0], { stroke: "#94a3b8" })');
   });
 
@@ -158,12 +158,17 @@ describe("horizontal-bar", () => {
   it("order is the domain of Y; values add the right margin and the text mark", () => {
     const code = flat("horizontal-bar", horizontal, { order: "desc", showValues: true });
     expect(code).toContain("const orden = d3.groupSort(datos, (g) => -d3.sum(g, (d) => d.ventas), (d) => d.estado);");
-    expect(code).toContain("y: { domain: orden, label: null }");
+    expect(code).toContain("y: { domain: orden, label: null, ticks: orden.filter(");
     expect(code).toContain("marginRight: 56, marginBottom: 36, marginLeft: 110,");
     expect(code).toContain(
       `Plot.groupY({ x: "sum", text: (v) => ${COMPACT}(d3.sum(v)) }, { y: "estado", x: "ventas", text: "ventas", dx: 4, textAnchor: "start" })`,
     );
-    expect(code).not.toContain("ticks:");
+  });
+
+  it("thins the names on Y to the height of the frame, a line of 14 px each (32 states do not print over one another)", () => {
+    const code = flat("horizontal-bar", horizontal);
+    expect(code).toContain("Math.floor((height - 56) / 14)");
+    expect(code).not.toContain("Math.floor((width");
   });
 
   it("has no X-labels setting", () => {
