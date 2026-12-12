@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { t } from "@/i18n";
 import {
   RANGE_SELECT_MAX_DISTINCT,
@@ -55,7 +56,19 @@ function useBoundsDraft(props: WidgetProps, toState: (bounds: Bounds) => WidgetS
       (["from", "to"] as const).every((side) => typed[side] === stored[side] || sameNumberText(typed[side], stored[side])),
   });
   const issue = !draft.pending ? getWidgetStateIssue(control, toState(draft.draft), kind) : null;
-  return { ...draft, issue };
+  // Chrome hands over "" for a half-typed number or date: remember which side, so it is not mistaken for a
+  // cleared box (that would widen the range). Such a side is kept out of the stored filter.
+  const [unfinished, setUnfinished] = useState<Record<keyof Bounds, boolean>>({ from: false, to: false });
+  const anyUnfinished = unfinished.from || unfinished.to;
+  const typeInto = (side: keyof Bounds, value: string, badInput: boolean, delay: number) => {
+    setUnfinished((current) => ({ ...current, [side]: badInput }));
+    draft.change({ ...draft.draft, [side]: value }, { delay: badInput ? null : delay });
+  };
+  const flush = () => {
+    if (anyUnfinished) draft.take();
+    else draft.flush();
+  };
+  return { ...draft, flush, issue, unfinished, anyUnfinished, typeInto, setUnfinished };
 }
 
 function RangeFields({
@@ -66,15 +79,17 @@ function RangeFields({
   onFlush,
   issueId,
   invalid,
+  unfinished,
   extra,
 }: {
   props: WidgetProps;
   inputType: "number" | "date";
   draft: Bounds;
-  onChange: (side: keyof Bounds, value: string) => void;
+  onChange: (side: keyof Bounds, value: string, badInput: boolean) => void;
   onFlush: () => void;
   issueId: string;
   invalid: boolean;
+  unfinished?: Record<keyof Bounds, boolean>;
   extra?: { min?: string; max?: string; step?: number | "any" };
 }) {
   const { inputId } = props;
@@ -93,9 +108,9 @@ function RangeFields({
             min={extra?.min}
             max={extra?.max}
             value={draft[side]}
-            aria-invalid={invalid ? true : undefined}
+            aria-invalid={invalid || unfinished?.[side] ? true : undefined}
             aria-describedby={issueId}
-            onChange={(event) => onChange(side, event.target.value)}
+            onChange={(event) => onChange(side, event.target.value, event.target.validity?.badInput === true)}
             onBlur={onFlush}
             onKeyDown={(event) => {
               stopCanvasKeys(event);
@@ -122,7 +137,7 @@ export function RangeFilter(props: WidgetProps) {
   const state = committedState(control, widget, kind);
   const committed: Bounds = state.widget === "range" ? { from: text(state.from), to: text(state.to) } : { from: "", to: "" };
   const toState = (bounds: Bounds): WidgetState => ({ widget: "range", from: bounds.from, to: bounds.to });
-  const { draft, change, flush, issue } = useBoundsDraft(props, toState, committed);
+  const { draft, change, flush, issue, unfinished, anyUnfinished, typeInto, setUnfinished } = useBoundsDraft(props, toState, committed);
   const issueId = `${inputId}-issue`;
   // Integers beyond 2^53 cannot be stored exactly (the stored bound is a number): never offer them as exact
   // choices, and say that typed bounds may be rounded.
@@ -156,7 +171,10 @@ export function RangeFilter(props: WidgetProps) {
                   aria-invalid={issue ? true : undefined}
                   aria-describedby={issueId}
                   onKeyDown={stopCanvasKeys}
-                  onChange={(event) => change({ ...draft, [side]: event.target.value }, { immediate: true })}
+                  onChange={(event) => {
+                    setUnfinished({ from: false, to: false });
+                    change({ ...draft, [side]: event.target.value }, { immediate: true });
+                  }}
                   className={fieldClass}
                 >
                   <option value="">{t("nodes.controls.noLimit")}</option>
@@ -175,14 +193,19 @@ export function RangeFilter(props: WidgetProps) {
           inputType="number"
           draft={draft}
           invalid={issue !== null}
+          unfinished={unfinished}
           issueId={issueId}
           extra={{ step: kind === "integer" ? 1 : "any" }}
-          onChange={(side, value) => change({ ...draft, [side]: value }, { delay: NUMBER_DELAY_MS })}
+          onChange={(side, value, badInput) => typeInto(side, value, badInput, NUMBER_DELAY_MS)}
           onFlush={flush}
         />
       )}
       <div id={issueId} className="w-full">
-        {issue && <p role="alert" className={errorClass}>{t(`nodes.controls.issues.${issue}`)}</p>}
+        {anyUnfinished ? (
+          <p role="alert" className={errorClass}>{t("nodes.controls.issues.unfinishedNumber")}</p>
+        ) : (
+          issue && <p role="alert" className={errorClass}>{t(`nodes.controls.issues.${issue}`)}</p>
+        )}
         {useSelects ? null : profile.loading ? <OptionsNotes profile={profile} /> : null}
         {inexact && <p className={noteClass}>{t("nodes.controls.number.inexact")}</p>}
       </div>
@@ -198,7 +221,7 @@ export function DateRangeFilter(props: WidgetProps) {
   const state = committedState(control, widget, kind);
   const committed: Bounds = state.widget === "dateRange" ? { from: state.from ?? "", to: state.to ?? "" } : { from: "", to: "" };
   const toState = (bounds: Bounds): WidgetState => ({ widget: "dateRange", from: bounds.from, to: bounds.to });
-  const { draft, change, flush, issue } = useBoundsDraft(props, toState, committed);
+  const { draft, flush, issue, unfinished, anyUnfinished, typeInto } = useBoundsDraft(props, toState, committed);
   const issueId = `${inputId}-issue`;
   return (
     <fieldset className={`${itemClass} m-0 min-w-0 border-0 p-0`}>
@@ -208,16 +231,21 @@ export function DateRangeFilter(props: WidgetProps) {
         inputType="date"
         draft={draft}
         invalid={issue !== null}
+        unfinished={unfinished}
         issueId={issueId}
         extra={{
           min: typeof profile.min === "string" ? profile.min : undefined,
           max: typeof profile.max === "string" ? profile.max : undefined,
         }}
-        onChange={(side, value) => change({ ...draft, [side]: value }, { delay: DATE_DELAY_MS })}
+        onChange={(side, value, badInput) => typeInto(side, value, badInput, DATE_DELAY_MS)}
         onFlush={flush}
       />
       <div id={issueId} className="w-full">
-        {issue && <p role="alert" className={errorClass}>{t(`nodes.controls.issues.${issue}`)}</p>}
+        {anyUnfinished ? (
+          <p role="alert" className={errorClass}>{t("nodes.controls.issues.unfinishedDate")}</p>
+        ) : (
+          issue && <p role="alert" className={errorClass}>{t(`nodes.controls.issues.${issue}`)}</p>
+        )}
         {dateEndStoredForOtherKind(control, kind) && <p className={`${noteClass} text-warning-ink`}>{t("nodes.controls.date.otherKind")}</p>}
       </div>
     </fieldset>

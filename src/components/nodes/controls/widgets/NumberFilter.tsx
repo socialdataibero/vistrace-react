@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { t } from "@/i18n";
 import { getWidgetStateIssue, parseNumberInput, type WidgetState } from "@/lib/filterControls";
 import {
@@ -35,7 +36,9 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
   const committed = state.widget === mode ? numberText(state.value) : "";
   const toState = (text: string): WidgetState => ({ widget: mode, value: text });
   const hasIssue = (text: string) => getWidgetStateIssue(control, toState(text), kind) !== null;
-  const { draft, change, flush, pending } = useDraft<string>({
+  // Chrome hands over "" for a half-typed number («40e», «-»): remember it, so it is not mistaken for a cleared box.
+  const [unfinished, setUnfinished] = useState(false);
+  const { draft, change, flush, take, pending } = useDraft<string>({
     committed,
     committedKey: committed,
     onCommit: (text) => onCommit(toState(text)),
@@ -43,6 +46,11 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
     keepDraft: hasIssue,
     sameValue: sameNumberText,
   });
+
+  const commitBox = () => {
+    if (unfinished) take();
+    else flush();
+  };
 
   const parsed = parseNumberInput(draft);
   const min = typeof profile.min === "number" ? profile.min : null;
@@ -69,15 +77,20 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
           inputMode="decimal"
           step={step}
           value={draft}
-          aria-invalid={issue ? true : undefined}
+          aria-invalid={issue || unfinished ? true : undefined}
           aria-describedby={notesId}
-          onChange={(event) => change(event.target.value, { delay: NUMBER_DELAY_MS })}
-          onBlur={flush}
+          onChange={(event) => {
+            const badInput = event.target.validity?.badInput === true;
+            setUnfinished(badInput);
+            // A half-typed number is kept out of the stored filter: no timer, and blur / Enter drop it.
+            change(event.target.value, badInput ? { delay: null } : { delay: NUMBER_DELAY_MS });
+          }}
+          onBlur={commitBox}
           onKeyDown={(event) => {
             stopCanvasKeys(event);
             if (event.key === "Enter") {
               event.preventDefault();
-              flush();
+              commitBox();
             }
           }}
           className={`${fieldClass} w-24 @min-[26rem]:w-24`}
@@ -90,6 +103,7 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
             onClick={() => {
               // This button disappears once the value is cleared: keep keyboard focus in the filter.
               document.getElementById(inputId)?.focus();
+              setUnfinished(false);
               change("", { immediate: true });
             }}
             className={textButtonClass}
@@ -107,7 +121,10 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
           step={step}
           value={sliderShown ?? undefined}
           aria-valuetext={sliderText}
-          onChange={(event) => change(event.target.value, { delay: SLIDER_DELAY_MS })}
+          onChange={(event) => {
+            setUnfinished(false);
+            change(event.target.value, { delay: SLIDER_DELAY_MS });
+          }}
           onPointerUp={flush}
           onKeyDown={stopCanvasKeys}
           onKeyUp={flush}
@@ -115,7 +132,11 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
         />
       )}
       <div id={notesId} className="w-full">
-        {issue && <p role="alert" className={errorClass}>{t(`nodes.controls.issues.${issue}`)}</p>}
+        {unfinished ? (
+          <p role="alert" className={errorClass}>{t("nodes.controls.issues.unfinishedNumber")}</p>
+        ) : (
+          issue && <p role="alert" className={errorClass}>{t(`nodes.controls.issues.${issue}`)}</p>
+        )}
         {outOfRange && min !== null && max !== null && (
           <p className={noteClass}>{t("nodes.controls.number.outOfRange", { min: displayValue(min), max: displayValue(max) })}</p>
         )}

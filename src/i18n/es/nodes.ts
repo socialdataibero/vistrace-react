@@ -195,6 +195,8 @@ export const nodes = {
       crossedRange: "«Desde» no puede ser mayor que «Hasta». El filtro no se aplica.",
       invalidNumber: "Escribe un número, por ejemplo 12 o 3.5. El filtro no se aplica.",
       invalidDate: "Escribe una fecha completa y válida. El filtro no se aplica.",
+      unfinishedNumber: "El número está sin terminar. Se mantiene el último filtro aplicado.",
+      unfinishedDate: "La fecha está sin terminar: elige día, mes y año. Se mantiene el último filtro aplicado.",
       missingOnValue: "Falta el valor que activa el interruptor. Escríbelo en la vista «Configurar».",
     },
     options: {

@@ -713,6 +713,33 @@ describe("widgets write exactly the stored object the contract specifies", () =>
     expect("value" in stored()[1]).toBe(false);
     expect(screen.getByText(t("nodes.controls.issues.crossedRange"))).toBeInTheDocument();
   });
+
+  // Chrome gives value "" plus validity.badInput for a half-typed number or date; jsdom needs it spelled out.
+  function typeHalf(input: HTMLElement) {
+    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
+    fireEvent.change(input, { target: { value: "" } });
+  }
+
+  it("a half-typed number warns and keeps the last applied filter", () => {
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "atLeast", label: "Hablantes", value: [5, OPEN_MAX] }] });
+    render(<Body />);
+    const box = screen.getByRole("spinbutton", { name: "Hablantes" });
+    typeHalf(box);
+    expect(screen.getByRole("alert")).toHaveTextContent(t("nodes.controls.issues.unfinishedNumber"));
+    fireEvent.blur(box);
+    expect(stored()[0].value).toEqual([5, OPEN_MAX]);
+    expect(screen.getByRole("alert")).toHaveTextContent(t("nodes.controls.issues.unfinishedNumber"));
+  });
+
+  it("a date without its year warns and does not widen the applied range", () => {
+    seed({ controls: [{ id: "a", type: "date", column: "fecha", widget: "dateRange", value: ["2020-01-01", "2020-12-31"] }] });
+    render(<Body />);
+    const [from] = screen.getAllByLabelText(t("nodes.controls.from"));
+    typeHalf(from);
+    expect(screen.getByRole("alert")).toHaveTextContent(t("nodes.controls.issues.unfinishedDate"));
+    fireEvent.blur(from);
+    expect(stored()[0].value).toEqual(["2020-01-01", "2020-12-31"]);
+  });
 });
 
 describe("search that ignores case", () => {
