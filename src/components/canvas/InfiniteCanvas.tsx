@@ -13,7 +13,7 @@ import ZoomControls from "@/components/canvas/ZoomControls";
 import EdgeRenderer from "./EdgeRenderer";
 import { NodeConfig, NodeType } from "@/types/nodes";
 import { CanvasFrame } from "@/types/canvas";
-import { t } from "@/i18n";
+import { t, tp } from "@/i18n";
 import { getStepDisplayName } from "@/lib/stepDisplayName";
 import { listConnectTargets } from "@/lib/connectTargets";
 import { resizeNodeBy } from "@/lib/canvasResize";
@@ -246,6 +246,10 @@ export default function InfiniteCanvas({
     marqueeBaseSelectionRef,
     setNodeSelection,
     clearNodeSelection,
+    toggleKeyboardSelection,
+    selectAllWithKeyboard,
+    selectOnKeyboardFocus,
+    releaseKeyboardSelection,
     getNodeRect,
     getSelectionScope,
     getSelectionBounds,
@@ -499,9 +503,10 @@ export default function InfiniteCanvas({
   }, [selectedFrameId, selectedNodeIds, setSelectedEdgeId]);
 
   const clearAllSelection = useCallback(() => {
+    releaseKeyboardSelection();
     clearNodeSelection();
     setSelectedEdgeId(null);
-  }, [clearNodeSelection, setSelectedEdgeId]);
+  }, [clearNodeSelection, releaseKeyboardSelection, setSelectedEdgeId]);
 
   const edgesInteractive =
     !presentationMode &&
@@ -633,6 +638,8 @@ export default function InfiniteCanvas({
 
   const handleNodeSelect = useCallback((nodeId: string, event: React.MouseEvent<HTMLDivElement>) => {
     closeMenus();
+    // A pointer selection ends the one built with the keyboard.
+    releaseKeyboardSelection();
     if (event.shiftKey) {
       if (selectedNodeIds.includes(nodeId)) {
         setNodeSelection(selectedNodeIds.filter((currentNodeId) => currentNodeId !== nodeId));
@@ -642,7 +649,32 @@ export default function InfiniteCanvas({
     } else {
       setNodeSelection([nodeId]);
     }
-  }, [closeMenus, selectedNodeIds, setNodeSelection]);
+  }, [closeMenus, releaseKeyboardSelection, selectedNodeIds, setNodeSelection]);
+
+  // Keyboard focus on a step that is not selected: it becomes the selection, unless the selection was built
+  // with Shift+Space or Ctrl/⌘+A (then Tab only moves focus and the selection stays).
+  const handleNodeKeyboardFocus = useCallback((nodeId: string) => {
+    if (selectOnKeyboardFocus(nodeId)) closeMenus();
+  }, [closeMenus, selectOnKeyboardFocus]);
+
+  // Keyboard path of Shift+click and the marquee.
+  const toggleStepSelection = useCallback((nodeId: string) => {
+    const node = visibleNodes[nodeId];
+    if (!node || presentationMode) return;
+    const result = toggleKeyboardSelection(nodeId);
+    if (!result) return;
+    const name = getStepDisplayName(node);
+    if (result.change === "pinned") announce(t("canvas.selection.pinned", { name }));
+    else if (result.change === "added") announce(tp("canvas.selection.added", result.count, { name }));
+    else if (result.count === 0) announce(t("canvas.selection.removedNone", { name }));
+    else announce(tp("canvas.selection.removed", result.count, { name }));
+  }, [announce, presentationMode, toggleKeyboardSelection, visibleNodes]);
+
+  const selectAllSteps = useCallback(() => {
+    if (presentationMode) return;
+    const count = selectAllWithKeyboard();
+    if (count > 0) announce(tp("canvas.selection.all", count));
+  }, [announce, presentationMode, selectAllWithKeyboard]);
 
   /** The steps and frames of this page, measured now, for the shared placement rule. */
   const collectPage = useCallback((type: NodeType) =>
@@ -763,6 +795,8 @@ export default function InfiniteCanvas({
     moveSelection,
     panBy,
     resizeStep: resizeStepBy,
+    toggleStepSelection,
+    selectAllSteps,
   });
 
   const nodesArray = Object.entries(visibleNodes);
@@ -877,6 +911,7 @@ export default function InfiniteCanvas({
           onPortDragStart={(nodeId) => () => handlePortDragStart(nodeId)}
           onNodeResizeStart={handleNodeResizeStart}
           onNodeSelect={handleNodeSelect}
+          onNodeKeyboardFocus={handleNodeKeyboardFocus}
           onDeleteNode={(nodeId) => handleDeleteNodes(getSelectionScope(nodeId))}
           onCopyNode={(nodeId) => handleCopySelection(getSelectionScope(nodeId))}
           onDuplicateNode={(nodeId) => {

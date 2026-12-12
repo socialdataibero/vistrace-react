@@ -47,6 +47,10 @@ interface UseCanvasShortcutsParams {
   panBy: (dx: number, dy: number) => void;
   /** Alt+Shift+arrows: grows or shrinks a step by a delta in canvas units (its top-left corner stays). */
   resizeStep?: (nodeId: string, dWidth: number, dHeight: number) => void;
+  /** Shift+Space on a focused step: adds it to the selection or takes it out. */
+  toggleStepSelection?: (nodeId: string) => void;
+  /** Ctrl/⌘+A with focus on the canvas: selects every step of the page. */
+  selectAllSteps?: () => void;
 }
 
 const ARROW_STEP = 10;
@@ -175,6 +179,8 @@ export function useCanvasShortcuts({
   moveSelection,
   panBy,
   resizeStep,
+  toggleStepSelection,
+  selectAllSteps,
 }: UseCanvasShortcutsParams) {
   const lastPointerOutsideCanvasRef = useRef(false);
 
@@ -217,6 +223,16 @@ export function useCanvasShortcuts({
       const focusedStepId =
         focusedStep && canvas?.contains(focusedStep) ? focusedStep.getAttribute("data-node-id") : null;
       const keyScope = () => (focusedStepId ? getSelectionScope(focusedStepId) : getSelectionScope());
+
+      // Shift+Space on a focused step builds a selection of several steps; plain Space keeps the temporary hand.
+      if (
+        e.code === "Space" && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey &&
+        focusedStepId && !presentationMode && toggleStepSelection
+      ) {
+        e.preventDefault();
+        if (!e.repeat) toggleStepSelection(focusedStepId);
+        return;
+      }
 
       if (e.code === "Space" && onCanvas) {
         e.preventDefault();
@@ -346,6 +362,13 @@ export function useCanvasShortcuts({
         const key = e.key.toLowerCase();
         const scope = getSelectionScope();
 
+        // Only with focus on the canvas: anywhere else Ctrl/⌘+A keeps what the browser does with it.
+        if (key === "a" && onCanvas && !e.shiftKey && selectAllSteps) {
+          e.preventDefault();
+          selectAllSteps();
+          return;
+        }
+
         if (key === "c" && scope.length > 0) {
           e.preventDefault();
           void handleCopySelection(scope);
@@ -463,12 +486,14 @@ export function useCanvasShortcuts({
     redoCanvas,
     resizeStep,
     screenToCanvas,
+    selectAllSteps,
     selectedEdgeId,
     selectedFrameId,
     setActiveTool,
     setSelectedFrameId,
     setSpacePressed,
     toggleFocusMode,
+    toggleStepSelection,
     undoCanvas,
     zoomIn,
     zoomOut,

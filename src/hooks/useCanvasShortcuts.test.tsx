@@ -607,6 +607,84 @@ describe("useCanvasShortcuts — keyboard paths for pointer gestures (U12)", () 
   });
 });
 
+describe("useCanvasShortcuts — selecting several steps from the keyboard (U12)", () => {
+  function buildSteps(ids: string[]) {
+    const main = document.createElement("main");
+    main.id = "lienzo";
+    main.tabIndex = -1;
+    main.appendChild(canvas);
+    document.body.appendChild(main);
+    const steps = ids.map((id) => {
+      const step = document.createElement("div");
+      step.setAttribute("data-node-id", id);
+      step.tabIndex = 0;
+      step.append(document.createElement("button"), document.createElement("input"));
+      canvas.appendChild(step);
+      return step;
+    });
+    return { main, steps };
+  }
+  const extras = () => ({ toggleStepSelection: vi.fn(), selectAllSteps: vi.fn() });
+  const shiftSpace = (target: Element, init: KeyboardEventInit = {}) =>
+    press({ key: " ", code: "Space", shiftKey: true, ...init }, target);
+
+  it("Shift+Space on a focused step toggles it in the selection instead of starting the temporary hand", () => {
+    const { main, steps } = buildSteps(["n1"]);
+    const { params } = setup(extras());
+    const event = new KeyboardEvent("keydown", { key: " ", code: "Space", shiftKey: true, bubbles: true, cancelable: true });
+    steps[0].dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(params.toggleStepSelection).toHaveBeenCalledWith("n1");
+    expect(params.setSpacePressed).not.toHaveBeenCalled();
+    // A held key does not toggle again; plain Space, and Shift+Space away from a step, keep the hand.
+    shiftSpace(steps[0], { repeat: true });
+    expect(params.toggleStepSelection).toHaveBeenCalledTimes(1);
+    press({ key: " ", code: "Space" }, steps[0]);
+    shiftSpace(main);
+    expect(params.setSpacePressed).toHaveBeenCalledTimes(2);
+    expect(params.toggleStepSelection).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ctrl/⌘+A selects every step with focus on the canvas or on a step, and is left to the browser elsewhere", () => {
+    const { main, steps } = buildSteps(["n1"]);
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    const { params } = setup(extras());
+    press({ key: "a", ctrlKey: true }, main);
+    press({ key: "A", metaKey: true }, steps[0]);
+    expect(params.selectAllSteps).toHaveBeenCalledTimes(2);
+    expect(params.openAddStepMenu).not.toHaveBeenCalled();
+    for (const target of [steps[0].querySelector("input")!, steps[0].querySelector("button")!, outside]) {
+      const event = new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(params.selectAllSteps).toHaveBeenCalledTimes(2);
+  });
+
+  it("neither acts while typing, on a control inside a step, with a menu or a dialog open, or presenting", () => {
+    const { steps } = buildSteps(["n1"]);
+    const { params, rerender } = setup(extras());
+    const both = (target: Element) => {
+      shiftSpace(target);
+      press({ key: "a", ctrlKey: true }, target);
+    };
+    both(steps[0].querySelector("input")!);
+    both(steps[0].querySelector("button")!);
+    rerender({ ...params, menuOpen: true });
+    both(steps[0]);
+    rerender({ ...params, menuOpen: false, presentationMode: true });
+    both(steps[0]);
+    rerender({ ...params, presentationMode: false });
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    document.body.appendChild(dialog);
+    both(steps[0]);
+    expect(params.toggleStepSelection).not.toHaveBeenCalled();
+    expect(params.selectAllSteps).not.toHaveBeenCalled();
+  });
+});
+
 describe("focus helpers", () => {
   it("detects typing targets", () => {
     const textarea = document.createElement("textarea");

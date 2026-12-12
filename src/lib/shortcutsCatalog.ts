@@ -81,6 +81,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       },
       { id: "step-menu", label: t("canvas.shortcuts.stepMenu"), combos: [["Shift", "F10"], ["ContextMenu"]] },
       { id: "resize", label: t("canvas.shortcuts.resize"), combos: [["Alt", "Shift", "Arrows"]] },
+      { id: "toggle-selection", label: t("canvas.shortcuts.toggleSelection"), combos: [["Shift", "Space"]] },
+      { id: "select-all", label: t("canvas.shortcuts.selectAll"), combos: [["Mod", "A"]] },
       { id: "clear-selection", label: t("canvas.shortcuts.clearSelection"), combos: [["Escape"]] },
     ],
   },
@@ -152,6 +154,7 @@ export const GESTURES: GestureEntry[] = [
     id: "multi-select",
     label: t("canvas.gestures.multiSelect"),
     gesture: t("canvas.gestures.multiSelectGesture"),
+    keyboardAlternative: t("canvas.gestures.multiSelectKeyboard"),
   },
   {
     id: "resize",

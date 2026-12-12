@@ -17,6 +17,18 @@ function areNodeSelectionsEqual(left: string[], right: string[]) {
   return left.length === right.length && left.every((nodeId, index) => nodeId === right[index]);
 }
 
+function haveSameMembers(left: string[], right: string[]) {
+  return left.length === right.length && left.every((nodeId) => right.includes(nodeId));
+}
+
+/** What Shift+Space did to the selection, for the announcement. */
+export interface KeyboardSelectionChange {
+  /** "pinned": the step was the only selected one and now stays selected while focus moves. */
+  change: "added" | "removed" | "pinned";
+  /** Steps selected after the change. */
+  count: number;
+}
+
 interface UseCanvasSelectionParams {
   selectedNodeId: string | null;
   setSelectedNode: (nodeId: string | null) => void;
@@ -43,6 +55,10 @@ export function useCanvasSelection({
   const [marqueeStart, setMarqueeStart] = useState<CanvasPoint | null>(null);
   const [marqueeCurrent, setMarqueeCurrent] = useState<CanvasPoint | null>(null);
   const marqueeBaseSelectionRef = useRef<string[]>([]);
+  // The selection last built from the keyboard (Shift+Space, Ctrl/⌘+A). While the selection still is that
+  // one, keyboard focus moving to another step does not replace it. Any other selection change (a click, a
+  // marquee, Escape, a deleted step, a new step…) makes the two differ, so the usual rule applies again.
+  const keyboardSelectionRef = useRef<string[] | null>(null);
 
   const selectedFrameId = useMemo(
     () =>
@@ -80,6 +96,49 @@ export function useCanvasSelection({
     setSelectedNode(null);
   }, [setSelectedNode]);
 
+  const isKeyboardSelectionKept = useCallback(() => {
+    const kept = keyboardSelectionRef.current;
+    return kept !== null && kept.length > 0 && haveSameMembers(kept, selectedNodeIds);
+  }, [selectedNodeIds]);
+
+  const releaseKeyboardSelection = useCallback(() => {
+    keyboardSelectionRef.current = null;
+  }, []);
+
+  /** Shift+Space on a focused step: adds it to the selection or takes it out. */
+  const toggleKeyboardSelection = useCallback((nodeId: string): KeyboardSelectionChange | null => {
+    if (!visibleNodes[nodeId]) return null;
+    const isSelected = selectedNodeIds.includes(nodeId);
+    // Focus had already selected this step alone: the first press keeps it while focus goes to the next one.
+    if (isSelected && selectedNodeIds.length === 1 && !isKeyboardSelectionKept()) {
+      keyboardSelectionRef.current = [nodeId];
+      return { change: "pinned", count: 1 };
+    }
+    const next = isSelected
+      ? selectedNodeIds.filter((selectedId) => selectedId !== nodeId)
+      : [...selectedNodeIds, nodeId];
+    setNodeSelection(next);
+    keyboardSelectionRef.current = next.length > 0 ? next : null;
+    return { change: isSelected ? "removed" : "added", count: next.length };
+  }, [isKeyboardSelectionKept, selectedNodeIds, setNodeSelection, visibleNodes]);
+
+  /** Ctrl/⌘+A: every step on view. Returns how many. */
+  const selectAllWithKeyboard = useCallback((): number => {
+    const nodeIds = Object.keys(visibleNodes);
+    if (nodeIds.length === 0) return 0;
+    setNodeSelection(nodeIds);
+    keyboardSelectionRef.current = nodeIds;
+    return nodeIds.length;
+  }, [setNodeSelection, visibleNodes]);
+
+  /** Keyboard focus reached a step that is not selected: it becomes the selection, unless one is kept. */
+  const selectOnKeyboardFocus = useCallback((nodeId: string): boolean => {
+    if (isKeyboardSelectionKept()) return false;
+    keyboardSelectionRef.current = null;
+    setNodeSelection([nodeId]);
+    return true;
+  }, [isKeyboardSelectionKept, setNodeSelection]);
+
   const getNodeRect = useCallback((nodeId: string): SelectionRect | null => {
     const node = visibleNodes[nodeId];
     const position = nodePositions[nodeId];
@@ -115,6 +174,10 @@ export function useCanvasSelection({
     marqueeBaseSelectionRef,
     setNodeSelection,
     clearNodeSelection,
+    toggleKeyboardSelection,
+    selectAllWithKeyboard,
+    selectOnKeyboardFocus,
+    releaseKeyboardSelection,
     getNodeRect,
     getSelectionScope,
     getSelectionBounds,

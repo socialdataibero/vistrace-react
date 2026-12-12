@@ -54,7 +54,7 @@ export const help = {
       },
       frames: {
         title: "Marcos",
-        body: "Agrupan pasos visualmente. Selecciona varios pasos y crea un marco desde el menú del botón derecho.",
+        body: "Agrupan pasos visualmente. Selecciona varios pasos y crea un marco desde el menú del paso (clic derecho, o Mayús + F10 con el teclado).",
       },
       style: {
         title: "Panel de estilo",
@@ -88,7 +88,7 @@ export const help = {
     assistantSend: "Enviar el mensaje",
     assistantNewLine: "Agregar una línea",
     gesturesHeading: "Gestos con ratón o trackpad",
-    gesturesIntro: "Estos gestos necesitan ratón o trackpad. Cuando existe una forma de hacerlo con el teclado, aparece al lado.",
+    gesturesIntro: "Estos gestos se hacen con ratón o trackpad. Cada uno trae al lado la forma de hacerlo con el teclado.",
     keyboardAlternative: "Con teclado: {alternative}",
     alternativeSeparator: "o",
   },

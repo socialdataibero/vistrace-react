@@ -61,6 +61,22 @@ export const canvas = {
     minWidth: "«{name}» ya tiene el ancho mínimo: {width}.",
     minHeight: "«{name}» ya tiene el alto mínimo: {height}.",
   },
+  selection: {
+    pinned: "«{name}» quedó marcado. Ve a otro paso con Tab y pulsa Mayús + Espacio para agregarlo a la selección.",
+    added: {
+      one: "Se agregó «{name}» a la selección: {count} paso seleccionado.",
+      other: "Se agregó «{name}» a la selección: {count} pasos seleccionados.",
+    },
+    removed: {
+      one: "Se quitó «{name}» de la selección: queda {count} paso seleccionado.",
+      other: "Se quitó «{name}» de la selección: quedan {count} pasos seleccionados.",
+    },
+    removedNone: "Se quitó «{name}» de la selección: no queda ningún paso seleccionado.",
+    all: {
+      one: "Se seleccionó el único paso de la página.",
+      other: "Se seleccionaron los {count} pasos de la página.",
+    },
+  },
   frame: {
     renameInput: "Nombre del marco",
   },
@@ -105,6 +121,8 @@ export const canvas = {
     panView: "Sin pasos seleccionados: mover el lienzo (con Mayús, más lejos). Esc quita la selección",
     stepMenu: "Abrir el menú del paso enfocado o seleccionado",
     resize: "Cambiar el tamaño del paso enfocado: ← → el ancho, ↑ ↓ el alto",
+    toggleSelection: "Marcar o desmarcar el paso enfocado para seleccionar varios",
+    selectAll: "Seleccionar todos los pasos de la página",
     addStepMenu: "Abrir el menú para agregar un paso",
     addStep: "Agregar «{step}»",
     runCode: "Ejecutar la consulta SQL o el código JavaScript",
@@ -136,6 +154,8 @@ export const canvas = {
     moveStepKeyboard: "lleva el foco al paso con Tab y usa las flechas (con Mayús, más lejos)",
     multiSelect: "Seleccionar varios pasos",
     multiSelectGesture: "Arrastrar un recuadro en el lienzo, o Mayús + clic",
+    multiSelectKeyboard:
+      "lleva el foco a cada paso con Tab y pulsa Mayús + Espacio para marcarlo o desmarcarlo; Ctrl o ⌘ + A selecciona todos los pasos de la página y Esc quita la selección",
     resize: "Cambiar el tamaño de un paso",
     resizeGesture: "Arrastrar sus bordes",
     resizeKeyboard:

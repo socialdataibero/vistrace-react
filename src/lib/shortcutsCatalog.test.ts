@@ -48,9 +48,11 @@ describe("shortcutsCatalog", () => {
     expect(byId["add-from"]).toEqual([["F"]]);
   });
 
-  it("lists the keyboard path for resizing a step", () => {
+  it("lists the keyboard paths for resizing a step and for selecting several", () => {
     const byId = Object.fromEntries(entries.map((entry) => [entry.id, entry.combos]));
     expect(byId.resize).toEqual([["Alt", "Shift", "Arrows"]]);
+    expect(byId["toggle-selection"]).toEqual([["Shift", "Space"]]);
+    expect(byId["select-all"]).toEqual([["Mod", "A"]]);
     expect(formatKeyToken("Arrows", false)).toBe("Flechas");
     expect(formatCombo(["Alt", "Shift", "Arrows"], false)).toBe("Alt+Mayús+Flechas");
     expect(formatCombo(["Alt", "Shift", "Arrows"], true)).toBe("⌥⇧Flechas");
@@ -85,14 +87,17 @@ describe("shortcutsCatalog", () => {
     expect(formatCombo(["Mod", "Shift", "Z"], true)).toBe("⌘⇧Z");
   });
 
-  it("never presents dragging as a keyboard alternative, and says when there is none", () => {
+  it("gives every gesture a keyboard alternative, and none of them is dragging", () => {
     for (const gesture of GESTURES) {
-      if (gesture.keyboardAlternative) expect(gesture.keyboardAlternative).not.toMatch(/arrastr/i);
+      expect(gesture.keyboardAlternative, gesture.id).toBeTruthy();
+      expect(gesture.keyboardAlternative).not.toMatch(/arrastr/i);
+      expect(gesture.keyboardAlternative).not.toMatch(/no hay equivalente/);
     }
     const byId = Object.fromEntries(GESTURES.map((gesture) => [gesture.id, gesture]));
     expect(byId.connect.keyboardAlternative).toBe(t("canvas.gestures.connectKeyboard"));
     expect(byId.connect.keyboardAlternative).toMatch(/«Conectar con…»/);
     expect(byId.resize.keyboardAlternative).toMatch(/Alt \+ Mayús \+ flechas/);
+    expect(byId["multi-select"].keyboardAlternative).toMatch(/Mayús \+ Espacio/);
     // A connection is removed from the menu of either of its two steps.
     expect(byId["remove-connection"].keyboardAlternative).toMatch(/«Quitar conexión hacia…»/);
   });

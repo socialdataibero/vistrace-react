@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { t } from "@/i18n";
+import { t, tp } from "@/i18n";
 import type { DAGEdge, DAGNode } from "@/engine/types";
 import { dagStoreApi } from "@/stores/dagStore";
 import { canvasStoreApi } from "@/stores/canvasStore";
@@ -291,5 +291,141 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
     const { onNodeResize } = renderCanvas(undefined, [], { presentationMode: true });
     fireEvent.keyDown(document.body, { key: "ArrowRight", altKey: true, shiftKey: true });
     expect(onNodeResize).not.toHaveBeenCalled();
+  });
+});
+
+describe("select several steps from the keyboard", () => {
+  const toggle = (id: string) => fireEvent.keyDown(stepRoot(id), { key: " ", code: "Space", shiftKey: true });
+  const selected = () => [A, B, C].map(isSelected);
+
+  it("Shift+Space marks steps one by one, and moving focus no longer replaces the selection", () => {
+    renderCanvas();
+    focusStep(A);
+    expect(selected()).toEqual([true, false, false]);
+    toggle(A);
+    expect(selected()).toEqual([true, false, false]);
+    expect(status()).toBe(t("canvas.selection.pinned", { name: NAME(A) }));
+    focusStep(B);
+    expect(selected()).toEqual([true, false, false]);
+    toggle(B);
+    expect(selected()).toEqual([true, true, false]);
+    expect(status()).toBe(tp("canvas.selection.added", 2, { name: NAME(B) }));
+    focusStep(C);
+    expect(selected()).toEqual([true, true, false]);
+    focusStep(B);
+    toggle(B);
+    expect(selected()).toEqual([true, false, false]);
+    expect(status()).toBe(tp("canvas.selection.removed", 1, { name: NAME(B) }));
+    focusStep(A);
+    toggle(A);
+    expect(selected()).toEqual([false, false, false]);
+    expect(status()).toBe(t("canvas.selection.removedNone", { name: NAME(A) }));
+  });
+
+  it("without Shift+Space, focus still selects only the focused step", () => {
+    renderCanvas();
+    focusStep(A);
+    focusStep(B);
+    expect(selected()).toEqual([false, true, false]);
+  });
+
+  it("the selection built this way acts as one: the arrows move all of it and its menu is the selection's", async () => {
+    const { onNodeMove } = renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    fireEvent.keyDown(stepRoot(C), { key: "ArrowRight" });
+    expect(onNodeMove.mock.calls.map((call) => call[0]).sort()).toEqual([A, C]);
+    fireEvent.keyDown(stepRoot(C), { key: "F10", shiftKey: true });
+    await act(async () => {});
+    expect(screen.getByRole("menu", { name: t("canvas.contextMenu.selectionTitle") })).toBeTruthy();
+  });
+
+  it("a click or Escape ends it: the next focused step is selected alone again", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(B);
+    toggle(B);
+    fireEvent.click(stepRoot(C));
+    expect(selected()).toEqual([false, false, true]);
+    focusStep(A);
+    expect(selected()).toEqual([true, false, false]);
+    toggle(A);
+    focusStep(B);
+    toggle(B);
+    fireEvent.keyDown(stepRoot(B), { key: "Escape" });
+    expect(selected()).toEqual([false, false, false]);
+    focusStep(C);
+    expect(selected()).toEqual([false, false, true]);
+  });
+
+  it("Shift+Space on a step does not start the temporary hand, a held key toggles once, and plain Space still pans", () => {
+    renderCanvas();
+    const background = document.querySelector<HTMLElement>(".canvas-bg")!;
+    focusStep(A);
+    toggle(A);
+    focusStep(B);
+    toggle(B);
+    fireEvent.keyDown(stepRoot(B), { key: " ", code: "Space", shiftKey: true, repeat: true });
+    expect(selected()).toEqual([true, true, false]);
+    expect(background.style.cursor).toBe("default");
+    fireEvent.keyDown(stepRoot(B), { key: " ", code: "Space" });
+    expect(background.style.cursor).toBe("grab");
+    fireEvent.keyUp(stepRoot(B), { key: " ", code: "Space" });
+  });
+
+  it("Ctrl/⌘+A selects every step of the page; Shift+Space then takes one out and it stays out", () => {
+    renderCanvas();
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "a", ctrlKey: true });
+    expect(selected()).toEqual([true, true, true]);
+    expect(status()).toBe(tp("canvas.selection.all", 3));
+    toggle(B);
+    expect(selected()).toEqual([true, false, true]);
+    focusStep(A);
+    focusStep(B);
+    expect(selected()).toEqual([true, false, true]);
+  });
+
+  it("Ctrl/⌘+A in a text field is left to the field", () => {
+    renderCanvas();
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    const event = new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
+    field.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(selected()).toEqual([false, false, false]);
+  });
+
+  it("the selection survives a menu action on another step that only has focus", async () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "F10", shiftKey: true });
+    await act(async () => {});
+    expect(screen.getByRole("menu", { name: t("canvas.contextMenu.nodeTitle") })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: t("canvas.contextMenu.connectTo") }));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("menuitem", { name: NAME(C) }));
+    await act(async () => {});
+    expect(edgesNow()).toEqual([{ fromNodeId: B, toNodeId: C, toInputIndex: 0 }]);
+    expect(document.activeElement).toBe(stepRoot(B));
+    expect(selected()).toEqual([true, false, true]);
+  });
+
+  it("resizing acts on the focused step only, also inside a selection of several", () => {
+    const { onNodeResize } = renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(B);
+    toggle(B);
+    fireEvent.keyDown(stepRoot(B), { key: "ArrowRight", altKey: true, shiftKey: true });
+    expect(onNodeResize).toHaveBeenCalledTimes(1);
+    expect(onNodeResize).toHaveBeenLastCalledWith(B, { width: 340, height: 315 });
   });
 });

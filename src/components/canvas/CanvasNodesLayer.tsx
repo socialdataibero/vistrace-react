@@ -20,6 +20,11 @@ interface CanvasNodesLayerProps {
   onPortDragStart: (nodeId: string) => () => void;
   onNodeResizeStart: (nodeId: string) => (direction: ResizeDirection, event: React.MouseEvent<HTMLDivElement>) => void;
   onNodeSelect: (nodeId: string, event: React.MouseEvent<HTMLDivElement>) => void;
+  /**
+   * Keyboard focus reached a step that is not selected. Without it the step becomes the single selection
+   * through `onNodeSelect`.
+   */
+  onNodeKeyboardFocus?: (nodeId: string) => void;
   onDeleteNode: (nodeId: string) => void;
   onCopyNode: (nodeId: string) => Promise<void>;
   onDuplicateNode: (nodeId: string) => void;
@@ -41,6 +46,7 @@ export default function CanvasNodesLayer({
   onPortDragStart,
   onNodeResizeStart,
   onNodeSelect,
+  onNodeKeyboardFocus,
   onDeleteNode,
   onCopyNode,
   onDuplicateNode,
@@ -82,6 +88,10 @@ export default function CanvasNodesLayer({
               onKeyboardSelect={() => {
                 // Keyboard focus selects whatever tool is active; only pointer clicks pan in hand mode.
                 if (presentationMode) return;
+                if (onNodeKeyboardFocus) {
+                  onNodeKeyboardFocus(id);
+                  return;
+                }
                 onNodeSelect(id, { shiftKey: false } as React.MouseEvent<HTMLDivElement>);
               }}
               onDelete={() => onDeleteNode(id)}
