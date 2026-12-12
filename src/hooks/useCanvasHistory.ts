@@ -5,6 +5,9 @@ import { clonePersistedAppState, PersistedAppState } from "@/lib/persistence";
 
 const DEFAULT_HISTORY_LIMIT = 100;
 const DEFAULT_COMMIT_DELAY_MS = 180;
+// After a restore the app settles the restored state on its own (a frame refits to the measured size of its
+// steps one frame later). A change that arrives this soon is that settling, not an edit.
+const RESTORE_SETTLE_MS = 150;
 
 interface UseCanvasHistoryOptions {
   hydrated: boolean;
@@ -29,6 +32,7 @@ export function useCanvasHistory({
   const pendingHistorySnapshotRef = useRef<PersistedAppState | null>(null);
   const isRestoringHistoryRef = useRef(false);
   const lastHistorySignatureRef = useRef<string | null>(null);
+  const lastRestoreAtRef = useRef(Number.NEGATIVE_INFINITY);
 
   const commitHistoryState = useCallback((snapshot?: PersistedAppState) => {
     const nextSnapshot = snapshot ?? buildHistoryState();
@@ -56,6 +60,7 @@ export function useCanvasHistory({
     pendingHistorySnapshotRef.current = null;
 
     isRestoringHistoryRef.current = true;
+    lastRestoreAtRef.current = Date.now();
     historyIndexRef.current = historyIndex;
     lastHistorySignatureRef.current = JSON.stringify(entry);
     applyHistoryState(entry);
@@ -111,6 +116,14 @@ export function useCanvasHistory({
     }
 
     if (signature === lastHistorySignatureRef.current) return;
+
+    // The restored state settled itself: keep it as the entry we are standing on. Appending it would cut the
+    // way back, and every later undo would land on the state it just left.
+    if (Date.now() - lastRestoreAtRef.current < RESTORE_SETTLE_MS) {
+      historyEntriesRef.current[historyIndexRef.current] = clonePersistedAppState(snapshot);
+      lastHistorySignatureRef.current = signature;
+      return;
+    }
 
     if (historyCommitTimerRef.current) {
       clearTimeout(historyCommitTimerRef.current);
