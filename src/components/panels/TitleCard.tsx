@@ -238,6 +238,8 @@ export default function TitleCard({
   const restoreIsForeign = restoreCandidate ? otherSnapshots.some((snapshot) => snapshot.id === restoreCandidate) : false;
   const activeSnapshot = activeVersionId ? snapshots.find((snapshot) => snapshot.id === activeVersionId) : undefined;
   const restoreSnapshot = restoreCandidate ? snapshots.find((snapshot) => snapshot.id === restoreCandidate) : undefined;
+  // A version whose data cannot be read says so right away, instead of passing for one of another analysis.
+  const restoreUnreadable = restoreSnapshot ? snapshotCanvasId(restoreSnapshot) === null : false;
 
   const badge = iberoContext
     ? t("shell.titleCard.badgeIbero", { dataset: iberoContext.datasetTitle || iberoContext.organizationName })
@@ -508,21 +510,23 @@ export default function TitleCard({
 
       <Dialog
         open={Boolean(restoreSnapshot)}
-        type="confirm"
+        type={restoreUnreadable ? "error" : "confirm"}
         confirmTone="primary"
-        title={t(restoreIsForeign ? "shell.versions.openForeignTitle" : "shell.versions.openTitle")}
+        title={t(restoreUnreadable ? "shell.versions.invalidTitle" : restoreIsForeign ? "shell.versions.openForeignTitle" : "shell.versions.openTitle")}
         message={
           restoreSnapshot
-            ? t(restoreIsForeign ? "shell.versions.openForeignMessage" : "shell.versions.openMessage", {
-                label: versionLabel(restoreSnapshot.label, title),
-                date: formatDateTime(restoreSnapshot.timestamp),
-              })
+            ? restoreUnreadable
+              ? t("shell.versions.invalidMessage")
+              : t(restoreIsForeign ? "shell.versions.openForeignMessage" : "shell.versions.openMessage", {
+                  label: versionLabel(restoreSnapshot.label, title),
+                  date: formatDateTime(restoreSnapshot.timestamp),
+                })
             : ""
         }
-        confirmLabel={t(restoreIsForeign ? "shell.versions.openForeignConfirm" : "shell.versions.openConfirm")}
+        confirmLabel={restoreUnreadable ? undefined : t(restoreIsForeign ? "shell.versions.openForeignConfirm" : "shell.versions.openConfirm")}
         returnFocusRef={menuButtonRef}
         onConfirm={() => {
-          if (restoreSnapshot) onRestoreSnapshot?.(restoreSnapshot.id);
+          if (restoreSnapshot && !restoreUnreadable) onRestoreSnapshot?.(restoreSnapshot.id);
         }}
         onClose={() => setRestoreCandidate(null)}
       />

@@ -105,6 +105,17 @@ describe("TitleCard", () => {
     expect(within(menu).queryByRole("group", { name: t("shell.versions.otherGroupName") })).not.toBeInTheDocument();
   });
 
+  it("says an unreadable version cannot be opened, not that it belongs to another analysis", () => {
+    const broken = { id: "y", timestamp: "2026-04-02T10:00:00.000Z", label: "Dañada", data: "{" };
+    canvasStoreApi.setState({ snapshots: [broken] });
+    render(<TitleCard />);
+    const menu = openMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Dañada/ }));
+    const dialog = screen.getByRole("dialog", { name: t("shell.versions.invalidTitle") });
+    expect(dialog).toHaveTextContent(t("shell.versions.invalidMessage"));
+    expect(screen.queryByRole("dialog", { name: t("shell.versions.openForeignTitle") })).toBeNull();
+  });
+
   it("lists every stored version: this analysis first, then other analyses and unreadable ones, inside one scroller", () => {
     const many = Array.from({ length: 8 }, (_, index) => ({
       id: `v${index}`,
