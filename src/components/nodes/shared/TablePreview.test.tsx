@@ -34,6 +34,14 @@ describe("TablePreview", () => {
     expect(screen.getByText("3 filas")).toBeInTheDocument();
   });
 
+  it("makes the scrolling area reachable with the keyboard when there are no sort buttons inside", () => {
+    const { rerender } = render(<TablePreview result={makeResult(30)} readOnly presentation />);
+    const region = screen.getByRole("region", { name: t("nodes.preview.scrollRegion") });
+    expect(region).toHaveAttribute("tabindex", "0");
+    rerender(<TablePreview result={makeResult(30)} onSort={vi.fn()} />);
+    expect(screen.queryByRole("region", { name: t("nodes.preview.scrollRegion") })).not.toBeInTheDocument();
+  });
+
   it("makes sortable headers buttons with aria-sort", () => {
     const onSort = vi.fn();
     render(<TablePreview result={makeResult(3)} onSort={onSort} sortColumn="id" sortDirection="desc" />);

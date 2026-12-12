@@ -225,7 +225,11 @@ export default function TablePreview({
             }
       }
     >
-      <div className="subtle-scrollbar min-h-0 flex-1 overflow-auto">
+      {/* Without sortable headers nothing inside takes focus: the scrolling area itself must, or the keyboard cannot reach the rows that do not fit. */}
+      <div
+        className="subtle-scrollbar min-h-0 flex-1 overflow-auto"
+        {...(onSort ? {} : { tabIndex: 0, role: "region", "aria-label": t("nodes.preview.scrollRegion") })}
+      >
         <table className="preview-table">
           <thead>
             <tr>

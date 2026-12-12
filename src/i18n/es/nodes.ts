@@ -286,6 +286,7 @@ export const nodes = {
   preview: {
     noData: "Sin datos",
     sortBy: "Ordenar por {column}",
+    scrollRegion: "Vista previa de la tabla, con desplazamiento",
     nullValue: "vacío",
     trueValue: "verdadero",
     falseValue: "falso",
