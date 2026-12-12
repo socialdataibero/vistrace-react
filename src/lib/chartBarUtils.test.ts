@@ -128,6 +128,11 @@ describe("getCompactAxisMargin", () => {
 // ─── 5b. Bottom margin computed from actual label lengths ────────────────────
 
 describe("getMarginBottomForLabels", () => {
+  it("never takes more than half of the chart height, so the plot area stays positive", () => {
+    expect(getMarginBottomForLabels(["x".repeat(60)], 90, 220)).toBeLessThanOrEqual(110);
+    expect(getMarginBottomForLabels(["x".repeat(60)], 90, 10)).toBeLessThanOrEqual(36);
+  });
+
   it("caps the margin for very long labels", () => {
     expect(getMarginBottomForLabels(["x".repeat(1200)], 90)).toBeLessThanOrEqual(400);
   });

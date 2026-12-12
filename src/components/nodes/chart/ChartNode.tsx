@@ -409,7 +409,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
         const fxTickRotate = restPlotOptions.fx && typeof restPlotOptions.fx === "object" ? ((restPlotOptions.fx as Record<string, unknown>).tickRotate as number | undefined) ?? 0 : 0;
         const xUniqueLabels = xColumn && !xIsTemporal ? Array.from(new Set(plotData.map((row) => String((row as Record<string, unknown>)[xColumn])))) : [];
         const fxUniqueLabels = facetColumn ? Array.from(new Set(data.map((row) => String((row as Record<string, unknown>)[facetColumn])))) : [];
-        const dynamicMarginBottom = variantId === "grid-cartogram" || variantId === "grid" ? 12 : Math.max(getMarginBottomForLabels(xUniqueLabels, xTickRotate), getMarginBottomForLabels(fxUniqueLabels, fxTickRotate));
+        const dynamicMarginBottom = variantId === "grid-cartogram" || variantId === "grid" ? 12 : Math.max(getMarginBottomForLabels(xUniqueLabels, xTickRotate, plotSize.height), getMarginBottomForLabels(fxUniqueLabels, fxTickRotate, plotSize.height));
 
         const scaleColumns: PlotScaleColumns = {
           x: variantId === "grouped-bar" ? colorColumn : xColumn,

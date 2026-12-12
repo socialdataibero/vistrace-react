@@ -180,14 +180,16 @@ export const MAX_MARGIN_BOTTOM = 400;
 /**
  * Computes the bottom margin needed so that rotated x-axis labels are not
  * clipped. Uses the length of the longest label and the rotation angle.
+ * With `plotHeight`, the margin never exceeds half of it, so the plot area stays positive.
  * At -45° each character projects ~4.24 px vertically (6px * sin 45°).
  */
-export function getMarginBottomForLabels(labels: string[], tickRotate: number): number {
+export function getMarginBottomForLabels(labels: string[], tickRotate: number, plotHeight?: number): number {
   if (tickRotate === 0 || labels.length === 0) return 36;
   const maxLen = Math.max(...labels.map((l) => l.length));
   const angleRad = Math.abs(tickRotate) * (Math.PI / 180);
   const projected = Math.ceil(maxLen * 6 * Math.sin(angleRad));
-  return Math.min(MAX_MARGIN_BOTTOM, Math.max(36, projected + 12));
+  const ceiling = plotHeight === undefined ? MAX_MARGIN_BOTTOM : Math.min(MAX_MARGIN_BOTTOM, Math.max(36, Math.floor(plotHeight / 2)));
+  return Math.min(ceiling, Math.max(36, projected + 12));
 }
 
 // ─── 5e. Thinning crowded ordinal x ticks ────────────────────────────────────
