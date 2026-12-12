@@ -69,4 +69,11 @@ describe("buildDuplicatedPageState", () => {
     const result = buildDuplicatedPageState({ ...fixture(), pageId: "a", generateId: () => `id-${id++}` })!;
     expect(result.pages.at(-1)?.name).toBe("A (copia)");
   });
+
+  it("names the copy of a page still stored as «Page 1» «Página 1 (copia)»", () => {
+    const base = fixture();
+    const pages = base.pages.map((page) => (page.id === "a" ? { ...page, name: "Page 1" } : page));
+    const result = buildDuplicatedPageState({ ...base, pages, pageId: "a", generateId: () => "id-x" })!;
+    expect(result.pages.at(-1)?.name).toBe("Página 1 (copia)");
+  });
 });

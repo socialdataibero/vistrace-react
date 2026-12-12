@@ -1,6 +1,7 @@
 import { CanvasFrame, CanvasPage } from "@/types/canvas";
 import { DAGEdge, DAGNode } from "@/engine/types";
 import { t } from "@/i18n";
+import { displayPageName } from "@/i18n/display";
 
 type NodePosition = { x: number; y: number };
 type NodeSize = { width: number; height: number };
@@ -220,7 +221,7 @@ export function buildDuplicatedPageState(args: DuplicatePageStateArgs): Duplicat
       ...pages,
       {
         id: newPageId,
-        name: `${sourcePage.name} ${t("common.defaults.copySuffix")}`,
+        name: `${displayPageName(sourcePage.name)} ${t("common.defaults.copySuffix")}`,
         order: pages.length,
       },
     ]),
