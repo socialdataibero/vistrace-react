@@ -627,13 +627,11 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
               >
                 <VisuallyHidden>{t("ai.panel.restorePrefix")}</VisuallyHidden>{" "}
                 <span aria-hidden="true" className="text-ai-ink">✦</span>
-                <span className="truncate text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</span>
-                {barStatus ? (
-                  <>
-                    {" "}
-                    <span className="truncate text-[11px] text-ink-muted">{barStatus}</span>
-                  </>
-                ) : null}
+                {/* Title and status in two lines: side by side they did not fit the bar and «Espera tu permiso» came out cut. */}
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</span>
+                  {barStatus ? <span className="truncate text-[11px] text-ink-muted">{barStatus}</span> : null}
+                </span>
                 <RestoreIcon className="ml-auto h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" focusable="false" />
               </button>
               <IconButton label={t("ai.panel.close")} icon={APP_ICONS.close} onClick={close} />

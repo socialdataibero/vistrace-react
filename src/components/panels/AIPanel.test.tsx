@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Profiler, useLayoutEffect, useState, type ComponentProps } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import AIPanel, { type AIAssistantStatus } from "./AIPanel";
 import { apiFetch } from "@/lib/session";
 import { fetchAISettings, saveAISettings, testAIConnection, assistantProviderName, type AISettingsView } from "@/lib/aiSettings";
@@ -305,6 +305,11 @@ describe("AIPanel minimized bar", () => {
     const restore = screen.getByRole("button", { name: restoreName });
     expect(restore).toHaveTextContent(t("ai.panel.thinking"));
     expect(restore).toHaveAccessibleName(expect.stringContaining(t("ai.panel.thinking")));
+    // The status gets a line of its own under the title: sharing one truncating row cut «Espera tu permiso» in the bar.
+    const status = within(restore).getByText(t("ai.panel.thinking"));
+    const title = within(restore).getByText(t("ai.panel.title"), { selector: "span.truncate" });
+    expect(status.parentElement).toBe(title.parentElement);
+    expect(status.parentElement).toHaveClass("flex-col");
     await act(async () => pending.resolve(json({ reply: "Listo" })));
     expect(screen.getByRole("button", { name: restoreName })).toHaveTextContent(t("ai.panel.unread"));
   });
