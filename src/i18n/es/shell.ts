@@ -15,6 +15,7 @@ export const shell = {
     retry: "Reintentar",
     guestDocumentTitle: "{title} (vista compartida)",
     focusModeExit: "Salir del modo enfoque ({keys})",
+    presentationExit: "Salir de la presentación",
   },
   ibero: {
     save: "Guardar análisis en Ibero Data",

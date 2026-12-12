@@ -54,7 +54,7 @@ import { clearHydratedNodeExecution, hasReferencedSampleData } from "@/lib/canva
 import { humanizeError, joinSentences } from "@/lib/errorMessages";
 import { copyText } from "@/lib/clipboard";
 import { useCanvasHistory } from "@/hooks/useCanvasHistory";
-import { useCanvasPresentation } from "@/hooks/useCanvasPresentation";
+import { presentationExitUrl, useCanvasPresentation } from "@/hooks/useCanvasPresentation";
 import { useVistraceIO } from "@/hooks/useVistraceIO";
 import { useMapFlowCreation } from "@/hooks/useMapFlowCreation";
 import { useAIPlanOrchestration } from "@/hooks/useAIPlanOrchestration";
@@ -1303,6 +1303,18 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
           <div className="rounded-full border border-white/80 bg-white/92 px-4 py-2 text-sm font-semibold text-ink-secondary shadow-lg backdrop-blur">
             {presentationTitle}
           </div>
+        </div>
+      )}
+
+      {derivedPresentationMode && !isGuest && (
+        <div className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
+          <button
+            type="button"
+            onClick={() => window.location.assign(presentationExitUrl(window.location.href))}
+            className="rounded-full bg-black/75 px-4 py-2 text-xs text-white backdrop-blur hover:bg-black/85"
+          >
+            {t("shell.app.presentationExit")}
+          </button>
         </div>
       )}
 

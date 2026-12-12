@@ -699,6 +699,16 @@ describe("save status and leaving the page", () => {
     if (canvasStoreApi.getState().focusMode) act(() => canvasStoreApi.getState().toggleFocusMode());
   });
 
+  it("offers a way out of a presentation, but not in the shared (guest) view", async () => {
+    window.history.replaceState({}, "", "/?mode=present");
+    try {
+      startWithHandoff();
+      expect(await screen.findByRole("button", { name: t("shell.app.presentationExit") })).toBeInTheDocument();
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
   it("has no connection region in the shared (guest) view", async () => {
     vi.stubGlobal("fetch", vi.fn());
     render(<CanvasApp guestSnapshot={canvasFixture()} />);

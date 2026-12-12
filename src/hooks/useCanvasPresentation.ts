@@ -14,6 +14,13 @@ interface UseCanvasPresentationParams {
   setCurrentPage: (pageId: string) => void;
 }
 
+/** The same address without the presentation parameters (mode, frame, nodes): the page stays. */
+export function presentationExitUrl(href: string): string {
+  const url = new URL(href);
+  for (const key of ["mode", "frame", "nodes"]) url.searchParams.delete(key);
+  return url.toString();
+}
+
 export function useCanvasPresentation({
   hydrated,
   currentPageId,
