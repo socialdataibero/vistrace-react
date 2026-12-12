@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/i18n";
-import { getFaqItems, getGettingStartedSteps, getStepTypeGlossary } from "./helpContent";
+import { getAssistantConcepts, getExtraConcepts, getFaqItems, getGettingStartedSteps, getStepTypeGlossary } from "./helpContent";
+import { ASSISTANT_SHORTCUTS } from "./shortcutsCatalog";
 import { CODE_CHART_ICON } from "./iconography";
 import { WELCOME_DISMISSED_KEY } from "@/components/help/WelcomeDialog";
 
@@ -55,5 +56,47 @@ describe("welcome key", () => {
   it("survives logout (not a vistrace-/vizcanvas- key)", () => {
     expect(WELCOME_DISMISSED_KEY).toBe("vt-ui:welcome-dismissed:v1");
     expect(WELCOME_DISMISSED_KEY).not.toMatch(/^(vistrace|vizcanvas)-/);
+  });
+});
+
+describe("help copy about the assistant", () => {
+  const texts = [...getGettingStartedSteps(), ...getFaqItems(), ...getAssistantConcepts(), ...getExtraConcepts()]
+    .map((item) => `${item.title}\n${item.body}`)
+    .join("\n");
+  const quoted = (key: Parameters<typeof t>[0]) => `«${t(key)}»`;
+
+  it("quotes the exact names of the buttons of the assistant and its settings", () => {
+    for (const key of [
+      "ai.panel.proposal.allow",
+      "ai.panel.proposal.reject",
+      "ai.settings.test",
+      "ai.settings.save",
+      "toolbar.aiAssistant",
+      "toolbar.stylePanel",
+    ] as const) {
+      expect(texts, key).toContain(quoted(key));
+    }
+    expect(texts).toContain(quoted("sidebar.data.empty.loadSample"));
+    expect(texts).toContain("«Configurar asistente»");
+    expect(texts).toContain("«JavaScript (avanzado)»");
+  });
+
+  it("does not talk about a data catalog or tables ready to pick", () => {
+    expect(texts).not.toMatch(/cat[aá]logo/i);
+    expect(texts).not.toMatch(/Sube o elige/i);
+  });
+
+  it("does not claim that every proposed step has a code dropdown or that a key is always needed", () => {
+    expect(texts).not.toMatch(/código de cada paso propuesto/i);
+    expect(texts).not.toMatch(/conecta primero tu propio modelo y tu clave/i);
+  });
+
+  it("keeps the style panel out of the assistant block", () => {
+    expect(getAssistantConcepts().map((item) => item.id)).toEqual(["proposal", "javascript"]);
+    expect(getExtraConcepts().map((item) => item.id)).toContain("style");
+  });
+
+  it("lists the assistant keys the message box really handles", () => {
+    expect(ASSISTANT_SHORTCUTS.map((entry) => entry.combos)).toEqual([[["Enter"]], [["Shift", "Enter"]]]);
   });
 });

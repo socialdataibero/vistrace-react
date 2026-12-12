@@ -75,7 +75,7 @@ export function getStepTypeGlossary(): StepTypeEntry[] {
 }
 
 export function getExtraConcepts(): HelpItem[] {
-  return (["pages", "frames"] as const).map((id) => ({
+  return (["pages", "frames", "style"] as const).map((id) => ({
     id,
     title: t(`help.stepTypes.extra.${id}.title` satisfies MessageKey),
     body: t(`help.stepTypes.extra.${id}.body` satisfies MessageKey),
@@ -83,7 +83,7 @@ export function getExtraConcepts(): HelpItem[] {
 }
 
 export function getAssistantConcepts(): HelpItem[] {
-  return (["proposal", "javascript", "style"] as const).map((id) => ({
+  return (["proposal", "javascript"] as const).map((id) => ({
     id,
     title: t(`help.stepTypes.assistantExtra.${id}.title` satisfies MessageKey),
     body: t(`help.stepTypes.assistantExtra.${id}.body` satisfies MessageKey),

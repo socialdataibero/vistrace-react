@@ -39,7 +39,7 @@ export const help = {
       },
       assistant: {
         title: "Pide ayuda al asistente (opcional)",
-        body: "Abre el «Asistente de IA» desde la barra de herramientas y conversa con él sobre tus datos. Para usarlo, conecta primero tu propio modelo y tu clave en «Configurar asistente». Cuando proponga cambios en tu análisis, no se aplica nada hasta que pulses «Permitir».",
+        body: "Abre el «Asistente de IA» desde la barra de herramientas y conversa con él sobre tus datos. Si dice que no tiene un modelo conectado, conéctalo en «Configurar asistente» (según el proveedor, la clave puede ser opcional). Cuando proponga cambios en tu análisis, no se aplica nada hasta que pulses «Permitir».",
       },
     },
     tip: "Con {undo} puedes deshacer los cambios en los pasos, marcos y páginas, mientras no recargues la página. El historial conserva solo los últimos 100 cambios.",
@@ -56,21 +56,21 @@ export const help = {
         title: "Marcos",
         body: "Agrupan pasos visualmente. Selecciona varios pasos y crea un marco desde el menú del botón derecho.",
       },
+      style: {
+        title: "Panel de estilo",
+        body: "Se abre desde el botón «Panel de estilo» de la barra de herramientas. Todavía no tiene controles: por ahora solo avisa que llegarán pronto.",
+      },
     },
     moreHeading: "Para ordenar tu trabajo",
     assistantHeading: "Con el asistente",
     assistantExtra: {
       proposal: {
         title: "Pasos que propone el asistente",
-        body: "El asistente puede proponer pasos nuevos o cambiar el código de una gráfica desde código. Primero ves la lista de cambios y no se aplica nada hasta que pulses «Permitir». Con «Rechazar» no cambia nada. El código de cada paso propuesto está en un desplegable cerrado («Ver el código del paso…») para que lo leas antes de decidir.",
+        body: "El asistente puede proponer pasos nuevos o cambiar el código de una gráfica desde código. Primero ves la lista de cambios y no se aplica nada hasta que pulses «Permitir». Con «Rechazar» no cambia nada. El código de los pasos que lo tienen (consulta SQL, JavaScript y gráfica desde código) está en un desplegable cerrado («Ver el código del paso…») para que lo leas antes de decidir.",
       },
       javascript: {
         title: "Aviso en «JavaScript (avanzado)»",
         body: "Si entre los cambios propuestos hay un paso «JavaScript (avanzado)», la lista muestra siempre un aviso: ese código se ejecuta en tu navegador, con tu sesión abierta, y puede leer tus datos y enviarlos a otro sitio. Permítelo solo si entiendes lo que hace.",
-      },
-      style: {
-        title: "Panel de estilo",
-        body: "Se abre desde el botón «Panel de estilo» de la barra de herramientas. Todavía no tiene controles: por ahora solo avisa que llegarán pronto.",
       },
     },
     descriptions: {
@@ -117,7 +117,7 @@ export const help = {
       },
       assistant: {
         q: "¿Qué es el Asistente de IA y cómo lo conecto?",
-        a: "Es un panel de conversación que te ayuda con tus datos y puede proponer pasos para tu análisis. Ábrelo con el botón «Asistente de IA» de la barra de herramientas. Cada cuenta conecta su propio modelo: en «Configurar asistente» eliges el proveedor, escribes tu clave, pulsas «Probar conexión», eliges el modelo y pulsas «Guardar». Tu clave se guarda cifrada y solo la usa tu cuenta; el consumo se cobra en tu cuenta del proveedor. Las cuentas de visitante no pueden conectar un modelo propio.",
+        a: "Es un panel de conversación que te ayuda con tus datos y puede proponer pasos para tu análisis. Ábrelo con el botón «Asistente de IA» de la barra de herramientas. Cada cuenta conecta su propio modelo: en «Configurar asistente» eliges el proveedor, escribes tu clave (en algunos proveedores es opcional y se pide una dirección), pulsas «Probar conexión», eliges el modelo y pulsas «Guardar». Tu clave se guarda cifrada y solo la usa tu cuenta; el consumo se cobra en tu cuenta del proveedor. Las cuentas de visitante no pueden conectar un modelo propio.",
       },
       permission: {
         q: "¿El asistente cambia mi análisis por su cuenta?",
