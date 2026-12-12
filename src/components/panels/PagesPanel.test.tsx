@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { t, tp } from "@/i18n";
 import { canvasStoreApi } from "@/stores/canvasStore";
@@ -34,6 +34,8 @@ function row(name: RegExp | string) {
   return within(nav).getAllByRole("button").find((button) => button.dataset.pageRow && (typeof name === "string" ? button.textContent === name : name.test(button.textContent ?? "")))!;
 }
 
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
   setPages(threePages);
   dagStoreApi.setState({ nodes: {}, edges: [] });
@@ -53,6 +55,21 @@ describe("PagesPanel", () => {
     const props = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: t("shell.pages.add") }));
     expect(props.onAddPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the add button and keeps the explanation as its description, not as the tooltip text", async () => {
+    renderPanel();
+    const add = screen.getByRole("button", { name: t("shell.pages.add") });
+    expect(add).toHaveAccessibleDescription(t("shell.pages.addHint"));
+    const original = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      return selector === ":focus-visible" ? true : original.call(this, selector);
+    });
+    act(() => add.focus());
+    await waitFor(() => expect(document.querySelector(".vt-tooltip")).not.toBeNull());
+    const tooltip = document.querySelector(".vt-tooltip")!;
+    expect(tooltip).toHaveTextContent(t("shell.pages.add"));
+    expect(tooltip).not.toHaveTextContent(t("shell.pages.addHint"));
   });
 
   it("shows the search field only with more than 8 pages and filters by name", () => {

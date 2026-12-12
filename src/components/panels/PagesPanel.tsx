@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import ContextMenu from "@/components/ui/ContextMenu";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
-import Tooltip from "@/components/ui/Tooltip";
+import VisuallyHidden from "@/components/ui/VisuallyHidden";
 
 interface PagesPanelProps {
   onSelectPage: (pageId: string) => void;
@@ -47,6 +47,7 @@ export default function PagesPanel({
   const id = useId();
   const headingId = `${id}-heading`;
   const listId = `${id}-list`;
+  const addHintId = `${id}-add-hint`;
   const pages = useCanvasStore((s) => s.pages);
   const currentPageId = useCanvasStore((s) => s.currentPageId);
 
@@ -272,22 +273,20 @@ export default function PagesPanel({
               setSelected([]);
             }}
           />
-          <Tooltip label={t("shell.pages.addHint")} mode="description">
-            <button
-              type="button"
-              aria-label={t("shell.pages.add")}
-              onClick={() => {
-                closeMenu();
-                onAddPage();
-                const latest = canvasStoreApi.getState();
-                const added = latest.pages.find((page) => page.id === latest.currentPageId);
-                if (added) setAnnouncement(t("shell.pages.added", { name: displayPageName(added.name) }));
-              }}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted hover:bg-slate-100 hover:text-ink"
-            >
-              <LuPlus className="h-4 w-4" aria-hidden="true" focusable="false" />
-            </button>
-          </Tooltip>
+          <IconButton
+            label={t("shell.pages.add")}
+            icon={LuPlus}
+            size="sm"
+            aria-describedby={addHintId}
+            onClick={() => {
+              closeMenu();
+              onAddPage();
+              const latest = canvasStoreApi.getState();
+              const added = latest.pages.find((page) => page.id === latest.currentPageId);
+              if (added) setAnnouncement(t("shell.pages.added", { name: displayPageName(added.name) }));
+            }}
+          />
+          <VisuallyHidden id={addHintId}>{t("shell.pages.addHint")}</VisuallyHidden>
         </span>
       </div>
 
