@@ -76,6 +76,7 @@ export default function CanvasNodesLayer({
               position={pos}
               size={resolvedSize}
               isSelected={selectedNodeIds.includes(id)}
+              inMultiSelection={selectedNodeIds.length > 1}
               presentationMode={presentationMode}
               onDragStart={onNodeDragStart(id)}
               onPortDragStart={onPortDragStart(id)}

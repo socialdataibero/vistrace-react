@@ -427,3 +427,22 @@ describe("NodeShell ports and tooltips (review fixes)", () => {
   });
 });
 
+
+describe("NodeShell actions menu with several steps selected", () => {
+  const open = () => fireEvent.click(screen.getByRole("button", { name: t("nodes.shell.actions", { name: "juegos" }) }));
+
+  it("names the selection, not the step, when the step is one of several selected", () => {
+    renderShell({ isSelected: true, inMultiSelection: true });
+    open();
+    const menu = screen.getByRole("menu");
+    expect(menu).toHaveTextContent(t("canvas.contextMenu.duplicateSelection"));
+    expect(menu).toHaveTextContent(t("canvas.contextMenu.deleteSelection"));
+    expect(menu).not.toHaveTextContent(t("canvas.contextMenu.duplicateNode"));
+  });
+
+  it("keeps naming the step when it is the only one selected", () => {
+    renderShell({ isSelected: true, inMultiSelection: false });
+    open();
+    expect(screen.getByRole("menu")).toHaveTextContent(t("canvas.contextMenu.duplicateNode"));
+  });
+});

@@ -31,6 +31,8 @@ interface Props {
   status: string;
   error?: string;
   isSelected: boolean;
+  /** The step is one of several selected: «⋮» acts on the whole selection, so its items say so. */
+  inMultiSelection?: boolean;
   presentationMode?: boolean;
   onDragStart: (e: React.MouseEvent) => void;
   onPortDragStart: () => void;
@@ -64,6 +66,7 @@ export default function NodeShell({
   status,
   error,
   isSelected,
+  inMultiSelection = false,
   presentationMode = false,
   onDragStart,
   onPortDragStart,
@@ -83,7 +86,7 @@ export default function NodeShell({
   fillParent = false,
   onKeyboardFocus,
 }: Props) {
-  const scope = "node" as const;
+  const scope = inMultiSelection && isSelected ? ("selection" as const) : ("node" as const);
   const label = getNodeTypeLabel(nodeType);
   const headerColor = getNodeHeaderColor(nodeType);
   const errorContext = useJoinErrorContext(nodeId, nodeType);

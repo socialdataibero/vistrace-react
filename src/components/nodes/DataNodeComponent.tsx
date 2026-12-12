@@ -25,6 +25,8 @@ interface Props {
   position: { x: number; y: number };
   size: { width: number; height?: number; minHeight?: number };
   isSelected: boolean;
+  /** One of several selected steps (the «⋮» menu then acts on the selection). */
+  inMultiSelection?: boolean;
   presentationMode?: boolean;
   onDragStart: (e: React.MouseEvent) => void;
   onPortDragStart: () => void;
@@ -127,6 +129,7 @@ export default function DataNodeComponent({
   position,
   size,
   isSelected,
+  inMultiSelection = false,
   presentationMode = false,
   onDragStart,
   onPortDragStart,
@@ -193,6 +196,7 @@ export default function DataNodeComponent({
         status={node.status}
         error={node.error}
         isSelected={presentationMode ? false : isSelected}
+        inMultiSelection={inMultiSelection}
         presentationMode={presentationMode}
         onDragStart={onDragStart}
         onPortDragStart={onPortDragStart}
