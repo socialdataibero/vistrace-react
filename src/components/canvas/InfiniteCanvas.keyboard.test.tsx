@@ -125,6 +125,29 @@ describe("connect two existing steps from the step menu", () => {
     expect(status()).toBe(t("canvas.connect.done", { from: NAME(A), to: NAME(C) }));
   });
 
+  it("a held Enter on «Conectar con…» opens the list and does not choose its first target", async () => {
+    const user = userEvent.setup();
+    renderCanvas(undefined, [{ id: "e-cb", fromNodeId: C, toNodeId: B, toInputIndex: 0 }]);
+    await openStepMenu(A);
+    act(() => connectItem().focus());
+    // The key stays down long enough for the system to repeat it, then comes up.
+    await user.keyboard("{Enter>3/}");
+    await act(async () => {});
+    expect(edgesNow()).toEqual([{ fromNodeId: C, toNodeId: B, toInputIndex: 0 }]);
+    expect(screen.getByRole("menu", { name: t("canvas.connect.title", { from: NAME(A) }) })).toBeTruthy();
+    // A repeated key press that says so (event.repeat) is ignored as well.
+    const first = screen.getAllByRole("menuitem")[0];
+    const repeated = new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true });
+    act(() => {
+      first.dispatchEvent(repeated);
+    });
+    expect(repeated.defaultPrevented).toBe(true);
+    // Once the key is up, the next press chooses the focused target.
+    await user.keyboard("{Enter}");
+    await act(async () => {});
+    expect(edgesNow()).toEqual([{ fromNodeId: A, toNodeId: B, toInputIndex: 0 }]);
+  });
+
   it("Escape in the list closes it without connecting and returns focus to the step", async () => {
     const user = userEvent.setup();
     renderCanvas();
