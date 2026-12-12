@@ -191,7 +191,12 @@ function isNearWriteStart(word: string, readDistance: number): boolean {
   return false;
 }
 
-const readOnlyCopy = (): Copy => ({ kind: "readonly", title: msg("errors.readOnly.title"), hint: msg("errors.readOnly.hint") });
+const readOnlyCopy = (): Copy => ({
+  kind: "readonly",
+  title: msg("errors.readOnly.title"),
+  detail: msg("errors.readOnly.detail"),
+  hint: msg("errors.readOnly.hint"),
+});
 
 /**
  * What the first word of the person's query says, when the server refused it: a write word (or one slip from
@@ -405,7 +410,7 @@ const RULES: Rule[] = [
       hint: msg("errors.numericColumn.hint", { fn }),
     };
   }),
-  simple(/must appear in the GROUP BY clause|must be part of an aggregate/i, "group-by", "errors.groupBy.title", "errors.groupBy.hint"),
+  simple(/must appear in the GROUP BY clause|must be part of an aggregate/i, "group-by", "errors.groupBy.title", "errors.groupBy.hint", "errors.groupBy.detail"),
   firstWordSyntaxRule,
   // The parser stopped at the end of the query (an unclosed parenthesis or quote). The server refuses it as
   // "Consulta no permitida: syntax error at end of input"; it is a writing error, not access to a table.
@@ -436,7 +441,7 @@ const RULES: Rule[] = [
       : null;
   },
   fixed(simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title")),
-  fixed(simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint")),
+  fixed(simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint", "errors.singleStatement.detail")),
   fixed(readOnlyRule),
   // A write statement after the WITH that wraps a connected SQL step ("WITH … DELETE FROM …"): the server's
   // check answers this in English. Only writes reach it, so it is the "only reading" message.
@@ -444,13 +449,18 @@ const RULES: Rule[] = [
   // The server's own words for a query that is more than one statement.
   (text) =>
     /^Consulta no permitida: una sola sentencia SQL por consulta$/i.test(text)
-      ? { kind: "readonly", title: msg("errors.singleStatement.title"), hint: msg("errors.singleStatement.hint") }
+      ? {
+          kind: "readonly",
+          title: msg("errors.singleStatement.title"),
+          detail: msg("errors.singleStatement.detail"),
+          hint: msg("errors.singleStatement.hint"),
+        }
       : null,
   // Left: a table, schema or function the account may not use (vistrace-server sql-references.ts and
   // denied-functions). Only then the hint about the account's own tables.
   (text) => {
     if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
-    return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };
+    return { kind: "permission", title: text, detail: msg("errors.forbidden.detail"), hint: msg("errors.forbidden.hint") };
   },
   // A file the server could not read as its format when it was uploaded (DuckDB read_json / read_csv /
   // read_parquet). Before the date rule: these are "Invalid Input Error" too, and the CSV one lists date options.
@@ -474,7 +484,7 @@ const RULES: Rule[] = [
       ? { kind: "date", title: msg("errors.date.title"), hint: msg("errors.date.hint") }
       : null;
   },
-  simple(/Out of Range Error|overflow|Division by zero/i, "range", "errors.range.title", "errors.range.hint"),
+  simple(/Out of Range Error|overflow|Division by zero/i, "range", "errors.range.title", "errors.range.hint", "errors.range.detail"),
   simple(/Out of Memory Error/i, "memory", "errors.memory.title", "errors.memory.hint"),
   // Engine / store messages (src/engine/executors, src/stores/dagStore.ts).
   fixed(simple(/Join node requires two input connections/i, "input", "errors.joinInputs.title", "errors.joinInputs.hint")),
@@ -488,7 +498,7 @@ const RULES: Rule[] = [
     /only works when this SQL node has an upstream table|variable "input" is only available/i,
     "input",
     "errors.inputVariable.title",
-    undefined,
+    "errors.inputVariable.hint",
     "errors.inputVariable.detail",
   )),
   fixed(simple(/JavaScript nodes must return an array/i, "code", "errors.jsResult.title", "errors.jsResult.hint")),

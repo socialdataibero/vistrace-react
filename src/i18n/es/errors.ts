@@ -62,6 +62,7 @@ export const errors = {
   },
   groupBy: {
     title: "Falta agrupar una columna",
+    detail: "Una columna de la lista no está en el GROUP BY ni dentro de una función de resumen.",
     hint: "En SQL, agrega la columna al GROUP BY o usa una función como SUM o COUNT.",
   },
   syntax: {
@@ -76,10 +77,12 @@ export const errors = {
   },
   singleStatement: {
     title: "Escribe una sola consulta",
+    detail: "Cada paso ejecuta una sola consulta a la vez.",
     hint: "Quita el punto y coma o las consultas adicionales.",
   },
   readOnly: {
     title: "Solo se permiten consultas de lectura",
+    detail: "Un paso solo puede leer datos: no puede crear, cambiar ni borrar tablas.",
     hint: "Empieza la consulta con SELECT o WITH.",
   },
   unknownStart: {
@@ -92,6 +95,7 @@ export const errors = {
     withOriginal: "{message} (original: {raw})",
   },
   forbidden: {
+    detail: "La consulta usa una tabla, un esquema o una función que tu cuenta no puede usar.",
     hint: "Usa solo tablas de tu cuenta.",
   },
   fileRead: {
@@ -105,6 +109,7 @@ export const errors = {
   },
   range: {
     title: "Un cálculo dio un resultado fuera de rango",
+    detail: "Un número salió demasiado grande o hubo una división entre cero.",
     hint: "Revisa divisiones entre cero o números muy grandes.",
   },
   memory: {
@@ -140,6 +145,7 @@ export const errors = {
   inputVariable: {
     title: "Primero conecta una tabla a este paso",
     detail: "«input» solo existe cuando este paso recibe datos de otro.",
+    hint: "Conecta una tabla a la entrada de este paso, o escribe en la consulta el nombre de una tabla de tu cuenta.",
   },
   jsResult: {
     title: "El código debe devolver una lista de filas",

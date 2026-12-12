@@ -521,3 +521,21 @@ describe("humanizeShareError", () => {
     expect(humanizeShareError(new Error("Error 500 al crear el enlace"))).toContain(t("errors.server.title"));
   });
 });
+
+describe("humanizeError — every «Consulta SQL» error carries a detail and a «Cómo resolverlo»", () => {
+  const sql = { nodeType: "sql", sql: "SELECT 1" };
+  const cases: Array<[string, string]> = [
+    ["write statement", "Only read-only queries (SELECT/WITH) are allowed"],
+    ["two queries", "Only one SQL statement is allowed"],
+    ["two queries, server words", "Consulta no permitida: una sola sentencia SQL por consulta"],
+    ["denied function", "Consulta no permitida: getenv"],
+    ["GROUP BY", 'Binder Error: column "x" must appear in the GROUP BY clause or must be part of an aggregate function.'],
+    ["out of range", "Out of Range Error: Overflow in multiplication of INT32"],
+    ["input without an upstream table", 'Error: Connect an input table first. "SELECT * FROM input" only works when this SQL node has an upstream table.'],
+  ];
+  it.each(cases)("%s", (_name, raw) => {
+    const human = humanizeError(raw, sql);
+    expect(human.detail).toBeTruthy();
+    expect(human.hint).toBeTruthy();
+  });
+});
