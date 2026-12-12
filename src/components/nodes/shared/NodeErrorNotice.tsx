@@ -75,7 +75,7 @@ export default function NodeErrorNotice({ error, context, announce = false }: Pr
           onWheelCapture={(e) => e.stopPropagation()}
           className="subtle-scrollbar mt-1 max-h-32 select-text overflow-auto whitespace-pre-wrap break-words rounded border border-red-100 bg-white p-2 font-mono text-[10px] text-ink-secondary"
         >
-          {human.raw}
+          {human.technical}
         </pre>
         <div className="mt-1 flex items-center gap-2">
           <button

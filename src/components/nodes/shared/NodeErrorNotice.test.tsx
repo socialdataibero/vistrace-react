@@ -54,4 +54,13 @@ describe("NodeErrorNotice", () => {
     expect(writeText).toHaveBeenCalledWith("Out of Memory Error: boom");
     expect(await screen.findByText(t("common.actions.copied"))).toBeInTheDocument();
   });
+
+  it("shows a known engine message in Spanish inside the technical details, with the original", () => {
+    const { container } = render(
+      <NodeErrorNotice error="Error: Upstream node has no results." context={{ nodeType: "javascript" }} />,
+    );
+    const pre = container.querySelector("pre")!;
+    expect(pre).toHaveTextContent(t("errors.upstreamEmpty.title"));
+    expect(pre).toHaveTextContent("(original: Upstream node has no results.)");
+  });
 });

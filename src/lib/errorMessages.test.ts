@@ -242,3 +242,38 @@ describe("humanizeError: server texts shown as written", () => {
     expect(humanizeError("Error 504: /query").kind).toBe("timeout");
   });
 });
+
+describe("humanizeError — technical details in Spanish", () => {
+  it("shows a known engine message in Spanish with the original in parentheses", () => {
+    const human = humanizeError("Upstream node has no results.", { nodeType: "javascript" });
+    expect(human.raw).toBe("Upstream node has no results.");
+    expect(human.technical).toBe(
+      t("errors.technical.withOriginal", { message: t("errors.upstreamEmpty.title"), raw: "Upstream node has no results." }),
+    );
+    expect(human.technical).not.toMatch(/^Upstream/);
+  });
+
+  it("covers other fixed engine and server messages", () => {
+    for (const raw of [
+      "Join node requires two input connections",
+      "No SQL query provided",
+      "JavaScript nodes must return an array of objects.",
+      "Only one SQL statement is allowed per query",
+      "Only read-only queries (SELECT/WITH) are allowed",
+    ]) {
+      const human = humanizeError(raw);
+      expect(human.technical).toContain(`(original: ${raw})`);
+      expect(human.technical).not.toBe(raw);
+    }
+  });
+
+  it("keeps the row number of a JavaScript row error", () => {
+    expect(humanizeError("JavaScript row 3 is not an object.").technical).toContain("La fila 3 no es un objeto.");
+  });
+
+  it("shows an unknown message exactly as it came", () => {
+    for (const raw of ["Something odd happened in the engine", "Binder Error: Referenced column \"x\" not found", "Error 500"]) {
+      expect(humanizeError(raw).technical).toBe(raw);
+    }
+  });
+});

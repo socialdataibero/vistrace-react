@@ -43,6 +43,11 @@ export interface HumanError {
   hint?: string;
   /** Original technical text (without a leading "Error:"), for a "Detalles técnicos" section. */
   raw: string;
+  /**
+   * What the "Detalles técnicos" box shows. A known fixed engine message appears in Spanish with the
+   * original in parentheses (for support); anything else is the original text as it came.
+   */
+  technical: string;
 }
 
 export type TypeFamily = "integer" | "number" | "text" | "date" | "boolean" | "geometry" | "other";
@@ -102,6 +107,8 @@ interface Copy {
   title: string;
   detail?: string;
   hint?: string;
+  /** The raw text is a known fixed engine/server message: show it translated in the technical details. */
+  fixed?: boolean;
 }
 
 type Rule = (text: string, ctx: ErrorContext, raw: string) => Copy | null;
@@ -113,6 +120,14 @@ function simple(pattern: RegExp, kind: ErrorKind, title: MessageKey, hint?: Mess
     pattern.test(text)
       ? { kind, title: msg(title), hint: hint && msg(hint), detail: detail && msg(detail) }
       : null;
+}
+
+/** Marks the rule's copy as a known fixed message, so the technical details show it in Spanish. */
+function fixed(rule: Rule): Rule {
+  return (text, ctx, raw) => {
+    const copy = rule(text, ctx, raw);
+    return copy ? { ...copy, fixed: true } : null;
+  };
 }
 
 function httpStatus(text: string): number | null {
@@ -293,9 +308,9 @@ const RULES: Rule[] = [
     }
     return /^Parser Error/i.test(text) ? { kind: "syntax", title: msg("errors.syntax.title"), hint: msg("errors.syntax.hint") } : null;
   },
-  simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title"),
-  simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint"),
-  simple(/Only read-only queries/i, "readonly", "errors.readOnly.title", "errors.readOnly.hint"),
+  fixed(simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title")),
+  fixed(simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint")),
+  fixed(simple(/Only read-only queries/i, "readonly", "errors.readOnly.title", "errors.readOnly.hint")),
   (text) => {
     if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
     return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };
@@ -315,22 +330,22 @@ const RULES: Rule[] = [
   simple(/Out of Range Error|overflow|Division by zero/i, "range", "errors.range.title", "errors.range.hint"),
   simple(/Out of Memory Error/i, "memory", "errors.memory.title", "errors.memory.hint"),
   // Engine / store messages (src/engine/executors, src/stores/dagStore.ts).
-  simple(/Join node requires two input connections/i, "input", "errors.joinInputs.title", "errors.joinInputs.hint"),
-  simple(/requires an input connection/i, "input", "errors.noInput.title", "errors.noInput.hint"),
-  simple(/Both upstream nodes must have results|Upstream node has no results/i, "input", "errors.upstreamEmpty.title", "errors.upstreamEmpty.hint"),
-  simple(/Join columns must be specified/i, "input", "errors.joinColumns.title", "errors.joinColumns.hint"),
-  simple(/^No table selected/i, "input", "errors.noTable.title", "errors.noTable.hint"),
-  simple(/^No SQL query provided/i, "input", "errors.noQuery.title"),
-  simple(/^No JavaScript code provided/i, "input", "errors.noCode.title"),
-  simple(
+  fixed(simple(/Join node requires two input connections/i, "input", "errors.joinInputs.title", "errors.joinInputs.hint")),
+  fixed(simple(/requires an input connection/i, "input", "errors.noInput.title", "errors.noInput.hint")),
+  fixed(simple(/Both upstream nodes must have results|Upstream node has no results/i, "input", "errors.upstreamEmpty.title", "errors.upstreamEmpty.hint")),
+  fixed(simple(/Join columns must be specified/i, "input", "errors.joinColumns.title", "errors.joinColumns.hint")),
+  fixed(simple(/^No table selected/i, "input", "errors.noTable.title", "errors.noTable.hint")),
+  fixed(simple(/^No SQL query provided/i, "input", "errors.noQuery.title")),
+  fixed(simple(/^No JavaScript code provided/i, "input", "errors.noCode.title")),
+  fixed(simple(
     /only works when this SQL node has an upstream table|variable "input" is only available/i,
     "input",
     "errors.inputVariable.title",
     undefined,
     "errors.inputVariable.detail",
-  ),
-  simple(/JavaScript nodes must return an array/i, "code", "errors.jsResult.title", "errors.jsResult.hint"),
-  (text) => {
+  )),
+  fixed(simple(/JavaScript nodes must return an array/i, "code", "errors.jsResult.title", "errors.jsResult.hint")),
+  fixed((text) => {
     const match = /JavaScript row (\d+) is not an object/i.exec(text);
     if (!match) return null;
     return {
@@ -339,8 +354,8 @@ const RULES: Rule[] = [
       detail: msg("errors.jsResult.rowDetail", { row: match[1] }),
       hint: msg("errors.jsResult.hint"),
     };
-  },
-  simple(/Cycle detected/i, "cycle", "errors.cycle.title", "errors.cycle.hint"),
+  }),
+  fixed(simple(/Cycle detected/i, "cycle", "errors.cycle.title", "errors.cycle.hint")),
   // Network and HTTP.
   simple(/Failed to fetch|NetworkError|Load failed|ERR_NETWORK/i, "network", "errors.network.title", "errors.network.hint"),
   (text) => {
@@ -379,16 +394,25 @@ function isSpanish(text: string): boolean {
   return SPANISH_TEXT.test(withoutQuoted);
 }
 
+/** Spanish technical text of a known fixed message, with the English original in parentheses. */
+function withOriginal(copy: Copy, raw: string): string {
+  const message = [copy.title, copy.detail].filter(Boolean).join(" ");
+  return msg("errors.technical.withOriginal", { message, raw });
+}
+
 export function humanizeError(error: unknown, ctx: ErrorContext = {}): HumanError {
   const raw = toRaw(error);
   const text = clean(raw);
   for (const rule of RULES) {
     const copy = rule(text, ctx, raw);
-    if (copy) return { ...copy, raw };
+    if (copy) {
+      const { fixed: isFixed, ...shown } = copy;
+      return { ...shown, raw, technical: isFixed ? withOriginal(shown, raw) : raw };
+    }
   }
   // Messages already written in Spanish (backend, persistence) are shown as they are.
   if (text && isSpanish(text)) {
-    return { kind: "unknown", title: text.replace(/\bcanvas\b/gi, "análisis"), raw };
+    return { kind: "unknown", title: text.replace(/\bcanvas\b/gi, "análisis"), raw, technical: raw };
   }
-  return { kind: "unknown", title: msg("errors.fallback.title"), hint: msg("errors.fallback.hint"), raw };
+  return { kind: "unknown", title: msg("errors.fallback.title"), hint: msg("errors.fallback.hint"), raw, technical: raw };
 }

@@ -80,6 +80,9 @@ export const errors = {
     title: "Solo se permiten consultas de lectura",
     hint: "Empieza la consulta con SELECT o WITH.",
   },
+  technical: {
+    withOriginal: "{message} (original: {raw})",
+  },
   forbidden: {
     hint: "Usa solo tablas de tu cuenta.",
   },
