@@ -7,7 +7,8 @@ import type { JoinConfig, SQLConfig } from "@/types/nodes";
 
 /**
  * Context for humanizeError: for join steps, the chosen key columns and their data types so the message
- * can say which column holds text and which holds numbers. Read-only: it never writes to the stores.
+ * can say which column holds text and which holds numbers; for SQL steps, the query text so a misspelled first
+ * word can be named instead of reported as a write attempt. Read-only: it never writes to the stores.
  * Selectors return primitives so the component only re-renders when one of them changes.
  */
 export function useJoinErrorContext(nodeId: string, nodeType: string): ErrorContext {
