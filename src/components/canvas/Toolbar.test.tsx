@@ -218,4 +218,41 @@ describe("Toolbar", () => {
     const panel = toolbar.querySelector<HTMLElement>(".panel");
     expect(panel?.style.pointerEvents).toBe("auto");
   });
+
+  describe("sideways scroll cue", () => {
+    function mockSizes(clientWidth: number, scrollWidth: number) {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth);
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
+    }
+
+    it("marks the hidden side and moves the mark as the bar scrolls to the end", () => {
+      mockSizes(400, 900);
+      const { toolbar } = renderToolbar();
+      expect(toolbar).toHaveAttribute("data-more-end");
+      expect(toolbar).not.toHaveAttribute("data-more-start");
+      toolbar.scrollLeft = 200;
+      fireEvent.scroll(toolbar);
+      expect(toolbar).toHaveAttribute("data-more-start");
+      expect(toolbar).toHaveAttribute("data-more-end");
+      toolbar.scrollLeft = 500;
+      fireEvent.scroll(toolbar);
+      expect(toolbar).toHaveAttribute("data-more-start");
+      expect(toolbar).not.toHaveAttribute("data-more-end");
+    });
+
+    it("shows no mark when everything fits", () => {
+      mockSizes(900, 900);
+      const { toolbar } = renderToolbar();
+      expect(toolbar).not.toHaveAttribute("data-more-start");
+      expect(toolbar).not.toHaveAttribute("data-more-end");
+    });
+
+    it("fades the marked edges from its own stylesheet, imported by the style index", () => {
+      const css = readFileSync(path.resolve(__dirname, "../../styles/toolbar-scroll.css"), "utf8");
+      expect(css).toMatch(/\.toolbar-scroll\[data-more-end\][^{]*\{[^}]*mask-image/);
+      expect(css).toMatch(/\.toolbar-scroll\[data-more-start\][^{]*\{[^}]*mask-image/);
+      expect(css).toContain("prefers-reduced-motion");
+      expect(readFileSync(path.resolve(__dirname, "../../styles/index.css"), "utf8")).toContain("toolbar-scroll.css");
+    });
+  });
 });

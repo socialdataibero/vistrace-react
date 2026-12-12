@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import IconButton from "@/components/ui/IconButton";
 import VisuallyHidden from "@/components/ui/VisuallyHidden";
@@ -45,6 +45,8 @@ export default function Toolbar({ onAddNode, ai }: Props) {
   const aiPanelOpen = useUIStore((s) => s.aiPanelOpen);
   const idPrefix = useId();
   const [activeIndex, setActiveIndex] = useState(0);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ start: false, end: false });
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const aiDescriptionId = `${idPrefix}-ai-status`;
   const aiDescription =
@@ -55,6 +57,28 @@ export default function Toolbar({ onAddNode, ai }: Props) {
         : ai?.status === "unread"
           ? t("toolbar.aiAssistantUnread")
           : null;
+
+  /** Which sides still hide buttons: the bar fades there (src/styles/toolbar-scroll.css) so it does not look cut. */
+  const updateMore = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setMore((current) => (current.start === start && current.end === end ? current : { start, end }));
+  }, []);
+
+  useEffect(() => {
+    updateMore();
+    const el = scrollerRef.current;
+    window.addEventListener("resize", updateMore);
+    const observer = typeof ResizeObserver === "undefined" || !el ? null : new ResizeObserver(updateMore);
+    if (el) observer?.observe(el);
+    if (el?.firstElementChild) observer?.observe(el.firstElementChild);
+    return () => {
+      window.removeEventListener("resize", updateMore);
+      observer?.disconnect();
+    };
+  }, [updateMore]);
 
   const groups: ToolbarGroup[] = [
     ...TOOLBAR_NODE_GROUPS.map((group) => ({
@@ -125,8 +149,12 @@ export default function Toolbar({ onAddNode, ai }: Props) {
       // Full width of the bottom bar (container queries need a width that does not depend on the
       // content). Only the visible panel takes the pointer: the transparent strips beside it let
       // clicks, drags, wheel and pinch reach the canvas. Inline so no unlayered chrome rule overrides it.
-      className="@container w-full max-w-full overflow-x-auto [scrollbar-width:thin]"
+      ref={scrollerRef}
+      className="toolbar-scroll @container w-full max-w-full overflow-x-auto [scrollbar-width:thin]"
+      data-more-start={more.start || undefined}
+      data-more-end={more.end || undefined}
       style={{ pointerEvents: "none" }}
+      onScroll={updateMore}
       onKeyDown={handleKeyDown}
     >
       <div className="panel mx-auto flex w-max items-stretch gap-2 px-2 py-2" style={{ pointerEvents: "auto" }}>

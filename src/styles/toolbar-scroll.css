@@ -1,0 +1,39 @@
+/* Bottom toolbar: when it scrolls sideways (narrow windows) the edge that still hides buttons fades out.
+   The data attributes are set by Toolbar.tsx and disappear when the end is reached. A mask cannot animate,
+   so there is no motion to turn off under prefers-reduced-motion; the rule below only drops smooth scrolling. */
+.toolbar-scroll {
+  --toolbar-fade: 28px;
+}
+
+.toolbar-scroll[data-more-end] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade)), transparent);
+}
+
+.toolbar-scroll[data-more-start] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade)), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade)), transparent);
+}
+
+.toolbar-scroll[data-more-start][data-more-end] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--toolbar-fade),
+    #000 calc(100% - var(--toolbar-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--toolbar-fade),
+    #000 calc(100% - var(--toolbar-fade)),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-scroll {
+    scroll-behavior: auto;
+  }
+}
