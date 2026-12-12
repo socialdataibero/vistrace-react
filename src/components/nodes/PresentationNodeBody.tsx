@@ -104,8 +104,8 @@ export default function PresentationNodeBody({ node }: Props) {
           {summary}
         </div>
       )}
-      <div className="min-h-0 rounded-xl border border-slate-100 bg-white/95 shadow-sm">
-        <TablePreview result={previewResult} maxRows={20} readOnly presentation />
+      <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-100 bg-white/95 shadow-sm">
+        <TablePreview result={previewResult} maxRows={20} readOnly presentation fillAvailableHeight />
       </div>
     </div>
   );

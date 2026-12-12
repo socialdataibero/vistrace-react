@@ -63,3 +63,18 @@ describe("PresentationNodeBody — Filtro interactivo", () => {
     expect(screen.getByText("Sin filtros activos: pasan todas las filas.")).toBeInTheDocument();
   });
 });
+
+describe("PresentationNodeBody — table", () => {
+  it("shows up to 20 rows, not the 8 of the editing preview", () => {
+    const big = {
+      columns: [{ name: "id", type: "BIGINT", nullable: false }],
+      rows: Array.from({ length: 465 }, (_, i) => ({ id: i })),
+      totalRows: 465,
+      sql: "",
+    };
+    Object.assign(state, { nodes: {}, getUpstreamNodeIds: () => [] });
+    const node = { id: "t", type: "table", config: {}, inputIds: [], result: big, status: "success", pageId: "p" } as unknown as DAGNode;
+    render(<PresentationNodeBody node={node} />);
+    expect(screen.getByText("Mostrando 20 de 465 filas")).toBeInTheDocument();
+  });
+});
