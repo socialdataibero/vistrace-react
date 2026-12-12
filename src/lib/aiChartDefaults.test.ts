@@ -36,6 +36,18 @@ describe("inferChartConfigDefaults", () => {
     });
   });
 
+  it("does not bring the label back once the grid and the colour are chosen and the label is left on «Ninguna»", () => {
+    const columns: ColumnInfo[] = [
+      { name: "grid_x", type: "INTEGER", nullable: false },
+      { name: "grid_y", type: "INTEGER", nullable: false },
+      { name: "pct_change", type: "DOUBLE", nullable: false },
+      { name: "state", type: "VARCHAR", nullable: false, role: "join_key" },
+    ];
+    const config: ChartConfig = { chartType: "grid", chartCatalogId: "grid-cartogram", xColumn: "grid_x", yColumn: "grid_y", colorColumn: "pct_change" };
+
+    expect(inferChartConfigDefaults(config, columns)).toEqual({});
+  });
+
   it("preserves already selected columns", () => {
     const columns: ColumnInfo[] = [
       { name: "region_name", type: "VARCHAR", nullable: false },

@@ -126,7 +126,10 @@ export function inferChartConfigDefaults(config: ChartConfig, columns: ColumnInf
     if (!config.xColumn && xColumn) patch.xColumn = xColumn.name;
     if (!config.yColumn && yColumn) patch.yColumn = yColumn.name;
     if (!config.colorColumn && metricColumn) patch.colorColumn = metricColumn.name;
-    if (!config.labelColumn && labelColumn) patch.labelColumn = labelColumn.name;
+    // The label is optional: it is offered only on a chart that has no columns yet. Once the grid and the colour are
+    // set, an empty label is the person's «Ninguna», which the selector cannot tell apart from «not chosen yet».
+    const isFresh = !config.xColumn && !config.yColumn && !config.colorColumn;
+    if (!config.labelColumn && labelColumn && isFresh) patch.labelColumn = labelColumn.name;
 
     return patch;
   }
