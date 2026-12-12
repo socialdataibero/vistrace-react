@@ -48,6 +48,18 @@ describe("inferChartConfigDefaults", () => {
     expect(inferChartConfigDefaults(config, columns)).toEqual({});
   });
 
+  it("offers the label to a chart the assistant just created, even with the grid and the colour already chosen", () => {
+    const columns: ColumnInfo[] = [
+      { name: "grid_x", type: "INTEGER", nullable: false },
+      { name: "grid_y", type: "INTEGER", nullable: false },
+      { name: "pct_change", type: "DOUBLE", nullable: false },
+      { name: "state", type: "VARCHAR", nullable: false, role: "join_key" },
+    ];
+    const config: ChartConfig = { chartType: "grid", chartCatalogId: "grid-cartogram", xColumn: "grid_x", yColumn: "grid_y", colorColumn: "pct_change" };
+
+    expect(inferChartConfigDefaults(config, columns, { offerOptionalLabel: true })).toEqual({ labelColumn: "state" });
+  });
+
   it("preserves already selected columns", () => {
     const columns: ColumnInfo[] = [
       { name: "region_name", type: "VARCHAR", nullable: false },

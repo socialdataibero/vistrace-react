@@ -80,7 +80,15 @@ function chooseGridAxisColumn(
   );
 }
 
-export function inferChartConfigDefaults(config: ChartConfig, columns: ColumnInfo[]): Partial<ChartConfig> {
+/**
+ * `offerOptionalLabel` is for a chart that was just created and that nobody has been able to leave on «Ninguna» yet
+ * (the assistant's): the optional label is then offered even if the grid and the colour already came with the plan.
+ */
+export function inferChartConfigDefaults(
+  config: ChartConfig,
+  columns: ColumnInfo[],
+  options: { offerOptionalLabel?: boolean } = {},
+): Partial<ChartConfig> {
   const normalizedColumns = columns;
 
   if (normalizedColumns.length === 0 || !config.chartType) {
@@ -128,7 +136,7 @@ export function inferChartConfigDefaults(config: ChartConfig, columns: ColumnInf
     if (!config.colorColumn && metricColumn) patch.colorColumn = metricColumn.name;
     // The label is optional: it is offered only on a chart that has no columns yet. Once the grid and the colour are
     // set, an empty label is the person's «Ninguna», which the selector cannot tell apart from «not chosen yet».
-    const isFresh = !config.xColumn && !config.yColumn && !config.colorColumn;
+    const isFresh = options.offerOptionalLabel || (!config.xColumn && !config.yColumn && !config.colorColumn);
     if (!config.labelColumn && labelColumn && isFresh) patch.labelColumn = labelColumn.name;
 
     return patch;

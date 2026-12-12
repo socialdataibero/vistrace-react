@@ -276,7 +276,7 @@ export function useAIPlanOrchestration({
         const upstreamIds = dagStoreApi.getState().getUpstreamNodeIds(realId);
         const upstreamNode = upstreamIds[0] ? dagStoreApi.getState().nodes[upstreamIds[0]] : undefined;
         const availableCols = getAvailableColumnsForNode(upstreamNode, tables);
-        const configPatch = inferChartConfigDefaults(created.config as ChartConfig, availableCols);
+        const configPatch = inferChartConfigDefaults(created.config as ChartConfig, availableCols, { offerOptionalLabel: true });
         if (Object.keys(configPatch).length === 0) continue;
         dagStoreApi.getState().updateNodeConfig(realId, configPatch);
         issues.push(t("ai.plan.chartCompleted"));
