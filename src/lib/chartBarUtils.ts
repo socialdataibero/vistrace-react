@@ -174,6 +174,9 @@ export function resolveStripChartMode(options: {
 
 // ─── 5b. Bottom margin computed from actual label lengths ────────────────────
 
+/** Ceiling of the bottom margin (px): a very long label is clipped instead of pushing the plot's height below zero. */
+export const MAX_MARGIN_BOTTOM = 400;
+
 /**
  * Computes the bottom margin needed so that rotated x-axis labels are not
  * clipped. Uses the length of the longest label and the rotation angle.
@@ -184,7 +187,7 @@ export function getMarginBottomForLabels(labels: string[], tickRotate: number): 
   const maxLen = Math.max(...labels.map((l) => l.length));
   const angleRad = Math.abs(tickRotate) * (Math.PI / 180);
   const projected = Math.ceil(maxLen * 6 * Math.sin(angleRad));
-  return Math.max(36, projected + 12);
+  return Math.min(MAX_MARGIN_BOTTOM, Math.max(36, projected + 12));
 }
 
 // ─── 5e. Thinning crowded ordinal x ticks ────────────────────────────────────

@@ -128,6 +128,10 @@ describe("getCompactAxisMargin", () => {
 // ─── 5b. Bottom margin computed from actual label lengths ────────────────────
 
 describe("getMarginBottomForLabels", () => {
+  it("caps the margin for very long labels", () => {
+    expect(getMarginBottomForLabels(["x".repeat(1200)], 90)).toBeLessThanOrEqual(400);
+  });
+
   it("returns 36 when rotation is 0, regardless of label length", () => {
     expect(getMarginBottomForLabels(["Baja California Sur"], 0)).toBe(36);
     expect(getMarginBottomForLabels([], 0)).toBe(36);
