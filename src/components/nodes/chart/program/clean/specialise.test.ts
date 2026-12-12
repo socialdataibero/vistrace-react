@@ -382,6 +382,17 @@ describe("dot-comparison points (resumirPorCategoria)", () => {
     }
   });
 
+  it("filters a null or empty value when nothing else forces a filter", () => {
+    for (const blank of [null, undefined, "", "  "]) {
+      const rows: Row[] = [{ categoria: "a", valor: blank }, { categoria: "b", valor: 3 }];
+      const code = pointsPrepCode({ rows, rowsName: "datos", cat: "categoria", val: "valor", reducer: "sum", inlineText: new Set() });
+      expect(code).toContain(".filter(");
+      const printed = compile<Row[]>(code, "datos")(rows);
+      expect(printed).toEqual(INTRINSICS.resumirPorCategoria(rows, "categoria", "valor", "sum") as Row[]);
+      expect(printed.map((p) => p.categoria)).toEqual(["b"]);
+    }
+  });
+
   it("folds the text conversion of a DATE category and group into the line", () => {
     const rows: Row[] = [
       { f: new Date(Date.UTC(2024, 0, 1)), v: 2, g: new Date(Date.UTC(2024, 5, 1)) },
