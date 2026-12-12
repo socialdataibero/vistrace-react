@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { t, tp } from "@/i18n";
 import { canvasStoreApi } from "@/stores/canvasStore";
 import { dagStoreApi } from "@/stores/dagStore";
@@ -60,6 +60,36 @@ describe("PagesPanel", () => {
       delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     }
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("scrolls the list by hand so the current page's row is visible, below or above the visible part", () => {
+    const sets = new Map<Element, number>();
+    Object.defineProperty(Element.prototype, "scrollTop", {
+      configurable: true,
+      get() { return sets.get(this) ?? 0; },
+      set(value: number) { sets.set(this, value); },
+    });
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.pageRow === "c") return rect(150, 180);
+      if (this.dataset.pageRow === "a") return rect(-30, 0);
+      if (this.dataset.pageRow) return rect(10, 40);
+      if (this.tagName === "UL" && this.querySelector("[data-page-row]")) return rect(0, 100);
+      return original.call(this);
+    });
+    try {
+      setPages(threePages, "c");
+      renderPanel();
+      expect(sets.get(document.querySelector("ul")!)).toBe(80);
+      cleanup();
+      sets.clear();
+      setPages(threePages, "a");
+      renderPanel();
+      expect(sets.get(document.querySelector("ul")!)).toBe(-30);
+    } finally {
+      delete (Element.prototype as { scrollTop?: unknown }).scrollTop;
+    }
   });
 
   it("adds a page from the header button", () => {
