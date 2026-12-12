@@ -22,6 +22,7 @@ import { humanizeError } from "@/lib/errorMessages";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import Tooltip from "@/components/ui/Tooltip";
+import VisuallyHidden from "@/components/ui/VisuallyHidden";
 import {
   JoinSuggestion,
   SuggestedMapFlow,
@@ -93,6 +94,52 @@ function describeError(err: unknown): string {
   return hint ? `${title} ${hint}` : title;
 }
 
+/** Names up to this many characters fit the row whole; longer ones are cut in the middle and get a tooltip. */
+const SHORT_NAME_CHARS = 16;
+/** Characters of the end that stay visible: the server's "_1", "_2" suffix lives there. */
+const NAME_TAIL_CHARS = 8;
+
+/** Table name that, when it does not fit, loses its middle and keeps its end. Screen readers get the whole name. */
+function TableName({ name }: { name: string }) {
+  if (name.length <= SHORT_NAME_CHARS) {
+    return <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{name}</span>;
+  }
+  return (
+    <>
+      <VisuallyHidden>{name}</VisuallyHidden>
+      <span aria-hidden="true" className="flex min-w-0 flex-1 text-xs font-medium text-ink">
+        <span className="truncate">{name.slice(0, -NAME_TAIL_CHARS)}</span>
+        <span className="flex-shrink-0">{name.slice(-NAME_TAIL_CHARS)}</span>
+      </span>
+    </>
+  );
+}
+
+/** True when the server refused an upload for going over its per-minute limit (HTTP 429). */
+function isRateLimited(err: unknown): boolean {
+  const text = err instanceof Error ? err.message : String(err);
+  return /\b429\b|Too Many Requests|ThrottlerException/i.test(text);
+}
+
+const MAX_LISTED_NAMES = 5;
+
+/** File names for a notice: the first few, then "y N más". */
+function listNames(files: File[]): string {
+  const shown = files.slice(0, MAX_LISTED_NAMES).map((f) => f.name).join(", ");
+  const rest = files.length - MAX_LISTED_NAMES;
+  return rest > 0 ? `${shown} ${t("sidebar.data.errors.andMore", { count: rest })}` : shown;
+}
+
+/** One dialog for every problem of a batch: a single one as is, several under a common title. */
+function joinProblems(problems: { type: DialogState["type"]; title: string; message: string }[]): DialogState {
+  if (problems.length === 1) return problems[0];
+  return {
+    type: problems.some((p) => p.type === "error") ? "error" : "warning",
+    title: t("sidebar.data.errors.severalTitle"),
+    message: problems.map((p) => p.message).join(" "),
+  };
+}
+
 export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }: Props) {
   const tables = useDataStore((s) => s.tables);
   const uploadFile = useDataStore((s) => s.uploadFile);
@@ -125,15 +172,16 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
     const unsupported = inputFiles.filter((f) => !isSupported(f.name) && !tooBig.includes(f));
     const supported = inputFiles.filter((f) => isSupported(f.name) && f.size <= MAX_FILE_SIZE);
 
+    const problems: { type: DialogState["type"]; title: string; message: string }[] = [];
     if (tooBig.length > 0) {
-      setDialog({
+      problems.push({
         type: "error",
         title: t("sidebar.data.errors.tooBigTitle"),
         message: tp("sidebar.data.errors.tooBig", tooBig.length, { names: tooBig.map((f) => f.name).join(", ") }),
       });
     }
     if (unsupported.length > 0) {
-      setDialog({
+      problems.push({
         type: "warning",
         title: t("sidebar.data.errors.unsupportedTitle"),
         message: tp("sidebar.data.errors.unsupported", unsupported.length, {
@@ -141,19 +189,35 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
         }),
       });
     }
+    if (problems.length > 0) setDialog(joinProblems(problems));
     if (supported.length === 0) return;
 
     setUploading(true);
     try {
       const results = await Promise.allSettled(supported.map((f) => uploadFile(f)));
-      const failed = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
-      if (failed.length > 0) {
-        const reasons = [...new Set(failed.map((r) => describeError(r.reason)))];
-        setDialog({
-          type: "error",
-          title: tp("sidebar.data.errors.uploadTitle", failed.length),
-          message: reasons.join(" "),
-        });
+      const rateLimited: File[] = [];
+      const otherReasons: string[] = [];
+      let failedCount = 0;
+      results.forEach((r, i) => {
+        if (r.status !== "rejected") return;
+        failedCount += 1;
+        if (isRateLimited(r.reason)) rateLimited.push(supported[i]);
+        else {
+          const reason = describeError(r.reason);
+          if (!otherReasons.includes(reason)) otherReasons.push(reason);
+        }
+      });
+      if (failedCount > 0) {
+        const message = [
+          ...(rateLimited.length > 0
+            ? [tp("sidebar.data.errors.rateLimited", rateLimited.length, { names: listNames(rateLimited) })]
+            : []),
+          ...otherReasons,
+        ].join(" ");
+        // Keep the earlier warnings (too big / unsupported) of the same batch visible.
+        setDialog(
+          joinProblems([...problems, { type: "error", title: tp("sidebar.data.errors.uploadTitle", failedCount), message }]),
+        );
       }
     } finally {
       setUploading(false);
@@ -332,33 +396,35 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                   return (
                     <div key={table.name} className="overflow-hidden rounded-lg border border-slate-200">
                       <div className="group flex items-center gap-1 px-1 py-1 hover:bg-surface-subtle focus-within:bg-surface-subtle">
-                        <button
-                          type="button"
-                          ref={(el) => {
-                            if (el) toggleRefs.current.set(table.name, el);
-                            else toggleRefs.current.delete(table.name);
-                          }}
-                          aria-expanded={isExpanded}
-                          aria-controls={isExpanded ? columnsId : undefined}
-                          onClick={() => setExpandedTable(isExpanded ? null : table.name)}
-                          className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left"
-                        >
-                          {isExpanded ? (
-                            <LuChevronDown className="h-3 w-3 flex-shrink-0 text-ink-muted" />
-                          ) : (
-                            <LuChevronRight className="h-3 w-3 flex-shrink-0 text-ink-muted" />
-                          )}
-                          <LuTable2 className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
-                          <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">{table.name}</span>{" "}
-                          {isGeospatialTable && (
-                            <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
-                              {t("sidebar.data.row.geoBadge")}
+                        <Tooltip label={table.name} mode="description" disabled={table.name.length <= SHORT_NAME_CHARS}>
+                          <button
+                            type="button"
+                            ref={(el) => {
+                              if (el) toggleRefs.current.set(table.name, el);
+                              else toggleRefs.current.delete(table.name);
+                            }}
+                            aria-expanded={isExpanded}
+                            aria-controls={isExpanded ? columnsId : undefined}
+                            onClick={() => setExpandedTable(isExpanded ? null : table.name)}
+                            className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-1 text-left"
+                          >
+                            {isExpanded ? (
+                              <LuChevronDown className="h-3 w-3 flex-shrink-0 text-ink-muted" />
+                            ) : (
+                              <LuChevronRight className="h-3 w-3 flex-shrink-0 text-ink-muted" />
+                            )}
+                            <LuTable2 className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
+                            <TableName name={table.name} />{" "}
+                            {isGeospatialTable && (
+                              <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
+                                {t("sidebar.data.row.geoBadge")}
+                              </span>
+                            )}{" "}
+                            <span className="flex-shrink-0 text-[10px] text-ink-muted">
+                              {tp("sidebar.data.row.columns", table.columns.length)}
                             </span>
-                          )}{" "}
-                          <span className="flex-shrink-0 text-[10px] text-ink-muted">
-                            {tp("sidebar.data.row.columns", table.columns.length)}
-                          </span>
-                        </button>
+                          </button>
+                        </Tooltip>
                         {canCreateMap && (
                           <Tooltip label={t("sidebar.data.row.createMap", { table: table.name })}>
                             <button

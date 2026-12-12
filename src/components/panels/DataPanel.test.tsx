@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t, tp } from "@/i18n";
@@ -198,6 +198,105 @@ describe("DataPanel", () => {
     const { container } = renderPanel();
     await user.click(screen.getByRole("button", { name: /^estados / }));
     expect(container.querySelectorAll("[title]")).toHaveLength(0);
+  });
+});
+
+describe("DataPanel long table names", () => {
+  const long = "estados_indicadores_municipales_1";
+  const rowName = new RegExp(`^${long} `);
+
+  it("keeps the whole name as the accessible name and shows the tail of the visible text", () => {
+    dataStoreApi.setState({ tables: [table(long)] });
+    const { container } = renderPanel();
+    const row = screen.getByRole("button", { name: rowName });
+    expect(row).toHaveAccessibleName(`${long} ${tp("sidebar.data.row.columns", 2)}`);
+    // The end of the name (the server's _1 suffix) is its own, never-clipped piece.
+    const tail = Array.from(container.querySelectorAll("[aria-hidden='true'] > span")).map((el) => el.textContent);
+    expect(tail.at(-1)).toBe(long.slice(-8));
+    expect(tail.at(-1)).toMatch(/_1$/);
+  });
+
+  it("shows the full name in a tooltip on hover and on keyboard focus", async () => {
+    vi.useFakeTimers();
+    try {
+      dataStoreApi.setState({ tables: [table(long)] });
+      renderPanel();
+      const row = screen.getByRole("button", { name: rowName });
+      fireEvent.pointerEnter(row, { pointerType: "mouse" });
+      act(() => vi.advanceTimersByTime(150));
+      expect(document.querySelector(".vt-tooltip")?.textContent).toBe(long);
+      fireEvent.pointerLeave(row, { pointerType: "mouse" });
+      act(() => vi.advanceTimersByTime(200));
+      expect(document.querySelector(".vt-tooltip")).toBeNull();
+      const original = Element.prototype.matches;
+      vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+        return selector === ":focus-visible" ? true : original.call(this, selector);
+      });
+      act(() => row.focus());
+      act(() => vi.advanceTimersByTime(150));
+      expect(document.querySelector(".vt-tooltip")?.textContent).toBe(long);
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not open a tooltip for short names", () => {
+    vi.useFakeTimers();
+    try {
+      renderPanel();
+      fireEvent.pointerEnter(screen.getByRole("button", { name: /^ventas / }), { pointerType: "mouse" });
+      act(() => vi.advanceTimersByTime(300));
+      expect(document.querySelector(".vt-tooltip")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("DataPanel upload notices", () => {
+  const file = (name: string, size = 10) => {
+    const f = new File(["x"], name, { type: "text/csv" });
+    Object.defineProperty(f, "size", { value: size });
+    return f;
+  };
+  const upload = async (files: File[]) => {
+    const user = userEvent.setup({ applyAccept: false });
+    const { container } = renderPanel();
+    await user.upload(container.querySelector("input[type='file']") as HTMLInputElement, files);
+  };
+
+  it("names the files left out by the per-minute limit and says to wait a minute", async () => {
+    const uploadFile = vi.fn(async (f: File) => {
+      if (/^a[0-6]\./.test(f.name)) throw new Error("ThrottlerException: Too Many Requests");
+      return table(f.name);
+    });
+    dataStoreApi.setState({ uploadFile });
+    await upload(["a0", "a1", "a2", "a3", "a4", "a5", "a6", "ok"].map((n) => file(`${n}.csv`)));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(tp("sidebar.data.errors.uploadTitle", 7));
+    expect(dialog).toHaveTextContent("a0.csv, a1.csv, a2.csv, a3.csv, a4.csv y 2 más");
+    expect(dialog).toHaveTextContent("30 archivos por minuto");
+    expect(dialog).toHaveTextContent("Espera un minuto y vuelve a subirlos");
+    expect(dialog).not.toHaveTextContent("ok.csv");
+  });
+
+  it("recognises an HTTP 429 text too", async () => {
+    dataStoreApi.setState({ uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); }) });
+    await upload([file("solo.csv")]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("No se subió solo.csv");
+    expect(dialog).toHaveTextContent("Espera un minuto");
+  });
+
+  it("shows both problems when a batch has a too-big file and an unsupported one", async () => {
+    const uploadFile = vi.fn(async (f: File) => table(f.name));
+    dataStoreApi.setState({ uploadFile });
+    await upload([file("enorme.csv", 600 * 1024 * 1024), file("notas.docx"), file("bien.csv")]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("enorme.csv");
+    expect(dialog).toHaveTextContent("notas.docx");
+    expect(uploadFile).toHaveBeenCalledTimes(1);
   });
 });
 
