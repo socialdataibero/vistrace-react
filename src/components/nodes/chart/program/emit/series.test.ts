@@ -41,6 +41,7 @@ const ROWS = rowsOf(12);
 const MANY = rowsOf(30);
 
 const COMPACT = 'new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format';
+const WHOLE = 'new Intl.NumberFormat("en-US", { useGrouping: false }).format';
 
 /** The clean code on one line, so layout never matters. */
 function flat(
@@ -99,7 +100,7 @@ describe("histogram and temporal-histogram", () => {
 
   it("temporal-histogram with a numeric X uses the number format", () => {
     const code = flat("temporal-histogram", { xColumn: "anio" });
-    expect(code).toContain(`x: { label: "anio", tickFormat: ${COMPACT} }`);
+    expect(code).toContain(`x: { label: "anio", tickFormat: ${WHOLE} }`);
     expect(code).not.toContain("ticks:");
   });
 
@@ -113,7 +114,7 @@ describe("histogram and temporal-histogram", () => {
       rows: { canonical: prepareRows(ROWS, columns, { temporalText: "canonical" }), lenient: prepareRows(ROWS, columns) },
     });
     if (result.kind !== "code") throw new Error(result.kind);
-    expect(result.code.replace(/\s+/g, " ")).toContain(`y: { label: "anio", tickFormat: ${COMPACT} }`);
+    expect(result.code.replace(/\s+/g, " ")).toContain(`y: { label: "anio", tickFormat: ${WHOLE} }`);
     // With the catalog id the picker sets, the Y is cleared and none of this exists.
     expect(flat("histogram", { xColumn: "ventas", yColumn: "anio" })).not.toContain('"anio"');
   });

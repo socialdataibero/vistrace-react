@@ -8,6 +8,7 @@ import {
   pickLabelColor,
   buildDateTickFormat,
   type ChartSetupErrorCode,
+  formatAxisTickValue,
 } from "./chartUtils";
 import { charts } from "@/i18n/es/charts";
 import { t } from "@/i18n";
@@ -111,5 +112,21 @@ describe("setup messages and errors", () => {
   it("picks a legible label color", () => {
     expect(pickLabelColor("#ffffff")).toBe("#0f172a");
     expect(pickLabelColor("#0f172a")).toBe("#ffffff");
+  });
+});
+
+describe("formatAxisTickValue on years", () => {
+  const years = [2018, 2019, 2020, 2021, 2022];
+
+  it("writes the years of a year column whole, not as 2K", () => {
+    expect(formatAxisTickValue(2019, "anio", years)).toBe("2019");
+    expect(formatAxisTickValue(2020, "year", years)).toBe("2020");
+    expect(formatAxisTickValue(2020, "año", years)).toBe("2020");
+  });
+
+  it("keeps the compact form for other columns and for numbers that are not years", () => {
+    expect(formatAxisTickValue(2000, "ventas", years)).toBe("2K");
+    expect(formatAxisTickValue(2000, "anio", [2018, 2019, 45000])).toBe("2K");
+    expect(formatAxisTickValue(2000, "anio", [2018.5, 2019])).toBe("2K");
   });
 });

@@ -41,6 +41,7 @@ const ROWS = rowsOf(12);
 const MANY = rowsOf(30);
 
 const COMPACT = 'new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format';
+const WHOLE = 'new Intl.NumberFormat("en-US", { useGrouping: false }).format';
 
 /** The clean code on one line, so layout never matters. */
 function flat(
@@ -73,7 +74,7 @@ describe("scatterplot and bubble-chart", () => {
     const code = flat("scatterplot", scatter);
     expect(code).toContain('Plot.dot(datos, { x: "anio", y: "ventas", fill: "#14b8a6" })');
     expect(code).toContain("marginBottom: 36, marginLeft: 56,");
-    expect(code).toContain(`x: { label: "anio", tickFormat: ${COMPACT} }, y: { label: "ventas", tickFormat: ${COMPACT} }`);
+    expect(code).toContain(`x: { label: "anio", tickFormat: ${WHOLE} }, y: { label: "ventas", tickFormat: ${COMPACT} }`);
     expect(code).not.toContain("ticks:");
   });
 

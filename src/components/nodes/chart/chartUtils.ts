@@ -135,6 +135,19 @@ export function mergeAxisOptions(existing: unknown, label?: string) {
   };
 }
 
+/** A column of calendar years (name «year»/«año»/«anio» and whole numbers from 1000 to 2999): its ticks are written whole, never as «2K». */
+export function isYearAxis(columnName: string | undefined, values: unknown[]): boolean {
+  if (!columnName || !/(^|[\s_-])(year|a\u00f1os?|anios?|yr)($|[\s_-])/i.test(columnName)) return false;
+  let seen = false;
+  for (const entry of values) {
+    if (entry === null || entry === undefined || entry === "") continue;
+    const n = typeof entry === "number" ? entry : Number(entry);
+    if (!Number.isInteger(n) || n < 1000 || n > 2999) return false;
+    seen = true;
+  }
+  return seen;
+}
+
 export function formatAxisTickValue(value: number, columnName?: string, values: unknown[] = []) {
   const numericValues = values
     .map((entry) => (typeof entry === "number" ? entry : Number(entry)))
@@ -151,6 +164,8 @@ export function formatAxisTickValue(value: number, columnName?: string, values: 
       maximumFractionDigits: Math.abs(normalizedValue) >= 10 ? 0 : 1,
     }).format(normalizedValue)}%`;
   }
+
+  if (isYearAxis(columnName, values)) return new Intl.NumberFormat("en-US", { useGrouping: false }).format(value);
 
   if (maxAbs >= 1000) {
     return new Intl.NumberFormat("en-US", {

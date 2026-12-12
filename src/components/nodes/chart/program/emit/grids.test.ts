@@ -45,6 +45,7 @@ const ROWS = rowsOf(12);
 const MANY = rowsOf(30);
 
 const COMPACT = 'new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format';
+const WHOLE = 'new Intl.NumberFormat("en-US", { useGrouping: false }).format';
 
 /** The clean code on one line, so layout never matters. */
 function flat(
@@ -101,7 +102,7 @@ describe("heatmap", () => {
     );
     // A numeric X keeps its number format and is never thinned.
     const numeric = flat("heatmap", { xColumn: "anio", yColumn: "region" }, {}, MANY);
-    expect(numeric).toContain(`x: { label: "anio", tickFormat: ${COMPACT} }`);
+    expect(numeric).toContain(`x: { label: "anio", tickFormat: ${WHOLE} }`);
     expect(numeric).not.toContain("ticks:");
     expect(flat("heatmap", heatmap, { xLabels: "vertical" })).toContain('x: { tickRotate: -90, label: "estado" }');
   });

@@ -4,6 +4,7 @@ import {
   dateTickFormatOptions,
   formatAxisTickValue,
   isPercentageLikeColumnName,
+  isYearAxis,
   parseIsoDateValue,
 } from "../../chartUtils";
 import { HARD, brk, chainDoc, flatText, group, indent, ternaryDoc, type CodeDoc } from "./cleanAst";
@@ -27,6 +28,7 @@ const RESERVED = new Set([
 ]);
 
 export const COMPACT_FORMAT = 'new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })';
+const WHOLE_FORMAT = 'new Intl.NumberFormat("en-US", { useGrouping: false })';
 const VALUE_FORMAT = 'new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 })';
 
 const REDUCERS: Record<string, Reduce> = {
@@ -87,6 +89,7 @@ function percentApplied(values: unknown[], e: string): CodeDoc {
 export function numberFormatDoc(column: string, values: unknown[]): CodeDoc | undefined {
   if (formatAxisTickValue(0, column, values) === undefined) return undefined;
   if (isPercentageLikeColumnName(column)) return ["(d) => ", percentApplied(values, "d")];
+  if (isYearAxis(column, values)) return formatterDoc(WHOLE_FORMAT, "");
   return formatterDoc(COMPACT_FORMAT, "");
 }
 
@@ -116,6 +119,7 @@ export const axisFormatCode = (column: string, values: unknown[]): string | unde
 export function valueTextDoc(column: string, values: unknown[], applied: string): CodeDoc {
   if (formatAxisTickValue(0, column, values) === undefined) return formatterDoc(VALUE_FORMAT, `(${applied})`);
   if (isPercentageLikeColumnName(column)) return percentApplied(values, applied);
+  if (isYearAxis(column, values)) return formatterDoc(WHOLE_FORMAT, `(${applied})`);
   return formatterDoc(COMPACT_FORMAT, `(${applied})`);
 }
 
