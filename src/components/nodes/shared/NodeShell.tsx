@@ -324,6 +324,8 @@ export default function NodeShell({
             aria-hidden="true"
             style={{ background: headerColor }}
             onMouseDown={(e) => {
+              // No text selection while the connection is dragged across other steps (as the resize handles).
+              e.preventDefault();
               e.stopPropagation();
               onPortDragStart();
             }}

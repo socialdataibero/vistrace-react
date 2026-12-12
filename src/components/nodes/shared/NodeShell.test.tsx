@@ -337,6 +337,13 @@ describe("NodeShell tooltips (no native title)", () => {
     fireEvent.mouseDown(container.querySelector(".port.output") as HTMLElement);
     expect(onPortDragStart).toHaveBeenCalledTimes(1);
   });
+
+  it("does not start a text selection when the connection drag starts, and text inside a step stays selectable", () => {
+    const { container } = renderShell({ showOutputPort: true });
+    // fireEvent returns false when the default action (here: starting a text selection) was prevented.
+    expect(fireEvent.mouseDown(container.querySelector(".port.output") as HTMLElement)).toBe(false);
+    expect(fireEvent.mouseDown(screen.getByText("cuerpo"))).toBe(true);
+  });
 });
 
 describe("NodeShell ports and tooltips (review fixes)", () => {
