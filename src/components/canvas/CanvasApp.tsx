@@ -519,7 +519,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
 
   // A step without a given position starts a new flow below everything on the page (steps and frames), or
   // takes the first-step position on a page with no step and no frame. A given position is used as given.
-  const handleAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>) => {
+  const handleAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>, options?: { select?: boolean }) => {
     const config = { ...getDefaultNodeConfig(type), ...initialConfig } as NodeConfig;
     const nodeId = addNode(type, config, currentPageId);
     const pos = position ?? placeStep({
@@ -535,7 +535,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     });
     setNodePositions((prev) => ({ ...prev, [nodeId]: pos }));
     // The canvas pans to the new step when it lands outside the visible area.
-    requestReveal(nodeId);
+    requestReveal(nodeId, options);
     return nodeId;
   }, [addNode, currentPageId, frames, nodePositions, nodeSizes, nodes, requestReveal]);
 
@@ -543,11 +543,11 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
   // selection and polite announcement as the toolbar ("and it was selected" has to be true), without moving
   // the focus.
   const handleCanvasAddNode = useCallback((type: NodeType, position?: { x: number; y: number }, initialConfig?: Partial<NodeConfig>) => {
-    const nodeId = handleAddNode(type, position, initialConfig);
+    const nodeId = handleAddNode(type, position, initialConfig, { select: true });
     setSelectedNode(nodeId);
-    announceStepAdded(requestReveal(nodeId, { select: true }), type, initialConfig);
+    announceStepAdded(revealTokenRef.current, type, initialConfig);
     return nodeId;
-  }, [announceStepAdded, handleAddNode, requestReveal, setSelectedNode]);
+  }, [announceStepAdded, handleAddNode, setSelectedNode]);
 
   // Bottom toolbar: like the «+» of the selected step when the new type takes an input (to its right, connected
   // 50 ms later); otherwise, or with no selected step on this page, a new flow below.
