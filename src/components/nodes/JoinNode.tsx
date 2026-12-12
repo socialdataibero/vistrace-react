@@ -117,7 +117,7 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
                   })}
                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
                     isActive
-                      ? "border-accent-strong bg-accent-soft text-accent-strong-hover"
+                      ? "border-chosen-strong bg-chosen-soft text-chosen-strong-hover"
                       : "border-border-strong bg-white text-ink-secondary hover:bg-slate-100"
                   }`}
                 >

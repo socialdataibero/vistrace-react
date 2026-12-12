@@ -105,7 +105,7 @@ export default function ChartSettingsFields({
               <input
                 id={idFor(key)}
                 type="checkbox"
-                className="h-3.5 w-3.5 accent-accent-strong"
+                className="h-3.5 w-3.5 accent-chosen-strong"
                 checked={settings.showValues ?? showValuesDefault}
                 onChange={(e) => change(key, e.target.checked)}
               />

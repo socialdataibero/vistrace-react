@@ -264,7 +264,7 @@ export default function TitleCard({
         }}
       >
         {isActive ? (
-          <LuCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent-ink" aria-hidden="true" focusable="false" />
+          <LuCheck className="mt-0.5 h-4 w-4 flex-shrink-0 text-chosen-ink" aria-hidden="true" focusable="false" />
         ) : (
           <LuHistory className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" focusable="false" />
         )}

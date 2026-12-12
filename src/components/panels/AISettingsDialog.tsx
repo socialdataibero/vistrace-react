@@ -544,7 +544,7 @@ function SettingsForm({ view, checkedRadioRef, onBusyChange, onCancel, onClose, 
                   key={pid}
                   className={cn(
                     "flex cursor-pointer items-start gap-2 rounded-lg border border-border-strong bg-surface p-2.5 transition-colors hover:bg-surface-subtle",
-                    "has-[:checked]:border-accent-strong has-[:checked]:bg-accent-soft",
+                    "has-[:checked]:border-chosen-strong has-[:checked]:bg-chosen-soft",
                     // Not by colour alone: the selected card gets a thicker border (padding keeps the size), Highlight in forced colours.
                     "has-[:checked]:border-2 has-[:checked]:p-[9px] forced-colors:has-[:checked]:border-[Highlight]",
                     "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",

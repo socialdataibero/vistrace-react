@@ -199,7 +199,7 @@ export default function HelpDialog({ onClose, tab, onTabChange }: HelpDialogProp
                 onKeyDown={(event) => onTabKeyDown(event, index)}
                 className={
                   selected
-                    ? "shrink-0 whitespace-nowrap border-b-2 border-accent-strong px-3 py-2 text-sm font-semibold text-accent-ink"
+                    ? "shrink-0 whitespace-nowrap border-b-2 border-chosen-strong px-3 py-2 text-sm font-semibold text-chosen-ink"
                     : "shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink"
                 }
               >

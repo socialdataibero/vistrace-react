@@ -98,14 +98,15 @@
   color: var(--vt-ink-subtle);
 }
 
-/* globals.css .preview-table th.sorted: var(--accent) = #14b8a6 como texto */
+/* globals.css .preview-table th.sorted: var(--accent) = #14b8a6 como texto. La columna ordenada es una elección de
+   quien usa la tabla: conserva el color en el tema gris (chosen-*). */
 .preview-table th.sorted {
-  color: var(--vt-accent-ink);
+  color: var(--vt-chosen-ink);
 }
 
-/* globals.css .preview-header-sort: #14b8a6 como texto */
+/* globals.css .preview-header-sort: #14b8a6 como texto (la flecha de la columna ordenada; mismo criterio) */
 .preview-header-sort {
-  color: var(--vt-accent-ink);
+  color: var(--vt-chosen-ink);
 }
 
 /* globals.css .preview-header-meta: #94a3b8 */
@@ -123,9 +124,10 @@
   color: var(--vt-ink-subtle);
 }
 
-/* globals.css .toolbar-btn.active: texto blanco sobre var(--accent) = #14b8a6 */
+/* globals.css .toolbar-btn.active: texto blanco sobre var(--accent) = #14b8a6. El botón de la barra inferior que
+   está encendido es un estado elegido: conserva el color en el tema gris (chosen-*). */
 .toolbar-btn.active {
-  background: var(--vt-accent-strong);
+  background: var(--vt-chosen-strong);
 }
 
 /* globals.css .context-menu-item.danger:hover: #dc2626 sobre #fef2f2 (4.4:1) */
@@ -143,10 +145,14 @@
   color: var(--vt-ink-subtle);
 }
 
-/* globals.css .chart-type-btn:hover / .selected: var(--accent-hover) #0d9488 sobre #ccfbf1 (3.3:1) */
-.chart-type-btn:hover,
-.chart-type-btn.selected {
+/* globals.css .chart-type-btn:hover / .selected: var(--accent-hover) #0d9488 sobre #ccfbf1 (3.3:1). Al pasar el
+   puntero (ficha que no se puede elegir) el color es el del acento; la elegida usa chosen-* y no cambia en gris. */
+.chart-type-btn:hover {
   color: var(--vt-accent-strong-hover);
+}
+
+.chart-type-btn.selected {
+  color: var(--vt-chosen-strong-hover);
 }
 
 /* Ficha de tipo de gráfica «gris hasta elegir» (decisión del dueño, 2026-12-10): reemplaza los colores de
@@ -167,8 +173,8 @@
 
 .chart-type-btn:not([aria-disabled="true"]).selected {
   background: var(--vt-chart-tile-selected-bg);
-  border-color: var(--vt-accent-strong);
-  color: var(--vt-accent-ink);
+  border-color: var(--vt-chosen-strong);
+  color: var(--vt-chosen-ink);
   font-weight: 700;
 }
 

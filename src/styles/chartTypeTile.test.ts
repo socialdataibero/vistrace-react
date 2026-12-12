@@ -10,7 +10,7 @@ function definitions(name: string): string[] {
 
 describe("chart-type icon and tile variables (tokens.css)", () => {
   it.each([
-    ["chart-icon-strong", "var(--vt-accent-strong)"], // #0f766e, same value as the accent
+    ["chart-icon-strong", "var(--vt-chosen-strong)"], // #0f766e, same value as the accent; the grey theme leaves the chosen family alone
     ["chart-icon-soft", "#5aaea3"],
     ["chart-icon-idle-strong", "#64748b"],
     ["chart-icon-idle-soft", "#94a3b8"],
@@ -20,8 +20,8 @@ describe("chart-type icon and tile variables (tokens.css)", () => {
     expect(definitions(name)).toEqual([value]);
   });
 
-  it("reuses the accent because it has exactly the strong colour tone", () => {
-    expect(definitions("accent-strong")).toEqual(["#0f766e"]);
+  it("reuses the chosen colour because it has exactly the strong colour tone", () => {
+    expect(definitions("chosen-strong")).toEqual(["#0f766e"]);
   });
 });
 
@@ -76,8 +76,8 @@ describe("chart-type tile «gris hasta elegir» (a11y.css)", () => {
   it("chosen (after :hover, so it wins under the pointer): light tint, strong border, bold accent name", () => {
     expect(rule(`${AVAILABLE}.selected`)).toEqual({
       background: "var(--vt-chart-tile-selected-bg)",
-      "border-color": "var(--vt-accent-strong)",
-      color: "var(--vt-accent-ink)",
+      "border-color": "var(--vt-chosen-strong)",
+      color: "var(--vt-chosen-ink)",
       "font-weight": "700",
     });
     expect(a11yCss.indexOf(`${AVAILABLE}.selected`)).toBeGreaterThan(a11yCss.indexOf(`${AVAILABLE}:hover`));

@@ -271,7 +271,7 @@ export default function EdgeRenderer({
             refY="3.5"
             orient="auto"
           >
-            <polygon points="0 0, 10 3.5, 0 7" className="fill-accent-strong" />
+            <polygon points="0 0, 10 3.5, 0 7" className="fill-chosen-strong" />
           </marker>
         </defs>
 
@@ -291,7 +291,7 @@ export default function EdgeRenderer({
                 data-edge-state={state}
                 stroke={EDGE_COLOR}
                 strokeWidth={selected || hovered ? 3 : 2}
-                className={selected ? "stroke-accent-strong" : hovered ? "stroke-ink-secondary" : undefined}
+                className={selected ? "stroke-chosen-strong" : hovered ? "stroke-ink-secondary" : undefined}
                 fill="none"
                 markerEnd={`url(#${selected ? "arrowhead-selected" : hovered ? "arrowhead-hover" : "arrowhead"})`}
               />

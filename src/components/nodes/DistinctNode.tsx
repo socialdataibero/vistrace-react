@@ -49,7 +49,7 @@ export default function DistinctNodeBody({ node, expandTablePreview = false }: P
                 type="checkbox"
                 checked={(config.columns || []).includes(col.name)}
                 onChange={(e) => handleColumnToggle(col.name, e.target.checked)}
-                className="accent-accent-strong"
+                className="accent-chosen-strong"
               />
               {col.name}
             </label>

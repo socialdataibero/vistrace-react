@@ -335,7 +335,7 @@ export default function PagesPanel({
               {selecting ? (
                 <input
                   type="checkbox"
-                  className="h-4 w-4 flex-shrink-0 accent-accent-strong"
+                  className="h-4 w-4 flex-shrink-0 accent-chosen-strong"
                   aria-label={t("shell.pages.selectPage", { name })}
                   checked={selectedIds.includes(page.id)}
                   onChange={(event) => {
@@ -363,7 +363,7 @@ export default function PagesPanel({
                   onKeyDown={(event) => handleRowKeyDown(event, page, index)}
                   className={cn(
                     "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-xs transition-colors",
-                    isCurrent ? "bg-accent-soft font-semibold text-accent-strong-hover" : "text-ink-secondary hover:bg-slate-100",
+                    isCurrent ? "bg-chosen-soft font-semibold text-chosen-strong-hover" : "text-ink-secondary hover:bg-slate-100",
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate">{name}</span>

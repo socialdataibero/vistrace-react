@@ -57,8 +57,9 @@ export default function IconButton({
           "inline-flex shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors",
           "hover:bg-slate-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50",
           // Pressed must differ from idle and hover by more than a tint: solid teal (5.5:1 against white) + white icon.
-          "aria-pressed:bg-accent-strong aria-pressed:text-white",
-          "aria-pressed:hover:bg-accent-strong-hover aria-pressed:hover:text-white",
+          // A chosen state keeps its colour in the greyscale theme (chosen-* tokens, never accent-*).
+          "aria-pressed:bg-chosen-strong aria-pressed:text-white",
+          "aria-pressed:hover:bg-chosen-strong-hover aria-pressed:hover:text-white",
           SIZES[size],
           className,
         )}

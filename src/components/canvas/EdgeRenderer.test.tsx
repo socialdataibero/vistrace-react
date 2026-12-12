@@ -84,10 +84,10 @@ describe("EdgeRenderer", () => {
     idle.unmount();
 
     const selected = renderEdges({ interactive: true, selectedEdgeId: "e1" });
-    expect(drawn(selected.container).getAttribute("class")).toContain("stroke-accent-strong");
+    expect(drawn(selected.container).getAttribute("class")).toContain("stroke-chosen-strong");
     expect(drawn(selected.container).getAttribute("marker-end")).toBe("url(#arrowhead-selected)");
     expect(selected.container.querySelector("#arrowhead-selected polygon")!.getAttribute("class")).toContain(
-      "fill-accent-strong"
+      "fill-chosen-strong"
     );
   });
 

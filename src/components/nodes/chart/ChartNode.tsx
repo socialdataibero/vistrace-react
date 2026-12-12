@@ -647,7 +647,7 @@ function CatalogChartBody({ node, presentationMode = false }: Props) {
               {!isSidebarCollapsed && (
                 <div role="tablist" aria-label={t("charts.tabs.listLabel")} className="flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto whitespace-nowrap">
                   {TABS.map((tab) => (
-                    <button key={tab} id={tabId(tab)} type="button" role="tab" aria-selected={activeTab === tab} aria-controls={activeTab === tab ? panelId(tab) : undefined} tabIndex={activeTab === tab ? 0 : -1} onKeyDown={(event) => onTabKeyDown(event, tab)} onClick={() => { setActiveTab(tab); setIsSidebarCollapsed(false); }} className={`shrink-0 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${activeTab === tab ? "bg-accent-soft text-accent-strong-hover" : "text-ink-muted hover:bg-gray-50 hover:text-ink"}`}>
+                    <button key={tab} id={tabId(tab)} type="button" role="tab" aria-selected={activeTab === tab} aria-controls={activeTab === tab ? panelId(tab) : undefined} tabIndex={activeTab === tab ? 0 : -1} onKeyDown={(event) => onTabKeyDown(event, tab)} onClick={() => { setActiveTab(tab); setIsSidebarCollapsed(false); }} className={`shrink-0 rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors ${activeTab === tab ? "bg-chosen-soft text-chosen-strong-hover" : "text-ink-muted hover:bg-gray-50 hover:text-ink"}`}>
                       {tabLabels[tab]}
                     </button>
                   ))}

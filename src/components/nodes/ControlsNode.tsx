@@ -190,7 +190,7 @@ export default function ControlsNodeBody({ node, expandTablePreview = false }: P
             tabIndex={view === tab ? 0 : -1}
             onKeyDown={(event) => onTabKeyDown(event, tab)}
             onClick={() => setView(tab)}
-            className={`min-h-6 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${view === tab ? "bg-accent-soft text-accent-strong-hover" : "text-ink-muted hover:bg-slate-50 hover:text-ink"}`}
+            className={`min-h-6 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${view === tab ? "bg-chosen-soft text-chosen-strong-hover" : "text-ink-muted hover:bg-slate-50 hover:text-ink"}`}
           >
             {t(tab === "use" ? "nodes.controls.tabs.use" : "nodes.controls.tabs.configure")}
           </button>

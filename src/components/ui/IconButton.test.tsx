@@ -61,10 +61,10 @@ it("makes the pressed state perceivable: ≥ 3:1 against the surface and the idl
   const token = (name: string) => new RegExp(`--vt-${name}:\\s*(#[0-9a-f]{6})`, "i").exec(css)![1];
   render(<IconButton label="Mano" icon={LuPlus} pressed />);
   const className = screen.getByRole("button", { pressed: true }).className;
-  expect(className).toContain("aria-pressed:bg-accent-strong");
+  expect(className).toContain("aria-pressed:bg-chosen-strong");
   expect(className).toContain("aria-pressed:text-white");
 
-  const pressedBg = token("accent-strong");
+  const pressedBg = token("chosen-strong");
   expect(contrastRatio(pressedBg, token("surface"))).toBeGreaterThanOrEqual(3);
   expect(contrastRatio(pressedBg, "#f1f5f9")).toBeGreaterThanOrEqual(3); // hover:bg-slate-100
   expect(contrastRatio("#ffffff", pressedBg)).toBeGreaterThanOrEqual(4.5);
