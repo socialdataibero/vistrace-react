@@ -108,7 +108,7 @@ describe("useAIPlanOrchestration — reveal", () => {
       notes = await apply({
         summary: "",
         warnings: [],
-        nodes: [{ id: "q", type: "sql", config: { query: "SELECT 1" } }],
+        nodes: [{ id: "q", type: "sql", config: { query: "SELECT 1", autoRun: false } }],
         edges: [],
       });
     });
