@@ -32,7 +32,7 @@ function Harness({ settles }: { settles: (value: string) => string | null }) {
     setShownValue = setValue;
     shown = value;
     api = history;
-  });
+  }, [history, value]);
   return null;
 }
 
