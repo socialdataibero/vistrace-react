@@ -856,7 +856,8 @@ describe("the notes from the frame's numbers (rule 2 and problem 7)", () => {
   it("a shrink below 75 % gives a note with the percent rounded down; 75 % and above give none", () => {
     expect(REDUCED_NOTE_BELOW).toBe(0.75);
     expect(frameNotes({ reduction: 0.749 })).toEqual([{ kind: "reduced", percent: 74 }]);
-    expect(frameNotes({ reduction: 0.4 })).toEqual([{ kind: "reduced", percent: 40 }]);
+    expect(frameNotes({ reduction: 0.4 })).toEqual([{ kind: "reduced", percent: 40, atMinimum: true }]);
+    expect(frameNotes({ reduction: 0.401 })).toEqual([{ kind: "reduced", percent: 40 }]);
     expect(frameNotes({ reduction: 0.75 })).toEqual([]);
     expect(frameNotes({ reduction: 0.78 })).toEqual([]);
     expect(frameNotes({})).toEqual([]);
@@ -881,6 +882,12 @@ describe("the notes from the frame's numbers (rule 2 and problem 7)", () => {
     expect(describeCodeStepNote({ kind: "reduced", percent: 74 })).toBe(
       "La gráfica se redujo a 74 % para caber en el paso y su letra quedó chica. Agranda el paso para verla a su tamaño; si su alto no descuenta título, subtítulo, leyenda y pie, descuéntalos (por ejemplo, height - 80).",
     );
+  });
+
+  it("at the minimum shrink the note says it still does not fit, not that it was reduced to fit", () => {
+    const text = describeCodeStepNote({ kind: "reduced", percent: 40, atMinimum: true });
+    expect(text).toContain("aun así no cabe");
+    expect(text).not.toContain("para caber");
   });
 
   it("the four examples of the contract", () => {

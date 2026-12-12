@@ -19,7 +19,7 @@ export const SANDBOX_CAPS = {
 } as const;
 
 /** The shrink factor of a drawing (runtime.js REDUCCION_MINIMA to 1). */
-const MIN_REDUCTION = 0.4;
+export const MIN_REDUCTION = 0.4;
 
 export type SandboxErrorClass = "sintaxis" | "ejecucion" | "sin-elemento" | "ayudante-retirado" | "entorno";
 

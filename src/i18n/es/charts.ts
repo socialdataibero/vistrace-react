@@ -185,6 +185,7 @@ export const charts = {
         one: "Un elemento del dibujo tiene una medida inválida (NaN, Infinity o negativa). Suele salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
         other: "{count} elementos del dibujo tienen medidas inválidas (NaN, Infinity o negativas). Suelen salir de un cálculo sobre una lista vacía o sobre valores vacíos.",
       },
+      reducedAtMinimum: "La gráfica se redujo hasta el mínimo ({percent} %) y aun así no cabe en el paso: se ve cortada. Agranda el paso o baja el alto en el código (por ejemplo, height - 80).",
       reduced: "La gráfica se redujo a {percent} % para caber en el paso y su letra quedó chica. Agranda el paso para verla a su tamaño; si su alto no descuenta título, subtítulo, leyenda y pie, descuéntalos (por ejemplo, height - 80).",
     },
     help: {

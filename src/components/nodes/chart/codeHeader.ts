@@ -8,7 +8,7 @@
 import type { ColumnInfo } from "@/types/nodes";
 import { t, tp } from "@/i18n";
 import { formatInteger } from "@/i18n/format";
-import { isTemporalType } from "./sandbox/sandboxProtocol";
+import { MIN_REDUCTION, isTemporalType } from "./sandbox/sandboxProtocol";
 
 // «Tablas» (lead's amendment): free text saying which table or tables the rows come from and how two are joined.
 // It is read like the other keys and never checked.
@@ -824,7 +824,7 @@ export function checkCodeText(code: string): CodeTextNote[] {
 // The notes of the step, together: one list under the code, at most MAX_HEADER_NOTES
 
 /** Notes from what the frame measured on the drawing on screen (its «dibujada» answer). */
-export type FrameNote = { kind: "invalid-measures"; count: number } | { kind: "reduced"; percent: number };
+export type FrameNote = { kind: "invalid-measures"; count: number } | { kind: "reduced"; percent: number; atMinimum?: true };
 
 export type CodeStepNote = CodeHeaderNote | CodeTextNote | FrameNote;
 
@@ -848,7 +848,7 @@ export function frameNotes(
     notes.push({ kind: "invalid-measures", count: drawn.invalidMeasures });
   }
   if (typeof drawn.reduction === "number" && drawn.reduction < REDUCED_NOTE_BELOW) {
-    notes.push({ kind: "reduced", percent: Math.floor(drawn.reduction * 100) });
+    notes.push({ kind: "reduced", percent: Math.floor(drawn.reduction * 100), ...(drawn.reduction <= MIN_REDUCTION ? { atMinimum: true as const } : {}) });
   }
   return notes;
 }
@@ -891,7 +891,7 @@ export function describeCodeStepNote(note: CodeStepNote): string {
     case "invalid-measures":
       return tp("charts.codeStep.notes.invalidMeasures", note.count, { count: formatInteger(note.count) });
     case "reduced":
-      return t("charts.codeStep.notes.reduced", { percent: formatInteger(note.percent) });
+      return t(note.atMinimum ? "charts.codeStep.notes.reducedAtMinimum" : "charts.codeStep.notes.reduced", { percent: formatInteger(note.percent) });
     default:
       return describeCodeHeaderNote(note);
   }
