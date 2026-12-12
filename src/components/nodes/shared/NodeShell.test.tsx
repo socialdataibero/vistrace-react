@@ -106,6 +106,9 @@ describe("NodeShell header", () => {
     const menu = screen.getByRole("menu", { name: t("nodes.shell.addMenuTitle") });
     // 900 - 12 (padding) - 600 (menu) = 288, not 826.
     expect(menu.style.top).toBe("288px");
+    // A window shorter than the menu scrolls the menu instead of cutting it off.
+    expect(menu.style.maxHeight).toBe("calc(100vh - 24px)");
+    expect(menu.style.overflowY).toBe("auto");
     vi.restoreAllMocks();
   });
 
