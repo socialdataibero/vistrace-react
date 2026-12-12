@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import ContextMenu from "@/components/ui/ContextMenu";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
-import VisuallyHidden from "@/components/ui/VisuallyHidden";
 
 interface PagesPanelProps {
   onSelectPage: (pageId: string) => void;
@@ -296,7 +295,9 @@ export default function PagesPanel({
               if (added) setAnnouncement(t("shell.pages.added", { name: displayPageName(added.name) }));
             }}
           />
-          <VisuallyHidden id={addHintId}>{t("shell.pages.addHint")}</VisuallyHidden>
+          <span id={addHintId} hidden>
+            {t("shell.pages.addHint")}
+          </span>
         </span>
       </div>
 
