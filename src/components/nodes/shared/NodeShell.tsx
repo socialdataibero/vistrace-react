@@ -351,11 +351,11 @@ export default function NodeShell({
         </Tooltip>
       )}
 
-      {/* [+] Add downstream button */}
+      {/* [+] Add downstream button: just outside the corner, so it does not cover the ne resize handle */}
       {onAddDownstream && !presentationMode && (
         <div
           className="absolute z-20"
-          style={{ top: -12, right: -12 }}
+          style={{ top: -12, right: -32 }}
         >
           <IconButton
             ref={addMenuButtonRef}

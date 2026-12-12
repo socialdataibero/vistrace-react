@@ -446,3 +446,14 @@ describe("NodeShell actions menu with several steps selected", () => {
     expect(screen.getByRole("menu")).toHaveTextContent(t("canvas.contextMenu.duplicateNode"));
   });
 });
+
+describe("NodeShell «+» button and the ne resize handle", () => {
+  it("sits outside the 14px ne handle (7px past the corner) so the handle can be grabbed", () => {
+    renderShell({ onResizeStart: vi.fn() });
+    const plus = screen.getByRole("button", { name: t("nodes.shell.addNext", { name: "juegos" }) });
+    const wrapper = plus.parentElement as HTMLElement;
+    // The button is 24px wide and `right` is the gap between its right edge and the step's: its left edge
+    // must be at or beyond +7px, where the handle ends.
+    expect(-parseFloat(wrapper.style.right) - 24).toBeGreaterThanOrEqual(7);
+  });
+});
