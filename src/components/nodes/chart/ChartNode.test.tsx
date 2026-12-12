@@ -244,6 +244,25 @@ describe("ChartNode", () => {
     }
   });
 
+  it.each([
+    ["horizontal-bar", "barX", { xColumn: "v", yColumn: "fecha" }],
+    ["grouped-bar", "bar", { xColumn: "fecha", yColumn: "v", colorColumn: "serie", facetColumn: "fecha" }],
+    ["stacked-bar", "stackedBar", { xColumn: "fecha", yColumn: "v", colorColumn: "serie" }],
+  ])("says in an alert that a %s chart of a column with no values draws no marks", async (catalogId, chartType, columnsConfig) => {
+    const saved = upstream.result.rows;
+    const savedColumns = upstream.result.columns;
+    upstream.result.rows = [{ fecha: "a", serie: "s", v: null }, { fecha: "b", serie: "t", v: null }] as never;
+    upstream.result.columns = [{ name: "fecha", type: "VARCHAR" }, { name: "serie", type: "VARCHAR" }, { name: "v", type: "DOUBLE" }];
+    try {
+      render(<ChartNodeBody node={node({ chartType, chartCatalogId: catalogId, ...columnsConfig } as never)} />);
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe(t("charts.states.noMarks"));
+    } finally {
+      upstream.result.rows = saved;
+      upstream.result.columns = savedColumns;
+    }
+  });
+
   it("exposes chart type buttons with aria-pressed and tabs with the tabs pattern", () => {
     render(<ChartNodeBody node={node({ chartType: "line", chartCatalogId: "line-chart", xColumn: "fecha", yColumn: "v" })} />);
     const line = screen.getByRole("button", { name: "Línea" });
