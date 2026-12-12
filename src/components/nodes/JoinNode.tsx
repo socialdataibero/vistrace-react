@@ -22,8 +22,16 @@ export default function JoinNodeBody({ node, expandTablePreview = false }: Props
   const updateNodeConfig = useDagStore((s) => s.updateNodeConfig);
   const executeDirty = useDagStore((s) => s.executeDirty);
   const upstreamIds = useDagStore((s) => s.getUpstreamNodeIds(node.id));
-  const leftNode = useDagStore((s) => upstreamIds[0] ? s.nodes[upstreamIds[0]] : undefined);
-  const rightNode = useDagStore((s) => upstreamIds[1] ? s.nodes[upstreamIds[1]] : undefined);
+  // The input is looked up inside the selector: `useStore` swaps the selector in an effect, so one built from
+  // `upstreamIds` would keep reading the table that was replaced until the next unrelated change.
+  const leftNode = useDagStore((s) => {
+    const id = s.getUpstreamNodeIds(node.id)[0];
+    return id ? s.nodes[id] : undefined;
+  });
+  const rightNode = useDagStore((s) => {
+    const id = s.getUpstreamNodeIds(node.id)[1];
+    return id ? s.nodes[id] : undefined;
+  });
   const leftColumns = useMemo(() => leftNode?.result?.columns ?? [], [leftNode?.result?.columns]);
   const rightColumns = useMemo(() => rightNode?.result?.columns ?? [], [rightNode?.result?.columns]);
   const hasJoinColumns = Boolean(config.leftColumn?.trim() && config.rightColumn?.trim());
