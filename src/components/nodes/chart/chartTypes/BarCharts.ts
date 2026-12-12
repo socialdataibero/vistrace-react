@@ -8,7 +8,7 @@ import {
   buildWaterfallData,
 } from "../chartUtils";
 import { chartTheme } from "../chartTheme";
-import { getXTickRotation } from "@/lib/chartBarUtils";
+import { getXTickRotationForLabels } from "@/lib/chartBarUtils";
 
 export type ChartContext = {
   Plot: typeof PlotModule;
@@ -36,8 +36,7 @@ export function buildWaffleChart(ctx: ChartContext): ChartResult {
   if (xColumn && yColumn) {
     showColorLegend = Boolean(colorColumn);
     if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
-    const uniqueXCount = new Set(data.map((row) => row[xColumn])).size;
-    plotOptions.x = { tickRotate: getXTickRotation(uniqueXCount) };
+    plotOptions.x = { tickRotate: getXTickRotationForLabels(data.map((row) => String(row[xColumn])), plotSize.width) };
     const reducer = getReducerForColumnName(yColumn);
     const waffleData = aggregateCategoryValues(data, xColumn, yColumn, reducer, colorColumn);
     const unit = getWaffleUnit(waffleData.map((e) => e.value), yColumn);
@@ -48,7 +47,7 @@ export function buildWaffleChart(ctx: ChartContext): ChartResult {
 }
 
 export function buildWaterfallChart(ctx: ChartContext): ChartResult {
-  const { Plot, data, marks, plotSize, xColumn, yColumn, colorColumn } = ctx;
+  const { Plot, data, marks, plotOptions, plotSize, xColumn, yColumn, colorColumn } = ctx;
   let showColorLegend = false;
   let legendOptions: Record<string, unknown> | null = null;
 
@@ -57,6 +56,7 @@ export function buildWaterfallChart(ctx: ChartContext): ChartResult {
     if (waterfallData.length > 0) {
       showColorLegend = Boolean(colorColumn);
       if (colorColumn) legendOptions = getCompactSwatchLegendOptions(plotSize.width);
+      plotOptions.x = { tickRotate: getXTickRotationForLabels(waterfallData.map((row) => String(row.step)), plotSize.width) };
       marks.push(Plot.barY(waterfallData, {
         x: "step", y1: "start", y2: "end",
         fill: colorColumn ? "fill" : (row: { change: number }) => row.change >= 0 ? chartTheme.colors.waterfallIncrease : chartTheme.colors.waterfallDecrease,

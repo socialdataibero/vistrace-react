@@ -13,11 +13,27 @@ import {
   resolveStripChartMode,
   shouldShowInlineCategoricalLegend,
   getXTickRotation,
+  getXTickRotationForLabels,
   getOrdinalTickSpacing,
   sampleOrdinalTicks,
 } from "@/lib/chartBarUtils";
 
 // ─── 1. X-axis tick rotation ────────────────────────────────────────────────
+
+describe("getXTickRotationForLabels", () => {
+  it("keeps short names flat and turns the long ones when they do not fit side by side", () => {
+    expect(getXTickRotationForLabels(["A", "B", "C"], 400)).toBe(0);
+    expect(getXTickRotationForLabels(["Solicitudes recibidas", "Solicitudes aprobadas", "Solicitudes cerradas", "Pendientes"], 400)).toBe(-45);
+  });
+
+  it("turns the labels when there are more than eight, as getXTickRotation does", () => {
+    expect(getXTickRotationForLabels(Array.from({ length: 9 }, (_, i) => `e${i}`), 2000)).toBe(-45);
+  });
+
+  it("counts each name once", () => {
+    expect(getXTickRotationForLabels(["Sí", "Sí", "Sí", "No"], 400)).toBe(0);
+  });
+});
 
 describe("getXTickRotation", () => {
   it("returns -45 when there are more than 8 categories", () => {

@@ -5,6 +5,18 @@ export function getXTickRotation(categoryCount: number): number {
   return categoryCount > 8 ? -45 : 0;
 }
 
+/**
+ * Returns -45 when the x labels are too many (more than 8) or too long to sit side by side in the width of the plot
+ * (about 6 px a character plus 10 px of air, as `getOrdinalTickSpacing` reckons), otherwise 0.
+ */
+export function getXTickRotationForLabels(labels: string[], plotWidth: number, marginLeft = 36): number {
+  const unique = Array.from(new Set(labels));
+  if (getXTickRotation(unique.length) !== 0) return -45;
+  const longest = unique.reduce((max, label) => Math.max(max, label.length), 0);
+  const slot = (plotWidth - marginLeft) / Math.max(1, unique.length);
+  return longest * 6 + 10 > slot ? -45 : 0;
+}
+
 // ─── 2. Tooltip mark options ─────────────────────────────────────────────────
 
 /** Builds the channel options object for a Plot.tip pointer mark. */
