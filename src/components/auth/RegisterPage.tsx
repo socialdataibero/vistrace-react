@@ -3,6 +3,7 @@
 import { apiFetch } from "@/lib/session";
 
 import { useState } from "react";
+import { displayAuthError } from "@/lib/authMessages";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { t } from "@/i18n";
 import { FiEye, FiEyeOff, FiAlertCircle, FiLoader, FiArrowLeft } from "react-icons/fi";
@@ -186,7 +187,7 @@ export default function RegisterPage({
             {error && (
               <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-danger-ink" role="alert">
                 <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" />
-                <span>{error}</span>
+                <span>{displayAuthError(error)}</span>
               </div>
             )}
 
