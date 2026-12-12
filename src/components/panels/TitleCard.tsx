@@ -18,7 +18,7 @@ import { formatDateTime } from "@/i18n/format";
 import { canvasStoreApi, useCanvasStore } from "@/stores/canvasStore";
 import { useIberoStore } from "@/stores/iberoStore";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
-import { humanizeError } from "@/lib/errorMessages";
+import { humanizeError, joinSentences } from "@/lib/errorMessages";
 import { openHelp } from "@/lib/helpState";
 import { useMenuKeyboard } from "@/hooks/useMenuKeyboard";
 import { cn } from "@/lib/utils";
@@ -196,7 +196,7 @@ export default function TitleCard({
 
   const showError = (err: unknown) => {
     const human = humanizeError(err instanceof Error || typeof err === "string" ? err : t("shell.titleCard.actionFailed"));
-    setError({ title: human.title, message: [human.detail, human.hint].filter(Boolean).join(" ") });
+    setError({ title: human.title, message: joinSentences(human.detail, human.hint) });
   };
 
   const runAction = async (callback: () => Promise<void> | void) => {

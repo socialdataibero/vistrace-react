@@ -303,6 +303,17 @@ describe("DataPanel upload notices", () => {
     expect(dialog).not.toHaveTextContent("Espera un minuto");
   });
 
+  it("says a malformed JSON file could not be read as JSON, with a period between the two sentences", async () => {
+    // Real server answer (400) for a broken .json upload.
+    const server =
+      'Invalid Input Error: Malformed JSON in file "./uploads/1797040589041-952e21d1-datos_429.json", at byte 2 in record/value 2: unexpected end of data. \n\nLINE 1: CREATE OR REPLACE TABLE "datos_429" AS SELECT * FROM read_json(\'./...\n                                                     ';
+    dataStoreApi.setState({ uploadFile: vi.fn(async () => { throw new Error(server); }) });
+    await upload([file("datos_429.json")]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(`${t("errors.fileRead.title", { format: "JSON" })}. ${t("errors.fileRead.hint")}`);
+    expect(dialog).not.toHaveTextContent(t("errors.date.title"));
+  });
+
   it("keeps the too-big warning when another file of the batch fails to upload", async () => {
     dataStoreApi.setState({
       uploadFile: vi.fn(async (f: File) => { throw new Error(`Error 429 al subir ${f.name}`); }),

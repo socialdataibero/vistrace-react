@@ -6,7 +6,7 @@ import type { DAGNode } from "@/engine/types";
 import ModalShell from "@/components/ui/ModalShell";
 import { t, tp } from "@/i18n";
 import { displayPageName } from "@/i18n/display";
-import { humanizeError } from "@/lib/errorMessages";
+import { humanizeError, joinSentences } from "@/lib/errorMessages";
 import { IBERO_DATA_URL } from "@/lib/iberoLinks";
 import type { PersistedAppState } from "@/lib/persistence";
 import type { CanvasPage } from "@/types/canvas";
@@ -135,7 +135,7 @@ export default function IberoPublishDialog({ nodes, pages, currentPageId, select
       setSaved({ title: analysis.title, rows: analysis.resultRowCount });
     } catch (err) {
       const human = humanizeError(err);
-      setError(human.detail ? `${human.title} ${human.detail}` : human.title);
+      setError(joinSentences(human.title, human.detail));
     } finally {
       setSaving(false);
     }

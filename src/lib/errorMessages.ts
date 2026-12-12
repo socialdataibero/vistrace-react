@@ -297,6 +297,14 @@ const SERVER_LIMIT_TEXTS = [
 ];
 const SERVER_NO_RESULT_TEXT = /^El paso anterior no tiene resultado: ejecútalo o corrígelo primero\.$/;
 
+/** DuckDB texts for a file it could not read, with the format named to the person. */
+const FILE_READ_ERRORS: Array<[RegExp, string]> = [
+  [/Malformed JSON in file/i, "JSON"],
+  [/CSV Error on Line|Error when sniffing file/i, "CSV"],
+  [/too small to be a Parquet file|No magic bytes found at end of file/i, "Parquet"],
+];
+const DATE_OR_TYPE_WORDS = /\b(?:date|time|timestamp|interval|timezone|cast|convert|conversion|type)\b/i;
+
 const RULES: Rule[] = [
   // Whole server texts shown as written. Only internal step ids are replaced, as in clean().
   (_text, _ctx, raw) => {
@@ -417,6 +425,12 @@ const RULES: Rule[] = [
     if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
     return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };
   },
+  // A file the server could not read as its format when it was uploaded (DuckDB read_json / read_csv /
+  // read_parquet). Before the date rule: these are "Invalid Input Error" too, and the CSV one lists date options.
+  (text) => {
+    const format = FILE_READ_ERRORS.find(([pattern]) => pattern.test(text))?.[1];
+    return format ? { kind: "input", title: msg("errors.fileRead.title", { format }), hint: msg("errors.fileRead.hint") } : null;
+  },
   (text) => {
     const match = /Could not parse string "(.*?)" according to format/i.exec(text);
     if (match) {
@@ -427,7 +441,11 @@ const RULES: Rule[] = [
         hint: msg("errors.date.hint"),
       };
     }
-    return /Invalid Input Error/i.test(text) ? { kind: "date", title: msg("errors.date.title"), hint: msg("errors.date.hint") } : null;
+    // Only an "Invalid Input Error" that speaks of a date, a time or a type conversion is about a value's format.
+    const firstLine = text.split("\n", 1)[0];
+    return /Invalid Input Error/i.test(firstLine) && DATE_OR_TYPE_WORDS.test(firstLine)
+      ? { kind: "date", title: msg("errors.date.title"), hint: msg("errors.date.hint") }
+      : null;
   },
   simple(/Out of Range Error|overflow|Division by zero/i, "range", "errors.range.title", "errors.range.hint"),
   simple(/Out of Memory Error/i, "memory", "errors.memory.title", "errors.memory.hint"),
@@ -500,6 +518,23 @@ function isSpanish(text: string): boolean {
 function withOriginal(copy: Copy, raw: string): string {
   const message = [copy.title, copy.detail].filter(Boolean).join("\n");
   return msg("errors.technical.withOriginal", { message, raw });
+}
+
+/** Ends a sentence with a period unless it already ends with one (or with ? ! … :), quotes and parentheses aside. */
+function asSentence(part: string): string {
+  return /[.!?…:][»"')\]]*$/.test(part) ? part : `${part}.`;
+}
+
+/**
+ * Joins a title, a detail and a hint into one line of text (a dialog message, a live announcement). Titles
+ * have no final period, so each part is ended as a sentence: two sentences never run together.
+ */
+export function joinSentences(...parts: Array<string | undefined | null>): string {
+  return parts
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
+    .map(asSentence)
+    .join(" ");
 }
 
 export function humanizeError(error: unknown, ctx: ErrorContext = {}): HumanError {

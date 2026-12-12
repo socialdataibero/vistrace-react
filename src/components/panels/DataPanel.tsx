@@ -18,7 +18,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { isSupported } from "@/db/fileLoader";
 import { cn, formatBytes } from "@/lib/utils";
 import { t, tp } from "@/i18n";
-import { humanizeError } from "@/lib/errorMessages";
+import { humanizeError, joinSentences } from "@/lib/errorMessages";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import Tooltip from "@/components/ui/Tooltip";
@@ -91,7 +91,7 @@ function getJoinStrength(suggestion: JoinSuggestion): { label: string; className
 /** Spanish user text for an unknown failure: the humanized title plus its hint. */
 function describeError(err: unknown): string {
   const { title, hint } = humanizeError(err);
-  return hint ? `${title} ${hint}` : title;
+  return joinSentences(title, hint);
 }
 
 /** The server's "_1", "_2" suffix for a repeated name: it stays visible when the rest is clipped. */

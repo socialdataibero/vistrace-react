@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@/i18n";
-import { describeType, humanizeError, typeFamily, type ErrorContext, type ErrorKind } from "./errorMessages";
+import { describeType, humanizeError, joinSentences, typeFamily, type ErrorContext, type ErrorKind } from "./errorMessages";
 
 const EVIDENCE =
   "Conversion Error: Could not convert string 'Counter-Strike 2' to INT64 when casting from source column name LINE 1: ...\" LEFT JOIN \"_node_015c13b4-492c-4614-b55f-84b6107e9100\" ON ...";
@@ -395,5 +395,45 @@ describe("humanizeError — write statement in a SQL step with an input", () => 
       expect(human.title).toBe(t("errors.readOnly.title"));
       expect(human.hint).toBe(t("errors.readOnly.hint"));
     }
+  });
+});
+
+describe("humanizeError — a file the server could not read", () => {
+  // Real DuckDB texts: the .json one is the server's 400 answer to a broken upload; the CSV and Parquet ones come
+  // from the same read_csv / read_parquet calls the server makes.
+  const JSON_UPLOAD =
+    'Invalid Input Error: Malformed JSON in file "./uploads/1797040589041-952e21d1-datos_429.json", at byte 2 in record/value 2: unexpected end of data. \n\nLINE 1: CREATE OR REPLACE TABLE "datos_429" AS SELECT * FROM read_json(\'./...\n                                                     ';
+  const CSV_UPLOAD = [
+    "Invalid Input Error: CSV Error on Line: 2",
+    "Original Line: a,b",
+    "Invalid unicode (byte sequence mismatch) detected. This file is not utf-8 encoded.",
+    "",
+    "  file = ./uploads/1732300000003-abc-malo.csv",
+    "  date_format =  (Auto-Detected)",
+    "  timestamp_format =  (Auto-Detected)",
+  ].join("\n");
+  const PARQUET_UPLOAD = "Invalid Input Error: File './uploads/1-x.parquet' too small to be a Parquet file";
+
+  it("names the format and asks to check the file, not a date", () => {
+    for (const [raw, format] of [[JSON_UPLOAD, "JSON"], [CSV_UPLOAD, "CSV"], [PARQUET_UPLOAD, "Parquet"]]) {
+      const human = humanizeError(raw);
+      expect(human.title).toBe(t("errors.fileRead.title", { format }));
+      expect(human.hint).toBe(t("errors.fileRead.hint"));
+    }
+  });
+
+  it("keeps the date message only for an Invalid Input Error about a date, a time or a type", () => {
+    expect(humanizeError("Invalid Input Error: Failed to cast value to type TIMESTAMP").title).toBe(t("errors.date.title"));
+    expect(humanizeError("Invalid Input Error: Unknown setting for something").title).toBe(t("errors.fallback.title"));
+  });
+});
+
+describe("joinSentences", () => {
+  it("puts a period after a title without one, and keeps the ones already there", () => {
+    expect(joinSentences(t("errors.date.title"), t("errors.date.hint"))).toBe(`${t("errors.date.title")}. ${t("errors.date.hint")}`);
+    expect(joinSentences("Ya termina.", "Sigue.")).toBe("Ya termina. Sigue.");
+    expect(joinSentences("¿Quieres seguir?", undefined, "")).toBe("¿Quieres seguir?");
+    expect(joinSentences("Se llama «x».", "Otra (nota).")).toBe("Se llama «x». Otra (nota).");
+    expect(joinSentences("Termina en «x»", "Sigue")).toBe("Termina en «x». Sigue.");
   });
 });

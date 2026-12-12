@@ -5,7 +5,7 @@ import { apiFetch } from "@/lib/session";
 import React, { memo, useId, useState, useRef, useEffect, useLayoutEffect, type RefObject } from "react";
 import { t, tp } from "@/i18n";
 import { displayPageName } from "@/i18n/display";
-import { humanizeError } from "@/lib/errorMessages";
+import { humanizeError, joinSentences } from "@/lib/errorMessages";
 import { buildAIGraphContextNodes, normalizeAIGraphPlan, AIGraphPlan } from "@/lib/aiGraph";
 import { buildCodeChartContext } from "@/lib/aiCodeChartContext";
 import { getCodeChartReport } from "@/components/nodes/chart/sandbox/codeChartReports";
@@ -381,7 +381,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
         message = t("ai.panel.unavailable");
       } else {
         const human = humanizeError(err);
-        message = human.detail ? `${human.title} ${human.detail}` : human.title;
+        message = joinSentences(human.title, human.detail);
       }
 
       setMessages((prev) => [
@@ -449,7 +449,7 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
     } catch (err) {
       if (!mountedRef.current) return;
       const human = humanizeError(err);
-      updateProposal(id, { outcome: "failed", detail: human.detail ? `${human.title} ${human.detail}` : human.title });
+      updateProposal(id, { outcome: "failed", detail: joinSentences(human.title, human.detail) });
       if (!expandedRef.current) {
         setUnread(true);
         announce(t("ai.panel.proposal.failedHidden"));

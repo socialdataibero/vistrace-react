@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { humanizeError, type ErrorContext } from "@/lib/errorMessages";
+import { humanizeError, joinSentences, type ErrorContext } from "@/lib/errorMessages";
 
 interface Props {
   /** Raw error text stored on the step (the engine keeps emitting English). */
@@ -28,7 +28,7 @@ export default function NodeErrorNotice({ error, context, announce = false }: Pr
   // The live region is filled after mount so assistive tech reads it; only title and hint are announced.
   useEffect(() => {
     if (!announce) return;
-    setLiveText([human.title, human.hint].filter(Boolean).join(". "));
+    setLiveText(joinSentences(human.title, human.hint));
   }, [announce, human.title, human.hint]);
 
   useEffect(() => () => {

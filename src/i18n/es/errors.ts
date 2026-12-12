@@ -92,6 +92,10 @@ export const errors = {
   forbidden: {
     hint: "Usa solo tablas de tu cuenta.",
   },
+  fileRead: {
+    title: "No se pudo leer el archivo como {format}",
+    hint: "Revisa que el archivo esté completo y bien formado, y vuelve a subirlo.",
+  },
   date: {
     title: "Hay una fecha o un valor con formato no reconocido",
     detail: "Valor: «{value}».",
