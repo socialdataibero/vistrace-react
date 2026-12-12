@@ -250,3 +250,85 @@ describe("what is chosen reads chosen-*, not the accent the theme greys (rule 2)
     expect(read("components/help/HelpDialog.tsx")).not.toMatch(/selected\s*\?\s*"[^"]*accent-/);
   });
 });
+
+describe("the grey theme: the overrides of protected styles (a11y.css, section 5)", () => {
+  const a11yCss = readFileSync(path.resolve(__dirname, "a11y.css"), "utf8");
+  const sectionStart = a11yCss.indexOf("/* 5. Tema en escala de grises");
+  const section = a11yCss.slice(sectionStart);
+  const code = strip(section);
+  // The tags are comments on the same line as the rule: «/* M12: ... */».
+  const tags = [...section.matchAll(/\/\* (M\d+)[:\s]/g)].map((m) => m[1]);
+
+  it("lives in the last section of a11y.css and the rest of the file knows nothing of the theme", () => {
+    expect(sectionStart).toBeGreaterThan(0);
+    expect(strip(a11yCss.slice(0, sectionStart))).not.toContain("data-vt-theme");
+  });
+
+  it("has exactly these tagged overrides: M1-M3, M12, M14 and M16-M19", () => {
+    expect(tags).toEqual(["M1", "M2", "M3", "M12", "M14", "M16", "M17", "M18", "M19"]);
+  });
+
+  it("leaves out M4, M5 and M13 (the chosen step and frame keep their blue), M15 (the marquee) and M20 (M2 and M3 do it)", () => {
+    for (const dropped of ["M4", "M5", "M13", "M15", "M20"]) expect(tags).not.toContain(dropped);
+    expect(code).not.toMatch(/--selection/);
+    expect(code).not.toMatch(/\.selection-marquee/);
+    expect(code).not.toMatch(/\.data-node/);
+  });
+
+  it("every rule sits under the mono attribute, so the theme off changes nothing (rule 4)", () => {
+    const selectors = [...code.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
+    expect(selectors.length).toBeGreaterThanOrEqual(7);
+    for (const selector of selectors) expect(selector.startsWith(':root[data-vt-theme="mono"]')).toBe(true);
+  });
+
+  it("M12 leaves the chosen frame out, and no rule names .selected positively", () => {
+    expect(code).toMatch(/\.canvas-frame:not\(\.selected\)\s*\{/);
+    expect(code.replace(/:not\(\.selected\)/g, "")).not.toMatch(/\.selected/);
+  });
+
+  it("does not touch what warns: errors, warnings, success, danger and the focus ring", () => {
+    expect(code).not.toMatch(/--(error|warning|success)\b/);
+    expect(code).not.toMatch(/\.status-badge|\.context-menu-item|\.chart-warning|:focus/);
+    expect(code).not.toMatch(/\.data-node\.(error|running)/);
+  });
+
+  it("writes only slate colours (hex or rgb with alpha)", () => {
+    const colours = [...code.matchAll(/#[0-9a-f]{6}\b|rgba?\(([^)]*)\)/gi)].map((m) => m[0]);
+    expect(colours.length).toBeGreaterThanOrEqual(10);
+    for (const colour of colours) {
+      const rgb = hexToRgb(colour) ?? (/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(colour)?.slice(1, 4).map(Number) as [number, number, number]);
+      const hex = `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+      expect(SLATE_SCALE, colour).toContain(hex);
+    }
+  });
+
+  it("M19 greys the date calendar emoji too", () => {
+    const rule = /:is\(\.col-type-num[^)]*\)\s*\{([^}]*)\}/.exec(code)?.[1] ?? "";
+    expect(rule).toMatch(/filter:\s*grayscale\(1\)/);
+  });
+
+  it("the chip, the type letters and the sparkline reach their contrast", () => {
+    const chip = /\.preview-chip\s*\{\s*background:\s*(#[0-9a-f]{6});\s*color:\s*(#[0-9a-f]{6});/.exec(code);
+    const letters = /\.col-type-bool\)\s*\{\s*background:\s*(#[0-9a-f]{6});\s*color:\s*(#[0-9a-f]{6});/.exec(code);
+    const spark = /\.mini-sparkline \.bar\s*\{[^}]*border-color:\s*(#[0-9a-f]{6});/.exec(code);
+    expect(chip && letters && spark).toBeTruthy();
+    expect(contrastRatio(chip![2], chip![1])).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(letters![2], letters![1])).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(spark![1], "#ffffff")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("M1-M3 are slate and the text of M2 over M3 reaches 4.5:1", () => {
+    const vars = Object.fromEntries([...code.matchAll(/--(accent(?:-hover|-light)?):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+    expect(Object.keys(vars).sort()).toEqual(["accent", "accent-hover", "accent-light"]);
+    expect(contrastRatio(vars["accent-hover"], vars["accent-light"])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the sorted column, the lit toolbar button and the chosen tile read chosen-*, outside the theme", () => {
+    const rules = strip(a11yCss.slice(0, sectionStart));
+    expect(rules).toMatch(/\.preview-table th\.sorted\s*\{\s*color:\s*var\(--vt-chosen-ink\)/);
+    expect(rules).toMatch(/\.preview-header-sort\s*\{\s*color:\s*var\(--vt-chosen-ink\)/);
+    expect(rules).toMatch(/\.toolbar-btn\.active\s*\{\s*background:\s*var\(--vt-chosen-strong\)/);
+    expect(rules).toMatch(/\.chart-type-btn:not\(\[aria-disabled="true"\]\)\.selected\s*\{[^}]*border-color:\s*var\(--vt-chosen-strong\)[^}]*color:\s*var\(--vt-chosen-ink\)/);
+    expect(rules).toMatch(/\.chat-bubble-user\s*\{\s*background:\s*var\(--vt-accent-strong\)/);
+  });
+});

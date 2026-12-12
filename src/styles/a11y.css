@@ -1,7 +1,8 @@
 /*
  * Accesibilidad global. Este archivo va DESPUÉS de globals.css y sus reglas no están en ninguna @layer:
  * por eso ganan a las utilidades de Tailwind (outline-none, text-gray-400…) y a las reglas de
- * globals.css con la misma especificidad. Nunca nombres aquí .data-node*, .port* ni .canvas*.
+ * globals.css con la misma especificidad. Nunca nombres aquí .data-node*, .port* ni .canvas*, salvo en la sección 5
+ * (tema en escala de grises: M12 y M14, autorizadas por el dueño el 2026-12-12).
  */
 
 /* 1. Indicador de foco visible para teclado. */
@@ -188,4 +189,52 @@
 /* globals.css .chat-bubble-user: texto blanco sobre var(--accent) = #14b8a6 */
 .chat-bubble-user {
   background: var(--vt-accent-strong);
+}
+
+/* 5. Tema en escala de grises: reglas de globals.css que los tokens no alcanzan (tokens.css tiene los valores).
+   Cada una actúa SOLO con data-vt-theme="mono" en <html>, lleva su etiqueta Mn (la numeración sigue la del
+   piloto: M4, M5, M13, M15 y M20 no existen, por la regla de abajo) y se quita sola si se rechaza. Ninguna pone en
+   gris algo elegido ni algo que avisa: el contorno del paso elegido (.data-node.selected, --selection) y el marco
+   elegido (.canvas-frame.selected) conservan su azul, el recuadro para elegir varios pasos arrastrando (.selection-marquee)
+   también, y no se redefinen .data-node.error, .data-node.running, .status-badge ni .context-menu-item.danger.
+   docs/GUIA-FRONTEND.md («Tema en escala de grises») tiene la lista y qué pasa si se rechaza cada una. */
+:root[data-vt-theme="mono"] {
+  --accent: #475569; /* M1: puntos de «pensando» del asistente y barras de la minigráfica al pasar el ratón */
+  --accent-hover: #1e293b; /* M2: texto al pasar el ratón por la barra de acciones del paso (y de la ficha de gráfica que no se puede elegir) */
+  --accent-light: #f1f5f9; /* M3: fondo al pasar el ratón por esa barra */
+}
+
+/* M12: borde de los marcos del lienzo (índigo hoy). El marco elegido queda fuera con :not(.selected). */
+:root[data-vt-theme="mono"] .canvas-frame:not(.selected) {
+  border-color: rgb(15 23 42 / 0.35);
+}
+
+/* M14: halo al pasar el ratón por un puerto de conexión (azul hoy) */
+:root[data-vt-theme="mono"] .port:hover {
+  box-shadow: 0 0 0 3px rgb(15 23 42 / 0.25);
+}
+
+/* M16: fichas de las vistas previas de tablas (verde azulado hoy) */
+:root[data-vt-theme="mono"] .preview-chip {
+  background: #f1f5f9;
+  color: #334155; /* 9.5:1 sobre #f1f5f9 */
+}
+
+/* M17: fichas de categoría de las vistas previas (tinte verde azulado hoy) */
+:root[data-vt-theme="mono"] .category-chip {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+/* M18: barritas de la minigráfica en cada encabezado de columna (verde azulado hoy) */
+:root[data-vt-theme="mono"] .mini-sparkline .bar {
+  background: rgb(15 23 42 / 0.1);
+  border-color: #475569; /* 7.6:1 sobre #ffffff */
+}
+
+/* M19: letras de tipo de columna (#, T, fecha, sí/no) y el calendario de las fechas (azul, verde, violeta y ámbar hoy) */
+:root[data-vt-theme="mono"] :is(.col-type-num, .col-type-str, .col-type-date, .col-type-bool) {
+  background: #e2e8f0;
+  color: #1e293b; /* 11.9:1 sobre #e2e8f0 */
+  filter: grayscale(1); /* la fecha es un emoji de calendario, que no obedece a color: sin esto sale rojo */
 }
