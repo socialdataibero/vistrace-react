@@ -89,6 +89,11 @@ describe("CodeChartSurface", () => {
     expect(iframe.className).toBe("k");
   });
 
+  it("draws the focus ring of the frame inside its box, where a clipping parent does not hide it", () => {
+    const iframe = iframeOf(setup({}).container)!;
+    expect(iframe.getAttribute("style")).toContain("outline-offset: calc(var(--vt-focus-width) * -1)");
+  });
+
   it("says hola on load and draws only after lista, with the prepared payload", () => {
     const { container, onState } = setup();
     const iframe = iframeOf(container)!;

@@ -460,6 +460,8 @@ export default function CodeChartSurface({
       referrerPolicy="no-referrer"
       title={title}
       className={className}
+      // The frame fills a box that clips (overflow-hidden): the keyboard focus ring goes inside, so it is seen.
+      style={{ outlineOffset: "calc(var(--vt-focus-width) * -1)" }}
       onLoad={onLoad}
     />
   );
