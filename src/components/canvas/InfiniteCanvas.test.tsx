@@ -774,6 +774,9 @@ describe("InfiniteCanvas — «Copiar enlace…» says it worked", () => {
     await act(async () => { await Promise.resolve(); });
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(screen.getAllByText(t("canvas.share.linkCopied"))).toHaveLength(2);
+    // The visible note is hidden from screen readers: the live region already says it.
+    const note = screen.getAllByText(t("canvas.share.linkCopied")).find((el) => !el.closest("[role='status']"))!;
+    expect(note.getAttribute("aria-hidden")).toBe("true");
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 2600)); });
     expect(screen.getAllByText(t("canvas.share.linkCopied"))).toHaveLength(1);
   });
