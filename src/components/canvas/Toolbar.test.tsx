@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";
 import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
@@ -220,6 +220,8 @@ describe("Toolbar", () => {
   });
 
   describe("sideways scroll cue", () => {
+    afterEach(() => vi.restoreAllMocks());
+
     function mockSizes(clientWidth: number, scrollWidth: number) {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth);
       vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth);
@@ -251,7 +253,7 @@ describe("Toolbar", () => {
       const css = readFileSync(path.resolve(__dirname, "../../styles/toolbar-scroll.css"), "utf8");
       expect(css).toMatch(/\.toolbar-scroll\[data-more-end\][^{]*\{[^}]*mask-image/);
       expect(css).toMatch(/\.toolbar-scroll\[data-more-start\][^{]*\{[^}]*mask-image/);
-      expect(css).toContain("prefers-reduced-motion");
+      expect(css).toContain("scroll-padding-inline: var(--toolbar-fade)");
       expect(readFileSync(path.resolve(__dirname, "../../styles/index.css"), "utf8")).toContain("toolbar-scroll.css");
     });
   });
