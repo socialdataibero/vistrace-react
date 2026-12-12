@@ -725,3 +725,18 @@ describe("InfiniteCanvas — mouse resize never goes under the size a step is dr
     expect(size.height).toBeGreaterThanOrEqual(getCanvasNodeHeight("table", "", {}));
   });
 });
+
+describe("InfiniteCanvas — the frame just created stays selected", () => {
+  it("«Crear marco con este paso» leaves the new frame selected, not the step that had focus", async () => {
+    const pageId = canvasStoreApi.getState().currentPageId;
+    const frame = { id: "f1", pageId, name: "Marco", x: 0, y: 0, width: 400, height: 300, nodeIds: ["aaaaa-1"] };
+    renderCanvas({ frames: [frame], onCreateFrameFromSelection: vi.fn(() => "f1") });
+    focusStep("aaaaa-1");
+    fireEvent.contextMenu(stepRoot("aaaaa-1")!);
+    fireEvent.click(screen.getByRole("menuitem", { name: t("canvas.contextMenu.createFrameNode") }));
+    // Focus goes back to the step in a microtask once the menu has closed.
+    await act(async () => { await Promise.resolve(); });
+    expect(document.querySelector(".canvas-frame")!.classList.contains("selected")).toBe(true);
+    expect(isSelected("aaaaa-1")).toBe(false);
+  });
+});

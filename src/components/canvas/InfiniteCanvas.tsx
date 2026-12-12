@@ -572,6 +572,14 @@ export default function InfiniteCanvas({
     setSelectedEdgeId(null);
   }, [setSelectedEdgeId]);
 
+  // Closing the menu that created a frame gives focus back to the step it was opened on; that focus must not
+  // turn into a step selection and drop the frame that was just selected.
+  const frameJustCreatedRef = useRef(false);
+  const frameJustCreatedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (frameJustCreatedTimerRef.current) clearTimeout(frameJustCreatedTimerRef.current);
+  }, []);
+
   const handleCreateFrameSelection = useCallback((nodeIds: string[]) => {
     const scope = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId] && nodePositions[nodeId]));
     if (scope.length === 0) return null;
@@ -579,6 +587,9 @@ export default function InfiniteCanvas({
     if (frameId) {
       clearNodeSelection();
       setSelectedFrameId(frameId);
+      frameJustCreatedRef.current = true;
+      if (frameJustCreatedTimerRef.current) clearTimeout(frameJustCreatedTimerRef.current);
+      frameJustCreatedTimerRef.current = setTimeout(() => { frameJustCreatedRef.current = false; }, 100);
     }
     return frameId;
   }, [clearNodeSelection, nodePositions, onCreateFrameFromSelection, setSelectedFrameId, visibleNodes]);
@@ -683,6 +694,7 @@ export default function InfiniteCanvas({
   // Keyboard focus on a step that is not selected: it becomes the selection, unless the selection was built
   // with Shift+Space or Ctrl/⌘+A (then Tab only moves focus and the selection stays).
   const handleNodeKeyboardFocus = useCallback((nodeId: string) => {
+    if (frameJustCreatedRef.current) return;
     if (selectOnKeyboardFocus(nodeId)) closeMenus();
   }, [closeMenus, selectOnKeyboardFocus]);
 
