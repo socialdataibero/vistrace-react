@@ -295,6 +295,14 @@ describe("humanizeError — read-only SQL error", () => {
     expect(human.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "SELECT" }));
   });
 
+  it("shows the first word as the person wrote it; only the suggestion is in capitals", () => {
+    const human = humanizeError(SERVER, ctx("xyz * from entrada"));
+    expect(human.detail).toBe(t("errors.unknownStart.detail", { word: "xyz" }));
+    const slip = humanizeError(SERVER, ctx("Selec * from entrada"));
+    expect(slip.detail).toBe(t("errors.unknownStart.detail", { word: "Selec" }));
+    expect(slip.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "SELECT" }));
+  });
+
   it("proposes WITH for a swapped-letter slip, ignoring case, comments and parentheses", () => {
     expect(humanizeError(SERVER, ctx("-- nota\n(wiht a as (select 1) select * from a)")).hint).toBe(
       t("errors.unknownStart.hintSuggest", { suggestion: "WITH" }),
@@ -360,6 +368,7 @@ describe("humanizeError — misspelled first word in a SQL step with an input", 
   it("proposes nothing odd for «xyz»", () => {
     const human = humanizeError(server("xyz"), ctx("xyz"));
     expect(human.title).toBe(t("errors.unknownStart.title"));
+    expect(human.detail).toBe(t("errors.unknownStart.detail", { word: "xyz" }));
     expect(human.hint).toBe(t("errors.unknownStart.hint"));
   });
 

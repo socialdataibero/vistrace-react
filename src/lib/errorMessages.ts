@@ -142,7 +142,10 @@ const SQL_WRITE_STARTS = new Set([
   "VALUES", "PIVOT", "UNPIVOT", "TABLE", "PREPARE", "EXECUTE", "DEALLOCATE", "ANALYZE", "FORCE", "RESET", "ABORT",
 ]);
 
-/** First word of a query, read the way the server reads it (no strings, comments or opening parentheses). */
+/**
+ * First word of a query, read the way the server reads it (no strings, comments or opening parentheses), as the
+ * person wrote it: compare it in upper case, show it as written.
+ */
 function firstSqlWord(sql: string): string | undefined {
   return sql
     .replace(/'(?:[^']|'')*'/g, "''")
@@ -152,8 +155,7 @@ function firstSqlWord(sql: string): string | undefined {
     .trim()
     .replace(/^\(+\s*/, "")
     // A word with an accent or digit right after it, or a single letter, is not read as a word here.
-    .match(/^([a-zA-Z]{2,})(?![\p{L}\p{N}_])/u)?.[1]
-    ?.toUpperCase();
+    .match(/^([a-zA-Z]{2,})(?![\p{L}\p{N}_])/u)?.[1];
 }
 
 /** Edit distance where swapping two neighbour letters counts once ("WIHT" is one slip from "WITH"). */
@@ -196,8 +198,10 @@ const readOnlyCopy = (): Copy => ({ kind: "readonly", title: msg("errors.readOnl
  * one) gets the "only reading" message, a word that is neither read nor write gets "not recognised" with the
  * likely read word. A read word, or a query that is not known, gives null.
  */
-function firstWordCopy(word: string | undefined): Copy | null {
-  if (!word || SQL_READ_STARTS.includes(word)) return null;
+function firstWordCopy(written: string | undefined): Copy | null {
+  if (!written) return null;
+  const word = written.toUpperCase();
+  if (SQL_READ_STARTS.includes(word)) return null;
   if (SQL_WRITE_STARTS.has(word)) return readOnlyCopy();
   const closest = closestReadStart(word);
   if (isNearWriteStart(word, closest ? closest.distance : Infinity)) return readOnlyCopy();
@@ -205,7 +209,7 @@ function firstWordCopy(word: string | undefined): Copy | null {
   return {
     kind: "readonly",
     title: msg("errors.unknownStart.title"),
-    detail: msg("errors.unknownStart.detail", { word }),
+    detail: msg("errors.unknownStart.detail", { word: written }),
     hint: suggestion ? msg("errors.unknownStart.hintSuggest", { suggestion }) : msg("errors.unknownStart.hint"),
   };
 }
@@ -225,7 +229,7 @@ const firstWordSyntaxRule: Rule = (text, ctx) => {
   const token = /syntax error at or near "(.+?)"/i.exec(text)?.[1];
   if (!token || !ctx.sql) return null;
   const word = firstSqlWord(ctx.sql);
-  return word && word === token.toUpperCase() ? firstWordCopy(word) : null;
+  return word && word.toUpperCase() === token.toUpperCase() ? firstWordCopy(word) : null;
 };
 
 function httpStatus(text: string): number | null {
