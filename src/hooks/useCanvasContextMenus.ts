@@ -7,6 +7,7 @@ import {
   buildNodeContextMenuItems,
 } from "@/lib/contextMenuActions";
 import { getStepDisplayName } from "@/lib/stepDisplayName";
+import { getInputPortCount } from "@/lib/inputPorts";
 import { t } from "@/i18n";
 import { getFrameMenuTitle, getMenuScope, getMenuTitle } from "@/lib/contextMenuLabels";
 
@@ -97,9 +98,28 @@ export function useCanvasContextMenus({
         },
       }));
 
+    // The other end of each connection: together with the incoming ones, every connection of the step
+    // can be reached (and removed) from its menu. In the order Tab visits the steps, then by input.
+    const stepOrder = Object.keys(visibleNodes);
+    const outgoingConnections = edges
+      .filter((edge) => edge.fromNodeId === nodeContextMenuNodeId && visibleNodes[edge.toNodeId])
+      .sort(
+        (left, right) =>
+          stepOrder.indexOf(left.toNodeId) - stepOrder.indexOf(right.toNodeId) || left.toInputIndex - right.toInputIndex
+      )
+      .map((edge) => ({
+        toName: getStepDisplayName(visibleNodes[edge.toNodeId]),
+        inputNumber: getInputPortCount(visibleNodes[edge.toNodeId].type) > 1 ? edge.toInputIndex + 1 : undefined,
+        onRemove: () => {
+          onRemoveEdge(edge.id);
+          closeMenus();
+        },
+      }));
+
     return buildNodeContextMenuItems({
       scope: nodeMenuScope,
       incomingConnections,
+      outgoingConnections,
       onDuplicate: () => {
         handleDuplicateSelection(getSelectionScope(nodeContextMenuNodeId));
         closeMenus();

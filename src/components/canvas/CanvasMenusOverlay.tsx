@@ -78,6 +78,8 @@ function useMenuFocusReturn(open: boolean) {
   return { returnFocusRef, focusHandlers };
 }
 
+const VIEWPORT_MARGIN = 8;
+
 export default function CanvasMenusOverlay({
   canvasContextMenu,
   nodeContextMenu,
@@ -95,6 +97,24 @@ export default function CanvasMenusOverlay({
 }: CanvasMenusOverlayProps) {
   const open = Boolean(canvasContextMenu || nodeContextMenu || frameContextMenu || edgeContextMenu);
   const { returnFocusRef, focusHandlers } = useMenuFocusReturn(open);
+
+  // The step menu grows with the connections of the step: keep it whole inside the window (same rule as
+  // the add-step menu), so every item can be seen when it is reached with the arrow keys.
+  const nodeMenuHostRef = useRef<HTMLDivElement>(null);
+  const nodeMenuX = nodeContextMenu?.x;
+  const nodeMenuY = nodeContextMenu?.y;
+  const nodeMenuItemCount = nodeContextMenuItems.length;
+  useLayoutEffect(() => {
+    const menu = nodeMenuHostRef.current?.querySelector<HTMLElement>("[role='menu']");
+    if (!menu || nodeMenuX === undefined || nodeMenuY === undefined || typeof window === "undefined") return;
+    menu.style.left = `${nodeMenuX}px`;
+    menu.style.top = `${nodeMenuY}px`;
+    const rect = menu.getBoundingClientRect();
+    const overflowY = rect.bottom - (window.innerHeight - VIEWPORT_MARGIN);
+    const overflowX = rect.right - (window.innerWidth - VIEWPORT_MARGIN);
+    if (overflowY > 0) menu.style.top = `${Math.max(VIEWPORT_MARGIN, nodeMenuY - overflowY)}px`;
+    if (overflowX > 0) menu.style.left = `${Math.max(VIEWPORT_MARGIN, nodeMenuX - overflowX)}px`;
+  }, [nodeMenuX, nodeMenuY, nodeMenuItemCount]);
 
   return (
     <>
@@ -114,11 +134,11 @@ export default function CanvasMenusOverlay({
       ) : null}
 
       {nodeContextMenu ? (
-        <div {...focusHandlers}>
+        <div {...focusHandlers} ref={nodeMenuHostRef}>
           <ContextMenu
             title={nodeContextMenuTitle}
             items={nodeContextMenuItems}
-            className="context-menu absolute z-50"
+            className="context-menu absolute z-50 max-h-[min(80vh,36rem)] overflow-y-auto"
             style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
             onClick={(event) => event.stopPropagation()}
             onClose={onCloseMenus}

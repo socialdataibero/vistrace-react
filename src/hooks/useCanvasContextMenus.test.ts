@@ -117,3 +117,18 @@ describe("useCanvasContextMenus — «Crear gráfica» and «Ver tabla» from a 
     expect(params.closeMenus).toHaveBeenCalled();
   });
 });
+
+describe("useCanvasContextMenus — the other end of the connections (U12)", () => {
+  const JOIN = `${t("nodes.defaultNames.join")}_ccccc`;
+
+  it("the step menu lists its outgoing connections, naming the input of a step with two", () => {
+    const { params, result } = setup({ nodeContextMenuNodeId: "bbbbb-2" });
+    const outgoing = result.current.nodeContextMenuItems.flatMap((item) =>
+      item.type === "item" && item.label.startsWith("Quitar conexión hacia") ? [item] : []
+    );
+    expect(outgoing.map((item) => item.label)).toEqual([t("canvas.contextMenu.removeOutgoingEdgeInput", { to: JOIN, n: 2 })]);
+    outgoing[0].onSelect();
+    expect(params.onRemoveEdge).toHaveBeenCalledWith("e-bc");
+    expect(params.closeMenus).toHaveBeenCalled();
+  });
+});

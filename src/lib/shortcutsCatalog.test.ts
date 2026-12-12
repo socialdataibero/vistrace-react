@@ -85,5 +85,7 @@ describe("shortcutsCatalog", () => {
     expect(byId.connect.keyboardAlternative).toBe(t("canvas.gestures.connectKeyboard"));
     expect(byId.connect.keyboardAlternative).toMatch(/no hay equivalente/);
     expect(byId.resize.keyboardAlternative).toMatch(/no hay equivalente/);
+    // A connection is removed from the menu of either of its two steps.
+    expect(byId["remove-connection"].keyboardAlternative).toMatch(/«Quitar conexión hacia…»/);
   });
 });

@@ -71,6 +71,15 @@ export interface IncomingConnectionItem {
   onRemove: () => void;
 }
 
+/** One outgoing connection of a step, offered as a menu item that removes it. */
+export interface OutgoingConnectionItem {
+  /** Display name of the step the connection goes to. */
+  toName: string;
+  /** 1-based input of that step, only when it has more than one. */
+  inputNumber?: number;
+  onRemove: () => void;
+}
+
 interface BuildNodeContextMenuItemsParams {
   scope: MenuScope;
   onDuplicate: () => void;
@@ -83,6 +92,8 @@ interface BuildNodeContextMenuItemsParams {
   onDelete: () => void;
   /** Incoming connections of the step (single step only): one «Quitar conexión desde…» item each. */
   incomingConnections?: IncomingConnectionItem[];
+  /** Outgoing connections of the step (single step only): one «Quitar conexión hacia…» item each. */
+  outgoingConnections?: OutgoingConnectionItem[];
 }
 
 export function buildNodeContextMenuItems({
@@ -96,10 +107,11 @@ export function buildNodeContextMenuItems({
   onCreateFrame,
   onDelete,
   incomingConnections = [],
+  outgoingConnections = [],
 }: BuildNodeContextMenuItemsParams): ContextMenuItem[] {
   const hints = shortcutHints();
-  const connectionItems: ContextMenuItem[] =
-    scope === "node" && incomingConnections.length > 0
+  const connectionEntries: ContextMenuItem[] =
+    scope === "node"
       ? [
           ...incomingConnections.map((connection): ContextMenuItem => ({
             type: "item",
@@ -107,9 +119,18 @@ export function buildNodeContextMenuItems({
             label: t("canvas.contextMenu.removeIncomingEdge", { from: connection.fromName }),
             onSelect: connection.onRemove,
           })),
-          createContextMenuSeparator(),
+          ...outgoingConnections.map((connection): ContextMenuItem => ({
+            type: "item",
+            icon: LuUnlink,
+            label: connection.inputNumber
+              ? t("canvas.contextMenu.removeOutgoingEdgeInput", { to: connection.toName, n: connection.inputNumber })
+              : t("canvas.contextMenu.removeOutgoingEdge", { to: connection.toName }),
+            onSelect: connection.onRemove,
+          })),
         ]
       : [];
+  const connectionItems: ContextMenuItem[] =
+    connectionEntries.length > 0 ? [...connectionEntries, createContextMenuSeparator()] : [];
   return [
     {
       type: "item",

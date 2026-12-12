@@ -136,6 +136,12 @@ export const GESTURES: GestureEntry[] = [
     keyboardAlternative: t("canvas.gestures.connectKeyboard"),
   },
   {
+    id: "remove-connection",
+    label: t("canvas.gestures.removeConnection"),
+    gesture: t("canvas.gestures.removeConnectionGesture"),
+    keyboardAlternative: t("canvas.gestures.removeConnectionKeyboard"),
+  },
+  {
     id: "move-step",
     label: t("canvas.gestures.moveStep"),
     gesture: t("canvas.gestures.moveStepGesture"),

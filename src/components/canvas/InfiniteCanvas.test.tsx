@@ -610,8 +610,17 @@ describe("InfiniteCanvas — a connection can be picked and removed", () => {
     expect(screen.getByText(t("canvas.edge.removed", { from: NAME_A, to: NAME_C })).parentElement).toHaveAttribute("role", "status");
   });
 
-  it("a step without incoming connections has no such item", async () => {
+  it("a step without incoming connections has no «…desde…» item; its outgoing connection is offered as «…hacia…»", async () => {
     renderWithEdges();
+    focusStep("aaaaa-1");
+    fireEvent.keyDown(stepRoot("aaaaa-1")!, { key: "F10", shiftKey: true });
+    await act(async () => {});
+    expect(screen.queryByRole("menuitem", { name: /Quitar conexión desde/ })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: t("canvas.contextMenu.removeOutgoingEdge", { to: NAME_B }) })).toBeTruthy();
+  });
+
+  it("a step without connections has no «Quitar conexión» item", async () => {
+    renderCanvas();
     focusStep("aaaaa-1");
     fireEvent.keyDown(stepRoot("aaaaa-1")!, { key: "F10", shiftKey: true });
     await act(async () => {});
