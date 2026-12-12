@@ -23,6 +23,15 @@
   --vt-accent-strong-hover: #115e59;
   --vt-accent-soft: #ccfbf1;
 
+  /* Lo ELEGIDO (página actual, pestaña, mosaico, botón de alternar o segmentado en estado elegido, paso, marco y
+     conexión elegidos, herramienta activa): conserva este color aunque el tema gris esté encendido. Mismos valores
+     que el acento de arriba; el tema gris redefine --vt-accent-* y nunca --vt-chosen-* (lo vigila theme-mono.test.ts).
+     Lo no elegido usa --vt-accent-*. */
+  --vt-chosen-ink: #0f766e;
+  --vt-chosen-strong: #0f766e;
+  --vt-chosen-strong-hover: #115e59;
+  --vt-chosen-soft: #ccfbf1;
+
   /* Estados */
   --vt-danger-ink: #b91c1c;
   --vt-danger-strong: #b91c1c;
@@ -46,12 +55,47 @@
 
   /* Íconos de tipo de gráfica: los dibujos solo leen --vt-chart-icon-strong y --vt-chart-icon-soft (en color por
      defecto); la ficha del selector «Tipo» les da los grises -idle- mientras nadie la toca (src/styles/a11y.css). */
-  --vt-chart-icon-strong: var(--vt-accent-strong);
+  --vt-chart-icon-strong: var(--vt-chosen-strong);
   --vt-chart-icon-soft: #5aaea3;
   --vt-chart-icon-idle-strong: #64748b;
   --vt-chart-icon-idle-soft: #94a3b8;
   --vt-chart-tile-border: #e2e8f0;
   --vt-chart-tile-selected-bg: #f0fdfa;
+
+  /* Matices decorativos que el tema gris vuelve pizarra. Cada valor es el OKLCH de la clase de Tailwind que
+     reemplaza (node_modules/tailwindcss/theme.css), no un hex aproximado: con el tema apagado el color es idéntico
+     (lo comprueba tokens.test.ts). */
+  --vt-accent-faint: oklch(98.4% 0.014 180.72); /* teal-50 */
+  --vt-accent-brand: oklch(70.4% 0.14 182.503); /* teal-500: borde y halo del campo enfocado (entrar, perfil) */
+  --vt-accent-track: oklch(95.3% 0.051 180.801); /* teal-100: pista del indicador de carga */
+  --vt-accent-badge-ink: oklch(51.1% 0.096 186.391); /* teal-700: insignia «Ibero Data» y enlace de registro */
+  --vt-accent-link-hover: oklch(43.7% 0.078 188.216); /* teal-800: enlace de entrar al pasar el ratón */
+
+  /* Etiquetas (insignias de rol, fuerza de sugerencia, marcas Ibero) */
+  --vt-tag-1-soft: oklch(95% 0.052 163.051); /* emerald-100 */
+  --vt-tag-1-ink: oklch(43.2% 0.095 166.913); /* emerald-800 */
+  --vt-tag-2-soft: oklch(95.1% 0.026 236.824); /* sky-100 */
+  --vt-tag-2-ink: oklch(44.3% 0.11 240.79); /* sky-800 */
+  --vt-tag-3-soft: oklch(96.2% 0.059 95.617); /* amber-100 */
+  --vt-tag-3-ink: #92400e; /* igual que --vt-warning-ink, que no cambia */
+  --vt-tag-4-soft: oklch(96.2% 0.018 272.314); /* indigo-50 */
+  --vt-tag-4-ink: oklch(45.7% 0.24 277.023); /* indigo-700 */
+
+  /* Tarjeta de geometría */
+  --vt-geo-soft: oklch(97.9% 0.021 166.113); /* emerald-50 */
+  --vt-geo-ink: oklch(37.8% 0.077 168.94); /* emerald-900 */
+  --vt-geo-ink-strong: oklch(26.2% 0.051 172.552); /* emerald-950 */
+  --vt-geo-border: oklch(84.5% 0.143 164.978); /* emerald-300 */
+  --vt-geo-strong: oklch(50.8% 0.118 165.612); /* emerald-700 */
+
+  /* Enlaces con color propio */
+  --vt-link-alt-ink: oklch(51.8% 0.253 323.949); /* fuchsia-700 */
+  --vt-link-alt-ink-hover: oklch(40.1% 0.17 325.612); /* fuchsia-900 */
+  --vt-link-run-ink: oklch(50% 0.134 242.749); /* sky-700 */
+  --vt-link-run-ink-hover: oklch(44.3% 0.11 240.79); /* sky-800 */
+
+  /* Conexión en borrador (la que se arrastra) */
+  --vt-edge-draft: #6366f1;
 
   /* Radios */
   --vt-radius-sm: 6px;
@@ -89,6 +133,33 @@
   --color-accent-strong: var(--vt-accent-strong);
   --color-accent-strong-hover: var(--vt-accent-strong-hover);
   --color-accent-soft: var(--vt-accent-soft);
+  --color-chosen-ink: var(--vt-chosen-ink);
+  --color-chosen-strong: var(--vt-chosen-strong);
+  --color-chosen-strong-hover: var(--vt-chosen-strong-hover);
+  --color-chosen-soft: var(--vt-chosen-soft);
+  --color-accent-faint: var(--vt-accent-faint);
+  --color-accent-brand: var(--vt-accent-brand);
+  --color-accent-track: var(--vt-accent-track);
+  --color-accent-badge-ink: var(--vt-accent-badge-ink);
+  --color-accent-link-hover: var(--vt-accent-link-hover);
+  --color-tag-1-soft: var(--vt-tag-1-soft);
+  --color-tag-1-ink: var(--vt-tag-1-ink);
+  --color-tag-2-soft: var(--vt-tag-2-soft);
+  --color-tag-2-ink: var(--vt-tag-2-ink);
+  --color-tag-3-soft: var(--vt-tag-3-soft);
+  --color-tag-3-ink: var(--vt-tag-3-ink);
+  --color-tag-4-soft: var(--vt-tag-4-soft);
+  --color-tag-4-ink: var(--vt-tag-4-ink);
+  --color-geo-soft: var(--vt-geo-soft);
+  --color-geo-ink: var(--vt-geo-ink);
+  --color-geo-ink-strong: var(--vt-geo-ink-strong);
+  --color-geo-border: var(--vt-geo-border);
+  --color-geo-strong: var(--vt-geo-strong);
+  --color-link-alt-ink: var(--vt-link-alt-ink);
+  --color-link-alt-ink-hover: var(--vt-link-alt-ink-hover);
+  --color-link-run-ink: var(--vt-link-run-ink);
+  --color-link-run-ink-hover: var(--vt-link-run-ink-hover);
+  --color-edge-draft: var(--vt-edge-draft);
   --color-danger-ink: var(--vt-danger-ink);
   --color-danger-strong: var(--vt-danger-strong);
   --color-danger-strong-hover: var(--vt-danger-strong-hover);
