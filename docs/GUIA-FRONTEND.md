@@ -216,6 +216,29 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   - **Menú «…» de una página** (`PagesPanel.tsx`). Está fijo en la ventana, así que al desplazarse la lista de
     páginas (`handleListScroll`) se cierra; el foco vuelve al botón «…» que lo abrió solo si se había perdido o
     estaba dentro del menú.
+  - **Lista de páginas y el primer Tab** (`PagesPanel.tsx`). No uses `scrollIntoView` en las listas del panel
+    lateral: Chromium toma el elemento desplazado como punto de partida de Tab y el primer Tab cae en la fila de
+    la página («Más acciones…») en vez de en «Ir al lienzo». La lista mueve su propio `scrollTop` para dejar a la
+    vista la página actual. El nombre de una copia pasa por `displayPageName` (`canvasPages.ts`), así que
+    duplicar la primera página da «Página 1 (copia)» y no «Page 1 (copia)».
+  - **Pasos que agrega el lienzo.** Las teclas F y C, el «+» de un paso y el clic derecho del fondo llegan a
+    `handleCanvasAddNode` de `CanvasApp.tsx`, que envuelve `handleAddNode` y anuncia «Se agregó el paso…» con el
+    mismo `announceStepAdded` que la barra, sin mover la selección ni el foco. Todo camino nuevo para agregar
+    pasos debe anunciar igual. La excepción es «Agregar fuente de datos» de la tarjeta «Esta página está vacía»
+    (`handleAddSourceStep`): llama a `handleAddNode` directo, no anuncia y mueve el foco al paso nuevo.
+  - **Presentación y vista compartida.** Una presentación o una vista compartida sin marco ni pasos vinculados se
+    abre encuadrada en su página entera (`InfiniteCanvas.tsx`, `framedPageRef`): una vez por cambio de página, y
+    como el lienzo comparte un solo encuadre entre páginas, al volver a una página se vuelve a encuadrar. Con
+    `mode=present` (y no en una vista compartida, donde no hay a dónde salir) `CanvasApp.tsx` pone el botón
+    «Salir de la presentación» (`shell.app.presentationExit`); `presentationExitUrl`
+    (`useCanvasPresentation.ts`) quita `mode`, `frame` y `nodes` de la dirección y recarga. En presentación el
+    cuerpo de una fuente (`PresentationNodeBody.tsx`) llena el alto disponible y enseña hasta 20 filas.
+  - **Compartir y versiones guardadas.** Los fallos de «Compartir página» pasan por `humanizeShareError`
+    (`errorMessages.ts`), no por `humanizeError`: si el error cae en el texto genérico de pasos usa
+    `shell.share.failedMessage` (habla del enlace); conexión, sesión y servidor conservan su texto. El estado de una
+    versión guardada se juzga «ilegible» con `parsePersistedAppState`, el mismo analizador con que `CanvasApp` la
+    abre, no con la presencia de `canvas.id`; una versión ilegible abre directo «La versión no se puede abrir»
+    (sigue en el grupo «De otros análisis» porque no se sabe de quién es).
   - **Nombres de tabla en el panel «Datos»** (`TableName` en `DataPanel.tsx`). El nombre se recorta al final, pero
     el sufijo que el servidor agrega a un nombre repetido (`_1`, `_2`…, de 1 a 3 dígitos, `NAME_SUFFIX`) queda
     fijo y visible, así que `estados_1` y `estados_2` siempre se distinguen. No hay umbral de letras: se recorta
@@ -245,6 +268,13 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   «Teclado en el lienzo»). Los globos de los puertos y del nombre se apagan mientras haya un botón
   presionado en cualquier parte de la ventana (`usePointerHeld` en `shared/usePointerHeld.ts`), para no tapar el
   destino de una conexión ni estorbar el arrastre.
+  - **Menú del «+» de un paso** (`NodeShell.tsx`). Mide su alto y su `top` no pasa de la altura de la ventana menos
+    ese alto (se sube lo necesario cuando el paso está abajo); tiene `maxHeight` y desplazamiento propio
+    (`overflow-y: auto`), así que con una ventana baja todos sus elementos se alcanzan con el ratón.
+  - **«Unir tablas»** (`JoinNode.tsx`). Cada entrada se busca dentro del selector del almacén
+    (`getUpstreamNodeIds(node.id)[i]`), no con `upstreamIds` del render anterior: `useStore` cambia el selector en un
+    efecto y uno armado con ids viejos seguiría leyendo la tabla reemplazada. Así, al reemplazar una entrada, el
+    selector de columna y las sugerencias cambian de inmediato.
 - **Mensajes de error** (`humanizeError` en `src/lib/errorMessages.ts`, textos en el área `errors`). Cada regla
   convierte un mensaje técnico en título, detalle y pista en español. `HumanError` trae dos textos técnicos: `raw`,
   el original tal como llegó, que es lo que copia «Copiar detalles» (`NodeErrorNotice.tsx`), y `technical`, lo que
@@ -264,7 +294,9 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   mayúsculas. Un paso SQL con entrada llega al servidor envuelto en `WITH "_node_…" AS (…)`, así que la
   primera palabra mal escrita vuelve como «syntax error at or near "X"»: si X es la primera palabra que escribió la
   persona, el aviso es el mismo que sin entrada (`firstWordSyntaxRule`); un error de sintaxis en otra parte conserva
-  «La consulta SQL tiene un error de escritura». Con entrada, DELETE, INSERT y UPDATE vuelven como «Only SELECT
+  «La consulta SQL tiene un error de escritura»; si ese X es un id interno del paso (`_node_…`), el detalle lo nombra
+  «input», que es lo que la persona escribió (el resto de los `_node_…` de un mensaje se reemplazan por «el paso
+  anterior»). Con entrada, DELETE, INSERT y UPDATE vuelven como «Only SELECT
   statements can be serialized to json!» y DROP, CREATE, ALTER… como error de sintaxis en esa palabra: los dos dicen
   «Solo se permiten consultas de lectura». El servidor rechaza una consulta que no puede leer como «Consulta no
   permitida: …» con el texto del analizador en inglés: «syntax error at end of input» o una comilla sin cerrar dicen
@@ -405,6 +437,12 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   gesto y de uno en uno (`controls/useFilterExecution.ts`). Los campos extra de cada control (`label`,
   `widget`, `allLabel`, `suffix`, `onValue`, `caseInsensitive`) viajan dentro del objeto guardado; el tipo
   está en `src/lib/filterControls/types.ts`, no en `src/types`.
+  Un campo `type=number` o `type=date` a medias («40e», «-», día y mes sin año) llega con valor vacío y
+  `validity.badInput`; no se confunde con borrar (`NumberFilter`, `RangeFilter` y `DateRangeFilter`). Se avisa
+  («El número está sin terminar…», `issues.unfinishedNumber` y `unfinishedDate`), no queda nada pendiente (ni
+  temporizador ni confirmación al desmontar), el otro lado de un rango espera a que ambos estén terminados y queda el
+  último filtro aplicado: borrar el año de una fecha ya no ensancha el rango. El aviso se baja si el valor guardado
+  cambia desde fuera (deshacer, «Quitar filtros»).
 - **Gráficas.** `ChartNode.tsx` dibuja con Observable Plot. Los 19 tipos directos (`DIRECT_CHART_IDS` en
   `chartSettings.ts`) se dibujan con `chart/program/`: `generateChartProgram` arma un programa y `renderDirectChart`
   lo interpreta en la página. El aspecto de esos tipos se cambia en `program/emit/*`, no en `chartTypes/*`. Los
@@ -623,6 +661,20 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   por si el código trae sus propios datos; sin código guardado y sin filas muestra «Conecta este paso…» en lugar de
   la gráfica.
   No hay claves de almacenamiento nuevas: usa las mismas `vt-ui:chart-run:<id>` y `vt-ui:chart-sandbox-quarantine`.
+- **Autollenado, margen inferior y avisos en las gráficas.** Las columnas que el autollenado elige deben estar en la
+  lista del selector de su campo: `keepSelectableDefaults` (`chartFields.ts`) las quita del autollenado y
+  `ChartNode.tsx` lo aplica solo a campos vacíos (lo ya puesto, por ejemplo por el asistente, no se toca); si la única
+  columna disponible no sirve al selector, el campo queda vacío («Elegir…»). El margen inferior por etiquetas largas
+  nunca pasa de la mitad de la altura del gráfico (`getMarginBottomForLabels(labels, giro, plotHeight)`; sin altura,
+  el tope fijo `MAX_MARGIN_BOTTOM` = 400), para que el área de trazado no sea negativa. Límite conocido: la ruta
+  directa del código inicial (`margenParaEtiquetas` en `program/helpers/intrinsics.ts`) no conoce la altura y solo
+  usa el tope de 400, así que con textos larguísimos en X (la receta «calendario») el código inicial de «Crear
+  gráfica desde código» todavía puede dibujar `rect` de alto negativo (comprobado en la app: 12 errores en la
+  consola del marco, con alto −78 en lugar de −6110). El paso de código usa su propio aviso genérico para un aviso
+  técnico de Plot (`charts.warnings.otherCode`: «Revisa en el código las columnas que usa», sin la pestaña «Datos»,
+  que ese paso no tiene; `describePlotWarnings(..., fromCode)`). Al salir del editor del paso de código con un
+  cambio todavía pendiente (`handleBlur`) se reinicia el dibujo si estaba detenido (ciclo sin fin), como lo hace el
+  temporizador de escribir.
 - **Vista compartida de una gráfica con código (`chart/CodeChartView.tsx`).** La usan la pestaña «Código» y el paso
   nuevo: la superficie del sandbox, los estados «Dibujando…», «Reiniciando…», la pausa con «Dibujar la gráfica», los
   errores (en el editor, el mensaje del motor y la línea, o «Cerca de la línea N» en un error de sintaxis sin línea;
@@ -822,6 +874,13 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
     llegada se anuncia con el anunciador del panel (`ai.panel.proposal.arrived` o `arrivedHidden`); el foco no se
     mueve a la tarjeta. Con teclado: Tab pasa por cada «Ver el código…» y, si está abierto, por su caja (que se
     desplaza con teclado); luego «Permitir» y «Rechazar»; Intro o Espacio los activan. No hay «permitir siempre» ni atajos.
+- **Avisos veraces del plan.** Los avisos del asistente deben ser ciertos: toda omisión que `normalizeAIGraphPlan`
+  hace en silencio (una conexión hacia un paso que no existe, un paso no soportado) deja una nota del catálogo en
+  `warnings` (`ai.plan.edgeMissingSteps` se agrega una sola vez por plan, `noteEdgeMissingSteps` en `aiGraph.ts`) y,
+  si el texto del modelo afirma más de lo aplicado, la nota debe estar en `overclaims` (`aiProposal.ts`), para que el
+  primer renglón use el resumen factual y no «Agregué una consulta conectada». Las notas sobre «pasos existentes»
+  (`ai.plan.unclearSource`) solo salen si la página tenía pasos antes del plan (`existingNodesOnPage` en
+  `useAIPlanOrchestration.ts`).
 - **El asistente y «Crear gráfica desde código».** El asistente puede poner ese paso y cambiar el código de uno que ya
   está, en el mismo paso, y debajo de su respuesta dice si la gráfica se dibujó. Cómo funciona, en el orden en que
   pasa:
@@ -1288,3 +1347,11 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   desde código» muestra junto al editor cuántas filas recibe el código y cuántas tiene el paso anterior.
 - **El paso JavaScript recibe como máximo 250 filas** del paso anterior (las de su vista previa; es un límite
   del motor y cambiarlo requiere autorización del dueño). La interfaz ahora lo avisa cuando hay más filas.
+- **Pendientes de la corrección de fallos del 2026-12-11.** F-07 (los nulos se dibujan como barras llenas o celdas
+  encimadas: `toFiniteNumber` en `chartUtils.ts` devuelve 0 para `null`, y el filtro de `resumirPorCategoria` en
+  `intrinsics.ts`) y F-08 (el eje de años dice «2K»: `formatAxisTickValue` en `chartUtils.ts`) esperan a decidir si se
+  regeneran las pruebas de equivalencia congeladas (`program/equivalence`, los goldens de dispersión por fecha y de
+  años enteros, `stress` «nulls» y los gemelos de `program/clean/specialise.ts`), que se romperían con cualquiera de
+  los dos cambios. F-17 (el menú de la cuenta y «Mi perfil» no cierran con Esc ni retienen el foco) y F-21 (entrar con
+  el servidor apagado muestra «Failed to fetch» en inglés) necesitan tocar manejadores de `src/components/auth`
+  (permiso del dueño).
