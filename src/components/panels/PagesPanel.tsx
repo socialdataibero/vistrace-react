@@ -83,7 +83,15 @@ export default function PagesPanel({
   });
 
   useEffect(() => {
-    findRow(listRef.current, currentPageId)?.scrollIntoView?.({ block: "nearest" });
+    // Scroll the list by hand: scrollIntoView makes Chromium start the next Tab from that row, so the first
+    // Tab skipped «Ir al lienzo».
+    const list = listRef.current;
+    const row = findRow(list, currentPageId);
+    if (!list || !row) return;
+    const listRect = list.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    if (rowRect.top < listRect.top) list.scrollTop -= listRect.top - rowRect.top;
+    else if (rowRect.bottom > listRect.bottom) list.scrollTop += rowRect.bottom - listRect.bottom;
   }, [currentPageId, pages.length]);
 
   useEffect(() => {

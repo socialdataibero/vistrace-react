@@ -51,6 +51,17 @@ describe("PagesPanel", () => {
     expect(row(/Ventas/)).toHaveTextContent(t("shell.pages.iberoMarker"));
   });
 
+  it("does not call scrollIntoView when it mounts (it would move where the first Tab starts)", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      renderPanel();
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it("adds a page from the header button", () => {
     const props = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: t("shell.pages.add") }));
