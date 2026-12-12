@@ -55,6 +55,15 @@ describe("NodeErrorNotice", () => {
     expect(await screen.findByText(t("common.actions.copied"))).toBeInTheDocument();
   });
 
+  it("copies the English original of a known fixed message, not the Spanish text", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<NodeErrorNotice error="Upstream node has no results." context={{ nodeType: "javascript" }} />);
+    fireEvent.click(screen.getByRole("button", { name: t("common.errorDetails.copyDetails") }));
+    expect(writeText).toHaveBeenCalledWith("Upstream node has no results.");
+    expect(await screen.findByText(t("common.actions.copied"))).toBeInTheDocument();
+  });
+
   it("shows a known engine message in Spanish inside the technical details, with the original", () => {
     const { container } = render(
       <NodeErrorNotice error="Error: Upstream node has no results." context={{ nodeType: "javascript" }} />,
