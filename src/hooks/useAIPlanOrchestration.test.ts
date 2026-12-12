@@ -101,6 +101,20 @@ describe("useAIPlanOrchestration — reveal", () => {
     expect(onRevealNode).toHaveBeenCalledWith(setSelectedNode.mock.calls.at(-1)?.[0]);
   });
 
+  it("does not say an existing step was unclear on a page without steps", async () => {
+    const { apply } = renderPlanHook();
+    let notes: string[] = [];
+    await act(async () => {
+      notes = await apply({
+        summary: "",
+        warnings: [],
+        nodes: [{ id: "q", type: "sql", config: { query: "SELECT 1" } }],
+        edges: [],
+      });
+    });
+    expect(notes).not.toContain(t("ai.plan.unclearSource"));
+  });
+
   it("reveals nothing for an empty plan", async () => {
     const { apply, onRevealNode } = renderPlanHook();
     await act(async () => {

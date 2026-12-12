@@ -204,7 +204,8 @@ export function useAIPlanOrchestration({
         const ci = connectedInputsByNode.get(realId) ?? new Set<number>();
         return pn.type === "join" ? ci.size < 2 : ci.size === 0;
       });
-      if (unresolvedRoots.length > 0 && !autoSource) {
+      // Without steps on the page before the plan there is no existing step to name.
+      if (unresolvedRoots.length > 0 && !autoSource && Object.keys(existingNodesOnPage).length > 0) {
         issues.push(t("ai.plan.unclearSource"));
       }
 
