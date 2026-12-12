@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useDagStore } from "@/stores/dagStore";
 import type { ErrorContext } from "@/lib/errorMessages";
-import type { JoinConfig } from "@/types/nodes";
+import type { JoinConfig, SQLConfig } from "@/types/nodes";
 
 /**
  * Context for humanizeError: for join steps, the chosen key columns and their data types so the message
@@ -25,8 +25,11 @@ export function useJoinErrorContext(nodeId: string, nodeType: string): ErrorCont
     return upstreamId ? s.nodes[upstreamId]?.result?.columns.find((c) => c.name === rightColumn)?.type : undefined;
   });
 
+  const isSql = nodeType === "sql";
+  const sql = useDagStore((s) => (isSql ? (s.nodes[nodeId]?.config as SQLConfig | undefined)?.query : undefined));
+
   return useMemo<ErrorContext>(
-    () => (isJoin ? { nodeType, join: { leftColumn, rightColumn, leftType, rightType } } : { nodeType }),
-    [isJoin, nodeType, leftColumn, rightColumn, leftType, rightType],
+    () => (isJoin ? { nodeType, join: { leftColumn, rightColumn, leftType, rightType } } : isSql ? { nodeType, sql } : { nodeType }),
+    [isJoin, isSql, nodeType, sql, leftColumn, rightColumn, leftType, rightType],
   );
 }

@@ -34,6 +34,8 @@ export interface ErrorContext {
   /** Node type id of the step that failed ("join", "sql"…). */
   nodeType?: string;
   join?: { leftColumn?: string; rightColumn?: string; leftType?: string; rightType?: string };
+  /** Query text of a SQL step, to tell a misspelled first word from a write statement. */
+  sql?: string;
 }
 
 export interface HumanError {
@@ -129,6 +131,66 @@ function fixed(rule: Rule): Rule {
     return copy ? { ...copy, fixed: true } : null;
   };
 }
+
+const SQL_READ_STARTS = ["SELECT", "WITH", "FROM", "DESCRIBE", "SUMMARIZE", "SHOW", "EXPLAIN"];
+const SQL_WRITE_STARTS = new Set([
+  "INSERT", "UPDATE", "DELETE", "DROP", "CREATE", "ALTER", "TRUNCATE", "REPLACE", "MERGE", "COPY", "ATTACH",
+  "DETACH", "INSTALL", "LOAD", "PRAGMA", "SET", "CALL", "EXPORT", "IMPORT", "VACUUM", "CHECKPOINT", "GRANT",
+  "REVOKE", "USE", "BEGIN", "COMMIT", "ROLLBACK",
+]);
+
+/** First word of a query, read the way the server reads it (no strings, comments or opening parentheses). */
+function firstSqlWord(sql: string): string | undefined {
+  return sql
+    .replace(/'(?:[^']|'')*'/g, "''")
+    .replace(/"(?:[^"]|"")*"/g, '""')
+    .replace(/--[^\n]*/g, " ")
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .trim()
+    .replace(/^\(+\s*/, "")
+    .match(/^[a-zA-Z]+/)?.[0]
+    ?.toUpperCase();
+}
+
+/** Edit distance where swapping two neighbour letters counts once ("WIHT" is one slip from "WITH"). */
+function editDistance(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+function closestReadStart(word: string): string | undefined {
+  const limit = word.length <= 4 ? 1 : 2;
+  let best: { start: string; distance: number } | undefined;
+  for (const start of SQL_READ_STARTS) {
+    const distance = editDistance(word, start);
+    if (distance <= limit && (!best || distance < best.distance)) best = { start, distance };
+  }
+  return best?.start;
+}
+
+/** "Only read-only queries": a first word that is neither read nor write is a typo, not a write attempt. */
+const readOnlyRule: Rule = (text, ctx) => {
+  if (!/Only read-only queries/i.test(text)) return null;
+  const word = ctx.sql ? firstSqlWord(ctx.sql) : undefined;
+  if (word && !SQL_READ_STARTS.includes(word) && !SQL_WRITE_STARTS.has(word)) {
+    const suggestion = closestReadStart(word);
+    return {
+      kind: "readonly",
+      title: msg("errors.unknownStart.title"),
+      detail: msg("errors.unknownStart.detail", { word }),
+      hint: suggestion ? msg("errors.unknownStart.hintSuggest", { suggestion }) : msg("errors.unknownStart.hint"),
+    };
+  }
+  return { kind: "readonly", title: msg("errors.readOnly.title"), hint: msg("errors.readOnly.hint") };
+};
 
 function httpStatus(text: string): number | null {
   const match = /\bError (\d{3})\b/.exec(text);
@@ -310,7 +372,7 @@ const RULES: Rule[] = [
   },
   fixed(simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title")),
   fixed(simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint")),
-  fixed(simple(/Only read-only queries/i, "readonly", "errors.readOnly.title", "errors.readOnly.hint")),
+  fixed(readOnlyRule),
   (text) => {
     if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
     return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };

@@ -277,3 +277,38 @@ describe("humanizeError — technical details in Spanish", () => {
     }
   });
 });
+
+describe("humanizeError — read-only SQL error", () => {
+  const SERVER = "Only read-only queries (SELECT/WITH) are allowed";
+  const ctx = (sql: string): ErrorContext => ({ nodeType: "sql", sql });
+
+  it("says the first word is not recognised and proposes the likely one", () => {
+    const human = humanizeError(SERVER, ctx("SELEC * FROM entrada"));
+    expect(human.title).toBe(t("errors.unknownStart.title"));
+    expect(human.detail).toBe(t("errors.unknownStart.detail", { word: "SELEC" }));
+    expect(human.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "SELECT" }));
+  });
+
+  it("proposes WITH for a swapped-letter slip, ignoring case, comments and parentheses", () => {
+    expect(humanizeError(SERVER, ctx("-- nota\n(wiht a as (select 1) select * from a)")).hint).toContain("WITH");
+  });
+
+  it("asks to check the word when nothing looks like it", () => {
+    const human = humanizeError(SERVER, ctx("hola mundo"));
+    expect(human.title).toBe(t("errors.unknownStart.title"));
+    expect(human.hint).toBe(t("errors.unknownStart.hint"));
+  });
+
+  it("keeps today's message for a write statement", () => {
+    for (const sql of ["DELETE FROM entrada", "drop table x", "INSERT INTO t VALUES (1)"]) {
+      const human = humanizeError(SERVER, ctx(sql));
+      expect(human.title).toBe(t("errors.readOnly.title"));
+      expect(human.hint).toBe(t("errors.readOnly.hint"));
+    }
+  });
+
+  it("keeps today's message when the query text is not known", () => {
+    expect(humanizeError(SERVER).title).toBe(t("errors.readOnly.title"));
+    expect(humanizeError(SERVER, { nodeType: "sql" }).title).toBe(t("errors.readOnly.title"));
+  });
+});

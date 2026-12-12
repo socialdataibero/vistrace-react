@@ -80,6 +80,12 @@ export const errors = {
     title: "Solo se permiten consultas de lectura",
     hint: "Empieza la consulta con SELECT o WITH.",
   },
+  unknownStart: {
+    title: "No se reconoce la primera palabra de la consulta",
+    detail: "La consulta empieza con «{word}».",
+    hint: "Revisa cómo está escrita: una consulta de lectura empieza con SELECT o WITH.",
+    hintSuggest: "¿Quisiste escribir {suggestion}? Una consulta de lectura empieza con SELECT o WITH.",
+  },
   technical: {
     withOriginal: "{message} (original: {raw})",
   },
