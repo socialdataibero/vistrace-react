@@ -592,11 +592,11 @@ export default function InfiniteCanvas({
 
   // Closing the menu that created a frame gives focus back to the step it was opened on; that focus must not
   // turn into a step selection and drop the frame that was just selected.
-  const frameJustCreatedRef = useRef(false);
-  const frameJustCreatedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (frameJustCreatedTimerRef.current) clearTimeout(frameJustCreatedTimerRef.current);
-  }, []);
+  // It is the step that had focus when the menu opened, and only its first focus is ignored; the next key or
+  // press anywhere ends the exception (no clock to outlast).
+  const frameJustCreatedRef = useRef<string | null>(null);
+  const frameJustCreatedCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => frameJustCreatedCleanupRef.current?.(), []);
 
   const handleCreateFrameSelection = useCallback((nodeIds: string[]) => {
     const scope = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId] && nodePositions[nodeId]));
@@ -605,12 +605,23 @@ export default function InfiniteCanvas({
     if (frameId) {
       clearNodeSelection();
       setSelectedFrameId(frameId);
-      frameJustCreatedRef.current = true;
-      if (frameJustCreatedTimerRef.current) clearTimeout(frameJustCreatedTimerRef.current);
-      frameJustCreatedTimerRef.current = setTimeout(() => { frameJustCreatedRef.current = false; }, 100);
+      const focusOwner = getStepOwningFocus(canvasRef.current, menuReturnFocusRef.current);
+      frameJustCreatedCleanupRef.current?.();
+      if (focusOwner) {
+        frameJustCreatedRef.current = focusOwner;
+        const end = () => {
+          frameJustCreatedRef.current = null;
+          window.removeEventListener("keydown", end, true);
+          window.removeEventListener("pointerdown", end, true);
+          frameJustCreatedCleanupRef.current = null;
+        };
+        window.addEventListener("keydown", end, true);
+        window.addEventListener("pointerdown", end, true);
+        frameJustCreatedCleanupRef.current = end;
+      }
     }
     return frameId;
-  }, [clearNodeSelection, nodePositions, onCreateFrameFromSelection, setSelectedFrameId, visibleNodes]);
+  }, [canvasRef, clearNodeSelection, nodePositions, onCreateFrameFromSelection, setSelectedFrameId, visibleNodes]);
 
   const {
     handleFrameDragStart,
@@ -712,7 +723,10 @@ export default function InfiniteCanvas({
   // Keyboard focus on a step that is not selected: it becomes the selection, unless the selection was built
   // with Shift+Space or Ctrl/⌘+A (then Tab only moves focus and the selection stays).
   const handleNodeKeyboardFocus = useCallback((nodeId: string) => {
-    if (frameJustCreatedRef.current) return;
+    if (frameJustCreatedRef.current === nodeId) {
+      frameJustCreatedCleanupRef.current?.();
+      return;
+    }
     if (selectOnKeyboardFocus(nodeId)) closeMenus();
   }, [closeMenus, selectOnKeyboardFocus]);
 

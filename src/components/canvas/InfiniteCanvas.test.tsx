@@ -739,6 +739,18 @@ describe("InfiniteCanvas — the frame just created stays selected", () => {
     expect(document.querySelector(".canvas-frame")!.classList.contains("selected")).toBe(true);
     expect(isSelected("aaaaa-1")).toBe(false);
   });
+
+  it("only ignores the focus given back to the step the menu was opened on, not any other step focused right after", async () => {
+    const pageId = canvasStoreApi.getState().currentPageId;
+    const frame = { id: "f1", pageId, name: "Marco", x: 0, y: 0, width: 400, height: 300, nodeIds: ["aaaaa-1"] };
+    renderCanvas({ frames: [frame], onCreateFrameFromSelection: vi.fn(() => "f1") });
+    focusStep("aaaaa-1");
+    fireEvent.contextMenu(stepRoot("aaaaa-1")!);
+    fireEvent.click(screen.getByRole("menuitem", { name: t("canvas.contextMenu.createFrameNode") }));
+    await act(async () => { await Promise.resolve(); });
+    focusStep("bbbbb-2");
+    expect(isSelected("bbbbb-2")).toBe(true);
+  });
 });
 
 describe("InfiniteCanvas — Shift+click on a step header", () => {
