@@ -398,6 +398,12 @@ function addInferredEdge(
   warnings.push(t("ai.plan.inferredEdge", { from, to }));
 }
 
+/** One note for any number of connections to missing steps. */
+function noteEdgeMissingSteps(warnings: string[]): void {
+  const note = t("ai.plan.edgeMissingSteps");
+  if (!warnings.includes(note)) warnings.push(note);
+}
+
 function inferMissingEdges(nodes: AIGraphNode[], edges: AIGraphEdge[], warnings: string[]): void {
   if (nodes.length < 2) return;
 
@@ -1254,7 +1260,7 @@ export function normalizeAIGraphPlan(
     const from = fromReplaced ?? planFrom ?? resolveExistingNodeId(entry.from, existingNodes);
     const to = toReplaced ?? planTo ?? resolveExistingNodeId(entry.to, existingNodes);
     if (!from || !to) {
-      warnings.push(t("ai.plan.edgeMissingSteps"));
+      noteEdgeMissingSteps(warnings);
       continue;
     }
     if (from === to) continue;
@@ -1298,7 +1304,7 @@ export function normalizeAIGraphPlan(
     const fromExists = nodeIds.has(from) || existingNodes.some((node) => node.nodeId === from);
     const toExists = nodeIds.has(to) || existingNodes.some((node) => node.nodeId === to);
     if (!fromExists || !toExists) {
-      warnings.push(t("ai.plan.edgeMissingSteps"));
+      noteEdgeMissingSteps(warnings);
       continue;
     }
     if (!nodeIds.has(from) && !nodeIds.has(to)) {

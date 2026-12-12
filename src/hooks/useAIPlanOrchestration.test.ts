@@ -115,6 +115,22 @@ describe("useAIPlanOrchestration — reveal", () => {
     expect(notes).not.toContain(t("ai.plan.unclearSource"));
   });
 
+  it("still says the source is unclear when several existing steps could be it", async () => {
+    dagStoreApi.getState().addNode("from", { tableName: "ventas", filters: [] } as never, "p1");
+    dagStoreApi.getState().addNode("from", { tableName: "otra", filters: [] } as never, "p1");
+    const { apply } = renderPlanHook();
+    let notes: string[] = [];
+    await act(async () => {
+      notes = await apply({
+        summary: "",
+        warnings: [],
+        nodes: [{ id: "q", type: "sql", config: { query: "SELECT 1", autoRun: false } }],
+        edges: [],
+      });
+    });
+    expect(notes).toContain(t("ai.plan.unclearSource"));
+  });
+
   it("reveals nothing for an empty plan", async () => {
     const { apply, onRevealNode } = renderPlanHook();
     await act(async () => {

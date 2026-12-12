@@ -1149,4 +1149,31 @@ describe("normalizeAIGraphPlan an edge toward a step that does not exist", () =>
     expect(plan?.edges).toEqual([]);
     expect(plan?.warnings).toContain(t("ai.plan.edgeMissingSteps"));
   });
+
+  it("notes an unknown target too, and only once for several bad connections", () => {
+    const plan = normalizeAIGraphPlan(
+      {
+        nodes: [
+          { id: "a", type: "sql", config: { query: "SELECT 1" } },
+          { id: "b", type: "sql", config: { query: "SELECT 2" } },
+        ],
+        edges: [
+          { from: "a", to: "paso_fantasma" },
+          { from: "paso_fantasma", to: "b" },
+        ],
+      },
+      [],
+      []
+    );
+    expect(plan?.warnings.filter((w) => w === t("ai.plan.edgeMissingSteps"))).toHaveLength(1);
+  });
+
+  it("does not note a connection from a step to itself", () => {
+    const plan = normalizeAIGraphPlan(
+      { nodes: [{ id: "a", type: "sql", config: { query: "SELECT 1" } }], edges: [{ from: "a", to: "a" }] },
+      [],
+      []
+    );
+    expect(plan?.warnings).not.toContain(t("ai.plan.edgeMissingSteps"));
+  });
 });
