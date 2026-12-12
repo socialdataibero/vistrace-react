@@ -679,4 +679,35 @@ describe("InfiniteCanvas — a presentation opens framed on its page", () => {
       vi.restoreAllMocks();
     }
   });
+
+  it("frames the page again when coming back to it, because the single viewport was left framed on the other page", () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("canvas-bg") || this.querySelector(":scope > .canvas-bg")) {
+        return { x: 0, y: 0, top: 0, left: 0, width: 1000, height: 800, right: 1000, bottom: 800, toJSON: () => ({}) } as DOMRect;
+      }
+      return original.call(this);
+    });
+    try {
+      const firstPage = canvasStoreApi.getState().currentPageId;
+      renderCanvas({
+        presentationMode: true,
+        nodePositions: { ...Object.fromEntries(IDS.map((id, index) => [id, { x: 100 + index * 400, y: 50 + index * 100 }])), otro: { x: 3000, y: 2000 } },
+      });
+      const framed = surface().style.transform;
+      expect(framed).not.toContain("scale(1)");
+      // The other page has content too: framing it replaces the one viewport every page shares.
+      act(() => {
+        dagStoreApi.setState({ nodes: { ...dagStoreApi.getState().nodes, otro: makeNode("otro", "otra-pagina") } });
+        canvasStoreApi.getState().setCurrentPage("otra-pagina");
+      });
+      const framedOther = surface().style.transform;
+      expect(framedOther).not.toBe(framed);
+      act(() => canvasStoreApi.getState().setCurrentPage(firstPage));
+      expect(surface().style.transform).not.toBe(framedOther);
+      expect(surface().style.transform).toBe(framed);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
 });
