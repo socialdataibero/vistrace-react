@@ -41,4 +41,29 @@ describe("JoinNode with the real store", () => {
     expect(screen.queryByRole("option", { name: "old_col" })).toBeNull();
     expect(screen.getAllByRole("option", { name: "new_col" }).length).toBeGreaterThan(0);
   });
+
+  it("lists the columns of the table that replaces input 1 at once", () => {
+    const join = { id: "j", type: "join", inputIds: ["l", "r"], pageId: "p", status: "idle", result: null, config: { joinType: "INNER", configVersion: 0, lastRunVersion: 0 } } as unknown as DAGNode;
+    act(() => {
+      dagStore.setState({
+        nodes: { l: table("l", "old_col"), l2: table("l2", "new_col"), r: table("r", "right_col"), j: join },
+        edges: [
+          { id: "e1", fromNodeId: "l", toNodeId: "j", toInputIndex: 0 },
+          { id: "e2", fromNodeId: "r", toNodeId: "j", toInputIndex: 1 },
+        ],
+      });
+    });
+    render(<JoinNodeBody node={join} />);
+    expect(screen.getAllByRole("option", { name: "old_col" }).length).toBeGreaterThan(0);
+    act(() => {
+      dagStore.setState({
+        edges: [
+          { id: "e3", fromNodeId: "l2", toNodeId: "j", toInputIndex: 0 },
+          { id: "e2", fromNodeId: "r", toNodeId: "j", toInputIndex: 1 },
+        ],
+      });
+    });
+    expect(screen.queryByRole("option", { name: "old_col" })).toBeNull();
+    expect(screen.getAllByRole("option", { name: "new_col" }).length).toBeGreaterThan(0);
+  });
 });
