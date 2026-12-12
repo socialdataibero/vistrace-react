@@ -232,6 +232,13 @@
   border-color: #475569; /* 7.6:1 sobre #ffffff */
 }
 
+/* M21: barritas de la minigráfica al pasar el ratón. M18 tiene más especificidad que `.mini-sparkline .bar:hover` de
+   globals.css y le quitaba el cambio; esta lo devuelve con el gris del tema (--accent, M1: #475569, más oscuro que el
+   reposo, que es un 10 % de #0f172a sobre blanco) */
+:root[data-vt-theme="mono"] .mini-sparkline .bar:hover {
+  background: var(--accent);
+}
+
 /* M19: letras de tipo de columna (#, T, fecha, sí/no) y el calendario de las fechas (azul, verde, violeta y ámbar hoy) */
 :root[data-vt-theme="mono"] :is(.col-type-num, .col-type-str, .col-type-date, .col-type-bool) {
   background: #e2e8f0;

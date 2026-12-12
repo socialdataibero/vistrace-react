@@ -264,8 +264,8 @@ describe("the grey theme: the overrides of protected styles (a11y.css, section 5
     expect(strip(a11yCss.slice(0, sectionStart))).not.toContain("data-vt-theme");
   });
 
-  it("has exactly these tagged overrides: M1-M3, M12, M14 and M16-M19", () => {
-    expect(tags).toEqual(["M1", "M2", "M3", "M12", "M14", "M16", "M17", "M18", "M19"]);
+  it("has exactly these tagged overrides: M1-M3, M12, M14, M16-M19 and M21", () => {
+    expect(tags).toEqual(["M1", "M2", "M3", "M12", "M14", "M16", "M17", "M18", "M21", "M19"]);
   });
 
   it("leaves out M4, M5 and M13 (the chosen step and frame keep their blue), M15 (the marquee) and M20 (M2 and M3 do it)", () => {
@@ -279,6 +279,19 @@ describe("the grey theme: the overrides of protected styles (a11y.css, section 5
     const selectors = [...code.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
     expect(selectors.length).toBeGreaterThanOrEqual(7);
     for (const selector of selectors) expect(selector.startsWith(':root[data-vt-theme="mono"]')).toBe(true);
+  });
+
+  it("M21 gives the sparkline bars their hover back, with the accent grey, darker than the bar at rest", () => {
+    // M18 outranks `.mini-sparkline .bar:hover` of globals.css, so without M21 the hover would do nothing.
+    const hover = /:root\[data-vt-theme="mono"\] \.mini-sparkline \.bar:hover\s*\{\s*background:\s*var\(--accent\);\s*\}/;
+    expect(code).toMatch(hover);
+    expect(code.search(hover)).toBeGreaterThan(code.search(/\.mini-sparkline \.bar\s*\{/));
+    const accent = /--accent:\s*(#[0-9a-f]{6})/.exec(code)![1];
+    const rest = /\.mini-sparkline \.bar\s*\{[^}]*background:\s*rgb\((\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\)/.exec(code)!;
+    const alpha = Number(rest[4]);
+    const restOnWhite = [rest[1], rest[2], rest[3]].map((v) => Math.round(Number(v) * alpha + 255 * (1 - alpha)));
+    const restHex = `#${restOnWhite.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    expect(contrastRatio(accent, "#ffffff")).toBeGreaterThan(contrastRatio(restHex, "#ffffff"));
   });
 
   it("M12 leaves the chosen frame out, and no rule names .selected positively", () => {
