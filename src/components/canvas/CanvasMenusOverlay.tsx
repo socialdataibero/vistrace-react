@@ -176,6 +176,9 @@ export default function CanvasMenusOverlay({
             }`}
             style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
             onClick={(event) => event.stopPropagation()}
+            // A press on the menu outside its items (title, scroll bar) must not reach the canvas: with the hand
+            // tool it would close the menu and start panning. Same as «Agregar paso».
+            onMouseDown={(event) => event.stopPropagation()}
             onClose={onCloseMenus}
             triggerRef={returnFocusRef}
           />

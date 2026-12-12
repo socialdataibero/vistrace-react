@@ -301,6 +301,19 @@ describe("every connection of a step is reachable from its menu", () => {
     ]);
   });
 
+  it("with the hand tool, pressing on the step menu outside its items (title, scroll bar) keeps it open", async () => {
+    renderCanvas();
+    const { result, unmount } = renderHook(() => useUIStore((state) => state));
+    act(() => result.current.setActiveTool("hand"));
+    unmount();
+    await openStepMenu(A);
+    const menu = screen.getByRole("menu");
+    fireEvent.mouseDown(menu, { button: 0 });
+    await act(async () => {});
+    expect(screen.getByRole("menu")).toBe(menu);
+    expect(document.querySelector<HTMLElement>(".canvas-bg")!.style.cursor).not.toBe("grabbing");
+  });
+
   it("the step menu moves left when it would leave the window on the right", async () => {
     const original = HTMLElement.prototype.getBoundingClientRect;
     HTMLElement.prototype.getBoundingClientRect = function () {

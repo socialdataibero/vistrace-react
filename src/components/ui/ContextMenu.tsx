@@ -12,6 +12,7 @@ interface ContextMenuProps {
   className?: string;
   style?: React.CSSProperties;
   onClick?: React.MouseEventHandler<HTMLDivElement>;
+  onMouseDown?: React.MouseEventHandler<HTMLDivElement>;
   /** Called on Escape and Tab. Without it those keys are left to the canvas handlers. */
   onClose?: () => void;
   /**
@@ -40,6 +41,7 @@ export default function ContextMenu({
   className,
   style,
   onClick,
+  onMouseDown,
   onClose,
   triggerRef,
 }: ContextMenuProps) {
@@ -55,6 +57,7 @@ export default function ContextMenu({
       className={className ?? "context-menu"}
       style={style}
       onClick={onClick}
+      onMouseDown={onMouseDown}
       onKeyDown={onKeyDown}
     >
       {title ? (
