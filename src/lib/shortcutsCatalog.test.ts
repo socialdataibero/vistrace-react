@@ -48,6 +48,14 @@ describe("shortcutsCatalog", () => {
     expect(byId["add-from"]).toEqual([["F"]]);
   });
 
+  it("lists the keyboard path for resizing a step", () => {
+    const byId = Object.fromEntries(entries.map((entry) => [entry.id, entry.combos]));
+    expect(byId.resize).toEqual([["Alt", "Shift", "Arrows"]]);
+    expect(formatKeyToken("Arrows", false)).toBe("Flechas");
+    expect(formatCombo(["Alt", "Shift", "Arrows"], false)).toBe("Alt+Mayús+Flechas");
+    expect(formatCombo(["Alt", "Shift", "Arrows"], true)).toBe("⌥⇧Flechas");
+  });
+
   it("documents that Escape clears the selection, which is what lets the arrows pan again", () => {
     const byId = Object.fromEntries(entries.map((entry) => [entry.id, entry]));
     expect(byId["clear-selection"].combos).toEqual([["Escape"]]);
@@ -84,7 +92,7 @@ describe("shortcutsCatalog", () => {
     const byId = Object.fromEntries(GESTURES.map((gesture) => [gesture.id, gesture]));
     expect(byId.connect.keyboardAlternative).toBe(t("canvas.gestures.connectKeyboard"));
     expect(byId.connect.keyboardAlternative).toMatch(/«Conectar con…»/);
-    expect(byId.resize.keyboardAlternative).toMatch(/no hay equivalente/);
+    expect(byId.resize.keyboardAlternative).toMatch(/Alt \+ Mayús \+ flechas/);
     // A connection is removed from the menu of either of its two steps.
     expect(byId["remove-connection"].keyboardAlternative).toMatch(/«Quitar conexión hacia…»/);
   });

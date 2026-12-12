@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { KEYBOARD_RESIZE_STEP } from "@/lib/canvasResize";
 import { openHelp } from "@/lib/helpState";
 import { NodeType } from "@/types/nodes";
 
@@ -44,6 +45,8 @@ interface UseCanvasShortcutsParams {
   moveSelection: (dx: number, dy: number, nodeIds?: string[]) => void;
   /** Moves the view by a screen-pixel delta. */
   panBy: (dx: number, dy: number) => void;
+  /** Alt+Shift+arrows: grows or shrinks a step by a delta in canvas units (its top-left corner stays). */
+  resizeStep?: (nodeId: string, dWidth: number, dHeight: number) => void;
 }
 
 const ARROW_STEP = 10;
@@ -171,6 +174,7 @@ export function useCanvasShortcuts({
   openNodeContextMenu,
   moveSelection,
   panBy,
+  resizeStep,
 }: UseCanvasShortcutsParams) {
   const lastPointerOutsideCanvasRef = useRef(false);
 
@@ -324,6 +328,20 @@ export function useCanvasShortcuts({
         }
       }
 
+      // Alt+Shift+arrows: resize the focused step, or the only selected one when focus is on the canvas.
+      if (onCanvas && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && resizeStep) {
+        const resizeDelta = arrowDelta(e.key, KEYBOARD_RESIZE_STEP);
+        if (resizeDelta) {
+          const selection = getSelectionScope();
+          const targetId = focusedStepId ?? (selection.length === 1 ? selection[0] : null);
+          if (targetId) {
+            e.preventDefault();
+            resizeStep(targetId, resizeDelta.dx, resizeDelta.dy);
+            return;
+          }
+        }
+      }
+
       if (!isEditing && (e.metaKey || e.ctrlKey) && !e.altKey) {
         const key = e.key.toLowerCase();
         const scope = getSelectionScope();
@@ -443,6 +461,7 @@ export function useCanvasShortcuts({
     panBy,
     presentationMode,
     redoCanvas,
+    resizeStep,
     screenToCanvas,
     selectedEdgeId,
     selectedFrameId,

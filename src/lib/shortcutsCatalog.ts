@@ -80,6 +80,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
         combos: [["ArrowUp"], ["ArrowDown"], ["ArrowLeft"], ["ArrowRight"]],
       },
       { id: "step-menu", label: t("canvas.shortcuts.stepMenu"), combos: [["Shift", "F10"], ["ContextMenu"]] },
+      { id: "resize", label: t("canvas.shortcuts.resize"), combos: [["Alt", "Shift", "Arrows"]] },
       { id: "clear-selection", label: t("canvas.shortcuts.clearSelection"), combos: [["Escape"]] },
     ],
   },
@@ -190,6 +191,8 @@ export function formatKeyToken(token: string, isMac: boolean): string {
       return t("canvas.keys.escape");
     case "ContextMenu":
       return t("canvas.keys.contextMenu");
+    case "Arrows":
+      return t("canvas.keys.arrows");
     case "ArrowUp":
       return "↑";
     case "ArrowDown":

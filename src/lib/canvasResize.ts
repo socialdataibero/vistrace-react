@@ -61,3 +61,22 @@ export function computeResizedNodeGeometry({
     },
   };
 }
+
+/** Canvas units a step grows or shrinks per key press: one square of the canvas grid. */
+export const KEYBOARD_RESIZE_STEP = 20;
+
+interface ResizeNodeByParams {
+  size: NodeSize;
+  dWidth: number;
+  dHeight: number;
+  minWidth: number;
+  minHeight: number;
+}
+
+/** Size after a keyboard resize: neither side goes under its minimum; there is no maximum. */
+export function resizeNodeBy({ size, dWidth, dHeight, minWidth, minHeight }: ResizeNodeByParams): NodeSize {
+  return {
+    width: Math.max(minWidth, Math.round(size.width + dWidth)),
+    height: Math.max(minHeight, Math.round(size.height + dHeight)),
+  };
+}

@@ -16,6 +16,7 @@ import { CanvasFrame } from "@/types/canvas";
 import { t } from "@/i18n";
 import { getStepDisplayName } from "@/lib/stepDisplayName";
 import { listConnectTargets } from "@/lib/connectTargets";
+import { resizeNodeBy } from "@/lib/canvasResize";
 import { CONTEXT_MENU_NODE_GROUPS, NODE_SHORTCUTS, type AddNodeHandler } from "@/lib/nodeConfig";
 import { getCanvasNodeHeight, getCanvasNodeWidth } from "@/lib/canvasLayout";
 import {
@@ -49,6 +50,8 @@ const MIN_NODE_WIDTH: Partial<Record<string, number>> = {
 };
 const DEFAULT_MIN_NODE_WIDTH = 260;
 const MIN_NODE_HEIGHT = 140;
+/** Wait before announcing a keyboard resize, so a held key is announced once, with the final size. */
+const RESIZE_ANNOUNCE_DELAY_MS = 400;
 
 function getNodeWidth(type: string): number {
   return getCanvasNodeWidth(type as NodeType);
@@ -687,6 +690,44 @@ export default function InfiniteCanvas({
     }
   }, [getSelectionScope, nodePositions, onNodeMove]);
 
+  // Keyboard path of the resize handles (Alt+Shift+arrows): the top-left corner stays and the step never
+  // goes under the minimum of its type. The height floor is the base height of the type, the one CanvasApp
+  // already restores when a stored height is lower.
+  const resizeAnnounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (resizeAnnounceTimerRef.current) clearTimeout(resizeAnnounceTimerRef.current);
+  }, []);
+
+  const resizeStepBy = useCallback((nodeId: string, dWidth: number, dHeight: number) => {
+    const node = visibleNodes[nodeId];
+    if (!node || presentationMode) return;
+    const element = canvasRef.current?.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
+    const stored = nodeSizes[nodeId];
+    const current = {
+      width: stored?.width ?? (element?.offsetWidth || getNodeWidth(node.type)),
+      height: stored?.height ?? (element?.offsetHeight || getNodeHeight(node.type)),
+    };
+    const next = resizeNodeBy({
+      size: current,
+      dWidth,
+      dHeight,
+      minWidth: getMinNodeWidth(node.type),
+      minHeight: getNodeHeight(node.type),
+    });
+    const name = getStepDisplayName(node);
+    let message: string;
+    if (dWidth < 0 && next.width >= current.width) {
+      message = t("canvas.resize.minWidth", { name, width: next.width });
+    } else if (dHeight < 0 && next.height >= current.height) {
+      message = t("canvas.resize.minHeight", { name, height: next.height });
+    } else {
+      onNodeResize(nodeId, next);
+      message = t("canvas.resize.changed", { name, width: next.width, height: next.height });
+    }
+    if (resizeAnnounceTimerRef.current) clearTimeout(resizeAnnounceTimerRef.current);
+    resizeAnnounceTimerRef.current = setTimeout(() => announce(message), RESIZE_ANNOUNCE_DELAY_MS);
+  }, [announce, canvasRef, nodeSizes, onNodeResize, presentationMode, visibleNodes]);
+
   useCanvasShortcuts({
     canvasRef,
     presentationMode,
@@ -721,6 +762,7 @@ export default function InfiniteCanvas({
     openNodeContextMenu,
     moveSelection,
     panBy,
+    resizeStep: resizeStepBy,
   });
 
   const nodesArray = Object.entries(visibleNodes);

@@ -232,3 +232,64 @@ describe("every connection of a step is reachable from its menu", () => {
     }
   });
 });
+
+describe("resize the focused step with Alt+Shift+arrows", () => {
+  const press = (id: string, key: string) => fireEvent.keyDown(stepRoot(id), { key, altKey: true, shiftKey: true });
+
+  it("→ ← change the width and ↓ ↑ the height in steps of 20; the step does not move", () => {
+    vi.useFakeTimers();
+    const { onNodeResize, onNodeMove } = renderCanvas();
+    focusStep(A);
+    // jsdom measures nothing, so a «Ver tabla» step counts with its default 320 × 315.
+    press(A, "ArrowRight");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 340, height: 315 });
+    press(A, "ArrowDown");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 320, height: 335 });
+    expect(onNodeMove).not.toHaveBeenCalled();
+    // One polite announcement, after the keys stop.
+    expect(status()).toBe("");
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.changed", { name: NAME(A), width: 320, height: 335 }));
+  });
+
+  it("starts from the size the step already has", () => {
+    const { onNodeResize } = renderCanvas(undefined, [], { nodeSizes: { [A]: { width: 500, height: 400 } } });
+    focusStep(A);
+    press(A, "ArrowLeft");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 480, height: 400 });
+    press(A, "ArrowUp");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 500, height: 380 });
+  });
+
+  it("stops at the minimum of the step type and says so", () => {
+    vi.useFakeTimers();
+    const { onNodeResize, rerenderWith } = renderCanvas([{ id: A }, { id: B, type: "chart" }]);
+    focusStep(A);
+    press(A, "ArrowUp");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.minHeight", { name: NAME(A), height: 315 }));
+    // A table cannot be narrower than 260; a chart, than 640 (but it can still lose height down to 420).
+    rerenderWith({ nodeSizes: { [A]: { width: 260, height: 400 }, [B]: { width: 640, height: 500 } } });
+    press(A, "ArrowLeft");
+    focusStep(B);
+    press(B, "ArrowLeft");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.minWidth", { name: NAME(B, "chart"), width: 640 }));
+    press(B, "ArrowUp");
+    expect(onNodeResize).toHaveBeenLastCalledWith(B, { width: 640, height: 480 });
+  });
+
+  it("does nothing in presentation mode", () => {
+    const { onNodeResize } = renderCanvas(undefined, [], { presentationMode: true });
+    fireEvent.keyDown(document.body, { key: "ArrowRight", altKey: true, shiftKey: true });
+    expect(onNodeResize).not.toHaveBeenCalled();
+  });
+});

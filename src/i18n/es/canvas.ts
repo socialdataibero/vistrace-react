@@ -56,6 +56,11 @@ export const canvas = {
   edge: {
     removed: "Se quitó la conexión de «{from}» a «{to}».",
   },
+  resize: {
+    changed: "Tamaño de «{name}»: {width} de ancho por {height} de alto.",
+    minWidth: "«{name}» ya tiene el ancho mínimo: {width}.",
+    minHeight: "«{name}» ya tiene el alto mínimo: {height}.",
+  },
   frame: {
     renameInput: "Nombre del marco",
   },
@@ -69,6 +74,7 @@ export const canvas = {
     backspace: "Retroceso",
     escape: "Esc",
     contextMenu: "Tecla de menú",
+    arrows: "Flechas",
   },
   shortcuts: {
     groups: {
@@ -98,6 +104,7 @@ export const canvas = {
     move: "Mover el paso enfocado o seleccionado (con Mayús, más lejos)",
     panView: "Sin pasos seleccionados: mover el lienzo (con Mayús, más lejos). Esc quita la selección",
     stepMenu: "Abrir el menú del paso enfocado o seleccionado",
+    resize: "Cambiar el tamaño del paso enfocado: ← → el ancho, ↑ ↓ el alto",
     addStepMenu: "Abrir el menú para agregar un paso",
     addStep: "Agregar «{step}»",
     runCode: "Ejecutar la consulta SQL o el código JavaScript",
@@ -131,6 +138,7 @@ export const canvas = {
     multiSelectGesture: "Arrastrar un recuadro en el lienzo, o Mayús + clic",
     resize: "Cambiar el tamaño de un paso",
     resizeGesture: "Arrastrar sus bordes",
-    resizeKeyboard: "no hay equivalente; se necesita el puntero",
+    resizeKeyboard:
+      "lleva el foco al paso con Tab y pulsa Alt + Mayús + flechas (⌥ + ⇧ + flechas en Mac): ← y → cambian el ancho; ↑ y ↓, el alto",
   },
 } as const;

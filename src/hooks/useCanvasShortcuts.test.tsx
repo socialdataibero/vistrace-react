@@ -524,6 +524,89 @@ describe("useCanvasShortcuts — the focused step (S12) and Escape (S11)", () =>
   });
 });
 
+describe("useCanvasShortcuts — keyboard paths for pointer gestures (U12)", () => {
+  /** <main id="lienzo"><canvas><step tabindex=0><button/><input/></step>…</canvas></main>, as in the app. */
+  function buildSteps(ids: string[]) {
+    const main = document.createElement("main");
+    main.id = "lienzo";
+    main.tabIndex = -1;
+    main.appendChild(canvas);
+    document.body.appendChild(main);
+    const steps = ids.map((id) => {
+      const step = document.createElement("div");
+      step.setAttribute("data-node-id", id);
+      step.tabIndex = 0;
+      step.append(document.createElement("button"), document.createElement("input"));
+      canvas.appendChild(step);
+      return step;
+    });
+    return { main, steps };
+  }
+  const selectionOf = (selected: string[]) =>
+    vi.fn((nodeId?: string) => (nodeId ? (selected.includes(nodeId) && selected.length > 1 ? selected : [nodeId]) : selected));
+  const resizeKeys = (target: Element) => {
+    for (const key of ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"]) press({ key, altKey: true, shiftKey: true }, target);
+  };
+
+  it("Alt+Shift+arrows resize the focused step by one grid square and do not move it", () => {
+    const { steps } = buildSteps(["n1", "n2"]);
+    const resizeStep = vi.fn();
+    const { params } = setup({ resizeStep, getSelectionScope: selectionOf(["n1", "n2"]) });
+    resizeKeys(steps[1]);
+    expect(resizeStep.mock.calls).toEqual([
+      ["n2", 20, 0],
+      ["n2", -20, 0],
+      ["n2", 0, 20],
+      ["n2", 0, -20],
+    ]);
+    expect(params.moveSelection).not.toHaveBeenCalled();
+    expect(params.panBy).not.toHaveBeenCalled();
+  });
+
+  it("from the canvas they resize the only selected step, and nothing with none or several", () => {
+    const { main } = buildSteps(["n1", "n2"]);
+    const resizeStep = vi.fn();
+    const { params, rerender } = setup({ resizeStep, getSelectionScope: selectionOf(["n1"]) });
+    press({ key: "ArrowRight", altKey: true, shiftKey: true }, main);
+    expect(resizeStep).toHaveBeenCalledWith("n1", 20, 0);
+    rerender({ ...params, getSelectionScope: selectionOf(["n1", "n2"]) });
+    press({ key: "ArrowRight", altKey: true, shiftKey: true }, main);
+    rerender({ ...params, getSelectionScope: selectionOf([]) });
+    press({ key: "ArrowRight", altKey: true, shiftKey: true }, main);
+    expect(resizeStep).toHaveBeenCalledTimes(1);
+  });
+
+  it("Alt+arrows without Shift neither resize nor move; Shift+arrows still move", () => {
+    const { steps } = buildSteps(["n1"]);
+    const resizeStep = vi.fn();
+    const { params } = setup({ resizeStep, getSelectionScope: selectionOf(["n1"]) });
+    press({ key: "ArrowRight", altKey: true }, steps[0]);
+    expect(resizeStep).not.toHaveBeenCalled();
+    expect(params.moveSelection).not.toHaveBeenCalled();
+    press({ key: "ArrowRight", shiftKey: true }, steps[0]);
+    expect(params.moveSelection).toHaveBeenCalledWith(50, 0, ["n1"]);
+    expect(resizeStep).not.toHaveBeenCalled();
+  });
+
+  it("resizing does nothing while typing, on a control inside a step, with a menu or a dialog open, or presenting", () => {
+    const { steps } = buildSteps(["n1"]);
+    const resizeStep = vi.fn();
+    const { params, rerender } = setup({ resizeStep, getSelectionScope: selectionOf(["n1"]) });
+    resizeKeys(steps[0].querySelector("input")!);
+    resizeKeys(steps[0].querySelector("button")!);
+    rerender({ ...params, menuOpen: true });
+    resizeKeys(steps[0]);
+    rerender({ ...params, menuOpen: false, presentationMode: true });
+    resizeKeys(steps[0]);
+    rerender({ ...params, presentationMode: false });
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    document.body.appendChild(dialog);
+    resizeKeys(steps[0]);
+    expect(resizeStep).not.toHaveBeenCalled();
+  });
+});
+
 describe("focus helpers", () => {
   it("detects typing targets", () => {
     const textarea = document.createElement("textarea");
