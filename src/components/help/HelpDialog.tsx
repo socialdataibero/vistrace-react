@@ -34,7 +34,7 @@ function GettingStarted({ isMac }: { isMac: boolean }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-secondary">{t("help.gettingStarted.intro")}</p>
-      <ol className="m-0 list-none space-y-4 p-0">
+      <ol className="mx-0 mt-0 list-none space-y-4 p-0">
         {steps.map((step, index) => (
           <li key={step.id} className="flex gap-3">
             <span
@@ -64,7 +64,7 @@ function StepTypes() {
   return (
     <div className="space-y-5">
       <p className="text-sm text-ink-secondary">{t("help.stepTypes.intro")}</p>
-      <ul className="m-0 list-none space-y-3 p-0">
+      <ul className="mx-0 mt-0 list-none space-y-3 p-0">
         {glossary.map(({ key, label, description, icon: Icon, shortcut }) => (
           <li key={key} className="flex items-start gap-3">
             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-strong-hover">

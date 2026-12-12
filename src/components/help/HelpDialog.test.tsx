@@ -41,6 +41,30 @@ describe("help dialog", () => {
     expect(within(panel).getByRole("heading", { name: t("help.gettingStarted.steps.source.title") })).toBeInTheDocument();
   });
 
+  // Tailwind v4 space-y puts the gap as margin-block-end of each child but the last: a list that resets its
+  // bottom margin (m-0, my-0, mb-0) leaves the next block glued to it.
+  const KEEPS_GAP_BELOW = (list: HTMLElement) => expect(list.className).not.toMatch(/(?:^|\s)(?:m|my|mb)-0(?:\s|$)/);
+
+  it("leaves the parent gap between the last getting-started step and the tip", () => {
+    renderCenter();
+    act(() => openHelp());
+    const panel = screen.getByRole("tabpanel", { name: tabName("primeros-pasos") });
+    const list = within(panel).getAllByRole("list")[0];
+    expect(list.nextElementSibling).toHaveTextContent(t("help.gettingStarted.tip", { undo: "Ctrl+Z" }).slice(0, 20));
+    expect(list.parentElement).toHaveClass("space-y-4");
+    KEEPS_GAP_BELOW(list);
+  });
+
+  it("leaves the parent gap between the step types and «Para ordenar tu trabajo»", () => {
+    renderCenter();
+    act(() => openHelp("tipos-de-paso"));
+    const panel = screen.getByRole("tabpanel", { name: tabName("tipos-de-paso") });
+    const list = within(panel).getAllByRole("list")[0];
+    expect(list.nextElementSibling).toHaveTextContent(t("help.stepTypes.moreHeading"));
+    expect(list.parentElement).toHaveClass("space-y-5");
+    KEEPS_GAP_BELOW(list);
+  });
+
   it("follows the tabs pattern: roving tabindex and Arrow/Home/End keys", () => {
     renderCenter();
     act(() => openHelp());
