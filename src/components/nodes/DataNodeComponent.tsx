@@ -180,8 +180,9 @@ export default function DataNodeComponent({
         top: position.y,
         zIndex: presentationMode ? 20 : isSelected ? 100 : 10,
         width: size.width,
-        height: size.height,
-        minHeight: size.minHeight,
+        // A collapsed step is only its header: the stored height (set by resizing) would keep the empty box.
+        height: collapsed ? undefined : size.height,
+        minHeight: collapsed ? undefined : size.minHeight,
       }}
       onClick={(e) => {
         e.stopPropagation();
@@ -213,7 +214,7 @@ export default function DataNodeComponent({
         onToggleCollapse={() => setCollapsed(!collapsed)}
         onKeyboardFocus={handleKeyboardFocus}
         onResizeStart={presentationMode ? undefined : onResizeStart}
-        fillParent={Boolean(size.height)}
+        fillParent={Boolean(size.height) && !collapsed}
       >
         {getNodeBody(node, presentationMode, expandsTablePreview)}
       </NodeShell>

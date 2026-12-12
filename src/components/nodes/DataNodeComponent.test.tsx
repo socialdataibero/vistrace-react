@@ -136,3 +136,19 @@ describe("DataNodeComponent", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe("DataNodeComponent collapsing a resized step", () => {
+  it("drops the stored height while collapsed so the step shrinks to its header, and restores it on expand", () => {
+    const { container } = renderNode(makeNode("from"), { size: { width: 300, height: 480, minHeight: 200 } });
+    const outer = container.firstElementChild as HTMLElement;
+    const root = container.querySelector<HTMLElement>("[data-node-id]")!;
+    expect(outer.style.height).toBe("480px");
+    fireEvent.click(screen.getByRole("button", { name: /^Contraer/ }));
+    expect(outer.style.height).toBe("");
+    expect(outer.style.minHeight).toBe("");
+    expect(root.style.height).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /^Expandir/ }));
+    expect(outer.style.height).toBe("480px");
+    expect(root.style.height).toBe("100%");
+  });
+});
