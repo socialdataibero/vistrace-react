@@ -225,12 +225,12 @@ const readOnlyRule: Rule = (text, ctx) => {
  * as a syntax error at that word instead of "Only read-only queries". When the error points at the first word
  * the person wrote, say the same as without an input.
  */
-const firstWordSyntaxRule: Rule = (text, ctx) => {
+const firstWordSyntaxRule: Rule = fixed((text, ctx) => {
   const token = /syntax error at or near "(.+?)"/i.exec(text)?.[1];
   if (!token || !ctx.sql) return null;
   const word = firstSqlWord(ctx.sql);
   return word && word.toUpperCase() === token.toUpperCase() ? firstWordCopy(word) : null;
-};
+});
 
 function httpStatus(text: string): number | null {
   const match = /\bError (\d{3})\b/.exec(text);

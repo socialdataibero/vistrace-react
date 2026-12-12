@@ -360,6 +360,19 @@ describe("humanizeError — misspelled first word in a SQL step with an input", 
     expect(human.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "SELECT" }));
   });
 
+  it("shows the technical details in Spanish with the server's original, for a misspelled and a write word", () => {
+    const misspelled = humanizeError(server("SELEC"), ctx("SELEC * FROM input"));
+    expect(misspelled.technical).toBe(
+      t("errors.technical.withOriginal", {
+        message: `${t("errors.unknownStart.title")}\n${t("errors.unknownStart.detail", { word: "SELEC" })}`,
+        raw: server("SELEC"),
+      }),
+    );
+    const write = humanizeError(server("DROP"), ctx("DROP TABLE input"));
+    expect(write.technical).toContain(t("errors.readOnly.title"));
+    expect(write.technical).toContain(server("DROP"));
+  });
+
   it("proposes WITH for «WIHT»", () => {
     const human = humanizeError(server("WIHT"), ctx("WIHT x AS (SELECT 1) SELECT * FROM x"));
     expect(human.hint).toBe(t("errors.unknownStart.hintSuggest", { suggestion: "WITH" }));
