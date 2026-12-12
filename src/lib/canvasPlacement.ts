@@ -137,7 +137,9 @@ export function findAvailableNodePosition({
     };
   }
 
-  return candidate;
+  // Every try collided (a crowded spot): rather than land on top of another step, go below all of them.
+  const lowestBottom = Math.max(...occupiedNodes.map((rect) => rect.y + rect.height));
+  return { x: preferredPosition.x, y: Math.max(preferredPosition.y, lowestBottom + collisionPadding) };
 }
 
 // ---------------------------------------------------------------------------
