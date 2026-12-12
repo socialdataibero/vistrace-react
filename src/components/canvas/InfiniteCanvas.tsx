@@ -458,8 +458,9 @@ export default function InfiniteCanvas({
     for (const nodeId of scope) {
       onDeleteNode(nodeId);
     }
-    // Focus stays where it is (a step outside the deleted selection): the live region is the only sign.
-    if (focusOwner && !scope.includes(focusOwner)) announce(tp("canvas.selection.deleted", scope.length));
+    // Focus stays where it is (the canvas, or a step outside the deleted selection): the live region is the
+    // only sign. When the focused step itself goes, focus moving on to the next step says it.
+    if (!focusOwner || !scope.includes(focusOwner)) announce(tp("canvas.selection.deleted", scope.length));
     if (keptSelection.length > 0) {
       // Focus goes on to the next step without taking the selection.
       if (focusOwner && scope.includes(focusOwner)) focusNearestStepAfterRemoval(canvas, scope, focusOwner);

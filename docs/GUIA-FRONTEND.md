@@ -376,9 +376,9 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
     las flechas actúan sobre esa selección aunque el foco esté en un paso que no está en ella (para actuar sobre un
     paso suelto, Esc primero). Ctrl/⌘ + C y Ctrl/⌘ + D actúan siempre sobre la selección, la haya armado el teclado o
     el ratón (con Mayús + clic el foco puede quedar en un paso recién sacado de ella); solo si no hay ninguna, sobre el
-    paso enfocado. Si Supr borra pasos y el paso enfocado no está entre ellos, el foco no se mueve y la región viva
-    dice cuántos se eliminaron («Se eliminaron 2 pasos seleccionados.», `canvas.selection.deleted`; lo hace
-    `handleDeleteNodes`). Mayús + F10 y Alt + Mayús + flechas actúan sobre el paso enfocado, y borrar ese paso desde
+    paso enfocado. Si Supr borra pasos y el paso enfocado no está entre ellos (o el foco está en el lienzo, como
+    después de Ctrl/⌘ + A), el foco no se mueve y la región viva dice cuántos se eliminaron («Se eliminaron 2 pasos
+    seleccionados.», `canvas.selection.deleted`; lo hace `handleDeleteNodes`). Mayús + F10 y Alt + Mayús + flechas actúan sobre el paso enfocado, y borrar ese paso desde
     su menú no suelta la selección: el foco pasa al paso siguiente sin seleccionarlo. Cualquier otro cambio de
     selección (clic, recuadro, Esc, borrar un paso seleccionado, agregar, pegar) la olvida (`useCanvasSelection.ts`)
     y regresa la regla de siempre. La raíz de un paso seleccionado lleva la descripción accesible «Seleccionado»

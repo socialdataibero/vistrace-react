@@ -728,6 +728,17 @@ describe("select several steps from the keyboard", () => {
     expect(announcementNode()).toBe(before);
   });
 
+  it("Delete with focus on the canvas says how many steps went, e.g. after Ctrl/⌘+A", () => {
+    renderCanvas();
+    const canvas = document.getElementById("lienzo")!;
+    act(() => canvas.focus());
+    fireEvent.keyDown(canvas, { key: "a", ctrlKey: true });
+    expect(status()).toBe(tp("canvas.selection.all", 3));
+    fireEvent.keyDown(canvas, { key: "Delete" });
+    expect(status()).toBe(tp("canvas.selection.deleted", 3));
+    expect(document.activeElement).toBe(canvas);
+  });
+
   it("with focus on a step outside it, Ctrl/⌘+D duplicates the selection", () => {
     renderCanvas();
     focusStep(A);
