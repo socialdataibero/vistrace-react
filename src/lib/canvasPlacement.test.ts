@@ -50,4 +50,22 @@ describe("findAvailableNodePosition", () => {
     // Fallback: keeps the preferred x and sits one padding below the lowest step (6 rows of 200 + 28).
     expect(found).toEqual({ x: 340, y: 1228 });
   });
+
+  it("goes below a frame that hangs lower than every step", () => {
+    const positions: Record<string, { x: number; y: number }> = {};
+    const ids: string[] = [];
+    for (let column = 0; column < 4; column += 1) {
+      for (let row = 0; row < 6; row += 1) {
+        const id = `n${column}-${row}`;
+        ids.push(id);
+        positions[id] = { x: column * 300, y: row * 200 };
+      }
+    }
+    const found = findAvailableNodePosition({
+      ...base(ids, positions),
+      preferredPosition: { x: 340, y: 240 },
+      frames: [{ x: 0, y: 1000, width: 1200, height: 600 }],
+    });
+    expect(found).toEqual({ x: 340, y: 1628 });
+  });
 });

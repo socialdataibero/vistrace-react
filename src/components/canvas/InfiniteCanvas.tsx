@@ -406,8 +406,9 @@ export default function InfiniteCanvas({
       nodeSizes,
       getNodeWidth,
       getNodeHeight,
+      frames: visibleFrames,
     }),
-  [nodePositions, nodeSizes, visibleNodes]);
+  [nodePositions, nodeSizes, visibleFrames, visibleNodes]);
 
   // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
   // how a screen reader hears that the key press or menu item did something).

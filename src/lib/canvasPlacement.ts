@@ -31,6 +31,8 @@ interface FindAvailableNodePositionParams extends PlacementParams {
   stepX?: number;
   stepY?: number;
   collisionPadding?: number;
+  /** Frames of the page: the fallback goes below them too, never inside one. */
+  frames?: readonly CanvasRect[];
 }
 
 interface BuildFirstNodeVerticalPositionParams {
@@ -103,6 +105,7 @@ export function findAvailableNodePosition({
   stepX = 20,
   stepY = 20,
   collisionPadding = DOWNSTREAM_COLLISION_PADDING,
+  frames = [],
 }: FindAvailableNodePositionParams): NodePosition {
   const nextWidth = getNodeWidth(type);
   const nextHeight = getNodeHeight(type);
@@ -137,8 +140,8 @@ export function findAvailableNodePosition({
     };
   }
 
-  // Every try collided (a crowded spot): rather than land on top of another step, go below all of them.
-  const lowestBottom = Math.max(...occupiedNodes.map((rect) => rect.y + rect.height));
+  // Every try collided (a crowded spot): rather than land on top of another step or a frame, go below all of them.
+  const lowestBottom = Math.max(...[...occupiedNodes, ...frames].map((rect) => rect.y + rect.height));
   return { x: preferredPosition.x, y: Math.max(preferredPosition.y, lowestBottom + collisionPadding) };
 }
 
