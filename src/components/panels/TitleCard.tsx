@@ -17,6 +17,7 @@ import { displayCanvasTitle } from "@/i18n/display";
 import { formatDateTime } from "@/i18n/format";
 import { canvasStoreApi, useCanvasStore } from "@/stores/canvasStore";
 import { useIberoStore } from "@/stores/iberoStore";
+import { parsePersistedAppState } from "@/lib/persistence";
 import { CANVAS_VIEWPORT_CHANGE_EVENT } from "@/lib/canvasViewportEvents";
 import { humanizeError, joinSentences } from "@/lib/errorMessages";
 import { openHelp } from "@/lib/helpState";
@@ -238,8 +239,8 @@ export default function TitleCard({
   const restoreIsForeign = restoreCandidate ? otherSnapshots.some((snapshot) => snapshot.id === restoreCandidate) : false;
   const activeSnapshot = activeVersionId ? snapshots.find((snapshot) => snapshot.id === activeVersionId) : undefined;
   const restoreSnapshot = restoreCandidate ? snapshots.find((snapshot) => snapshot.id === restoreCandidate) : undefined;
-  // A version whose data cannot be read says so right away, instead of passing for one of another analysis.
-  const restoreUnreadable = restoreSnapshot ? snapshotCanvasId(restoreSnapshot) === null : false;
+  // A version that "Abrir" itself could not open (same parser as CanvasApp) says so right away, instead of passing for one of another analysis.
+  const restoreUnreadable = restoreSnapshot ? parsePersistedAppState(restoreSnapshot.data) === null : false;
 
   const badge = iberoContext
     ? t("shell.titleCard.badgeIbero", { dataset: iberoContext.datasetTitle || iberoContext.organizationName })

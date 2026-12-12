@@ -8,7 +8,8 @@ import { closeHelp, useHelpStore } from "@/lib/helpState";
 import { iberoContext } from "@/test/iberoFixtures";
 import TitleCard from "./TitleCard";
 
-const ownData = JSON.stringify({ canvas: { id: "canvas-1" } });
+const stateOf = (id?: string) => JSON.stringify({ canvas: id ? { id, pages: [] } : { pages: [] }, dag: { nodes: {}, edges: [] }, nodePositions: {} });
+const ownData = stateOf("canvas-1");
 const snapshots = [
   { id: "old", timestamp: "2026-01-01T10:00:00.000Z", label: "Untitled Canvas", data: ownData },
   { id: "new", timestamp: "2026-02-01T10:00:00.000Z", label: "Antes del cambio", data: ownData },
@@ -116,6 +117,15 @@ describe("TitleCard", () => {
     expect(screen.queryByRole("dialog", { name: t("shell.versions.openForeignTitle") })).toBeNull();
   });
 
+  it("still opens a version whose data is valid but has no analysis id (only unparseable ones are unreadable)", () => {
+    const noId = { id: "z", timestamp: "2026-04-02T10:00:00.000Z", label: "Sin id", data: stateOf() };
+    canvasStoreApi.setState({ snapshots: [noId] });
+    render(<TitleCard />);
+    const menu = openMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Sin id/ }));
+    expect(screen.queryByRole("dialog", { name: t("shell.versions.invalidTitle") })).toBeNull();
+  });
+
   it("lists every stored version: this analysis first, then other analyses and unreadable ones, inside one scroller", () => {
     const many = Array.from({ length: 8 }, (_, index) => ({
       id: `v${index}`,
@@ -123,7 +133,7 @@ describe("TitleCard", () => {
       label: `Versión ${index}`,
       data: ownData,
     }));
-    const foreign = { id: "x", timestamp: "2026-04-01T10:00:00.000Z", label: "De otro análisis", data: JSON.stringify({ canvas: { id: "other" } }) };
+    const foreign = { id: "x", timestamp: "2026-04-01T10:00:00.000Z", label: "De otro análisis", data: stateOf("other") };
     const broken = { id: "y", timestamp: "2026-04-02T10:00:00.000Z", label: "Dañada", data: "{" };
     canvasStoreApi.setState({ snapshots: [...many, foreign, broken] });
     render(<TitleCard activeVersionId="v0" />);
@@ -176,7 +186,7 @@ describe("TitleCard", () => {
   });
 
   it("says this analysis has no versions yet when only other analyses have some", () => {
-    canvasStoreApi.setState({ snapshots: [{ id: "x", timestamp: "2026-04-01T10:00:00.000Z", label: "Ajena", data: JSON.stringify({ canvas: { id: "other" } }) }] });
+    canvasStoreApi.setState({ snapshots: [{ id: "x", timestamp: "2026-04-01T10:00:00.000Z", label: "Ajena", data: stateOf("other") }] });
     render(<TitleCard />);
     const group = within(openMenu()).getByRole("group", { name: t("shell.versions.ownGroupName") });
     expect(group).toHaveAccessibleDescription(`${t("shell.versions.helper")} ${t("shell.versions.emptyOwn")}`);
@@ -184,7 +194,7 @@ describe("TitleCard", () => {
 
   it("warns that a version of another analysis replaces the current analysis", () => {
     const onRestoreSnapshot = vi.fn();
-    const foreign = { id: "x", timestamp: "2026-04-01T10:00:00.000Z", label: "Ajena", data: JSON.stringify({ canvas: { id: "other" } }) };
+    const foreign = { id: "x", timestamp: "2026-04-01T10:00:00.000Z", label: "Ajena", data: stateOf("other") };
     canvasStoreApi.setState({ snapshots: [...snapshots, foreign] });
     render(<TitleCard onRestoreSnapshot={onRestoreSnapshot} />);
     fireEvent.click(within(openMenu()).getByRole("menuitem", { name: /Ajena/ }));
