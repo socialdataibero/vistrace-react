@@ -98,6 +98,12 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
 ];
 
+/** Keys of the «Asistente de IA» message box; handled by `handleKeyDown` in AIPanel.tsx. The help lists them in their own section. */
+export const ASSISTANT_SHORTCUTS: ShortcutEntry[] = [
+  { id: "assistant-send", label: t("help.shortcuts.assistantSend"), combos: [["Enter"]] },
+  { id: "assistant-new-line", label: t("help.shortcuts.assistantNewLine"), combos: [["Shift", "Enter"]] },
+];
+
 export const GESTURES: GestureEntry[] = [
   {
     id: "pan",

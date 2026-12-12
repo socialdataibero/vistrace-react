@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { t } from "@/i18n";
-import { GESTURES, SHORTCUT_GROUPS, formatKeyToken } from "@/lib/shortcutsCatalog";
+import { ASSISTANT_SHORTCUTS, GESTURES, SHORTCUT_GROUPS, formatKeyToken } from "@/lib/shortcutsCatalog";
 
 const KBD_CLASS =
   "inline-flex min-w-6 items-center justify-center rounded border border-border-strong bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink";
@@ -71,18 +71,14 @@ export default function ShortcutsPanel({ isMac }: { isMac: boolean }) {
         </h3>
         <p className="mb-3 text-sm text-ink-muted">{t("help.shortcuts.assistantIntro")}</p>
         <dl className="space-y-1.5">
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-sm text-ink-secondary">{t("help.shortcuts.assistantSend")}</dt>
-            <dd className="m-0">
-              <Combo keys={["Enter"]} isMac={isMac} />
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-sm text-ink-secondary">{t("help.shortcuts.assistantNewLine")}</dt>
-            <dd className="m-0">
-              <Combo keys={["Shift", "Enter"]} isMac={isMac} />
-            </dd>
-          </div>
+          {ASSISTANT_SHORTCUTS.map((shortcut) => (
+            <div key={shortcut.id} className="flex items-center justify-between gap-4">
+              <dt className="text-sm text-ink-secondary">{shortcut.label}</dt>
+              <dd className="m-0">
+                <Combo keys={shortcut.combos[0]} isMac={isMac} />
+              </dd>
+            </div>
+          ))}
         </dl>
       </section>
 

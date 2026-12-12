@@ -103,6 +103,17 @@ describe("help dialog", () => {
     expect(within(gestures).getAllByText(/^Con teclado:/).length).toBeGreaterThan(0);
   });
 
+  it("lists the assistant keys: Enter sends and Shift+Enter adds a line", () => {
+    renderCenter();
+    act(() => openHelp("atajos"));
+    const panel = screen.getByRole("tabpanel", { name: tabName("atajos") });
+    const region = within(panel).getByRole("region", { name: t("help.shortcuts.assistantHeading") });
+    const send = within(region).getByText(t("help.shortcuts.assistantSend")).closest("div") as HTMLElement;
+    const newLine = within(region).getByText(t("help.shortcuts.assistantNewLine")).closest("div") as HTMLElement;
+    expect(Array.from(send.querySelectorAll("kbd")).map((k) => k.textContent)).toEqual(["Intro"]);
+    expect(Array.from(newLine.querySelectorAll("kbd")).map((k) => k.textContent)).toEqual(["Mayús", "Intro"]);
+  });
+
   it("uses Ctrl on other platforms and ⌘ on macOS", () => {
     const platform = vi.spyOn(window.navigator, "platform", "get");
     platform.mockReturnValue("Win32");
