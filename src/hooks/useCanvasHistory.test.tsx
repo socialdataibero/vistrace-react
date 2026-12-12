@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PersistedAppState } from "@/lib/persistence";
 import { useCanvasHistory } from "./useCanvasHistory";
@@ -17,8 +17,6 @@ const asState = (value: string) => ({ canvas: { title: value } }) as unknown as 
  */
 function Harness({ settles }: { settles: (value: string) => string | null }) {
   const [value, setValue] = useState("a");
-  setShownValue = setValue;
-  shown = value;
   const build = useCallback(() => asState(value), [value]);
   const apply = useCallback(
     (state: PersistedAppState) => {
@@ -29,7 +27,12 @@ function Harness({ settles }: { settles: (value: string) => string | null }) {
     },
     [settles]
   );
-  api = useCanvasHistory({ hydrated: true, buildHistoryState: build, applyHistoryState: apply });
+  const history = useCanvasHistory({ hydrated: true, buildHistoryState: build, applyHistoryState: apply });
+  useEffect(() => {
+    setShownValue = setValue;
+    shown = value;
+    api = history;
+  });
   return null;
 }
 

@@ -52,6 +52,7 @@ export const canvas = {
     done: "Se conectó «{from}» con «{to}».",
     doneInput: "Se conectó «{from}» con «{to}», en la entrada {n}.",
     failed: "No se pudo conectar «{from}» con «{to}».",
+    cycle: "No se conectó «{from}» con «{to}»: la conexión cerraría un círculo.",
   },
   edge: {
     removed: "Se quitó la conexión de «{from}» a «{to}».",

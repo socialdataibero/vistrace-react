@@ -645,6 +645,23 @@ describe("InfiniteCanvas — a connection can be picked and removed", () => {
     expect(edgeIds()).toEqual(["e-ab", "e-bc"]);
   });
 
+  it("says so when a dropped connection would close a circle, and draws nothing new", async () => {
+    renderWithEdges();
+    const port = stepRoot("ccccc-3")!.querySelector<HTMLElement>(".port.output");
+    expect(port).toBeTruthy();
+    fireEvent.mouseDown(port!, { button: 0 });
+    // jsdom has no elementFromPoint, which the drop looks the target up with.
+    document.elementFromPoint = () => stepRoot("aaaaa-1")!;
+    try {
+      fireEvent.mouseUp(document.querySelector(".canvas-bg")!);
+    } finally {
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint;
+    }
+    await act(async () => {});
+    expect(edgeIds()).toEqual(["e-ab", "e-bc"]);
+    expect(document.querySelector('p[role="status"]')!.textContent).toMatch(/cerraría un círculo/);
+  });
+
   it("is not interactive while a new connection is being drawn", () => {
     renderWithEdges();
     const port = document.querySelector<HTMLElement>(".port.output");

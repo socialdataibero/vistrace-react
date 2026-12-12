@@ -538,6 +538,16 @@ export default function InfiniteCanvas({
     else announce(t("canvas.connect.done", names));
   }, [addEdge, announce, closeMenus, nodes, presentationMode]);
 
+  // Dropping a dragged connection on a step: the store refuses what would close a circle, and that has to
+  // be said (the same polite region as the keyboard path).
+  const dropConnection = useCallback((fromNodeId: string, toNodeId: string, toInputIndex?: number) => {
+    const edgeId = addEdge(fromNodeId, toNodeId, toInputIndex);
+    if (!edgeId) {
+      announce(t("canvas.connect.cycle", { from: getStepDisplayName(nodes[fromNodeId]), to: getStepDisplayName(nodes[toNodeId]) }));
+    }
+    return edgeId;
+  }, [addEdge, announce, nodes]);
+
   // A connection stays picked only while it is on view.
   useEffect(() => {
     if (selectedEdgeId && !visibleEdges.some((edge) => edge.id === selectedEdgeId)) setSelectedEdgeId(null);
@@ -688,7 +698,7 @@ export default function InfiniteCanvas({
     // A step with a stored height is drawn at least as tall as its base height (CanvasNodesLayer minHeight).
     getMinNodeHeight: getNodeHeight,
     rectanglesOverlap,
-    addEdge,
+    addEdge: dropConnection,
     onMoveFrame,
     onNodeMove,
     onNodeResize,
