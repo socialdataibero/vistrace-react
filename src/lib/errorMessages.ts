@@ -410,6 +410,9 @@ const RULES: Rule[] = [
   fixed(simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title")),
   fixed(simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint")),
   fixed(readOnlyRule),
+  // A write statement after the WITH that wraps a connected SQL step ("WITH … DELETE FROM …"): the server's
+  // check answers this in English. Only writes reach it, so it is the "only reading" message.
+  fixed((text) => (/Only SELECT statements can be serialized/i.test(text) ? readOnlyCopy() : null)),
   (text) => {
     if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
     return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };

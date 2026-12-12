@@ -374,3 +374,26 @@ describe("humanizeError — misspelled first word in a SQL step with an input", 
     expect(humanizeError(server("SELEC"), { nodeType: "sql" }).title).toBe(t("errors.syntax.title"));
   });
 });
+
+describe("humanizeError — write statement in a SQL step with an input", () => {
+  // Real server answers when the step is connected (wrapped in WITH "_node_…" AS (…)).
+  const ctx = (sql: string): ErrorContext => ({ nodeType: "sql", sql });
+
+  it("says only reading is allowed for DELETE, INSERT and UPDATE", () => {
+    const server = "Consulta no permitida: Only SELECT statements can be serialized to json!";
+    for (const sql of ["DELETE FROM input", "INSERT INTO input VALUES (1)", "UPDATE input SET a = 1"]) {
+      const human = humanizeError(server, ctx(sql));
+      expect(human.title).toBe(t("errors.readOnly.title"));
+      expect(human.hint).toBe(t("errors.readOnly.hint"));
+      expect(human.technical).toContain("(original: Consulta no permitida: Only SELECT statements");
+    }
+  });
+
+  it("says only reading is allowed for DROP, CREATE, ALTER and the like, which come back as a syntax error", () => {
+    for (const word of ["DROP", "CREATE", "ALTER", "COPY", "PRAGMA"]) {
+      const human = humanizeError(`Consulta no permitida: syntax error at or near "${word}"`, ctx(`${word.toLowerCase()} table input`));
+      expect(human.title).toBe(t("errors.readOnly.title"));
+      expect(human.hint).toBe(t("errors.readOnly.hint"));
+    }
+  });
+});
