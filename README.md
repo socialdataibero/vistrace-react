@@ -51,7 +51,7 @@ Crea `vistrace-server/.env` (está ignorado por git; nunca lo subas) con estas v
 | `PORT` | Puerto del API. Debe ser `3000` para que coincida con el frontend; sin ella el API escucha en `3001` y el frontend no lo alcanza | Sí (`3000`) |
 | `FRONTEND_URL` | Origen permitido por CORS. Para local: `http://localhost:4200` | Recomendada |
 | `IBERO_API_URL` | Habilita la entrada desde Ibero Data | No |
-| `ANTHROPIC_API_KEY` | Habilita el asistente de IA | No |
+| `ANTHROPIC_API_KEY`, `AI_USE_SERVER_KEY` | Modelo del servidor para el asistente de IA. Solo se usa con `AI_USE_SERVER_KEY=true`; sin ella, cada cuenta conecta su propio modelo y su clave en «Configurar asistente». Ver `vistrace-server/src/modules/ai/README.md` | No |
 
 Los valores reales te los da el equipo; no los pegues en el código, en commits ni en el chat. Arranca el
 servidor **desde la raíz de `vistrace-server`** (crea las carpetas `data/` y `uploads/` en la carpeta
@@ -87,8 +87,9 @@ Para producción: `npm run build` y `npm run start`.
 3. En el panel **Datos**, usa **Cargar datos de ejemplo** o sube un archivo (CSV, TSV, JSON, Parquet,
    GeoJSON o TopoJSON).
 
-Sin `IBERO_API_URL` no funcionan la entrada desde Ibero Data ni "Guardar análisis en Ibero Data", y sin
-`ANTHROPIC_API_KEY` el asistente de IA no responde. Todo lo demás funciona.
+Sin `IBERO_API_URL` no funcionan la entrada desde Ibero Data ni "Guardar análisis en Ibero Data", y el
+asistente de IA no responde hasta que cada cuenta conecte su modelo y su clave en «Configurar asistente» (o hasta que el
+servidor preste el suyo con `AI_USE_SERVER_KEY=true`). Todo lo demás funciona.
 
 ## Scripts
 
