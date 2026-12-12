@@ -77,7 +77,7 @@ describe("histogram and temporal-histogram", () => {
     expect(code).toContain('Plot.rectY(datos, Plot.binX({ y: "count" }, { x: "ventas", fill: "#14b8a6" }))');
     expect(code).toContain(`x: { label: "ventas", tickFormat: ${COMPACT} }`);
     expect(code).toContain("Plot.ruleY([0])]");
-    expect(code).not.toContain(" y: {");
+    expect(code).toContain('y: { label: "Frecuencia" }');
   });
 
   it("temporal-histogram: the date format; text dates add the filas line", () => {

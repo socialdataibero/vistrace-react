@@ -25,7 +25,7 @@ export function emitHeatmap(c: EmitCtx): PlotParts {
   const colorBase: ObjEntry[] = [e("zero", lit(true)), e("scheme", s("blues")), e("legend", lit(true))];
   const color = has(c, "color")
     ? obj([...colorBase, e("label", k(c, "color")), e("tickFormat", h("formatoDeNumeros", k(c, "color"), arrayRef(c, "color")))])
-    : obj([...colorBase, e("label", s("count"))]);
+    : obj([...colorBase, e("label", s("Conteo"))]);
 
   const cell = (reducer: Expr, fill: Expr): Expr =>
     P(

@@ -17,8 +17,18 @@ import { renderDirectChart } from "../renderDirectChart";
  * were recorded with the long-form generator before it was replaced; this test reads them and never calls
  * `generateChartCode` or any printer (it builds the page's program only to draw the page side), so it keeps passing
  * after the text changes. The full normalisation of the matrix applies, with no
- * exemption for the compact legend or the root colours: the long code is exact.
+ * exemption for the compact legend or the root colours: the long code is exact. The one exception is the Spanish
+ * label the page now gives the counts (the fixtures were recorded with the English words Plot supplies).
  */
+const COUNT_LABELS_NOW_IN_SPANISH: [RegExp, string][] = [
+  [/>↑ Frecuencia</g, ">↑ Frequency<"],
+  [/>Conteo</g, ">count<"],
+];
+
+/** The page's markup with its Spanish count labels turned back into the English ones the recorded code draws. */
+const withRecordedCountLabels = (markup: string): string =>
+  COUNT_LABELS_NOW_IN_SPANISH.reduce((text, [spanish, english]) => text.replace(spanish, english), markup);
+
 interface LegacyEntry {
   fixture: string;
   goldenCaseId: string;
@@ -72,7 +82,7 @@ describe("legacy long-form code still draws what the page draws", () => {
       const drawn = await sandbox.draw({ codigo: code, datos: frameRows, columnas: dataset.columns, totalFilas: dataset.rows.length, size: entry.size });
       const page = renderDirectChart({ Plot, program: program.program, datos: canonical, columns: dataset.columns, plotSize: entry.size, scaleColumns: program.scaleColumns });
       expect(drawn.answer, JSON.stringify(drawn.answer)).toMatchObject({ canal: "vistrace-grafica", v: 1, tipo: "dibujada" });
-      const pageMarkup = normalizeForEquivalence(page.markup);
+      const pageMarkup = normalizeForEquivalence(withRecordedCountLabels(page.markup));
       const sandboxMarkup = normalizeForEquivalence(restoreRootStyle(drawn.html, page.markup));
       expect(sandboxMarkup === pageMarkup, "sandbox markup differs from page markup").toBe(true);
       expect(drawn.answer?.avisos).toEqual(page.rawWarnings);

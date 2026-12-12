@@ -298,6 +298,7 @@ Plot.plot({
     label: "ventas",
     tickFormat: new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format
   },
+  y: { label: "Frecuencia" },
   marks: [
     Plot.rectY(datos, Plot.binX({ y: "count" }, {
       x: "ventas",
@@ -323,6 +324,7 @@ Plot.plot({
     tickFormat: new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
       .format
   },
+  y: { label: "Frecuencia" },
   marks: [
     Plot.rectY(filas, Plot.binX({ y: "count" }, {
       x: "marca",
@@ -635,7 +637,7 @@ Plot.plot({
       .filter((d, i, a) => i % Math.ceil(a.length / Math.floor((width - 74) / 48)) === 0)
   },
   y: { label: null },
-  color: { zero: true, scheme: "blues", legend: true, label: "count" },
+  color: { zero: true, scheme: "blues", legend: true, label: "Conteo" },
   marks: [
     Plot.cell(datos, Plot.group({ fill: "count" }, {
       x: "dia",

@@ -47,7 +47,7 @@ export function emitHistogram(c: EmitCtx): PlotParts {
     x,
     y: stray
       ? obj([e("label", k(c, "y")), e("tickFormat", h("formatoDeEje", k(c, "y"), arrayRef(c, "y")))])
-      : undefined,
+      : obj([e("label", s("Frecuencia"))]),
     marks,
   };
 }

@@ -78,7 +78,7 @@ describe("heatmap", () => {
 
   it("without a colour column counts the rows", () => {
     const code = flat("heatmap", heatmap);
-    expect(code).toContain('color: { zero: true, scheme: "blues", legend: true, label: "count" }');
+    expect(code).toContain('color: { zero: true, scheme: "blues", legend: true, label: "Conteo" }');
     expect(code).toContain('Plot.cell(datos, Plot.group({ fill: "count" }, { x: "estado", y: "region", inset: 0.5, sort: { y: "fill" } }))');
   });
 
