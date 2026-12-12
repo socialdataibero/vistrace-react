@@ -128,4 +128,26 @@ describe("TablePreview tooltips (no native title)", () => {
     expect(container.querySelectorAll("td [title]")).toHaveLength(0);
     expect(document.querySelectorAll(".vt-tooltip")).toHaveLength(0);
   });
+
+  it("opens no bubble over a data cell and gives the body no tooltip wiring", () => {
+    vi.useFakeTimers();
+    const { container } = render(<TablePreview result={makeResult(8)} />);
+    const cells = Array.from(container.querySelectorAll("tbody td"));
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      fireEvent.pointerEnter(cell, { pointerType: "mouse" });
+      act(() => vi.advanceTimersByTime(150));
+      expect(document.querySelector(".vt-tooltip")).toBeNull();
+    }
+    expect(container.querySelectorAll("tbody [aria-label], tbody [aria-describedby]")).toHaveLength(0);
+  });
+
+  it("keeps the full value and its count in a frequent-value chip's accessible text", () => {
+    const result = makeResult(2);
+    result.rows = [{ id: 1, name: "una cadena bastante larga" }, { id: 2, name: "una cadena bastante larga" }];
+    const { container } = render(<TablePreview result={result} />);
+    const chip = container.querySelector(".preview-chip") as HTMLElement;
+    expect(chip).toHaveTextContent("una cadena bastante larga: 2");
+    expect(chip.querySelector("[aria-hidden='true']")?.textContent).toBe("una cadena bas");
+  });
 });

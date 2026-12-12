@@ -314,7 +314,10 @@ export default function TablePreview({
                                   <div className="preview-chip-row">
                                     {topN.map((c) => (
                                       <Tooltip key={c.label} label={`${c.label}: ${c.count}`}>
-                                        <span className="preview-chip">{c.label.slice(0, 14)}</span>
+                                        <span className="preview-chip">
+                                          <span aria-hidden="true">{c.label.slice(0, 14)}</span>
+                                          <span className="sr-only">{`${c.label}: ${c.count}`}</span>
+                                        </span>
                                       </Tooltip>
                                     ))}
                                     {distinctCount > topN.length && (
