@@ -5,9 +5,12 @@ import { contrastRatio } from "@/lib/colorContrast";
 
 const css = readFileSync(path.resolve(__dirname, "tokens.css"), "utf8");
 
+// The values of the default look: everything before the greyscale theme block (theme-mono.test.ts reads that one).
+const defaultCss = css.slice(0, css.indexOf(':root[data-vt-theme="mono"]'));
+
 function readTokens(): Record<string, string> {
   const tokens: Record<string, string> = {};
-  for (const match of css.matchAll(/--vt-([a-z0-9-]+):\s*(#[0-9a-f]{3,6})\s*;/gi)) {
+  for (const match of defaultCss.matchAll(/--vt-([a-z0-9-]+):\s*(#[0-9a-f]{3,6})\s*;/gi)) {
     tokens[match[1]] = match[2];
   }
   return tokens;

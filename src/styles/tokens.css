@@ -124,6 +124,76 @@
   --vt-target-min: 24px;
 }
 
+/*
+ * Tema en escala de grises («como la figura del menú»: la barra inferior, con tarjetas blancas, íconos y etiquetas
+ * gris pizarra y bordes finos). Solo actúa con data-vt-theme="mono" en <html> (src/lib/uiTheme.ts; viene encendido
+ * y se apaga en «Estilo» → «Apariencia»); sin el atributo la app se ve exactamente como antes. Aquí van SOLO los
+ * valores de los tokens; las reglas de globals.css que hay que pisar están en a11y.css, sección 5.
+ *
+ * Pasa a blanco, negro y grises lo que NO está elegido: el acento verde azulado (botones de acción, enlaces, fondos
+ * suaves, campo enfocado, pista del indicador de carga, globo del usuario), las etiquetas teñidas, la tarjeta de
+ * geometría, los enlaces con color propio, el color del asistente, la conexión en borrador y la insignia de cada
+ * tipo de paso (--vt-step-<tipo>, que lee getNodeHeaderColor en src/lib/nodeColors.ts).
+ *
+ * Conserva su color, a propósito (theme-mono.test.ts lo vigila; no se definen aquí):
+ *   - Lo ELEGIDO: --vt-chosen-* (página actual, pestaña elegida, mosaico del tipo de gráfica, botón de alternar o
+ *     segmentado elegido, herramienta activa, conexión elegida, casillas marcadas) y --vt-chart-icon-*, más el
+ *     contorno del paso elegido y el marco elegido (globals.css, que esta hoja no toca).
+ *   - Lo que avisa: --vt-danger-*, --vt-warning-*, --vt-success-ink, --vt-info-*, el anillo de foco (--vt-focus) y
+ *     --vt-on-inverse.
+ *   - Todo lo que se dibuja dentro de una gráfica, el logo y el degradado de las páginas de entrada y las pantallas
+ *     de src/app/page.tsx.
+ *
+ * Todo valor es de la escala pizarra que ya usa la barra inferior (o blanco). Contrastes WCAG sobre la superficie
+ * donde va cada color.
+ */
+:root[data-vt-theme="mono"] {
+  /* Acento → pizarra oscuro */
+  --vt-accent-ink: #0f172a; /* texto: 17.9:1 sobre #ffffff, 16.3:1 sobre #f1f5f9 */
+  --vt-accent-strong: #0f172a; /* relleno bajo texto blanco: 17.9:1 */
+  --vt-accent-strong-hover: #334155; /* relleno bajo texto blanco: 10.4:1; como texto 9.5:1 sobre #f1f5f9 */
+  --vt-accent-soft: #e2e8f0; /* relleno decorativo bajo texto --vt-ink #1e293b: 11.9:1 */
+  --vt-accent-faint: #f8fafc; /* relleno bajo texto --vt-accent-badge-ink: 9.9:1 */
+  --vt-accent-brand: #475569; /* borde de campo enfocado en entrar y en el perfil: 7.6:1 sobre #ffffff */
+  --vt-accent-track: #e2e8f0; /* pista decorativa del indicador de carga */
+  --vt-accent-badge-ink: #334155; /* texto: 10.4:1 sobre #ffffff, 9.9:1 sobre #f8fafc */
+  --vt-accent-link-hover: #334155; /* texto: 10.4:1 sobre #ffffff */
+  --vt-ai-ink: #334155; /* texto: 10.4:1 sobre #ffffff, 9.5:1 sobre #f1f5f9 */
+  /* Conexión en borrador */
+  --vt-edge-draft: #334155; /* gráfico: 9.2:1 sobre el lienzo #f0f2f5 */
+  /* Etiquetas decorativas */
+  --vt-tag-1-soft: #f1f5f9; /* fondo de --vt-tag-1-ink: 9.5:1 */
+  --vt-tag-1-ink: #334155;
+  --vt-tag-2-soft: #f1f5f9;
+  --vt-tag-2-ink: #334155;
+  --vt-tag-3-soft: #f1f5f9;
+  --vt-tag-3-ink: #334155;
+  --vt-tag-4-soft: #f1f5f9;
+  --vt-tag-4-ink: #334155;
+  /* Tarjeta de geometría */
+  --vt-geo-soft: #f8fafc; /* fondo de --vt-geo-ink: 14.0:1 (de --vt-geo-ink-strong: 17.1:1) */
+  --vt-geo-ink: #1e293b; /* texto: 14.6:1 sobre #ffffff */
+  --vt-geo-ink-strong: #0f172a; /* texto: 17.1:1 sobre #f8fafc */
+  --vt-geo-border: #94a3b8; /* borde decorativo: 2.6:1 sobre #ffffff (como el esmeralda de hoy) */
+  --vt-geo-strong: #1e293b; /* relleno bajo texto blanco: 14.6:1 */
+  /* Enlaces con color propio */
+  --vt-link-alt-ink: #0f172a; /* texto: 17.9:1 sobre #ffffff */
+  --vt-link-alt-ink-hover: #334155; /* texto: 10.4:1 sobre #ffffff */
+  --vt-link-run-ink: #0f172a; /* texto: 17.9:1 sobre #ffffff */
+  --vt-link-run-ink-hover: #334155; /* texto: 10.4:1 sobre #ffffff */
+  /* Insignia de cada tipo de paso (la lee getNodeHeaderColor) — bajo texto blanco: 10.4:1 */
+  --vt-step-from: #334155;
+  --vt-step-sql: #334155;
+  --vt-step-chart: #334155;
+  --vt-step-join: #334155;
+  --vt-step-group: #334155;
+  --vt-step-table: #334155;
+  --vt-step-distinct: #334155;
+  --vt-step-javascript: #334155;
+  --vt-step-controls: #334155;
+  --vt-step-default: #334155;
+}
+
 @theme inline {
   --color-ink: var(--vt-ink);
   --color-ink-secondary: var(--vt-ink-secondary);
