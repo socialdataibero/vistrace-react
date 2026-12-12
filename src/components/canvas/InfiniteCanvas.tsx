@@ -53,6 +53,8 @@ const DEFAULT_MIN_NODE_WIDTH = 260;
 const DRAWN_MIN_NODE_WIDTH = 300;
 /** Wait before announcing a keyboard resize, so a held key is announced once, with the final size. */
 const RESIZE_ANNOUNCE_DELAY_MS = 400;
+/** How long the «link copied» note stays on screen. */
+const LINK_NOTICE_MS = 2500;
 
 function getNodeWidth(type: string): number {
   return getCanvasNodeWidth(type as NodeType);
@@ -407,11 +409,35 @@ export default function InfiniteCanvas({
     }),
   [nodePositions, nodeSizes, visibleNodes]);
 
+  // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
+  // how a screen reader hears that the key press or menu item did something).
+  // The token makes a repeated message (same connection removed, restored by undo and removed again) a new node.
+  const [announcement, setAnnouncement] = useState({ token: 0, text: "" });
+
+  const announce = useCallback((text: string) => {
+    setAnnouncement((current) => ({ token: current.token + 1, text }));
+  }, []);
+
+  // «Copiar enlace…» has no other sign that it worked: a short note on screen, and the live region.
+  const [linkNotice, setLinkNotice] = useState<{ token: number; text: string } | null>(null);
+  const linkNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (linkNoticeTimerRef.current) clearTimeout(linkNoticeTimerRef.current);
+  }, []);
+  const handleLinkCopied = useCallback((presentation: boolean) => {
+    const text = t(presentation ? "canvas.share.presentationLinkCopied" : "canvas.share.linkCopied");
+    announce(text);
+    setLinkNotice((current) => ({ token: (current?.token ?? 0) + 1, text }));
+    if (linkNoticeTimerRef.current) clearTimeout(linkNoticeTimerRef.current);
+    linkNoticeTimerRef.current = setTimeout(() => setLinkNotice(null), LINK_NOTICE_MS);
+  }, [announce]);
+
   const { copyFrameLink, copyNodeLink } = useCanvasShareLinks({
     currentPageId,
     visibleNodes,
     getFrameById: getFrameRect,
     persistCanvasStateNow,
+    onCopied: handleLinkCopied,
   });
   const {
     handleCopySelection,
@@ -445,16 +471,8 @@ export default function InfiniteCanvas({
     menuReturnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
   }, [menuOpen]);
 
-  // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
-  // how a screen reader hears that the key press or menu item did something).
-  // The token makes a repeated message (same connection removed, restored by undo and removed again) a new node.
-  const [announcement, setAnnouncement] = useState({ token: 0, text: "" });
   // Where EdgeRenderer draws the connections' hit paths: above the frames, under the steps.
   const [edgeHitHost, setEdgeHitHost] = useState<HTMLDivElement | null>(null);
-
-  const announce = useCallback((text: string) => {
-    setAnnouncement((current) => ({ token: current.token + 1, text }));
-  }, []);
 
   // Every way of deleting steps ends here (step "Acciones" menu, context menu, Delete key), so this is
   // the one place that keeps focus off <body> when the step that owns focus goes away.
@@ -994,6 +1012,14 @@ export default function InfiniteCanvas({
         onCloseMenus={closeMenus}
       />
 
+      {linkNotice ? (
+        <p
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-md bg-surface px-3 py-1 text-xs text-success-ink shadow-sm"
+        >
+          {linkNotice.text}
+        </p>
+      ) : null}
       <p role="status" aria-live="polite" className="sr-only"><span key={announcement.token}>{announcement.text}</span></p>
     </div>
   );

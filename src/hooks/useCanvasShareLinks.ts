@@ -8,6 +8,8 @@ interface UseCanvasShareLinksParams {
   visibleNodes: Record<string, DAGNode>;
   getFrameById: (frameId: string) => CanvasFrame | null;
   persistCanvasStateNow?: () => void;
+  /** Called once the link is on the clipboard (nothing else on screen says so). */
+  onCopied?: (presentation: boolean) => void;
 }
 
 export function useCanvasShareLinks({
@@ -15,6 +17,7 @@ export function useCanvasShareLinks({
   visibleNodes,
   getFrameById,
   persistCanvasStateNow,
+  onCopied,
 }: UseCanvasShareLinksParams) {
   const copyFrameLink = useCallback(async (frameId: string, presentation = false) => {
     persistCanvasStateNow?.();
@@ -28,7 +31,8 @@ export function useCanvasShareLinks({
     }
 
     await navigator.clipboard?.writeText(url.toString());
-  }, [currentPageId, getFrameById, persistCanvasStateNow]);
+    onCopied?.(presentation);
+  }, [currentPageId, getFrameById, onCopied, persistCanvasStateNow]);
 
   const copyNodeLink = useCallback(async (nodeIds: string[], presentation = false) => {
     const scopedNodeIds = Array.from(new Set(nodeIds)).filter((nodeId) => Boolean(visibleNodes[nodeId]));
@@ -44,7 +48,8 @@ export function useCanvasShareLinks({
     }
 
     await navigator.clipboard?.writeText(url.toString());
-  }, [currentPageId, persistCanvasStateNow, visibleNodes]);
+    onCopied?.(presentation);
+  }, [currentPageId, onCopied, persistCanvasStateNow, visibleNodes]);
 
   return {
     copyFrameLink,

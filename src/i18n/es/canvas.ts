@@ -61,6 +61,10 @@ export const canvas = {
     minWidth: "«{name}» ya tiene el ancho mínimo: {width}.",
     minHeight: "«{name}» ya tiene el alto mínimo: {height}.",
   },
+  share: {
+    linkCopied: "Se copió el enlace.",
+    presentationLinkCopied: "Se copió el enlace de presentación.",
+  },
   selection: {
     pinned: "«{name}» quedó marcado. Ve a otro paso con Tab y pulsa Mayús + Espacio para agregarlo a la selección.",
     added: {

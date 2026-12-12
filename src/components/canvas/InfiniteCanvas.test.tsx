@@ -762,3 +762,19 @@ describe("InfiniteCanvas — Shift+click on a step header", () => {
     expect(isSelected("bbbbb-2")).toBe(false);
   });
 });
+
+describe("InfiniteCanvas — «Copiar enlace…» says it worked", () => {
+  it("shows and announces that the link was copied, and the note goes away", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderCanvas();
+    focusStep("aaaaa-1");
+    fireEvent.contextMenu(stepRoot("aaaaa-1")!);
+    fireEvent.click(screen.getByRole("menuitem", { name: t("canvas.contextMenu.linkNode") }));
+    await act(async () => { await Promise.resolve(); });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText(t("canvas.share.linkCopied"))).toHaveLength(2);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 2600)); });
+    expect(screen.getAllByText(t("canvas.share.linkCopied"))).toHaveLength(1);
+  });
+});
