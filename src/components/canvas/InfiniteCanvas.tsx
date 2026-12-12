@@ -750,7 +750,8 @@ export default function InfiniteCanvas({
     const element = canvasRef.current?.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
     const stored = nodeSizes[nodeId];
     const current = {
-      width: stored?.width ?? (element?.offsetWidth || getNodeWidth(node.type)),
+      // A width stored under 300 (the mouse allows 260) is still drawn 300 wide: start from what shows.
+      width: Math.max(stored?.width ?? (element?.offsetWidth || getNodeWidth(node.type)), DRAWN_MIN_NODE_WIDTH),
       height: stored?.height ?? (element?.offsetHeight || getNodeHeight(node.type)),
     };
     const next = resizeNodeBy({

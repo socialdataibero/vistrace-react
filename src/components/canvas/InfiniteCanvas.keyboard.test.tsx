@@ -399,6 +399,32 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
     expect(status()).toBe(t("canvas.resize.minWidth", { name: NAME(A), width: 300 }));
   });
 
+  it("a width stored under 300 (left by the mouse) counts as the 300 the step shows", () => {
+    vi.useFakeTimers();
+    const { onNodeResize } = renderCanvas(undefined, [], { nodeSizes: { [A]: { width: 260, height: 400 } } });
+    focusStep(A);
+    press(A, "ArrowLeft");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.minWidth", { name: NAME(A), width: 300 }));
+    press(A, "ArrowRight");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 320, height: 400 });
+  });
+
+  it("a step narrower than the minimum of its type says the width it has, not the minimum", () => {
+    vi.useFakeTimers();
+    const { onNodeResize } = renderCanvas([{ id: A, type: "chart" }], [], { nodeSizes: { [A]: { width: 500, height: 500 } } });
+    focusStep(A);
+    press(A, "ArrowLeft");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(status()).toBe(t("canvas.resize.minWidth", { name: NAME(A, "chart"), width: 500 }));
+  });
+
   it("a step shorter than the minimum height says the height it has", () => {
     vi.useFakeTimers();
     const { onNodeResize } = renderCanvas();
