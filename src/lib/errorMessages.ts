@@ -418,13 +418,15 @@ const RULES: Rule[] = [
           hint: msg("errors.syntax.incompleteHint"),
         }
       : null,
-  (text) => {
+  (text, _ctx, raw) => {
     const match = /syntax error at or near "(.+?)"/i.exec(text);
     if (match) {
+      // The server puts the step's internal id where the person wrote «input»; name what they wrote.
+      const written = /syntax error at or near "+_node_[0-9a-zA-Z-]+/i.test(raw) ? "input" : match[1];
       return {
         kind: "syntax",
         title: msg("errors.syntax.title"),
-        detail: msg("errors.syntax.detail", { token: match[1] }),
+        detail: msg("errors.syntax.detail", { token: written }),
         hint: msg("errors.syntax.hint"),
       };
     }

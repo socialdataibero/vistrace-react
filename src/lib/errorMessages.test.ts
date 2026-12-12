@@ -378,6 +378,11 @@ describe("humanizeError — misspelled first word in a SQL step with an input", 
     expect(human.detail).toBe(t("errors.syntax.detail", { token: "input" }));
   });
 
+  it("names «input» when the server points at the step's internal id", () => {
+    const human = humanizeError(server('"_node_ab12cd"'), ctx("SELECT * FRM input"));
+    expect(human.detail).toBe(t("errors.syntax.detail", { token: "input" }));
+  });
+
   it("keeps the syntax message when the query text is not known", () => {
     expect(humanizeError(server("SELEC")).title).toBe(t("errors.syntax.title"));
     expect(humanizeError(server("SELEC"), { nodeType: "sql" }).title).toBe(t("errors.syntax.title"));
