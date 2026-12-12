@@ -387,6 +387,12 @@ describe("CodeChartStep what is drawn", () => {
     expect(screen.getByRole("status").textContent).toContain(t("charts.warnings.title"));
   });
 
+  it("words an unknown warning without the Datos tab", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "drawn", warnings: ["Some warning from Plot"] });
+    expect(screen.getByRole("status").textContent).toContain(t("charts.warnings.otherCode"));
+  });
+
   it("the warnings stay while the next drawing is computed over the previous one", () => {
     render(<CodeChartStep node={node({ customCode: "x()" })} />);
     emit({ phase: "drawn", warnings: ["Some warning from Plot"] });

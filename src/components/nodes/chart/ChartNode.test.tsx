@@ -427,6 +427,15 @@ describe("ChartNode code tab", () => {
     expect(screen.getByRole("status").textContent).toContain(t("charts.warnings.title"));
   });
 
+  it("words an unknown warning of the code step without the Datos tab", () => {
+    const { container } = render(<ChartNodeBody node={node({ customEnabled: true, customCode: "x()" })} />);
+    const iframe = sandboxFrame(container);
+    fromSandbox(iframe, { tipo: "dibujada", id: handshake(iframe), marco: {}, avisos: ["Some warning from Plot"] });
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain(t("charts.warnings.otherCode"));
+    expect(status.textContent).not.toContain(t("charts.warnings.other"));
+  });
+
   /** The element whose own text is exactly `text`, checked to be visible without opening anything. */
   const visibleText = (root: HTMLElement, text: string) => {
     const match = Array.from(root.querySelectorAll("*")).find((element) => element.textContent === text && element.children.length === 0) as HTMLElement | undefined;
