@@ -38,6 +38,17 @@ interface ToolbarGroup {
  * Bottom bar to add steps. WAI-ARIA toolbar: one Tab stop, arrows / Home / End move between buttons.
  * Group labels become visually hidden (still announced) when the bar does not fit with them.
  */
+/**
+ * Up to this many hidden pixels on a side the bar shows no fade: the panel and group padding at the edge
+ * (about 17 px) plus a sliver of a button. Fading that little would dim a button that is almost whole.
+ */
+const TOOLBAR_FADE_MIN_HIDDEN = 24;
+
+function hiddenCue(hidden: number): number {
+  const px = Math.round(hidden);
+  return px > TOOLBAR_FADE_MIN_HIDDEN ? px : 0;
+}
+
 export default function Toolbar({ onAddNode, ai }: Props) {
   const toggleStylePanel = useUIStore((s) => s.toggleStylePanel);
   const toggleAIPanel = useUIStore((s) => s.toggleAIPanel);
@@ -46,7 +57,7 @@ export default function Toolbar({ onAddNode, ai }: Props) {
   const idPrefix = useId();
   const [activeIndex, setActiveIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState({ start: false, end: false });
+  const [more, setMore] = useState({ start: 0, end: 0 });
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const aiDescriptionId = `${idPrefix}-ai-status`;
   const aiDescription =
@@ -58,12 +69,15 @@ export default function Toolbar({ onAddNode, ai }: Props) {
           ? t("toolbar.aiAssistantUnread")
           : null;
 
-  /** Which sides still hide buttons: the bar fades there (src/styles/canvas-chrome.css) so it does not look cut. */
+  /**
+   * Pixels each side still hides, or 0 when that side shows no cue: the bar fades there
+   * (src/styles/canvas-chrome.css) so it does not look cut, never wider than what is hidden.
+   */
   const updateMore = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
-    const start = el.scrollLeft > 1;
-    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    const start = hiddenCue(el.scrollLeft);
+    const end = hiddenCue(el.scrollWidth - el.clientWidth - el.scrollLeft);
     setMore((current) => (current.start === start && current.end === end ? current : { start, end }));
   }, []);
 
@@ -162,9 +176,15 @@ export default function Toolbar({ onAddNode, ai }: Props) {
       // clicks, drags, wheel and pinch reach the canvas. Inline so no unlayered chrome rule overrides it.
       ref={scrollerRef}
       className="toolbar-scroll @container w-full max-w-full overflow-x-auto [scrollbar-width:thin]"
-      data-more-start={more.start || undefined}
-      data-more-end={more.end || undefined}
-      style={{ pointerEvents: "none" }}
+      data-more-start={more.start > 0 || undefined}
+      data-more-end={more.end > 0 || undefined}
+      style={
+        {
+          pointerEvents: "none",
+          "--toolbar-hidden-start": `${more.start}px`,
+          "--toolbar-hidden-end": `${more.end}px`,
+        } as React.CSSProperties
+      }
       onScroll={updateMore}
       onKeyDown={handleKeyDown}
     >

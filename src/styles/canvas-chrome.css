@@ -201,33 +201,37 @@
    solo quita el desplazamiento suave. */
 .toolbar-scroll {
   --toolbar-fade: 28px;
+  /* Cada lado se desvanece a lo sumo lo que oculta (Toolbar.tsx pone --toolbar-hidden-start / -end en
+     píxeles y no marca el lado si oculta 24 px o menos): si sobra poco, el último botón no se ve apagado. */
+  --toolbar-fade-start: min(var(--toolbar-hidden-start, 0px), var(--toolbar-fade));
+  --toolbar-fade-end: min(var(--toolbar-hidden-end, 0px), var(--toolbar-fade));
   /* Al recorrer con el foco, el botón enfocado queda fuera de la franja desvanecida. */
   scroll-padding-inline: var(--toolbar-fade);
 }
 
 .toolbar-scroll[data-more-end] {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade)), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade)), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade-end)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade-end)), transparent);
 }
 
 .toolbar-scroll[data-more-start] {
-  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade)), transparent);
-  mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade)), transparent);
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade-start)), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade-start)), transparent);
 }
 
 .toolbar-scroll[data-more-start][data-more-end] {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--toolbar-fade),
-    #000 calc(100% - var(--toolbar-fade)),
+    #000 var(--toolbar-fade-start),
+    #000 calc(100% - var(--toolbar-fade-end)),
     transparent
   );
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--toolbar-fade),
-    #000 calc(100% - var(--toolbar-fade)),
+    #000 var(--toolbar-fade-start),
+    #000 calc(100% - var(--toolbar-fade-end)),
     transparent
   );
 }

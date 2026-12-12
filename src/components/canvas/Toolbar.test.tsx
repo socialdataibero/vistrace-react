@@ -242,6 +242,37 @@ describe("Toolbar", () => {
       expect(toolbar).not.toHaveAttribute("data-more-end");
     });
 
+    it("passes the hidden pixels of each side so the fade is never wider than what is hidden", () => {
+      mockSizes(400, 900);
+      const { toolbar } = renderToolbar();
+      toolbar.scrollLeft = 460;
+      fireEvent.scroll(toolbar);
+      expect(toolbar.style.getPropertyValue("--toolbar-hidden-start")).toBe("460px");
+      expect(toolbar.style.getPropertyValue("--toolbar-hidden-end")).toBe("40px");
+      const css = readFileSync(path.resolve(__dirname, "../../styles/canvas-chrome.css"), "utf8");
+      expect(css).toContain("--toolbar-fade-end: min(var(--toolbar-hidden-end, 0px), var(--toolbar-fade))");
+      expect(css).toContain("--toolbar-fade-start: min(var(--toolbar-hidden-start, 0px), var(--toolbar-fade))");
+      expect(css).toMatch(/\[data-more-end\] \{[^}]*calc\(100% - var\(--toolbar-fade-end\)\)/);
+    });
+
+    it("shows no fade when a side hides 24 px or less (a 1024 px window with the side panel open)", () => {
+      mockSizes(800, 820);
+      const { toolbar } = renderToolbar();
+      expect(toolbar).not.toHaveAttribute("data-more-end");
+      expect(toolbar.style.getPropertyValue("--toolbar-hidden-end")).toBe("0px");
+      toolbar.scrollLeft = 20;
+      fireEvent.scroll(toolbar);
+      expect(toolbar).not.toHaveAttribute("data-more-start");
+      expect(toolbar).not.toHaveAttribute("data-more-end");
+    });
+
+    it("fades a side from 25 hidden pixels on", () => {
+      mockSizes(800, 825);
+      const { toolbar } = renderToolbar();
+      expect(toolbar).toHaveAttribute("data-more-end");
+      expect(toolbar.style.getPropertyValue("--toolbar-hidden-end")).toBe("25px");
+    });
+
     it("shows no mark when everything fits", () => {
       mockSizes(900, 900);
       const { toolbar } = renderToolbar();
