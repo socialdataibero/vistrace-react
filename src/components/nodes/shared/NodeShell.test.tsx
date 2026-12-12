@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { t } from "@/i18n";
 import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
+import axe from "axe-core";
 import NodeShell from "./NodeShell";
 
 vi.mock("@/stores/dagStore", () => ({
@@ -317,6 +318,7 @@ describe("NodeShell tooltips (no native title)", () => {
     expect(bubbleText()).toBe(t("nodes.shell.portOutput"));
     fireEvent.pointerDown(output);
     expect(bubbleText()).toBeNull();
+    fireEvent.pointerUp(output);
 
     const input = container.querySelector(".port.input") as HTMLElement;
     fireEvent.pointerEnter(input, { pointerType: "mouse" });
@@ -336,3 +338,39 @@ describe("NodeShell tooltips (no native title)", () => {
     expect(onPortDragStart).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("NodeShell ports and tooltips (review fixes)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("ports raise no axe violation (no aria-label on a role-less div)", async () => {
+    const { container } = renderShell({ showInputPort: true, showOutputPort: true });
+    const result = await axe.run(container, { runOnly: ["aria-prohibited-attr"] });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("opens no tooltip on a port while a pointer button is held (connection drag)", () => {
+    vi.useFakeTimers();
+    const { container } = renderShell({ showInputPort: true, showOutputPort: true });
+    const input = container.querySelector(".port.input") as HTMLElement;
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerEnter(input, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(300));
+    expect(document.querySelector(".vt-tooltip")).toBeNull();
+    fireEvent.pointerUp(document.body);
+    fireEvent.pointerLeave(input, { pointerType: "mouse" });
+    fireEvent.pointerEnter(input, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(300));
+    expect(document.querySelector(".vt-tooltip")).not.toBeNull();
+  });
+
+  it("a mousedown on the step-name bubble does not start dragging the step", () => {
+    vi.useFakeTimers();
+    const onDragStart = vi.fn();
+    const { container } = renderShell({ onDragStart });
+    fireEvent.pointerEnter(container.querySelector(".node-name") as HTMLElement, { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(150));
+    fireEvent.mouseDown(document.querySelector(".vt-tooltip") as HTMLElement);
+    expect(onDragStart).not.toHaveBeenCalled();
+  });
+});
+

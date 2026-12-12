@@ -20,6 +20,7 @@ import { getNodeTypeLabel } from "@/lib/utils";
 import { getNodeTypeIcon } from "@/lib/iconography";
 import { NodeConfig, NodeType } from "@/types/nodes";
 import NodeErrorNotice from "./NodeErrorNotice";
+import { usePointerHeld } from "./usePointerHeld";
 
 const RESIZE_DIRECTIONS: ResizeDirection[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
@@ -214,9 +215,13 @@ export default function NodeShell({
     };
   }, [optionsOpen]);
 
+  const pointerHeld = usePointerHeld();
+
   const handleHeaderMouseDown = (e: React.MouseEvent) => {
     if (presentationMode) return;
     const target = e.target as HTMLElement;
+    // A tooltip bubble lives in a portal, but React still bubbles its events through the header.
+    if (!e.currentTarget.contains(target)) return;
     if (target.closest("button, input, select, textarea")) return;
     onDragStart(e);
   };
@@ -297,9 +302,11 @@ export default function NodeShell({
               : t("nodes.shell.portInput")
           }
           placement="left"
+          disabled={pointerHeld}
         >
           <div
             className="port input"
+            aria-hidden="true"
             data-input-index={inputIndex}
             style={{
               background: headerColor,
@@ -311,9 +318,10 @@ export default function NodeShell({
 
       {/* Output port */}
       {showOutputPort && (
-        <Tooltip label={t("nodes.shell.portOutput")} placement="right">
+        <Tooltip label={t("nodes.shell.portOutput")} placement="right" disabled={pointerHeld}>
           <div
             className="port output"
+            aria-hidden="true"
             style={{ background: headerColor }}
             onMouseDown={(e) => {
               e.stopPropagation();
@@ -426,7 +434,7 @@ export default function NodeShell({
           )}
 
           {/* Node name */}
-          <Tooltip label={displayName}><span className="node-name">{displayName}</span></Tooltip>
+          <Tooltip label={displayName} disabled={pointerHeld}><span className="node-name">{displayName}</span></Tooltip>
 
           {/* Status */}
           {!presentationMode && status === "running" && (
