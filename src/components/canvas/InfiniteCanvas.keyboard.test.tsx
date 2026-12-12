@@ -628,6 +628,47 @@ describe("select several steps from the keyboard", () => {
     expect([A, C].map(isSelected)).toEqual([true, true]);
   });
 
+  /** Click on A, Shift+click on B and C, then Shift+click on C again: A and B stay selected, focus stays on C. */
+  const shiftClickOutOfSelection = () => {
+    fireEvent.click(stepRoot(A));
+    fireEvent.click(stepRoot(B), { shiftKey: true });
+    fireEvent.click(stepRoot(C), { shiftKey: true });
+    // A pointer press focuses the step without selecting it (that is the click's job).
+    fireEvent.mouseDown(stepRoot(C));
+    act(() => stepRoot(C).focus());
+    fireEvent.click(stepRoot(C), { shiftKey: true });
+    expect(selected()).toEqual([true, true, false]);
+    expect(document.activeElement).toBe(stepRoot(C));
+  };
+
+  it("Ctrl/⌘+D duplicates the selection, not the step just taken out of it with Shift+click", () => {
+    renderCanvas();
+    shiftClickOutOfSelection();
+    fireEvent.keyDown(stepRoot(C), { key: "d", ctrlKey: true });
+    expect(Object.keys(dagStoreApi.getState().nodes)).toHaveLength(5);
+  });
+
+  it("Ctrl/⌘+C copies the selection, not the step just taken out of it with Shift+click", async () => {
+    renderCanvas();
+    shiftClickOutOfSelection();
+    fireEvent.keyDown(stepRoot(C), { key: "c", ctrlKey: true });
+    await act(async () => {});
+    fireEvent.keyDown(stepRoot(C), { key: "v", ctrlKey: true });
+    await act(async () => {});
+    expect(Object.keys(dagStoreApi.getState().nodes)).toHaveLength(5);
+  });
+
+  it("with nothing selected, Ctrl/⌘+D duplicates the focused step", () => {
+    renderCanvas();
+    focusStep(B);
+    const { result, unmount } = renderHook(() => useUIStore((state) => state));
+    act(() => result.current.setSelectedNode(null));
+    unmount();
+    expect(selected()).toEqual([false, false, false]);
+    fireEvent.keyDown(stepRoot(B), { key: "d", ctrlKey: true });
+    expect(Object.keys(dagStoreApi.getState().nodes)).toHaveLength(4);
+  });
+
   it("resizing acts on the focused step only, also inside a selection of several", () => {
     const { onNodeResize } = renderCanvas();
     focusStep(A);

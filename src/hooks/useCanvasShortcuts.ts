@@ -228,7 +228,7 @@ export function useCanvasShortcuts({
       const focusedStep = onCanvas && target instanceof Element ? target.closest<HTMLElement>("[data-node-id]") : null;
       const focusedStepId =
         focusedStep && canvas?.contains(focusedStep) ? focusedStep.getAttribute("data-node-id") : null;
-      // Delete, the arrows, Ctrl/⌘+C and Ctrl/⌘+D share this scope. A selection built with the keyboard wins
+      // Delete and the arrows use this scope (Ctrl/⌘+C and Ctrl/⌘+D, when nothing is selected). A selection built with the keyboard wins
       // over the focused step, so a step that only has focus (or was just taken out) is never the one acted on.
       const keyScope = () =>
         focusedStepId && !isKeyboardSelectionKept?.() ? getSelectionScope(focusedStepId) : getSelectionScope();
@@ -369,7 +369,10 @@ export function useCanvasShortcuts({
 
       if (!isEditing && (e.metaKey || e.ctrlKey) && !e.altKey) {
         const key = e.key.toLowerCase();
-        const scope = keyScope();
+        // Copy and duplicate always take the selection (Shift+click can leave focus on a step just taken
+        // out of it); only with nothing selected do they take the focused step.
+        const selection = getSelectionScope();
+        const scope = selection.length > 0 ? selection : keyScope();
 
         // Only with focus on the canvas: anywhere else Ctrl/⌘+A keeps what the browser does with it.
         if (key === "a" && onCanvas && !e.shiftKey && selectAllSteps) {
