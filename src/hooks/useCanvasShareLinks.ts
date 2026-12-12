@@ -30,7 +30,9 @@ export function useCanvasShareLinks({
       url.searchParams.set("mode", "present");
     }
 
-    await navigator.clipboard?.writeText(url.toString());
+    // Without a clipboard (a page served over http outside localhost) nothing was copied: say nothing.
+    if (!navigator.clipboard) return;
+    await navigator.clipboard.writeText(url.toString());
     onCopied?.(presentation);
   }, [currentPageId, getFrameById, onCopied, persistCanvasStateNow]);
 
@@ -47,7 +49,9 @@ export function useCanvasShareLinks({
       url.searchParams.set("mode", "present");
     }
 
-    await navigator.clipboard?.writeText(url.toString());
+    // Without a clipboard (a page served over http outside localhost) nothing was copied: say nothing.
+    if (!navigator.clipboard) return;
+    await navigator.clipboard.writeText(url.toString());
     onCopied?.(presentation);
   }, [currentPageId, onCopied, persistCanvasStateNow, visibleNodes]);
 
