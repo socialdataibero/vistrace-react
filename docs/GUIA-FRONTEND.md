@@ -77,6 +77,7 @@ la rama base: es lo esperado.
 | 2026-12-07 | `src/stores/dagStore.ts` (y sus pruebas) | Las consultas de los pasos encadenados se arman como una sola lista `WITH` en lugar de anidarse. Antes cada paso envolvía la consulta completa del anterior y DuckDB 1.4 tardaba unas 3.5 veces más por cada nivel: en la app, una cadena de 12 pasos tardaba 60 s (43 s el último paso) y, como todas las cuentas comparten un DuckDB, dejaba sin SQL a todos mientras tanto; ahora tarda 4 s en total y 25 pasos tardan 5 s. Cada paso recuerda cómo se armó su consulta (fuera del estado del almacén, sin guardarse) y los pasos siguientes declaran cada ancestro una sola vez; lo recordado solo vale mientras su texto sea igual al `result.sql` del paso, así que tras «deshacer», al cargar un análisis o con un paso JavaScript se arma como antes. `result.sql` sigue siendo la consulta completa. Una «Consulta SQL» con entrada que empieza con `WITH`, que antes fallaba siempre, ahora se envuelve en una subconsulta. Autorizado por el dueño con «Sí, autorizo» a la pregunta «¿Autorizas cambiar dagStore.ts para que las cadenas largas de pasos no congelen la app?» | `c677bfc` |
 | 2026-12-08 | Repositorio `vistrace-server`: solo `src/modules/ai/**` (código, pruebas, `knowledge/` y `README.md` del módulo) | Para que el asistente pueda crear el paso «Crear gráfica desde código» y cambiar su código en el mismo paso. El módulo agrega a las instrucciones una guía de esas gráficas y un ejemplo de la casa, solo cuando el mensaje habla de gráficas o en la página ya hay una; extiende la herramienta del plan con `variant: "code"` y `replaces`; imprime el estado de dibujo y el código que manda la app; sube el límite de respuesta por defecto de Anthropic de 1400 a 4096 tokens; y una respuesta cortada por ese límite es un error cuando no se puede leer el plan o cuando el proveedor es Anthropic (con otro proveedor, un plan completo se acepta aunque la respuesta se haya cortado). Un mensaje ordinario lleva 406 caracteres más de instrucciones fijas y la misma herramienta de antes. No se tocaron el controlador, la guarda JWT, DuckDB ni otro módulo. Autorizado por el dueño el 2026-12-08 para este propósito. Detalle: sección «Gráficas desde código» de `src/modules/ai/README.md` del backend | `401f0a4`, `63d8c9a`, `9b35cd2` (en `vistrace-server`) |
 | 2026-12-10 | `src/app/globals.css` **sin editarlo**: sus reglas `.chart-type-btn`, `.chart-type-btn:hover` y `.chart-type-btn.selected` quedan sobrescritas desde `src/styles/a11y.css` | Aspecto «gris hasta elegir» de las fichas de la pestaña «Tipo» de «Crear gráfica»: blanca con borde gris y el ícono y el nombre en gris sin tocar; con el puntero o el foco de teclado el ícono pasa a color; la elegida lleva tinte claro, borde de color y nombre en negritas. Solo cambian colores y el grosor de letra de la elegida; tamaño, relleno, borde de 1.5px, radio y separación siguen saliendo de `globals.css`, y la ficha que no se puede elegir conserva sus reglas. Las negritas ensanchan el nombre: con la cuadrícula de 243 px (barras de desplazamiento superpuestas) ninguna fila cambia, pero con 236 px o menos (una barra clásica de 7 px o más) «Caja y bigotes» y, con 234 px o menos, «Mapa de calor» pasan a dos renglones al elegirlas y su fila crece de 46 a 57.5 px. Decisión del dueño del 2026-12-10, que eligió este aspecto sabiendo que significa sobrescribir esas reglas desde otra hoja. Detalle en «Íconos y fichas de tipo de gráfica» (§3) | `04b007c` |
+| 2026-12-12 | `src/app/globals.css` **sin editarlo**: sus reglas `.canvas-frame`, `.port:hover`, `.preview-chip`, `.category-chip`, `.mini-sparkline .bar`, `.col-type-*` y las variables `--accent`, `--accent-hover` y `--accent-light` quedan sobrescritas desde `src/styles/a11y.css` (sección 5), solo con `data-vt-theme="mono"` | Tema en escala de grises (M1–M3, M12, M14, M16–M19; ver «Tema en escala de grises», §3). Ninguna regla toca lo elegido ni lo que avisa: el contorno del paso elegido, el marco elegido y el recuadro de selección no se redefinen. Autorizado por el dueño el 2026-12-12 («Sí, solo los grises») | `9d4a7ca` |
 
 > **Cuidado al editar `src/stores/**` o `src/engine/**` con la app abierta.** Mientras corre `npm run dev`,
 > cualquier cambio que haga reevaluar `dagStore.ts` (el propio archivo, el motor o algo que importen) recrea
@@ -150,8 +151,8 @@ heredado y después los archivos nuevos; así lo nuevo gana a lo heredado sin ed
 
 | Archivo | Para qué |
 |---|---|
-| `tokens.css` | **Único lugar para colores**, radios, sombras, capas (z-index) y medidas. Define variables `--vt-*` y las expone como utilidades de Tailwind (`text-ink-muted`, `bg-accent-strong`, `border-border-strong`, `bg-surface`…) |
-| `a11y.css` | Anillo de foco global, burbuja de los tooltips (`.vt-tooltip`), movimiento reducido, correcciones de contraste de reglas heredadas y el aspecto de las fichas de tipo de gráfica (sobrescribe `.chart-type-btn` de `globals.css` por decisión del dueño del 2026-12-10) |
+| `tokens.css` | **Único lugar para colores**, radios, sombras, capas (z-index) y medidas. Define variables `--vt-*` y las expone como utilidades de Tailwind (`text-ink-muted`, `bg-accent-strong`, `border-border-strong`, `bg-surface`…). Al final trae los valores del tema en escala de grises (`:root[data-vt-theme="mono"]`) |
+| `a11y.css` | Anillo de foco global, burbuja de los tooltips (`.vt-tooltip`), movimiento reducido, correcciones de contraste de reglas heredadas, el aspecto de las fichas de tipo de gráfica (sobrescribe `.chart-type-btn` de `globals.css` por decisión del dueño del 2026-12-10) y, en su sección 5, las reglas del tema en escala de grises que pisan estilos de `globals.css` |
 | `canvas-chrome.css` | Disposición del marco de la app: barra lateral, barra inferior (incluido su desvanecido al desplazarse, `.toolbar-scroll`) y reglas responsivas |
 | `index.css` | Entrada que ordena los anteriores |
 
@@ -161,6 +162,76 @@ corresponda (por eso el desvanecido de la barra inferior vive en `canvas-chrome.
 
 No redefinas en `tokens.css` las variables antiguas de `globals.css` (`--accent`, `--node-*`, `--port-color`,
 `--canvas-*`, `--warning`, `--edge-color`): las usan reglas protegidas.
+
+### Tema en escala de grises (`data-vt-theme="mono"`)
+
+Pedido del dueño: «está muy colorido todo»; la interfaz sin matices, en blanco, negro y grises, como la barra
+inferior (tarjetas blancas, íconos y etiquetas gris pizarra, bordes finos). Desde el 2026-12-12, «Sí, solo los grises».
+
+**Qué hace.** Con `data-vt-theme="mono"` en `<html>`, lo que **no está elegido** pasa a la escala pizarra: el acento
+verde azulado (botones de acción como «Ejecutar» y «Guardar», enlaces, fondos suaves, el globo del usuario, el campo
+enfocado de entrar y del perfil, el indicador de carga), la insignia de color de cada tipo de paso y sus puertos, las
+etiquetas teñidas (rol de columna, fuerza de una sugerencia, marcas de Ibero), la tarjeta de geometría, los enlaces
+con color propio («Ejecutar» del código, «+ Agregar resumen»), el color del asistente (✦, el punto de la barra), la
+conexión que se arrastra, los marcos del lienzo, las fichas y letras de las vistas previas y las barritas de la
+minigráfica.
+
+**Qué conserva su color:**
+
+- **Lo elegido.** La página actual, la pestaña elegida de un paso (`Usar filtros`/`Configurar`, `Tipo`/`Datos`/
+  `Opciones`/`Código`, las de la ayuda), el mosaico elegido del tipo de gráfica, los botones de alternar o
+  segmentados en estado elegido (`IconButton` con `pressed`, la sugerencia de unión elegida, el proveedor elegido
+  del asistente), la herramienta activa de los controles de zoom y el botón encendido de la barra inferior, la
+  conexión elegida, el contorno del paso elegido y el marco elegido, la columna ordenada y las casillas marcadas.
+  Sin relleno gris ni píldora oscura.
+- **Lo que avisa.** Error (rojo), aviso y «ejecutando» (ámbar), éxito (verde y los avisos de «cuenta creada» y
+  «guardado»), información, «Cerrar sesión» en rojo y el anillo azul del foco con teclado.
+- **Lo que se dibuja dentro de una gráfica**, el logo y el degradado de las pantallas de entrada y las pantallas de
+  `src/app/page.tsx`.
+
+**Cómo está hecho.** Un token por función, nunca un color nuevo en el componente:
+
+- `--vt-accent-*`, `--vt-tag-*`, `--vt-geo-*`, `--vt-link-*`, `--vt-ai-ink`, `--vt-edge-draft` y las insignias de
+  paso (`--vt-step-<tipo>`, que lee `getNodeHeaderColor` en `src/lib/nodeColors.ts`) son lo que el tema pasa a gris.
+  Sus valores por defecto repiten **exactamente** el color de la clase de Tailwind que reemplazaron (el OKLCH de
+  `node_modules/tailwindcss/theme.css`, no un hex aproximado), así que con el tema apagado no cambia ni una unidad
+  (`tokens.test.ts` compara cada valor con la paleta).
+- `--vt-chosen-ink`, `--vt-chosen-strong`, `--vt-chosen-strong-hover` y `--vt-chosen-soft` valen lo mismo que el
+  acento, pero **el tema nunca los redefine**. **Lo elegido usa `chosen-*` (`bg-chosen-soft`, `text-chosen-ink`,
+  `accent-chosen-strong`…); todo lo demás usa `accent-*`.** Si una pieza nueva muestra «esto es lo que elegiste», va
+  con `chosen-*`; si es un botón de acción, un enlace o un adorno, con `accent-*`.
+- Los valores del tema están al final de `tokens.css` (`:root[data-vt-theme="mono"]`) y las reglas que pisan estilos
+  de `globals.css`, en la sección 5 de `a11y.css`. No hay hoja nueva ni `@import` nuevo (Turbopack no recoge un CSS
+  importado nuevo sin borrar `.next`). Todo actúa solo con el atributo.
+- `theme-mono.test.ts` comprueba que todo valor del tema es de la escala pizarra, el contraste WCAG, que el tema no
+  redefine nada de `chosen-*`, de los estados ni de las fichas de tipo, y que cada regla de `a11y.css` está bajo el
+  atributo y no nombra `.selected` en positivo.
+
+**Viene encendido y se apaga en «Estilo».** El tema empieza **encendido** (`DEFAULT_UI_THEME = "mono"` en
+`src/lib/uiTheme.ts`). Para apagarlo: botón «Estilo» de la barra inferior → «Apariencia» → quitar la marca de
+«Escala de grises». La elección se guarda en el dispositivo (`vt-ui:theme`: `"mono"` o `"color"`; las demás pestañas
+la siguen). Para que **toda la app** arranque en color basta cambiar esa constante a `"color"`. Sin destello: el
+servidor escribe el atributo del valor por defecto y un script en `<head>` (`UI_THEME_BOOT_SCRIPT`) pone la elección
+guardada antes del primer pintado; `<html>` lleva `suppressHydrationWarning` solo por ese atributo.
+
+**Reglas que pisan estilos protegidos** (sección 5 de `a11y.css`; el dueño las aceptó con «Sí, solo los grises»; cada
+una actúa solo con el tema encendido y se quita sola si se rechaza):
+
+| # | Qué pasa a gris | Si se quita, se queda |
+|---|---|---|
+| M1 | `--accent` → `#475569`: puntos de «pensando» del asistente y barras de la minigráfica al pasar el ratón | verde azulado |
+| M2 | `--accent-hover` → `#1e293b`: texto al pasar el ratón por la barra de acciones del paso (y borde de la ficha de gráfica que no se puede elegir) | verde azulado |
+| M3 | `--accent-light` → `#f1f5f9`: fondo al pasar el ratón por esa barra | tinte verde azulado |
+| M12 | `.canvas-frame:not(.selected)`: borde de los marcos del lienzo | índigo |
+| M14 | `.port:hover`: halo al pasar el ratón por un puerto de conexión | azul |
+| M16 | `.preview-chip`: fichas de las vistas previas de tablas | verde azulado |
+| M17 | `.category-chip`: fichas de categoría de las vistas previas | tinte verde azulado |
+| M18 | `.mini-sparkline .bar`: barritas de la minigráfica de cada encabezado de columna | verde azulado |
+| M19 | `.col-type-*`: letras de tipo de columna (#, T, fecha, sí/no) y, con `filter: grayscale(1)`, el calendario de las fechas | azul, verde, violeta, ámbar y un calendario rojo |
+
+No existen M4, M5, M13 y M15 del piloto: ponían en gris el borde y el anillo del paso elegido, el marco elegido y el
+recuadro para elegir varios pasos arrastrando, y eso es justo lo que conserva el color. M20 (la barra de acciones
+del paso, por otro selector) sobraba: la cubren M2 y M3.
 
 ### Textos (`src/i18n`)
 
@@ -1070,6 +1141,8 @@ Algunas preferencias pertenecen al dispositivo y no a la cuenta, y deben sobrevi
 `vt-ui:chart-run:<id del paso>` (una gráfica con código empezó a dibujarse y no terminó; si sigue ahí al volver a
 abrir, la gráfica queda en pausa hasta que la persona pida dibujarla; `CHART_RUN_MARKER_PREFIX` en
 `chart/sandbox/CodeChartSurface.tsx`).
+`vt-ui:theme` (`"mono"` | `"color"`: la escala de grises o el aspecto de antes; `UI_THEME_STORAGE_KEY` en
+`src/lib/uiTheme.ts`; sin valor guardado manda `DEFAULT_UI_THEME`, que es `"mono"`).
 `vt-ui:chart-sandbox-quarantine` vive en `sessionStorage` (por pestaña, no por dispositivo): el fin de la
 cuarentena del sandbox de gráficas (`SANDBOX_QUARANTINE_KEY` en `chart/sandbox/sandboxQuarantine.ts`).
 
@@ -1083,7 +1156,8 @@ Por eso una preferencia de interfaz que deba conservarse **no** puede llamarse `
 
 | Quiero cambiar… | Dónde | Después |
 |---|---|---|
-| Un **color** de la interfaz | `src/styles/tokens.css` (y úsalo con su utilidad: `text-ink-muted`, `bg-accent-strong`…). Nunca escribas un hex en un componente | `npx vitest run src/styles/tokens.test.ts` comprueba el contraste |
+| Un **color** de la interfaz | `src/styles/tokens.css` (y úsalo con su utilidad: `text-ink-muted`, `bg-accent-strong`…). Nunca escribas un hex en un componente. Lo que muestra «esto es lo elegido» usa `chosen-*`, no `accent-*` (ver «Tema en escala de grises», §3) | `npx vitest run src/styles/tokens.test.ts src/styles/theme-mono.test.ts` comprueba el contraste y el tema gris |
+| Un **color del tema en escala de grises** o una regla que lo pisa | Los valores, al final de `src/styles/tokens.css` (`:root[data-vt-theme="mono"]`); las reglas de `globals.css` que hay que pisar, en la sección 5 de `src/styles/a11y.css`. El valor por defecto del tema, `DEFAULT_UI_THEME` en `src/lib/uiTheme.ts` | `npx vitest run src/styles/theme-mono.test.ts src/lib/uiTheme.test.ts` |
 | Un **texto** o un término del glosario | El archivo del área en `src/i18n/es/` (busca el texto actual). Para un término del glosario, cámbialo en todas las claves donde aparezca y en el glosario de `src/i18n/README.md` | `npx vitest run src/i18n` |
 | El **aspecto de un tipo de gráfica** | `src/components/nodes/chart/program/emit/*` para los 19 tipos directos; `chartTypes/<Familia>.ts` para el resto | Revisa la gráfica en el navegador, con datos reales |
 | El **color de una serie, las tintas, el tamaño de letra o los colores de mapa** de las gráficas | `src/components/nodes/chart/chartTheme.ts` (el color de una sola serie sale de `chartTheme.colors.base`, que `chartUtils.ts` exporta como `BASE_CHART_COLOR`). La paleta categórica y los esquemas secuenciales (`blues`, `greens`…) no están en el tema: los elige Plot o se fijan en `chartTypes/*` | Los colores de marcas deben llegar a 3:1 contra el fondo |
