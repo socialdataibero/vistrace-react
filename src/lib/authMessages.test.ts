@@ -13,6 +13,11 @@ describe("displayAuthError", () => {
   it("maps throttling", () => {
     expect(displayAuthError("ThrottlerException: Too Many Requests")).toMatch(/Demasiados intentos/);
   });
+  it("says in Spanish that there is no connection, in any browser's wording", () => {
+    for (const text of ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."]) {
+      expect(displayAuthError(text)).toBe("No hay conexión con el servidor. Revisa tu conexión a internet e inténtalo de nuevo.");
+    }
+  });
   it("handles joined arrays", () => {
     expect(displayAuthError("WRONG_PASSWORD,OTHER")).toBe("Usuario o contraseña incorrectos.");
   });
