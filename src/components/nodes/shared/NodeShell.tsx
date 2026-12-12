@@ -296,6 +296,7 @@ export default function NodeShell({
   return (
     <div
       data-node-id={nodeId}
+      data-collapsed={collapsed ? "true" : undefined}
       role="group"
       aria-label={rootLabel}
       aria-describedby={describeSelected ? selectedDescriptionId : undefined}

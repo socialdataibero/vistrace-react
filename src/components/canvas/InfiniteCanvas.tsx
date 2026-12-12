@@ -807,6 +807,9 @@ export default function InfiniteCanvas({
     const node = visibleNodes[nodeId];
     if (!node || presentationMode) return;
     const element = canvasRef.current?.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`);
+    // A collapsed step is drawn as its header only (its stored height comes back on expanding): there is no
+    // height to change from the keyboard, and saying one would describe a box that is not on screen.
+    if (dHeight !== 0 && element?.getAttribute("data-collapsed") === "true") return;
     const stored = nodeSizes[nodeId];
     const current = {
       // A width stored under 300 (the mouse allows 260) is still drawn 300 wide: start from what shows.

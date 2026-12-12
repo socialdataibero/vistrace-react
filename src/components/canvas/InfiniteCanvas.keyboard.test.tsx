@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t, tp } from "@/i18n";
@@ -397,6 +397,17 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
     });
     // The size is not fed back here, so the last press says 320 × 335.
     expect(status()).toBe(t("canvas.resize.changed", { name: NAME(A), width: 320, height: 335 }));
+  });
+
+  it("a collapsed step has no height to change: ↑↓ do nothing, ←→ still work", () => {
+    const { onNodeResize } = renderCanvas(undefined, [], { nodeSizes: { [A]: { width: 500, height: 400 } } });
+    fireEvent.click(within(stepRoot(A)).getByRole("button", { name: /^Contraer/ }));
+    focusStep(A);
+    press(A, "ArrowDown");
+    press(A, "ArrowUp");
+    expect(onNodeResize).not.toHaveBeenCalled();
+    press(A, "ArrowRight");
+    expect(onNodeResize).toHaveBeenLastCalledWith(A, { width: 520, height: 400 });
   });
 
   it("starts from the size the step already has", () => {
