@@ -58,7 +58,7 @@ export default function Toolbar({ onAddNode, ai }: Props) {
           ? t("toolbar.aiAssistantUnread")
           : null;
 
-  /** Which sides still hide buttons: the bar fades there (src/styles/toolbar-scroll.css) so it does not look cut. */
+  /** Which sides still hide buttons: the bar fades there (src/styles/canvas-chrome.css) so it does not look cut. */
   const updateMore = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;

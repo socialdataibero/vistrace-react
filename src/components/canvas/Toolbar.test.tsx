@@ -249,12 +249,15 @@ describe("Toolbar", () => {
       expect(toolbar).not.toHaveAttribute("data-more-end");
     });
 
-    it("fades the marked edges from its own stylesheet, imported by the style index", () => {
-      const css = readFileSync(path.resolve(__dirname, "../../styles/toolbar-scroll.css"), "utf8");
+    it("fades the marked edges from the app chrome stylesheet, already imported by the style index", () => {
+      // An existing sheet on purpose: Turbopack (next dev) does not pick up a newly @imported CSS file until .next is cleared.
+      const css = readFileSync(path.resolve(__dirname, "../../styles/canvas-chrome.css"), "utf8");
       expect(css).toMatch(/\.toolbar-scroll\[data-more-end\][^{]*\{[^}]*mask-image/);
       expect(css).toMatch(/\.toolbar-scroll\[data-more-start\][^{]*\{[^}]*mask-image/);
       expect(css).toContain("scroll-padding-inline: var(--toolbar-fade)");
-      expect(readFileSync(path.resolve(__dirname, "../../styles/index.css"), "utf8")).toContain("toolbar-scroll.css");
+      const index = readFileSync(path.resolve(__dirname, "../../styles/index.css"), "utf8");
+      expect(index).toContain('@import "./canvas-chrome.css"');
+      expect(index).not.toContain("toolbar-scroll.css");
     });
   });
 });

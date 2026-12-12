@@ -195,6 +195,49 @@
   pointer-events: none;
 }
 
+/* Barra inferior que se desplaza en horizontal (ventanas angostas): el borde que todavía oculta botones se
+   desvanece. Toolbar.tsx pone los atributos data-more-start / data-more-end y los quita al llegar al extremo.
+   Una máscara no se anima, así que no hay movimiento que apagar con prefers-reduced-motion; la regla de abajo
+   solo quita el desplazamiento suave. */
+.toolbar-scroll {
+  --toolbar-fade: 28px;
+  /* Al recorrer con el foco, el botón enfocado queda fuera de la franja desvanecida. */
+  scroll-padding-inline: var(--toolbar-fade);
+}
+
+.toolbar-scroll[data-more-end] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--toolbar-fade)), transparent);
+}
+
+.toolbar-scroll[data-more-start] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade)), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--toolbar-fade)), transparent);
+}
+
+.toolbar-scroll[data-more-start][data-more-end] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--toolbar-fade),
+    #000 calc(100% - var(--toolbar-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--toolbar-fade),
+    #000 calc(100% - var(--toolbar-fade)),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-scroll {
+    scroll-behavior: auto;
+  }
+}
+
 /* Asistente de IA: por encima de la barra inferior y del dock de zoom. */
 .vt-ai-panel {
   position: absolute;
