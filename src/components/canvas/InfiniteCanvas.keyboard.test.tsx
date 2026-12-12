@@ -601,6 +601,33 @@ describe("select several steps from the keyboard", () => {
     expect(onDeleteNode.mock.calls.map((call) => call[0]).sort()).toEqual([A, C]);
   });
 
+  it("Delete with focus on a step outside the selection says how many steps went (focus does not move)", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(C);
+    toggle(C);
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "Delete" });
+    expect(status()).toBe(tp("canvas.selection.deleted", 2));
+    expect(status()).toBe("Se eliminaron 2 pasos seleccionados.");
+    expect(document.activeElement).toBe(stepRoot(B));
+  });
+
+  it("the same with a single step marked, in the singular; deleting the focused step itself says nothing new", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    focusStep(B);
+    fireEvent.keyDown(stepRoot(B), { key: "Delete" });
+    expect(status()).toBe("Se eliminó 1 paso seleccionado.");
+    fireEvent.keyDown(stepRoot(B), { key: "Escape" });
+    focusStep(C);
+    const before = status();
+    fireEvent.keyDown(stepRoot(C), { key: "Delete" });
+    expect(status()).toBe(before);
+  });
+
   it("with focus on a step outside it, Ctrl/⌘+D duplicates the selection", () => {
     renderCanvas();
     focusStep(A);

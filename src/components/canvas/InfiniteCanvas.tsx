@@ -432,6 +432,17 @@ export default function InfiniteCanvas({
     menuReturnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
   }, [menuOpen]);
 
+  // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
+  // how a screen reader hears that the key press or menu item did something).
+  // The token makes a repeated message (same connection removed, restored by undo and removed again) a new node.
+  const [announcement, setAnnouncement] = useState({ token: 0, text: "" });
+  // Where EdgeRenderer draws the connections' hit paths: above the frames, under the steps.
+  const [edgeHitHost, setEdgeHitHost] = useState<HTMLDivElement | null>(null);
+
+  const announce = useCallback((text: string) => {
+    setAnnouncement((current) => ({ token: current.token + 1, text }));
+  }, []);
+
   // Every way of deleting steps ends here (step "Acciones" menu, context menu, Delete key), so this is
   // the one place that keeps focus off <body> when the step that owns focus goes away.
   const handleDeleteNodes = useCallback((nodeIds: string[]) => {
@@ -447,6 +458,8 @@ export default function InfiniteCanvas({
     for (const nodeId of scope) {
       onDeleteNode(nodeId);
     }
+    // Focus stays where it is (a step outside the deleted selection): the live region is the only sign.
+    if (focusOwner && !scope.includes(focusOwner)) announce(tp("canvas.selection.deleted", scope.length));
     if (keptSelection.length > 0) {
       // Focus goes on to the next step without taking the selection.
       if (focusOwner && scope.includes(focusOwner)) focusNearestStepAfterRemoval(canvas, scope, focusOwner);
@@ -457,18 +470,7 @@ export default function InfiniteCanvas({
       const nextStepId = focusNearestStepAfterRemoval(canvas, scope, focusOwner);
       if (nextStepId) setNodeSelection([nextStepId]);
     }
-  }, [canvasRef, clearNodeSelection, isKeyboardSelectionKept, onDeleteNode, selectedNodeIds, setNodeSelection, visibleNodes]);
-
-  // Polite message after a connection is removed (the connections are not reachable by Tab, so this is
-  // how a screen reader hears that the key press or menu item did something).
-  // The token makes a repeated message (same connection removed, restored by undo and removed again) a new node.
-  const [announcement, setAnnouncement] = useState({ token: 0, text: "" });
-  // Where EdgeRenderer draws the connections' hit paths: above the frames, under the steps.
-  const [edgeHitHost, setEdgeHitHost] = useState<HTMLDivElement | null>(null);
-
-  const announce = useCallback((text: string) => {
-    setAnnouncement((current) => ({ token: current.token + 1, text }));
-  }, []);
+  }, [announce, canvasRef, clearNodeSelection, isKeyboardSelectionKept, onDeleteNode, selectedNodeIds, setNodeSelection, visibleNodes]);
 
   const removeConnection = useCallback((edgeId: string) => {
     const edge = edges.find((candidate) => candidate.id === edgeId);

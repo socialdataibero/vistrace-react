@@ -76,6 +76,10 @@ export const canvas = {
       one: "Se seleccionó el único paso de la página.",
       other: "Se seleccionaron los {count} pasos de la página.",
     },
+    deleted: {
+      one: "Se eliminó {count} paso seleccionado.",
+      other: "Se eliminaron {count} pasos seleccionados.",
+    },
   },
   frame: {
     renameInput: "Nombre del marco",
