@@ -1017,6 +1017,51 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   de datos o «Sube o elige». Cuando cambien esos botones, el permiso o el panel de estilo, hay que actualizar la
   ayuda.
 
+### Correcciones de la tanda 2 (2026-12-12)
+
+**Gráficas y código.** Las utilidades de gráfica tratan un valor vacío (null, undefined, texto vacío) como «sin
+número», nunca como 0 (`toFiniteNumber`); sus gemelos impresos en `program/clean/specialise.ts` deben decir lo mismo.
+Las columnas de años (year/año/anio/yr, enteros de 1000 a 2999) se escriben enteras (`isYearAxis`); el eje de años se
+decide por el nombre de la columna y por que los valores sean enteros entre 1000 y 2999, así que una columna como
+«años de experiencia» con esos valores también se escribe sin separador de miles. Las pruebas de equivalencia de página
+se regeneran con `VT_RECORD_GOLDENS=1 npx vitest run src/components/nodes/chart/goldens`; las del código largo
+congelado (`__fixtures__/legacy`) no se regeneran. El margen inferior por etiquetas largas sigue sin depender del alto
+en el código impreso (P-16 abierto). Los rótulos de eje que el código largo escribe a mano («Frecuencia» del
+histograma, «Conteo» de la leyenda del mapa de calor) viven en `charts.axisLabels` del catálogo; no se escriben en
+`emit/`; el código largo guardado antes conserva el inglés y la prueba legacy lo tolera. Los nombres de texto del eje Y
+de las barras horizontales se adelgazan según el alto del cuadro, como los del eje X según el ancho. La etiqueta del
+Cartograma se autollena solo cuando la gráfica no tiene aún Cuadrícula X, Y ni Color; el asistente pide
+`offerOptionalLabel` a `inferChartConfigDefaults` para ofrecer etiquetas opcionales a gráficas recién creadas, y la
+pantalla de la gráfica no, porque ahí un vacío puede ser «Ninguna». Con más de 8 grupos de texto en «Grupo», la leyenda
+en línea se suprime por diseño (también en el Mapa de árbol).
+
+**Lienzo y pasos.** El menú «⋮» de un paso nombra la selección cuando hay varios pasos seleccionados
+(`inMultiSelection`). Un paso contraído suelta su altura guardada y se dibuja como su cabecera (`data-collapsed` en
+`NodeShell`): con Alt+Mayús+↑↓ no hay altura que cambiar y no se anuncia ninguna. El tamaño con el ratón no baja de lo
+que se dibuja (ancho 300, alto base del tipo). El «+» está fuera del tirador ne. El foco que el menú devuelve al paso
+no deselecciona el marco recién creado: la excepción es solo para ese paso y su primer foco, y la siguiente tecla o
+clic la termina (no depende de un reloj). Mayús + clic en la cabecera alterna el paso en la selección (el mousedown no
+la toca). «Copiar enlace…» solo avisa («Se copió el enlace.») si hay portapapeles (`navigator.clipboard`). Abierto:
+P-12 (menú del lienzo por la derecha, no reproducible en jsdom).
+
+**Teclado e historial.** El historial (`useCanvasHistory`) toma fotos del estado cada 180 ms. Tras restaurar una foto
+(Ctrl/⌘+Z), lo que la app reajuste por sí sola en los 150 ms siguientes, por ejemplo un marco que se reencuadra a sus
+pasos, reemplaza la entrada actual y no se agrega. `setNodeSelection` no filtra por pasos visibles (los pasos creados en
+el mismo instante aún no lo son): lo que no está a la vista se descarta al leer `selectedNodeIds`. Los pasos agregados
+desde el lienzo quedan seleccionados y se anuncian como los de la barra inferior. Soltar una conexión que cerraría un
+círculo se anuncia con `canvas.connect.cycle`. `findAvailableNodePosition` recibe también los marcos de la página
+(`frames`) y, cuando no hay hueco cerca, el fallback baja por debajo de pasos y marcos.
+
+**Textos y accesibilidad.** Cuando una vista previa con desplazamiento no tiene nada enfocable dentro (por ejemplo
+`TablePreview` sin `onSort`, en presentación), el área de desplazamiento lleva `tabIndex=0`, `role="region"` y un nombre
+del catálogo, y solo entra en el orden de Tab si realmente desborda. Los puntos de corte de Tailwind `max-[Npx]` son
+«menor que N»; el aviso del ancho compacto del dock de zoom se escribe igual en CSS y Tailwind: `(width < 1100px)` y
+`max-[1100px]`. El aviso de un paso o de la pantalla de acceso que viene del servidor se muestra siempre con
+`displayAuthError` (acceso, registro) o `humanizeError` (pasos); las reglas de `errorMessages.ts` que reconocen un texto
+fijo van envueltas en `fixed(...)` para que los detalles técnicos salgan en español con el original entre paréntesis.
+Las pruebas de textos de error comparan con español literal, no con el mismo catálogo. Abierto: Esc en el menú de la
+cuenta (`src/components/auth/UserMenu.tsx`) sigue sin cerrar el menú (flujo de auth, del dueño).
+
 ### Preferencias de la interfaz en este dispositivo (`vt-ui:*`)
 
 Algunas preferencias pertenecen al dispositivo y no a la cuenta, y deben sobrevivir al cierre de sesión:
@@ -1347,11 +1392,6 @@ Cosas que se ven en la interfaz pero cuya solución completa está en una zona r
   desde código» muestra junto al editor cuántas filas recibe el código y cuántas tiene el paso anterior.
 - **El paso JavaScript recibe como máximo 250 filas** del paso anterior (las de su vista previa; es un límite
   del motor y cambiarlo requiere autorización del dueño). La interfaz ahora lo avisa cuando hay más filas.
-- **Pendientes de la corrección de fallos del 2026-12-11.** F-07 (los nulos se dibujan como barras llenas o celdas
-  encimadas: `toFiniteNumber` en `chartUtils.ts` devuelve 0 para `null`, y el filtro de `resumirPorCategoria` en
-  `intrinsics.ts`) y F-08 (el eje de años dice «2K»: `formatAxisTickValue` en `chartUtils.ts`) esperan a decidir si se
-  regeneran las pruebas de equivalencia congeladas (`program/equivalence`, los goldens de dispersión por fecha y de
-  años enteros, `stress` «nulls» y los gemelos de `program/clean/specialise.ts`), que se romperían con cualquiera de
-  los dos cambios. F-17 (el menú de la cuenta y «Mi perfil» no cierran con Esc ni retienen el foco) y F-21 (entrar con
-  el servidor apagado muestra «Failed to fetch» en inglés) necesitan tocar manejadores de `src/components/auth`
-  (permiso del dueño).
+- **Pendientes de la corrección de fallos del 2026-12-11.** F-07 (nulos) y F-08 (años «2K») se resolvieron en la
+  tanda 2 (ver arriba) y F-21 («Failed to fetch») también. Sigue abierto F-17: el menú de la cuenta y «Mi perfil» no
+  cierran con Esc ni retienen el foco; necesita tocar manejadores de `src/components/auth` (permiso del dueño).
