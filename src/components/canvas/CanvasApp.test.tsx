@@ -789,7 +789,9 @@ describe("saved versions", () => {
   }
 
   const labels = () => canvasStoreApi.getState().snapshots.map((snapshot) => snapshot.label);
-  const viewing = (label: string) => screen.queryByText(t("shell.versions.viewing", { label }));
+  // The strip is a status with a tooltip, so the same text also sits in a hidden description: look at the status only.
+  const viewing = (label: string) =>
+    screen.queryAllByRole("status").find((node) => node.textContent === t("shell.versions.viewing", { label })) ?? null;
 
   it("never absorbs an edit made right after opening a version", async () => {
     const first = canvasFixture();

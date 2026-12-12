@@ -64,7 +64,7 @@ export const shell = {
     saveButton: "Guardar versión",
     openTitle: "¿Abrir esta versión?",
     openMessage:
-      "El contenido actual del análisis se reemplazará por la versión «{label}» del {date}. Si el contenido actual no coincide con la versión abierta ni con la versión guardada más reciente, antes de abrirla lo guardaremos como una versión nueva.",
+      "La versión «{label}» (guardada el {date}) reemplazará el contenido actual del análisis. Si el contenido actual no coincide con la versión abierta ni con la versión guardada más reciente, antes de abrirla lo guardaremos como una versión nueva.",
     openConfirm: "Abrir versión",
     openForeignTitle: "¿Reemplazar este análisis por otro?",
     openForeignMessage:

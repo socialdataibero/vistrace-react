@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { t } from "@/i18n";
 import { formatDateTime } from "@/i18n/format";
 import { canvasStoreApi } from "@/stores/canvasStore";
@@ -100,7 +100,7 @@ describe("TitleCard", () => {
     expect(entries[0]).toHaveTextContent(formatDateTime(snapshots[1].timestamp));
     expect(entries[1]).toHaveTextContent(t("common.defaults.untitledAnalysis"));
     expect(entries[1]).toHaveAttribute("aria-current", "true");
-    expect(screen.getByText(t("shell.versions.viewing", { label: t("common.defaults.untitledAnalysis") }))).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(t("shell.versions.viewing", { label: t("common.defaults.untitledAnalysis") }));
     // Only one analysis has versions: no second group.
     expect(within(menu).queryByRole("group", { name: t("shell.versions.otherGroupName") })).not.toBeInTheDocument();
   });
@@ -198,6 +198,34 @@ describe("TitleCard", () => {
     fireEvent.click(within(openMenu()).getByRole("menuitem", { name: /Antes del cambio/ }));
     fireEvent.click(screen.getByRole("button", { name: t("shell.versions.openConfirm") }));
     expect(onRestoreSnapshot).toHaveBeenCalledWith("new");
+  });
+
+  it.each([
+    ["a.m.", new Date(2026, 1, 1, 11, 32)],
+    ["p.m.", new Date(2026, 1, 1, 15, 5)],
+  ])("confirmation text never ends a date with two periods (%s)", (_suffix, when) => {
+    const own = { id: "t", timestamp: when.toISOString(), label: "Cierre", data: ownData };
+    canvasStoreApi.setState({ snapshots: [own] });
+    render(<TitleCard onRestoreSnapshot={vi.fn()} />);
+    fireEvent.click(within(openMenu()).getByRole("menuitem", { name: /Cierre/ }));
+    const dialog = screen.getByRole("dialog", { name: t("shell.versions.openTitle") });
+    expect(dialog).toHaveTextContent(formatDateTime(when));
+    expect(dialog.textContent).not.toMatch(/\.\./);
+  });
+
+  it("gives the «Viendo versión» strip a tooltip with the full name, also on keyboard focus", async () => {
+    const original = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      return selector === ":focus-visible" ? true : original.call(this, selector);
+    });
+    const longName = "Cierre de ventas del segundo trimestre con ajustes de la dirección";
+    canvasStoreApi.setState({ snapshots: [{ id: "long", timestamp: "2026-02-01T10:00:00.000Z", label: longName, data: ownData }] });
+    render(<TitleCard activeVersionId="long" />);
+    const strip = screen.getByRole("status");
+    expect(strip).toHaveAttribute("tabindex", "0");
+    act(() => strip.focus());
+    expect(document.querySelector(".vt-tooltip")).toHaveTextContent(t("shell.versions.viewing", { label: longName }));
+    vi.restoreAllMocks();
   });
 
   it("asks for the version name", () => {

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import Dialog from "@/components/ui/Dialog";
 import IconButton from "@/components/ui/IconButton";
 import ModalShell from "@/components/ui/ModalShell";
+import Tooltip from "@/components/ui/Tooltip";
 import SaveVersionDialog from "@/components/ui/SaveVersionDialog";
 import type { VersionSnapshot } from "@/types/canvas";
 
@@ -307,12 +308,17 @@ export default function TitleCard({
           </span>
           {saveStatus}
           {activeSnapshot ? (
-            <span
-              role="status"
-              className="max-w-full truncate rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink ring-1 ring-amber-200"
-            >
-              {t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })}
-            </span>
+            <Tooltip label={t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })} mode="description">
+              <span
+                role="status"
+                // Focusable on purpose: the tooltip with the full version name must open with the keyboard too.
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                className="max-w-full truncate rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink ring-1 ring-amber-200"
+              >
+                {t("shell.versions.viewing", { label: versionLabel(activeSnapshot.label, title) })}
+              </span>
+            </Tooltip>
           ) : null}
         </div>
       ) : null}
