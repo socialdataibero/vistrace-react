@@ -304,7 +304,9 @@ describe("AIPanel minimized bar", () => {
     rerender(<AIPanel onApplyPlan={vi.fn()} minimized />);
     const restore = screen.getByRole("button", { name: restoreName });
     expect(restore).toHaveTextContent(t("ai.panel.thinking"));
-    expect(restore).toHaveAccessibleName(expect.stringContaining(t("ai.panel.thinking")));
+    expect(restore).toHaveAccessibleName(`${t("ai.panel.restorePrefix")} ${t("ai.panel.title")} ${t("ai.panel.thinking")}`);
+    // The bar keeps a two-line height so it does not jump when the status appears.
+    expect(restore).toHaveClass("min-h-[37px]");
     // The status gets a line of its own under the title: sharing one truncating row cut «Espera tu permiso» in the bar.
     const status = within(restore).getByText(t("ai.panel.thinking"));
     const title = within(restore).getByText(t("ai.panel.title"), { selector: "span.truncate" });

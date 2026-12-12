@@ -623,14 +623,19 @@ function AIPanel({ onApplyPlan, open = true, minimized = false, onMinimizedChang
                 type="button"
                 aria-expanded={false}
                 onClick={restore}
-                className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-slate-100"
+                className="flex min-h-[37px] min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-slate-100"
               >
                 <VisuallyHidden>{t("ai.panel.restorePrefix")}</VisuallyHidden>{" "}
                 <span aria-hidden="true" className="text-ai-ink">✦</span>
                 {/* Title and status in two lines: side by side they did not fit the bar and «Espera tu permiso» came out cut. */}
                 <span className="flex min-w-0 flex-col leading-tight">
                   <span className="truncate text-xs font-semibold text-ink-secondary">{t("ai.panel.title")}</span>
-                  {barStatus ? <span className="truncate text-[11px] text-ink-muted">{barStatus}</span> : null}
+                  {barStatus ? (
+                    <>
+                      {" "}
+                      <span className="truncate text-[11px] text-ink-muted">{barStatus}</span>
+                    </>
+                  ) : null}
                 </span>
                 <RestoreIcon className="ml-auto h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" focusable="false" />
               </button>
