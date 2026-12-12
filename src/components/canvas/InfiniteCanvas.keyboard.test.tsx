@@ -148,6 +148,23 @@ describe("connect two existing steps from the step menu", () => {
     expect(edgesNow()).toEqual([{ fromNodeId: A, toNodeId: B, toInputIndex: 0 }]);
   });
 
+  it("says so when the connection cannot be made", async () => {
+    const originalAddEdge = dagStoreApi.getState().addEdge;
+    dagStoreApi.setState({ addEdge: () => null } as never);
+    try {
+      renderCanvas();
+      await openStepMenu(A);
+      fireEvent.click(connectItem());
+      await act(async () => {});
+      fireEvent.click(screen.getByRole("menuitem", { name: NAME(B) }));
+      await act(async () => {});
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(status()).toBe(t("canvas.connect.failed", { from: NAME(A), to: NAME(B) }));
+    } finally {
+      dagStoreApi.setState({ addEdge: originalAddEdge });
+    }
+  });
+
   it("Escape in the list closes it without connecting and returns focus to the step", async () => {
     const user = userEvent.setup();
     renderCanvas();
@@ -236,6 +253,37 @@ describe("every connection of a step is reachable from its menu", () => {
     expect(status()).toBe(t("canvas.edge.removed", { from: NAME(A), to: NAME(C) }));
   });
 
+  it("lists the outgoing connections in the order Tab visits the steps, whatever order they were made in", async () => {
+    renderCanvas(undefined, [
+      { id: "e-ac", fromNodeId: A, toNodeId: C, toInputIndex: 0 },
+      { id: "e-ab", fromNodeId: A, toNodeId: B, toInputIndex: 0 },
+    ]);
+    await openStepMenu(A);
+    expect(screen.getAllByRole("menuitem", { name: /Quitar conexión hacia/ }).map((item) => item.textContent)).toEqual([
+      t("canvas.contextMenu.removeOutgoingEdge", { to: NAME(B) }),
+      t("canvas.contextMenu.removeOutgoingEdge", { to: NAME(C) }),
+    ]);
+  });
+
+  it("the step menu moves left when it would leave the window on the right", async () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.getAttribute("role") !== "menu") return original.call(this);
+      const left = parseFloat(this.style.left || "0");
+      return { top: 0, bottom: 100, left, right: left + 600, width: 600, height: 100, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
+    };
+    try {
+      renderCanvas();
+      await openStepMenu(C);
+      // The menu opens at x 540 (the canvas counts as 800 wide in jsdom). jsdom's window is 1024 wide: a menu
+      // 600 wide must end 8 px before it, at 1016, so it starts at 416.
+      expect(window.innerWidth).toBe(1024);
+      expect(screen.getByRole("menu").style.left).toBe("416px");
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
+  });
+
   it("the step menu moves up when it would leave the window", async () => {
     const original = HTMLElement.prototype.getBoundingClientRect;
     HTMLElement.prototype.getBoundingClientRect = function () {
@@ -259,7 +307,7 @@ describe("every connection of a step is reachable from its menu", () => {
 describe("resize the focused step with Alt+Shift+arrows", () => {
   const press = (id: string, key: string) => fireEvent.keyDown(stepRoot(id), { key, altKey: true, shiftKey: true });
 
-  it("→ ← change the width and ↓ ↑ the height in steps of 20; the step does not move", () => {
+  it("→ changes the width and ↓ the height in steps of 20; the step does not move", () => {
     vi.useFakeTimers();
     const { onNodeResize, onNodeMove } = renderCanvas();
     focusStep(A);
@@ -274,6 +322,31 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
     act(() => {
       vi.advanceTimersByTime(400);
     });
+    expect(status()).toBe(t("canvas.resize.changed", { name: NAME(A), width: 320, height: 335 }));
+  });
+
+  it("a burst of presses is announced once, 400 ms after the last one", () => {
+    vi.useFakeTimers();
+    renderCanvas();
+    focusStep(A);
+    press(A, "ArrowRight");
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    press(A, "ArrowRight");
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    press(A, "ArrowDown");
+    act(() => {
+      vi.advanceTimersByTime(399);
+    });
+    // 999 ms after the first press, 399 after the last: nothing said yet.
+    expect(status()).toBe("");
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    // The size is not fed back here, so the last press says 320 × 335.
     expect(status()).toBe(t("canvas.resize.changed", { name: NAME(A), width: 320, height: 335 }));
   });
 
@@ -340,9 +413,17 @@ describe("resize the focused step with Alt+Shift+arrows", () => {
   });
 
   it("does nothing in presentation mode", () => {
-    const { onNodeResize } = renderCanvas(undefined, [], { presentationMode: true });
-    fireEvent.keyDown(document.body, { key: "ArrowRight", altKey: true, shiftKey: true });
+    const { onNodeResize, rerenderWith } = renderCanvas(undefined, [], { presentationMode: true });
+    // With the only selected step, the keys resize it from the canvas (checked below, out of presentation).
+    const { result, unmount } = renderHook(() => useUIStore((state) => state));
+    act(() => result.current.setSelectedNode(A));
+    unmount();
+    const lienzo = document.getElementById("lienzo")!;
+    fireEvent.keyDown(lienzo, { key: "ArrowRight", altKey: true, shiftKey: true });
     expect(onNodeResize).not.toHaveBeenCalled();
+    rerenderWith({ presentationMode: false });
+    fireEvent.keyDown(lienzo, { key: "ArrowRight", altKey: true, shiftKey: true });
+    expect(onNodeResize).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -422,6 +503,16 @@ describe("select several steps from the keyboard", () => {
     act(() => result.current.setSelectedNode(null));
     act(() => result.current.setSelectedNode(A));
     unmount();
+    focusStep(B);
+    expect(selected()).toEqual([false, true, false]);
+  });
+
+  it("a click on a step of the kept selection also ends it", () => {
+    renderCanvas();
+    focusStep(A);
+    toggle(A);
+    fireEvent.click(stepRoot(A));
+    expect(selected()).toEqual([true, false, false]);
     focusStep(B);
     expect(selected()).toEqual([false, true, false]);
   });

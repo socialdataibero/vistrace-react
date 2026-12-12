@@ -662,6 +662,30 @@ describe("useCanvasShortcuts — selecting several steps from the keyboard (U12)
     expect(params.selectAllSteps).toHaveBeenCalledTimes(2);
   });
 
+  it("Ctrl/⌘+A on <body> after a press outside the canvas (sidebar text) is left to the browser", () => {
+    buildSteps(["n1"]);
+    const sidebarText = document.createElement("p");
+    document.body.appendChild(sidebarText);
+    const { params } = setup(extras());
+    fireEvent.pointerDown(sidebarText);
+    const event = new KeyboardEvent("keydown", { key: "a", ctrlKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(params.selectAllSteps).not.toHaveBeenCalled();
+  });
+
+  it("Shift+Space with Ctrl, Alt or ⌘ does not toggle, and Ctrl/⌘+Shift+A does not select every step", () => {
+    const { steps } = buildSteps(["n1"]);
+    const { params } = setup(extras());
+    shiftSpace(steps[0], { ctrlKey: true });
+    shiftSpace(steps[0], { altKey: true });
+    shiftSpace(steps[0], { metaKey: true });
+    press({ key: "A", ctrlKey: true, shiftKey: true }, steps[0]);
+    press({ key: "A", metaKey: true, shiftKey: true }, steps[0]);
+    expect(params.toggleStepSelection).not.toHaveBeenCalled();
+    expect(params.selectAllSteps).not.toHaveBeenCalled();
+  });
+
   it("neither acts while typing, on a control inside a step, with a menu or a dialog open, or presenting", () => {
     const { steps } = buildSteps(["n1"]);
     const { params, rerender } = setup(extras());
