@@ -282,7 +282,8 @@ export default function CodeChartStep({ node, presentationMode = false }: Props)
   };
 
   const handleBlur = () => {
-    if (cancelTimer()) writeCode(draftRef.current);
+    // Leaving the editor with the live timer still pending does what the timer would have done, restart included.
+    if (cancelTimer() && writeCode(draftRef.current) && isStopped(stateRef.current)) restart();
   };
 
   const chartDescription = config.title ? t("charts.chart.descriptionCustomTitled", { title: config.title }) : t("charts.chart.descriptionCustom");

@@ -491,6 +491,15 @@ describe("CodeChartStep live update", () => {
     expect(updateNodeConfig).toHaveBeenCalledTimes(1);
   });
 
+  it("leaving the editor right after fixing a stopped chart draws it again", () => {
+    render(<CodeChartStep node={node({ customCode: "x()" })} />);
+    emit({ phase: "error", error: { kind: "timeout", message: "" }, hasDrawing: false });
+    type("y()");
+    fireEvent.blur(editor());
+    expect(patches()).toEqual([{ customCode: "y()", customEnabled: true }]);
+    expect(surface.props?.runToken).toBe(1);
+  });
+
   it("unmounting with a pending timer saves the draft", () => {
     const { unmount } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
     type("y()");
