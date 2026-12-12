@@ -137,7 +137,7 @@ export default function UserMenu() {
                   {roleLabel(user?.role)}
                 </span>
                 {isIbero && (
-                  <span className="flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
+                  <span className="flex items-center gap-1 rounded-full bg-accent-faint px-2 py-0.5 text-[10px] font-semibold text-accent-badge-ink">
                     <FiDatabase size={9} />
                     Ibero Data
                   </span>
@@ -211,7 +211,7 @@ export default function UserMenu() {
                     {roleLabel(user?.role)}
                   </span>
                   {isIbero && (
-                    <span className="flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
+                    <span className="flex items-center gap-1 rounded-full bg-accent-faint px-2 py-0.5 text-[10px] font-semibold text-accent-badge-ink">
                       <FiDatabase size={9} />
                       Cuenta Ibero Data
                     </span>
@@ -237,7 +237,7 @@ export default function UserMenu() {
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     placeholder="Tu nombre"
-                    className="rounded-lg border border-border-strong px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                    className="rounded-lg border border-border-strong px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-ink-subtle transition focus:border-accent-brand focus:ring-4 focus:ring-accent-brand/10"
                   />
                 </div>
 

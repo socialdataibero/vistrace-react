@@ -1149,7 +1149,7 @@ export default function CanvasApp({ guestSnapshot = null }: { guestSnapshot?: Pe
     return (
       <main className="flex h-screen w-screen items-center justify-center bg-surface-subtle">
         <div className="flex flex-col items-center gap-4">
-          <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-teal-100 border-t-accent-strong" />
+          <div aria-hidden="true" className="h-10 w-10 animate-spin rounded-full border-4 border-accent-track border-t-accent-strong" />
           <p role="status" className="text-sm text-ink-muted">{t("shell.app.loading")}</p>
         </div>
       </main>

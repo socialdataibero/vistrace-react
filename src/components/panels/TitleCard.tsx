@@ -339,7 +339,7 @@ export default function TitleCard({
 
       {!compact ? (
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-1">
-          <span className="max-w-full truncate rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
+          <span className="max-w-full truncate rounded bg-tag-4-soft px-1.5 py-0.5 text-[11px] font-medium text-tag-4-ink">
             {badge}
           </span>
           {saveStatus}

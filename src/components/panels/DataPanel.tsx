@@ -67,10 +67,10 @@ function ColRoleBadge({ role }: { role: ColumnInfo["role"] }) {
 
   const palette =
     role === "geometry"
-      ? "bg-emerald-100 text-emerald-800"
+      ? "bg-tag-1-soft text-tag-1-ink"
       : role === "join_key"
-        ? "bg-amber-100 text-warning-ink"
-        : "bg-sky-100 text-sky-800";
+        ? "bg-tag-3-soft text-tag-3-ink"
+        : "bg-tag-2-soft text-tag-2-ink";
 
   return (
     <span className={`rounded px-1 py-0.5 text-[10px] font-semibold uppercase ${palette}`}>
@@ -81,12 +81,12 @@ function ColRoleBadge({ role }: { role: ColumnInfo["role"] }) {
 
 function getJoinStrength(suggestion: JoinSuggestion): { label: string; className: string } {
   if (suggestion.sampleCoverage >= 0.9 || suggestion.sharedValueCount >= 12 || suggestion.score >= 70) {
-    return { label: t("sidebar.data.suggestion.strength.strong"), className: "bg-emerald-100 text-emerald-800" };
+    return { label: t("sidebar.data.suggestion.strength.strong"), className: "bg-tag-1-soft text-tag-1-ink" };
   }
   if (suggestion.sampleCoverage >= 0.45 || suggestion.sharedValueCount >= 4 || suggestion.score >= 35) {
-    return { label: t("sidebar.data.suggestion.strength.good"), className: "bg-sky-100 text-sky-800" };
+    return { label: t("sidebar.data.suggestion.strength.good"), className: "bg-tag-2-soft text-tag-2-ink" };
   }
-  return { label: t("sidebar.data.suggestion.strength.possible"), className: "bg-amber-100 text-warning-ink" };
+  return { label: t("sidebar.data.suggestion.strength.possible"), className: "bg-tag-3-soft text-tag-3-ink" };
 }
 
 /** Spanish user text for an unknown failure: the humanized title plus its hint. */
@@ -434,7 +434,7 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                             <LuTable2 className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
                             <TableName name={table.name} />{" "}
                             {isGeospatialTable && (
-                              <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800">
+                              <span className="flex-shrink-0 rounded bg-tag-1-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-tag-1-ink">
                                 {t("sidebar.data.row.geoBadge")}
                               </span>
                             )}{" "}
@@ -485,21 +485,21 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                       {isExpanded && (
                         <div id={columnsId} className="border-t border-slate-200 bg-surface-subtle">
                           {isGeospatialTable && (
-                            <div className="border-b border-slate-200 bg-emerald-50 px-3 py-2">
-                              <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-900">
+                            <div className="border-b border-slate-200 bg-geo-soft px-3 py-2">
+                              <div className="text-[10px] font-semibold uppercase tracking-wide text-geo-ink">
                                 {t("sidebar.data.suggestion.title")}
                               </div>
-                              <p className="mt-1 text-[11px] leading-4 text-emerald-900">
+                              <p className="mt-1 text-[11px] leading-4 text-geo-ink">
                                 {topMapSuggestion
                                   ? tp("sidebar.data.suggestion.checked", candidateTableCount)
                                   : t("sidebar.data.suggestion.none")}
                               </p>
                               {topMapSuggestion && (
-                                <div className="mt-2 rounded-md border border-emerald-300 bg-surface px-2.5 py-2">
+                                <div className="mt-2 rounded-md border border-geo-border bg-surface px-2.5 py-2">
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                       <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                                        <span className="rounded bg-geo-strong px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
                                           {t("sidebar.data.suggestion.bestMatch")}
                                         </span>
                                         <span
@@ -507,11 +507,11 @@ export default function DataPanel({ onAddFromNode, onCreateMapFlow, className }:
                                         >
                                           {getJoinStrength(topMapSuggestion.join).label}
                                         </span>
-                                        <span className="truncate text-[11px] font-semibold text-emerald-950">
+                                        <span className="truncate text-[11px] font-semibold text-geo-ink-strong">
                                           {topMapSuggestion.dataTableName}
                                         </span>
                                       </div>
-                                      <p className="mt-1 text-[11px] leading-4 text-emerald-900">
+                                      <p className="mt-1 text-[11px] leading-4 text-geo-ink">
                                         {t("sidebar.data.suggestion.joinOn", {
                                           left: topMapSuggestion.join.leftColumn,
                                           right: topMapSuggestion.join.rightColumn,

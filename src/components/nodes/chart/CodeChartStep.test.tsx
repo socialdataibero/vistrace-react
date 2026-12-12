@@ -660,7 +660,7 @@ describe("CodeChartStep layout", () => {
   it("«Ejecutar» is a link inside the card header, with no accent button and no shortcut hint", () => {
     const { container } = render(<CodeChartStep node={node({ customCode: "x()" })} />);
     const run = screen.getByRole("button", { name: t("charts.code.run") });
-    expect(run.className).toContain("text-sky-700");
+    expect(run.className).toContain("text-link-run-ink");
     expect(run.className).not.toContain("bg-accent-strong");
     expect(run.parentElement?.textContent).toContain(t("charts.code.heading"));
     const buttons = leftSide(container).querySelectorAll("button");

@@ -22,7 +22,7 @@ describe("ChartCodeCard markup", () => {
     expect(header.firstElementChild?.textContent).toBe(t("charts.code.heading"));
     const link = runLink();
     expect(link.getAttribute("type")).toBe("button");
-    expect(link.className).toBe("inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800");
+    expect(link.className).toBe("inline-flex items-center gap-1 text-[11px] font-semibold text-link-run-ink transition-colors hover:text-link-run-ink-hover");
     expect(link.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(link.querySelector("svg")?.getAttribute("class")).toContain("h-3 w-3");
   });

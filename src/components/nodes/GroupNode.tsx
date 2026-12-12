@@ -253,7 +253,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
           type="button"
           data-add-row=""
           onClick={handleAddAggregation}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-fuchsia-700 hover:text-fuchsia-900"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link-alt-ink hover:text-link-alt-ink-hover"
         >
           <LuPlus className="h-3 w-3" />
           {t("nodes.group.addSummary")}

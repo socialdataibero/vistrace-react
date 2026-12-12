@@ -15,7 +15,7 @@ export default function CodeStructureHelp() {
   return (
     <>
       {/* A text link with the look of «Ejecutar» in the same column; its name is its visible text. */}
-      <button ref={buttonRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">
+      <button ref={buttonRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-link-run-ink transition-colors hover:text-link-run-ink-hover">
         <LuCircleHelp className="h-3 w-3" aria-hidden="true" />{t("charts.codeStep.help.button")}
       </button>
       <ModalShell open={open} onClose={() => setOpen(false)} labelledBy={titleId} returnFocusRef={buttonRef} className="w-full max-w-lg">

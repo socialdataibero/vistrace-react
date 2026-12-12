@@ -368,7 +368,7 @@ export default function PagesPanel({
                 >
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {page.iberoAnalysisId ? (
-                    <span className="flex-shrink-0 rounded bg-indigo-50 px-1 text-[10px] font-medium text-indigo-700">
+                    <span className="flex-shrink-0 rounded bg-tag-4-soft px-1 text-[10px] font-medium text-tag-4-ink">
                       <span aria-hidden="true">{t("shell.pages.iberoMarker")}</span>
                       <span className="sr-only">{`, ${t("shell.pages.iberoMarkerLabel")}`}</span>
                     </span>

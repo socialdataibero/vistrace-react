@@ -308,7 +308,7 @@ export default function EdgeRenderer({
               (connectingMouse.x - pan.x) / zoom + 5000,
               (connectingMouse.y - pan.y) / zoom + 5000
             )}
-            stroke="#6366f1"
+            className="stroke-edge-draft"
             strokeWidth={2}
             strokeDasharray="6,3"
             fill="none"

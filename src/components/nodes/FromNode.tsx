@@ -45,7 +45,7 @@ export default function FromNodeBody({ node, expandTablePreview = false }: Props
 
       {/* Filters summary */}
       {config.filters && config.filters.length > 0 && (
-        <div className="flex-shrink-0 rounded bg-indigo-50 px-2 py-1 text-[10px] text-indigo-700">
+        <div className="flex-shrink-0 rounded bg-tag-4-soft px-2 py-1 text-[10px] text-tag-4-ink">
           {tp("nodes.from.filtersApplied", config.filters.length)}
         </div>
       )}

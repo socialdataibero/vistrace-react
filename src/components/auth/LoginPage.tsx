@@ -109,7 +109,7 @@ export default function LoginPage() {
 
           {registerSuccess && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
-              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-accent-ink" />
+              <FiCheckCircle size={17} className="mt-0.5 flex-shrink-0 text-chosen-ink" />
               <span>
                 <strong>Cuenta creada con éxito.</strong> Inicia sesión con tu
                 usuario y contraseña.
@@ -129,7 +129,7 @@ export default function LoginPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
-                className="rounded-xl border border-border-strong bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                className="rounded-xl border border-border-strong bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-accent-brand focus:ring-4 focus:ring-accent-brand/10"
                 required
                 autoFocus
               />
@@ -147,7 +147,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
-                  className="w-full rounded-xl border border-border-strong bg-white px-4 py-3.5 pr-12 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                  className="w-full rounded-xl border border-border-strong bg-white px-4 py-3.5 pr-12 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-accent-brand focus:ring-4 focus:ring-accent-brand/10"
                   required
                 />
                 <button
@@ -182,7 +182,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowRegister(true)}
-                className="font-semibold text-accent-ink transition hover:text-teal-800"
+                className="font-semibold text-accent-ink transition hover:text-accent-link-hover"
               >
                 Regístrate
               </button>

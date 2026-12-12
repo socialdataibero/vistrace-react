@@ -28,7 +28,7 @@ describe("CodeStructureHelp", () => {
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute("aria-hidden")).toBe("true");
     const classes = trigger.className.split(/\s+/);
-    expect(classes).toEqual(expect.arrayContaining(["inline-flex", "items-center", "gap-1", "text-[11px]", "font-semibold", "text-sky-700", "hover:text-sky-800", "min-h-6", "whitespace-nowrap"]));
+    expect(classes).toEqual(expect.arrayContaining(["inline-flex", "items-center", "gap-1", "text-[11px]", "font-semibold", "text-link-run-ink", "hover:text-link-run-ink-hover", "min-h-6", "whitespace-nowrap"]));
     expect(classes).not.toContain("-my-1");
     expect(classes).not.toContain("w-6");
   });

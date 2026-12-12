@@ -59,7 +59,7 @@ export default function ChartCodeCard({ value, onChange, onRun, onBlur }: Props)
     <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
         <div className="text-[11px] font-medium text-ink-muted">{t("charts.code.heading")}</div>
-        <button type="button" onClick={onRun} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 transition-colors hover:text-sky-800">{t("charts.code.run")} <FiPlay className="h-3 w-3" aria-hidden="true" /></button>
+        <button type="button" onClick={onRun} className="inline-flex items-center gap-1 text-[11px] font-semibold text-link-run-ink transition-colors hover:text-link-run-ink-hover">{t("charts.code.run")} <FiPlay className="h-3 w-3" aria-hidden="true" /></button>
       </div>
       <textarea ref={editorRef} aria-label={t("charts.code.editorLabel")} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); onRun(); } }} spellCheck={false} wrap="off" className="subtle-scrollbar min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary" />
     </div>

@@ -448,7 +448,7 @@ describe("ChartNode code tab", () => {
     expect(editor.className).toBe("subtle-scrollbar min-h-[260px] w-full resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-white px-3 py-3 font-mono text-[11px] leading-5 text-ink-secondary");
     expect(editor.hasAttribute("aria-describedby")).toBe(false);
     const run = screen.getByRole("button", { name: t("charts.code.run") });
-    expect(run.className).toContain("text-sky-700");
+    expect(run.className).toContain("text-link-run-ink");
     expect(run.querySelector("svg")).not.toBeNull();
     expect(panel.querySelectorAll("button")).toHaveLength(1);
     expect(panel.querySelectorAll("label")).toHaveLength(0);
@@ -1049,7 +1049,7 @@ describe("ChartNode generated code tab", () => {
     fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
     expect(updateNodeConfig).not.toHaveBeenCalled();
     // The button is still there and looks the same.
-    expect(screen.getByRole("button", { name: t("charts.code.run") }).className).toContain("text-sky-700");
+    expect(screen.getByRole("button", { name: t("charts.code.run") }).className).toContain("text-link-run-ink");
     expect(container.querySelector("iframe")).toBeNull();
     await withRows(BIG_ROWS, async () => {
       rerender(<ChartNodeBody node={node(bar)} />);

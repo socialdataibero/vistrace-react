@@ -81,7 +81,7 @@ export default function RegisterPage({
   }
 
   const inputClass =
-    "rounded-xl border border-border-strong bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
+    "rounded-xl border border-border-strong bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-ink-subtle transition focus:border-accent-brand focus:ring-4 focus:ring-accent-brand/10";
 
   return (
     <main aria-labelledby="register-title" className="canvas-bg relative flex h-screen w-screen items-center justify-center overflow-hidden">
@@ -203,7 +203,7 @@ export default function RegisterPage({
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center justify-center gap-2 text-sm font-medium text-ink-muted transition hover:text-teal-700"
+              className="flex items-center justify-center gap-2 text-sm font-medium text-ink-muted transition hover:text-accent-badge-ink"
             >
               <FiArrowLeft size={15} />
               ¿Ya tienes cuenta? Inicia sesión
