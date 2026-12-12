@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { charts } from "@/i18n/es/charts";
 import { CHART_CATALOG } from "@/lib/chartCatalog";
 import type { ChartConfig, ColumnInfo } from "@/types/nodes";
 import type { ChartSettings } from "../../chartSettings";
@@ -75,6 +76,16 @@ const CELL_VALUE = `${COMPACT}(d.ventas)`;
 
 describe("heatmap", () => {
   const heatmap = { xColumn: "estado", yColumn: "region" };
+
+  it("the legend label of the counts comes from the catalog", () => {
+    const original = charts.axisLabels.count;
+    try {
+      (charts.axisLabels as { count: string }).count = "Cuenta";
+      expect(flat("heatmap", heatmap)).toContain('label: "Cuenta"');
+    } finally {
+      (charts.axisLabels as { count: string }).count = original;
+    }
+  });
 
   it("without a colour column counts the rows", () => {
     const code = flat("heatmap", heatmap);

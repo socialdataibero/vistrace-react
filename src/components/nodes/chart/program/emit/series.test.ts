@@ -1,3 +1,4 @@
+import { charts } from "@/i18n/es/charts";
 import { describe, expect, it } from "vitest";
 import { CHART_CATALOG } from "@/lib/chartCatalog";
 import type { ChartConfig, ColumnInfo } from "@/types/nodes";
@@ -78,6 +79,16 @@ describe("histogram and temporal-histogram", () => {
     expect(code).toContain(`x: { label: "ventas", tickFormat: ${COMPACT} }`);
     expect(code).toContain("Plot.ruleY([0])]");
     expect(code).toContain('y: { label: "Frecuencia" }');
+  });
+
+  it("the histogram count label comes from the catalog", () => {
+    const original = charts.axisLabels.frequency;
+    try {
+      (charts.axisLabels as { frequency: string }).frequency = "Veces";
+      expect(flat("histogram", { xColumn: "ventas" })).toContain('y: { label: "Veces" }');
+    } finally {
+      (charts.axisLabels as { frequency: string }).frequency = original;
+    }
   });
 
   it("temporal-histogram: the date format; text dates add the filas line", () => {

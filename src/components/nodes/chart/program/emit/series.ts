@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { Expr, ObjEntry, Stmt } from "../ast";
 import {
   P, e, h, k, n, s, has, arrayRef, arrayStmt, rowsRef, fillOrBase, axisWidthStmt, xIsTextOrUnknown,
@@ -47,7 +48,7 @@ export function emitHistogram(c: EmitCtx): PlotParts {
     x,
     y: stray
       ? obj([e("label", k(c, "y")), e("tickFormat", h("formatoDeEje", k(c, "y"), arrayRef(c, "y")))])
-      : obj([e("label", s("Frecuencia"))]),
+      : obj([e("label", s(t("charts.axisLabels.frequency")))]),
     marks,
   };
 }

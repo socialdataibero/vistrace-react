@@ -200,6 +200,10 @@ export const charts = {
       ruleInput: "Este paso recibe un solo paso anterior y hasta 250 filas. Une dos tablas antes con «Unir tablas»; agrupa y filtra en una «Consulta SQL».",
     },
   },
+  axisLabels: {
+    frequency: "Frecuencia",
+    count: "Conteo",
+  },
   chart: {
     description: "Gráfica de tipo «{type}». Columnas: {columns}.",
     descriptionTitled: "{title}. Gráfica de tipo «{type}». Columnas: {columns}.",
