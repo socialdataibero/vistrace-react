@@ -1253,7 +1253,11 @@ export function normalizeAIGraphPlan(
     if ((!planFrom && namesDroppedNode(entry.from)) || (!planTo && namesDroppedNode(entry.to))) continue;
     const from = fromReplaced ?? planFrom ?? resolveExistingNodeId(entry.from, existingNodes);
     const to = toReplaced ?? planTo ?? resolveExistingNodeId(entry.to, existingNodes);
-    if (!from || !to || from === to) continue;
+    if (!from || !to) {
+      warnings.push(t("ai.plan.edgeMissingSteps"));
+      continue;
+    }
+    if (from === to) continue;
     // The connection a replaced chart already has changes nothing.
     if (replacedIds.has(to) && currentInputs.get(to) === from) continue;
     const toInputIndex = Math.max(0, Math.trunc(coerceNumber(entry.toInputIndex) ?? 0));

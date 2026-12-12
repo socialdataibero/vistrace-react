@@ -1135,3 +1135,18 @@ describe("buildAIGraphContextNodes inputNodeId", () => {
     expect(buildAIGraphContextNodes(nodes, "p1", [])).toEqual(context);
   });
 });
+
+describe("normalizeAIGraphPlan an edge toward a step that does not exist", () => {
+  it("notes the omitted connection instead of dropping it silently", () => {
+    const plan = normalizeAIGraphPlan(
+      {
+        nodes: [{ id: "q", type: "sql", config: { query: "SELECT 1" } }],
+        edges: [{ from: "paso_fantasma", to: "q" }],
+      },
+      [],
+      []
+    );
+    expect(plan?.edges).toEqual([]);
+    expect(plan?.warnings).toContain(t("ai.plan.edgeMissingSteps"));
+  });
+});

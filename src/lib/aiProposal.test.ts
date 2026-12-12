@@ -454,6 +454,7 @@ describe("overclaims and factualSummary", () => {
     expect(overclaims([t("ai.plan.replaceNotFound")])).toBe(true);
     expect(overclaims([t("ai.plan.replaceNeedsNewChart")])).toBe(true);
     expect(overclaims([t("ai.plan.replaceNoCode")])).toBe(true);
+    expect(overclaims([t("ai.plan.edgeMissingSteps")])).toBe(true);
     expect(overclaims([t("ai.plan.groupCompleted")])).toBe(false);
     expect(overclaims([])).toBe(false);
   });

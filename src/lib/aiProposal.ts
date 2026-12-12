@@ -379,6 +379,7 @@ export function overclaims(warnings: readonly string[]): boolean {
     t("ai.plan.replaceNotFound"),
     t("ai.plan.replaceNeedsNewChart"),
     t("ai.plan.replaceNoCode"),
+    t("ai.plan.edgeMissingSteps"),
   ];
   return warnings.some((warning) => dropped.includes(warning));
 }
