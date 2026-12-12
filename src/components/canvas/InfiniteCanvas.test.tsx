@@ -740,3 +740,25 @@ describe("InfiniteCanvas — the frame just created stays selected", () => {
     expect(isSelected("aaaaa-1")).toBe(false);
   });
 });
+
+describe("InfiniteCanvas — Shift+click on a step header", () => {
+  it("adds the step to the selection (the press that starts a drag and the click that follows add it once, not twice)", () => {
+    renderCanvas();
+    const press = (id: string) => {
+      const header = stepRoot(id)!.querySelector<HTMLElement>(".node-header")!;
+      fireEvent.mouseDown(header, { shiftKey: true });
+      fireEvent.mouseUp(header, { shiftKey: true });
+      fireEvent.click(header, { shiftKey: true });
+    };
+    const header = (id: string) => stepRoot(id)!.querySelector<HTMLElement>(".node-header")!;
+    fireEvent.mouseDown(header("aaaaa-1"));
+    fireEvent.mouseUp(header("aaaaa-1"));
+    fireEvent.click(header("aaaaa-1"));
+    expect(isSelected("aaaaa-1")).toBe(true);
+    press("bbbbb-2");
+    expect(isSelected("aaaaa-1")).toBe(true);
+    expect(isSelected("bbbbb-2")).toBe(true);
+    press("bbbbb-2");
+    expect(isSelected("bbbbb-2")).toBe(false);
+  });
+});

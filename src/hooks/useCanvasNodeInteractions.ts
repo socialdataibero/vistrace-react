@@ -74,7 +74,8 @@ export function useCanvasNodeInteractions({
 
       closeMenus();
       if (event.shiftKey) {
-        setNodeSelection([...selectedNodeIds, nodeId]);
+        // The selection is not touched here: the click that follows (handleNodeSelect) toggles the step. Adding it
+        // on the press too would make that click take it out again.
       } else if (!selectedNodeIds.includes(nodeId)) {
         setNodeSelection([nodeId]);
       }
