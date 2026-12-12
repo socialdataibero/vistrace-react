@@ -68,6 +68,8 @@ export const errors = {
     title: "La consulta SQL tiene un error de escritura",
     detail: "Revisa la consulta cerca de «{token}».",
     hint: "Revisa comas, comillas y nombres de columnas.",
+    incompleteDetail: "La consulta está incompleta: termina antes de tiempo.",
+    incompleteHint: "Revisa que cada paréntesis y cada comilla estén cerrados.",
   },
   parentheses: {
     title: "Falta abrir o cerrar un paréntesis",

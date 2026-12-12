@@ -375,6 +375,50 @@ describe("humanizeError — misspelled first word in a SQL step with an input", 
   });
 });
 
+describe("humanizeError — a parser error the server refuses as «Consulta no permitida»", () => {
+  it("says an unfinished query is incomplete, in Spanish, without the account tables hint", () => {
+    const human = humanizeError("Consulta no permitida: syntax error at end of input", { nodeType: "sql", sql: "SELECT (1" });
+    expect(human.kind).toBe("syntax");
+    expect(human.title).toBe(t("errors.syntax.title"));
+    expect(human.detail).toBe(t("errors.syntax.incompleteDetail"));
+    expect(human.hint).toBe(t("errors.syntax.incompleteHint"));
+    expect(`${human.title} ${human.detail} ${human.hint}`).not.toMatch(/syntax|input|tablas de tu cuenta/i);
+  });
+
+  it("says the same for an unclosed quote", () => {
+    const human = humanizeError("Consulta no permitida: unterminated quoted string at or near \"'abc\"");
+    expect(human.detail).toBe(t("errors.syntax.incompleteDetail"));
+  });
+
+  it("names where it stopped when the server says so", () => {
+    const human = humanizeError('Consulta no permitida: syntax error at or near "FORM"', { nodeType: "sql", sql: "SELECT * FORM t" });
+    expect(human.title).toBe(t("errors.syntax.title"));
+    expect(human.detail).toBe(t("errors.syntax.detail", { token: "FORM" }));
+    expect(human.hint).toBe(t("errors.syntax.hint"));
+  });
+
+  it("treats any other parser message after the prefix as a writing error", () => {
+    const human = humanizeError("Consulta no permitida: Parser Error: unexpected token");
+    expect(human.kind).toBe("syntax");
+    expect(human.hint).toBe(t("errors.syntax.hint"));
+  });
+
+  it("asks for a single query when the server refuses more than one statement", () => {
+    const human = humanizeError("Consulta no permitida: una sola sentencia SQL por consulta");
+    expect(human.title).toBe(t("errors.singleStatement.title"));
+    expect(human.hint).toBe(t("errors.singleStatement.hint"));
+  });
+
+  it("keeps the account tables hint for a table or function the account may not use", () => {
+    for (const raw of ["Consulta no permitida: read_csv", "Consulta no permitida: otra.main.ventas", "Consulta no permitida: DESCRIBE, SHOW o SUMMARIZE"]) {
+      const human = humanizeError(raw);
+      expect(human.kind).toBe("permission");
+      expect(human.title).toBe(raw);
+      expect(human.hint).toBe(t("errors.forbidden.hint"));
+    }
+  });
+});
+
 describe("humanizeError — write statement in a SQL step with an input", () => {
   // Real server answers when the step is connected (wrapped in WITH "_node_…" AS (…)).
   const ctx = (sql: string): ErrorContext => ({ nodeType: "sql", sql });

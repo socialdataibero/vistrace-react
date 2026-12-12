@@ -403,6 +403,17 @@ const RULES: Rule[] = [
   }),
   simple(/must appear in the GROUP BY clause|must be part of an aggregate/i, "group-by", "errors.groupBy.title", "errors.groupBy.hint"),
   firstWordSyntaxRule,
+  // The parser stopped at the end of the query (an unclosed parenthesis or quote). The server refuses it as
+  // "Consulta no permitida: syntax error at end of input"; it is a writing error, not access to a table.
+  (text) =>
+    /syntax error at end of input|unterminated quoted (?:string|identifier)/i.test(text)
+      ? {
+          kind: "syntax",
+          title: msg("errors.syntax.title"),
+          detail: msg("errors.syntax.incompleteDetail"),
+          hint: msg("errors.syntax.incompleteHint"),
+        }
+      : null,
   (text) => {
     const match = /syntax error at or near "(.+?)"/i.exec(text);
     if (match) {
@@ -413,7 +424,10 @@ const RULES: Rule[] = [
         hint: msg("errors.syntax.hint"),
       };
     }
-    return /^Parser Error/i.test(text) ? { kind: "syntax", title: msg("errors.syntax.title"), hint: msg("errors.syntax.hint") } : null;
+    // The server puts any other parser message after "Consulta no permitida: ".
+    return /^(?:Consulta no permitida:\s*)?(?:Parser Error|syntax error)/i.test(text)
+      ? { kind: "syntax", title: msg("errors.syntax.title"), hint: msg("errors.syntax.hint") }
+      : null;
   },
   fixed(simple(/Unbalanced parenthes/i, "syntax", "errors.parentheses.title")),
   fixed(simple(/Only one SQL statement/i, "readonly", "errors.singleStatement.title", "errors.singleStatement.hint")),
@@ -421,6 +435,13 @@ const RULES: Rule[] = [
   // A write statement after the WITH that wraps a connected SQL step ("WITH … DELETE FROM …"): the server's
   // check answers this in English. Only writes reach it, so it is the "only reading" message.
   fixed((text) => (/Only SELECT statements can be serialized/i.test(text) ? readOnlyCopy() : null)),
+  // The server's own words for a query that is more than one statement.
+  (text) =>
+    /^Consulta no permitida: una sola sentencia SQL por consulta$/i.test(text)
+      ? { kind: "readonly", title: msg("errors.singleStatement.title"), hint: msg("errors.singleStatement.hint") }
+      : null,
+  // Left: a table, schema or function the account may not use (vistrace-server sql-references.ts and
+  // denied-functions). Only then the hint about the account's own tables.
   (text) => {
     if (!/^(Consulta no permitida|La tabla pertenece a otro usuario)/i.test(text)) return null;
     return { kind: "permission", title: text, hint: msg("errors.forbidden.hint") };
