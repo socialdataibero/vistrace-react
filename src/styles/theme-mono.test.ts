@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/lib/colorContrast";
@@ -239,6 +239,32 @@ describe("what is chosen reads chosen-*, not the accent the theme greys (rule 2)
 
   it.each(CHOSEN_SITES)("%s keeps %s", (file, text) => {
     expect(read(file)).toContain(text);
+  });
+
+  it("every checkbox and radio button in src/components keeps its colour with the theme (accent-chosen-strong)", () => {
+    const root = path.resolve(__dirname, "..", "components");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name)) files.push(full);
+      }
+    };
+    walk(root);
+    const offenders: string[] = [];
+    let painted = 0;
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      for (const tag of src.matchAll(/<input\b[\s\S]*?\/>/g)) {
+        if (!/type=["'](checkbox|radio)["']/.test(tag[0])) continue; // the range slider of NumberFilter goes grey on purpose
+        if (/accent-chosen-strong/.test(tag[0])) painted += 1;
+        // Radios with no accent class at all (AISettingsDialog, IberoPublishDialog) keep the browser colour: not this test's business.
+        if (/accent-accent-strong/.test(tag[0])) offenders.push(path.relative(root, file));
+      }
+    }
+    expect(painted).toBeGreaterThanOrEqual(10); // the scan really sees the boxes
+    expect(offenders).toEqual([]);
   });
 
   it("no chosen class list names the accent family any more", () => {
