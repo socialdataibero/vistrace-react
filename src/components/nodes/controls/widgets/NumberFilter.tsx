@@ -84,6 +84,8 @@ export function NumberFilter({ control, widget, kind, profile, label, inputId, o
             setUnfinished(badInput);
             // A half-typed number is kept out of the stored filter: no timer, and blur / Enter drop it.
             change(event.target.value, badInput ? { delay: null } : { delay: NUMBER_DELAY_MS });
+            // Nothing pending for a half-typed number: unmounting now must not commit its "" and clear the filter.
+            if (badInput) take();
           }}
           onBlur={commitBox}
           onKeyDown={(event) => {

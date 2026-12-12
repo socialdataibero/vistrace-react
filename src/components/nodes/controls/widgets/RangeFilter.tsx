@@ -61,8 +61,13 @@ function useBoundsDraft(props: WidgetProps, toState: (bounds: Bounds) => WidgetS
   const [unfinished, setUnfinished] = useState<Record<keyof Bounds, boolean>>({ from: false, to: false });
   const anyUnfinished = unfinished.from || unfinished.to;
   const typeInto = (side: keyof Bounds, value: string, badInput: boolean, delay: number) => {
-    setUnfinished((current) => ({ ...current, [side]: badInput }));
-    draft.change({ ...draft.draft, [side]: value }, { delay: badInput ? null : delay });
+    const next = { ...unfinished, [side]: badInput };
+    setUnfinished(next);
+    const stillUnfinished = next.from || next.to;
+    // While a side is half-typed, nothing is committed or left pending (a timer, or unmounting, would store
+    // its "" and widen the range): the other side waits until both are finished.
+    draft.change({ ...draft.draft, [side]: value }, { delay: stillUnfinished ? null : delay });
+    if (stillUnfinished) draft.take();
   };
   const flush = () => {
     if (anyUnfinished) draft.take();

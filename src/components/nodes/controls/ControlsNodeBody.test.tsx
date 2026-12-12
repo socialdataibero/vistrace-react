@@ -1512,3 +1512,71 @@ describe("review fixes", () => {
     expect(screen.getByText(t("nodes.controls.hints.radioTooMany", { count: 9, max: 8 }))).toBeInTheDocument();
   });
 });
+
+describe("half-typed numbers and dates never reach the stored filter", () => {
+  function typeHalf(input: HTMLElement) {
+    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
+    fireEvent.change(input, { target: { value: "" } });
+  }
+  const settle = (ms: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  const outside = (controls: unknown[]) => act(() => dagStoreApi.getState().updateNodeConfig("f", { controls } as never));
+
+  it("a pause after a half-typed number keeps the last filter (no timer)", async () => {
+    vi.useFakeTimers();
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "atLeast", value: [5, OPEN_MAX] }] });
+    render(<Body />);
+    typeHalf(screen.getByRole("spinbutton", { name: "pct" }));
+    await settle(2000);
+    expect(stored()[0].value).toEqual([5, OPEN_MAX]);
+  });
+
+  it("unmounting with a half-typed number keeps the last filter", () => {
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "atLeast", value: [5, OPEN_MAX] }] });
+    const { unmount } = render(<Body />);
+    typeHalf(screen.getByRole("spinbutton", { name: "pct" }));
+    unmount();
+    expect(stored()[0].value).toEqual([5, OPEN_MAX]);
+  });
+
+  it("a half-typed number box is marked invalid", () => {
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "atLeast", value: [5, OPEN_MAX] }] });
+    render(<Body />);
+    const box = screen.getByRole("spinbutton", { name: "pct" });
+    expect(box).not.toHaveAttribute("aria-invalid");
+    typeHalf(box);
+    expect(box).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("a half-typed number range warns with the number text and keeps the range after the pause", async () => {
+    vi.useFakeTimers();
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "range", value: [1, 9] }] });
+    render(<Body />);
+    typeHalf(screen.getByRole("spinbutton", { name: t("nodes.controls.from") }));
+    expect(screen.getByRole("alert")).toHaveTextContent(t("nodes.controls.issues.unfinishedNumber"));
+    await settle(2000);
+    expect(stored()[0].value).toEqual([1, 9]);
+  });
+
+  it("a valid other side next to a half-typed one does not widen the range", async () => {
+    vi.useFakeTimers();
+    seed({ controls: [{ id: "a", type: "date", column: "fecha", widget: "dateRange", value: ["2020-01-01", "2020-12-31"] }] });
+    render(<Body />);
+    const [from, to] = screen.getAllByLabelText(t("nodes.controls.from")).concat(screen.getAllByLabelText(t("nodes.controls.to")));
+    typeHalf(from);
+    fireEvent.change(to, { target: { value: "2020-11-30" } });
+    await settle(2000);
+    expect(stored()[0].value).toEqual(["2020-01-01", "2020-12-31"]);
+  });
+
+  it("unmounting a half-typed range keeps the stored one", () => {
+    seed({ controls: [{ id: "a", type: "slider", column: "pct", widget: "range", value: [1, 9] }] });
+    const { unmount } = render(<Body />);
+    typeHalf(screen.getByRole("spinbutton", { name: t("nodes.controls.from") }));
+    unmount();
+    expect(stored()[0].value).toEqual([1, 9]);
+  });
+
+});
