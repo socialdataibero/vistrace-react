@@ -200,7 +200,10 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   - **Barra inferior que no cabe.** En ventanas angostas la barra se desplaza de lado. `Toolbar.tsx` marca su
     contenedor (`.toolbar-scroll`) con `data-more-start` y `data-more-end` según el lado que todavía oculta botones
     (lo recalcula al desplazarse, con un `ResizeObserver` y al cambiar el tamaño de la ventana) y quita la marca al
-    llegar al extremo. `canvas-chrome.css` desvanece ese borde con `mask-image` (28 px, `--toolbar-fade`) y usa
+    llegar al extremo; además pone en `--toolbar-hidden-start` y `--toolbar-hidden-end` los píxeles que oculta cada
+    lado y no marca un lado que oculta 24 px o menos (solo el relleno del borde y una astilla de botón).
+    `canvas-chrome.css` desvanece ese borde con `mask-image`, con el ancho de lo oculto hasta un máximo de 28 px
+    (`--toolbar-fade`), para no apagar un último botón casi entero, y usa
     `scroll-padding-inline` del mismo ancho para que el botón que recibe el foco con las flechas no quede bajo la
     franja. Como Chromium solo desplaza al enfocar si el botón está del todo fuera de la vista, `Toolbar.tsx` llama
     además `scrollIntoView({ inline: "nearest", block: "nearest" })` al botón que llega con las flechas o con Tab
@@ -248,12 +251,18 @@ larga no va en el globo sino como descripción accesible, con `aria-describedby`
   permiten consultas de lectura» las órdenes de escritura (también con una letra de menos, como «DELET»), las
   palabras de DuckDB que leen pero el servidor no admite (VALUES, PIVOT, TABLE, EXECUTE, ANALYZE…; están en
   `SQL_WRITE_STARTS`), las palabras de una letra y las que llevan pegado un acento o un dígito; sin `sql` se ve el
-  mensaje de siempre. Un paso SQL con entrada llega al servidor envuelto en `WITH "_node_…" AS (…)`, así que la
+  mensaje de siempre. La palabra se muestra tal como la escribió la persona; solo las sugerencias van en
+  mayúsculas. Un paso SQL con entrada llega al servidor envuelto en `WITH "_node_…" AS (…)`, así que la
   primera palabra mal escrita vuelve como «syntax error at or near "X"»: si X es la primera palabra que escribió la
   persona, el aviso es el mismo que sin entrada (`firstWordSyntaxRule`); un error de sintaxis en otra parte conserva
   «La consulta SQL tiene un error de escritura». Con entrada, DELETE, INSERT y UPDATE vuelven como «Only SELECT
   statements can be serialized to json!» y DROP, CREATE, ALTER… como error de sintaxis en esa palabra: los dos dicen
-  «Solo se permiten consultas de lectura». El mensaje de fechas (`errors.date`) solo sale si el «Invalid Input Error»
+  «Solo se permiten consultas de lectura». El servidor rechaza una consulta que no puede leer como «Consulta no
+  permitida: …» con el texto del analizador en inglés: «syntax error at end of input» o una comilla sin cerrar dicen
+  que la consulta está incompleta (revisar paréntesis y comillas), «at or near "X"» nombra dónde y otro mensaje del
+  analizador es «La consulta SQL tiene un error de escritura»; «una sola sentencia SQL por consulta» pide escribir
+  una sola consulta. La pista «Usa solo tablas de tu cuenta» queda para el resto de «Consulta no permitida», que
+  nombra una tabla, un esquema o una función que la cuenta no puede usar. El mensaje de fechas (`errors.date`) solo sale si el «Invalid Input Error»
   habla de una fecha, una hora o un tipo; un archivo JSON, CSV o Parquet que el servidor no pudo leer al subirlo dice
   «No se pudo leer el archivo como {formato}» (`errors.fileRead`). Para juntar título, detalle y pista en un solo
   texto (un aviso, un anuncio) se usa `joinSentences`, que pone punto al final de cada parte que no lo tenga.
