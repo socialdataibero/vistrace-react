@@ -68,8 +68,8 @@ export const sidebar = {
       severalTitle: "Algunos archivos no se pudieron subir",
       andMore: "y {count} más",
       rateLimited: {
-        one: "No se subió {names}: el servidor acepta 30 archivos por minuto. Espera un minuto y vuelve a subirlo.",
-        other: "No se subieron {count} archivos ({names}): el servidor acepta 30 archivos por minuto. Espera un minuto y vuelve a subirlos.",
+        one: "No se subió {names}: el servidor acepta hasta 30 archivos por minuto, contando los que subiste hace poco. Espera un minuto y vuelve a subirlo.",
+        other: "No se subieron {count} archivos ({names}): el servidor acepta hasta 30 archivos por minuto, contando los que subiste hace poco. Espera un minuto y vuelve a subirlos.",
       },
       sampleTitle: "No se pudieron cargar los datos de ejemplo",
       sampleDownload: "No se pudo descargar el archivo de ejemplo ({status}).",

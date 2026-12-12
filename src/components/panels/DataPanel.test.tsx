@@ -289,7 +289,7 @@ describe("DataPanel upload notices", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(tp("sidebar.data.errors.uploadTitle", 7));
     expect(dialog).toHaveTextContent("a0.csv, a1.csv, a2.csv, a3.csv, a4.csv y 2 más");
-    expect(dialog).toHaveTextContent("30 archivos por minuto");
+    expect(dialog).toHaveTextContent("30 archivos por minuto, contando los que subiste hace poco");
     expect(dialog).toHaveTextContent("Espera un minuto y vuelve a subirlos");
     expect(dialog).not.toHaveTextContent("ok.csv");
   });
