@@ -47,5 +47,7 @@ describe("findAvailableNodePosition", () => {
     const rect = { ...found, width: 300, height: 200 };
     const overlaps = ids.some((id) => rectanglesOverlap(rect, { ...positions[id], width: 300, height: 200 }));
     expect(overlaps).toBe(false);
+    // Fallback: keeps the preferred x and sits one padding below the lowest step (6 rows of 200 + 28).
+    expect(found).toEqual({ x: 340, y: 1228 });
   });
 });
