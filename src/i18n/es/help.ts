@@ -15,11 +15,11 @@ export const help = {
     label: "Ayuda",
   },
   gettingStarted: {
-    intro: "Un análisis en vistrace se arma con pasos conectados entre sí. Estas son las cinco etapas para empezar.",
+    intro: "Un análisis en vistrace se arma con pasos conectados entre sí. Estas son las etapas para empezar.",
     steps: {
       data: {
-        title: "Sube o elige tus datos",
-        body: "Abre la sección «Datos» del panel lateral (con el botón «Mostrar datos» si está oculta) y usa «Subir archivo». Se aceptan archivos CSV, TSV, JSON, Parquet, GeoJSON o TopoJSON. Si llegaste desde Ibero Data, tus tablas ya aparecen ahí.",
+        title: "Sube tus datos",
+        body: "Abre la sección «Datos» del panel lateral (con el botón «Mostrar datos» si está oculta) y usa «Subir archivo», o arrastra los archivos al panel. Se aceptan archivos CSV, TSV, JSON, Parquet, GeoJSON o TopoJSON. Mientras no haya tablas, también puedes usar «Cargar datos de ejemplo». Si llegaste desde Ibero Data, tus tablas ya aparecen ahí.",
       },
       source: {
         title: "Crea un paso «Fuente de datos»",
@@ -36,6 +36,10 @@ export const help = {
       save: {
         title: "Guarda y comparte",
         body: "Tus cambios se guardan solos mientras tengas conexión. Desde el menú del análisis usa «Guardar versión…» para marcar un punto al que puedas volver, «Guardar análisis en Ibero Data» si vienes de ahí, o «Compartir página (solo lectura)» para enviar un enlace.",
+      },
+      assistant: {
+        title: "Pide ayuda al asistente (opcional)",
+        body: "Abre el «Asistente de IA» desde la barra de herramientas y conversa con él sobre tus datos. Para usarlo, conecta primero tu propio modelo y tu clave en «Configurar asistente». Cuando proponga cambios en tu análisis, no se aplica nada hasta que pulses «Permitir».",
       },
     },
     tip: "Con {undo} puedes deshacer los cambios en los pasos, marcos y páginas, mientras no recargues la página. El historial conserva solo los últimos 100 cambios.",
@@ -54,7 +58,24 @@ export const help = {
       },
     },
     moreHeading: "Para ordenar tu trabajo",
+    assistantHeading: "Con el asistente",
+    assistantExtra: {
+      proposal: {
+        title: "Pasos que propone el asistente",
+        body: "El asistente puede proponer pasos nuevos o cambiar el código de una gráfica desde código. Primero ves la lista de cambios y no se aplica nada hasta que pulses «Permitir». Con «Rechazar» no cambia nada. El código de cada paso propuesto está en un desplegable cerrado («Ver el código del paso…») para que lo leas antes de decidir.",
+      },
+      javascript: {
+        title: "Aviso en «JavaScript (avanzado)»",
+        body: "Si entre los cambios propuestos hay un paso «JavaScript (avanzado)», la lista muestra siempre un aviso: ese código se ejecuta en tu navegador, con tu sesión abierta, y puede leer tus datos y enviarlos a otro sitio. Permítelo solo si entiendes lo que hace.",
+      },
+      style: {
+        title: "Panel de estilo",
+        body: "Se abre desde el botón «Panel de estilo» de la barra de herramientas. Todavía no tiene controles: por ahora solo avisa que llegarán pronto.",
+      },
+    },
     descriptions: {
+      javascript:
+        "Transforma las filas con código JavaScript. El código se ejecuta en tu navegador, con tu sesión abierta: úsalo solo si entiendes lo que hace.",
       controls:
         "Arma una barra de filtros (listas, opciones, casillas para elegir varios valores, interruptor, búsqueda de texto, mínimos, máximos y rangos de números o fechas) sobre las columnas del paso anterior. Lo que elijas se aplica a este paso y a todos los pasos siguientes. Mientras ningún filtro tenga un valor, pasan todas las filas.",
     },
@@ -62,6 +83,10 @@ export const help = {
   shortcuts: {
     intro: "Los atajos de teclado funcionan cuando el foco está en el lienzo y no estás escribiendo en un campo.",
     keyboardHeading: "Atajos de teclado",
+    assistantHeading: "En el asistente",
+    assistantIntro: "Estas teclas funcionan cuando escribes en el cuadro de mensaje del «Asistente de IA».",
+    assistantSend: "Enviar el mensaje",
+    assistantNewLine: "Agregar una línea",
     gesturesHeading: "Gestos con ratón o trackpad",
     gesturesIntro: "Estos gestos necesitan ratón o trackpad. Cuando existe una forma de hacerlo con el teclado, aparece al lado.",
     keyboardAlternative: "Con teclado: {alternative}",
@@ -89,6 +114,18 @@ export const help = {
       share: {
         q: "¿Cómo comparto mi análisis?",
         a: "Usa «Compartir página (solo lectura)» en el menú del análisis. Se comparte una copia de la página actual tal como está ahora; los cambios posteriores no se reflejan. El enlace se puede abrir una sola vez, dentro de las próximas 24 horas: si quien lo recibe recarga o cierra la página, ya no podrá volver a verla.",
+      },
+      assistant: {
+        q: "¿Qué es el Asistente de IA y cómo lo conecto?",
+        a: "Es un panel de conversación que te ayuda con tus datos y puede proponer pasos para tu análisis. Ábrelo con el botón «Asistente de IA» de la barra de herramientas. Cada cuenta conecta su propio modelo: en «Configurar asistente» eliges el proveedor, escribes tu clave, pulsas «Probar conexión», eliges el modelo y pulsas «Guardar». Tu clave se guarda cifrada y solo la usa tu cuenta; el consumo se cobra en tu cuenta del proveedor. Las cuentas de visitante no pueden conectar un modelo propio.",
+      },
+      permission: {
+        q: "¿El asistente cambia mi análisis por su cuenta?",
+        a: "No. Cuando quiere agregar pasos o cambiar una gráfica desde código, te muestra la lista y espera. Si pulsas «Permitir», se aplican los cambios y puedes deshacerlos con el atajo de deshacer. Si pulsas «Rechazar», o si escribes otro mensaje sin elegir, no se cambia nada. Si en la lista hay un paso «JavaScript (avanzado)», verás un aviso: ese código se ejecuta en tu navegador, con tu sesión abierta.",
+      },
+      assistantData: {
+        q: "¿Qué datos recibe el asistente?",
+        a: "Al proveedor de tu modelo se envían los nombres de tus tablas y columnas, un resumen de los pasos, la conversación y el código de una gráfica desde código cuando la hay. Las filas de tus datos no salen.",
       },
       ibero: {
         q: "¿Cómo vuelvo a Ibero Data?",

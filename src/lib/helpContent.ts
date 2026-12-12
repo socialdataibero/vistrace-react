@@ -21,7 +21,7 @@ export interface HelpItem {
   body: string;
 }
 
-const STEP_IDS = ["data", "source", "prepare", "view", "save"] as const;
+const STEP_IDS = ["data", "source", "prepare", "view", "save", "assistant"] as const;
 
 export function getGettingStartedSteps(): HelpItem[] {
   return STEP_IDS.map((id) => ({
@@ -31,7 +31,7 @@ export function getGettingStartedSteps(): HelpItem[] {
   }));
 }
 
-const FAQ_IDS = ["autosave", "versions", "several", "openCopy", "share", "ibero", "support"] as const;
+const FAQ_IDS = ["autosave", "versions", "several", "openCopy", "share", "assistant", "permission", "assistantData", "ibero", "support"] as const;
 
 export function getFaqItems(): HelpItem[] {
   return FAQ_IDS.map((id) => ({
@@ -60,7 +60,10 @@ export function getStepTypeGlossary(): StepTypeEntry[] {
       key: type,
       type,
       label: t(`nodeTypes.types.${type}.label`),
-      description: type === "controls" ? t("help.stepTypes.descriptions.controls") : t(`nodeTypes.types.${type}.description`),
+      description:
+        type === "controls" || type === "javascript"
+          ? t(`help.stepTypes.descriptions.${type}`)
+          : t(`nodeTypes.types.${type}.description`),
       icon: getNodeTypeIcon(type),
       shortcut: getNodePaletteItem(type).shortcut,
     };
@@ -76,6 +79,14 @@ export function getExtraConcepts(): HelpItem[] {
     id,
     title: t(`help.stepTypes.extra.${id}.title` satisfies MessageKey),
     body: t(`help.stepTypes.extra.${id}.body` satisfies MessageKey),
+  }));
+}
+
+export function getAssistantConcepts(): HelpItem[] {
+  return (["proposal", "javascript", "style"] as const).map((id) => ({
+    id,
+    title: t(`help.stepTypes.assistantExtra.${id}.title` satisfies MessageKey),
+    body: t(`help.stepTypes.assistantExtra.${id}.body` satisfies MessageKey),
   }));
 }
 

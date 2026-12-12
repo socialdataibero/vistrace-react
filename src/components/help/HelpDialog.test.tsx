@@ -33,11 +33,11 @@ describe("help dialog", () => {
     expect(screen.getByRole("tab", { name: tabName("primeros-pasos") })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("shows the five getting-started steps in an ordered list", () => {
+  it("shows the six getting-started steps in an ordered list", () => {
     renderCenter();
     act(() => openHelp());
     const panel = screen.getByRole("tabpanel", { name: tabName("primeros-pasos") });
-    expect(within(panel).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(6);
     expect(within(panel).getByRole("heading", { name: t("help.gettingStarted.steps.source.title") })).toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe("help dialog", () => {
     renderCenter();
     act(() => openHelp("preguntas"));
     const panel = screen.getByRole("tabpanel", { name: tabName("preguntas") });
-    expect(within(panel).getAllByRole("term")).toHaveLength(7);
+    expect(within(panel).getAllByRole("term")).toHaveLength(10);
     expect(within(panel).getByText(t("help.faq.items.autosave.q"))).toBeInTheDocument();
   });
 

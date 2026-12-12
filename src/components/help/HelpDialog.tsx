@@ -8,6 +8,7 @@ import type { HelpTab } from "@/lib/helpState";
 import {
   HELP_TABS,
   detectIsMac,
+  getAssistantConcepts,
   getExtraConcepts,
   getFaqItems,
   getGettingStartedSteps,
@@ -59,6 +60,7 @@ function GettingStarted({ isMac }: { isMac: boolean }) {
 function StepTypes() {
   const glossary = getStepTypeGlossary();
   const extras = getExtraConcepts();
+  const assistant = getAssistantConcepts();
   return (
     <div className="space-y-5">
       <p className="text-sm text-ink-secondary">{t("help.stepTypes.intro")}</p>
@@ -87,6 +89,17 @@ function StepTypes() {
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("help.stepTypes.moreHeading")}</h3>
         <ul className="m-0 list-none space-y-2 p-0">
           {extras.map((item) => (
+            <li key={item.id}>
+              <p className="m-0 text-sm font-semibold text-ink">{item.title}</p>
+              <p className="m-0 text-sm text-ink-secondary">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("help.stepTypes.assistantHeading")}</h3>
+        <ul className="m-0 list-none space-y-2 p-0">
+          {assistant.map((item) => (
             <li key={item.id}>
               <p className="m-0 text-sm font-semibold text-ink">{item.title}</p>
               <p className="m-0 text-sm text-ink-secondary">{item.body}</p>

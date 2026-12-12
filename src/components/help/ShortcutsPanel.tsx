@@ -65,6 +65,27 @@ export default function ShortcutsPanel({ isMac }: { isMac: boolean }) {
         </div>
       </section>
 
+      <section aria-labelledby="vt-help-assistant">
+        <h3 id="vt-help-assistant" className="mb-1 text-base font-semibold text-ink">
+          {t("help.shortcuts.assistantHeading")}
+        </h3>
+        <p className="mb-3 text-sm text-ink-muted">{t("help.shortcuts.assistantIntro")}</p>
+        <dl className="space-y-1.5">
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-sm text-ink-secondary">{t("help.shortcuts.assistantSend")}</dt>
+            <dd className="m-0">
+              <Combo keys={["Enter"]} isMac={isMac} />
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-sm text-ink-secondary">{t("help.shortcuts.assistantNewLine")}</dt>
+            <dd className="m-0">
+              <Combo keys={["Shift", "Enter"]} isMac={isMac} />
+            </dd>
+          </div>
+        </dl>
+      </section>
+
       <section aria-labelledby="vt-help-gestures">
         <h3 id="vt-help-gestures" className="mb-1 text-base font-semibold text-ink">
           {t("help.shortcuts.gesturesHeading")}
