@@ -72,6 +72,17 @@ describe("PagesPanel", () => {
     expect(tooltip).not.toHaveTextContent(t("shell.pages.addHint"));
   });
 
+  it("closes the open page menu when the list scrolls and returns focus to its button", () => {
+    renderPanel();
+    const more = screen.getByRole("button", { name: t("shell.pages.moreActions", { name: "Costos" }) });
+    fireEvent.click(more);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    const list = row("Costos").closest("ul")!;
+    fireEvent.scroll(list);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(more).toHaveFocus();
+  });
+
   it("shows the search field only with more than 8 pages and filters by name", () => {
     renderPanel();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();

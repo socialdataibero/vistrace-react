@@ -178,6 +178,16 @@ export default function PagesPanel({
 
   const closeMenu = () => setMenu(null);
 
+  /** The menu is fixed on the page: when its list scrolls it would be left far from its button, so it closes. */
+  const handleListScroll = () => {
+    if (!menu) return;
+    const active = document.activeElement;
+    const lost = !active || active === document.body || Boolean(active.closest("[data-pages-menu]"));
+    setMenu(null);
+    const trigger = menuTriggerRef.current;
+    if (lost && trigger?.isConnected) trigger.focus({ preventScroll: true });
+  };
+
   const movePage = (pageId: string, delta: -1 | 1) => {
     const from = pages.findIndex((page) => page.id === pageId);
     const to = from + delta;
@@ -305,7 +315,7 @@ export default function PagesPanel({
         </div>
       ) : null}
 
-      <ul ref={listRef} id={listId} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <ul ref={listRef} id={listId} onScroll={handleListScroll} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {visiblePages.length === 0 ? <li className="px-2 py-1 text-xs text-ink-muted">{t("shell.pages.noResults")}</li> : null}
         {visiblePages.map((page, index) => {
           const isCurrent = page.id === currentPageId;
