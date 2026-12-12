@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/i18n";
 import { TOOLBAR_NODE_GROUPS } from "@/lib/nodeConfig";
 import { CODE_CHART_CONFIG } from "@/lib/nodeKinds";
@@ -247,6 +247,48 @@ describe("Toolbar", () => {
       const { toolbar } = renderToolbar();
       expect(toolbar).not.toHaveAttribute("data-more-start");
       expect(toolbar).not.toHaveAttribute("data-more-end");
+    });
+
+    describe("keeps the focused button out of the faded edge", () => {
+      const original = HTMLElement.prototype.scrollIntoView;
+      let calls: Array<{ element: HTMLElement; options: unknown }> = [];
+      beforeEach(() => {
+        calls = [];
+        HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: unknown) {
+          calls.push({ element: this, options });
+        } as HTMLElement["scrollIntoView"];
+      });
+      afterEach(() => {
+        HTMLElement.prototype.scrollIntoView = original;
+      });
+
+      it("scrolls the button the arrows reach into view, nearest edge only", async () => {
+        const user = userEvent.setup();
+        const { toolbar } = renderToolbar();
+        const buttons = within(toolbar).getAllByRole("button");
+        act(() => buttons[0].focus());
+        calls = [];
+        await user.keyboard("{ArrowRight}");
+        expect(buttons[1]).toHaveFocus();
+        expect(calls).toContainEqual({ element: buttons[1], options: { inline: "nearest", block: "nearest" } });
+        await user.keyboard("{End}");
+        expect(calls.at(-1)).toEqual({ element: buttons.at(-1), options: { inline: "nearest", block: "nearest" } });
+      });
+
+      it("does the same when Tab brings the focus into the bar", () => {
+        mockFocusVisible(true);
+        const { toolbar } = renderToolbar();
+        const first = within(toolbar).getAllByRole("button")[0];
+        act(() => first.focus());
+        expect(calls).toEqual([{ element: first, options: { inline: "nearest", block: "nearest" } }]);
+      });
+
+      it("does not move the bar when a click focuses a button", () => {
+        mockFocusVisible(false);
+        const { toolbar } = renderToolbar();
+        act(() => within(toolbar).getAllByRole("button")[0].focus());
+        expect(calls).toEqual([]);
+      });
     });
 
     it("fades the marked edges from the app chrome stylesheet, already imported by the style index", () => {

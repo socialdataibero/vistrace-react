@@ -120,10 +120,21 @@ export default function Toolbar({ onAddNode, ai }: Props) {
   );
   const buttonCount = groups.reduce((total, group) => total + group.buttons.length, 0);
 
+  /**
+   * Brings a keyboard-focused button out of the faded edge. Chromium only scrolls on focus when the button is
+   * wholly out of view; scrollIntoView also moves a half-hidden one and keeps the scroll-padding of the bar.
+   * Without a behavior it follows the CSS scroll-behavior, which reduced motion keeps instant.
+   */
+  const revealButton = (button: HTMLElement | null | undefined) => {
+    button?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  };
+
   const focusButton = (index: number) => {
     const next = (index + buttonCount) % buttonCount;
     setActiveIndex(next);
-    buttonRefs.current[next]?.focus();
+    const button = buttonRefs.current[next];
+    button?.focus();
+    revealButton(button);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -191,7 +202,11 @@ export default function Toolbar({ onAddNode, ai }: Props) {
                       data-toolbar-key={button.key}
                       aria-describedby={button.describedBy}
                       className={cn("toolbar-btn", button.pressed && "active", button.describedBy && "relative")}
-                      onFocus={() => setActiveIndex(index)}
+                      onFocus={(event) => {
+                        setActiveIndex(index);
+                        // Tab into the bar: same as the arrows. A click does not move the bar under the pointer.
+                        if (event.currentTarget.matches(":focus-visible")) revealButton(event.currentTarget);
+                      }}
                       onClick={button.onClick}
                     >
                       {button.describedBy ? <span className="vt-ai-dot" /> : null}
