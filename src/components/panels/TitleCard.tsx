@@ -52,6 +52,7 @@ function ViewingStrip({ text }: { text: string }) {
         ref={ref}
         role="status"
         // Focusable only when cut, on purpose: the tooltip with the full name must open with the keyboard too.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={truncated ? 0 : undefined}
         className="max-w-full truncate rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink ring-1 ring-amber-200"
       >
