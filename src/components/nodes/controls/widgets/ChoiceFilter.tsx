@@ -157,7 +157,7 @@ export function CheckboxFilter(props: WidgetProps) {
                 onChange={(event) =>
                   onCommit({ widget: "checkbox", values: toggleCheckboxValue(values, item.value, event.target.checked, listed) })
                 }
-                className="h-4 w-4 accent-chosen-strong"
+                className="h-4 w-4 accent-accent-strong"
               />
               {item.text}
             </label>

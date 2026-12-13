@@ -335,7 +335,7 @@ export default function PagesPanel({
               {selecting ? (
                 <input
                   type="checkbox"
-                  className="h-4 w-4 flex-shrink-0 accent-chosen-strong"
+                  className="h-4 w-4 flex-shrink-0 accent-accent-strong"
                   aria-label={t("shell.pages.selectPage", { name })}
                   checked={selectedIds.includes(page.id)}
                   onChange={(event) => {

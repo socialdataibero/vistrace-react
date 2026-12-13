@@ -31,11 +31,11 @@ describe("StylePanel «Apariencia»", () => {
     for (const unchanged of ["Lo que eliges", "gráficas", "errores", "avisos"]) expect(hint).toContain(unchanged);
   });
 
-  it("keeps the checked box in the colour of what is chosen (chosen-*, not the accent the theme greys)", () => {
+  it("turns the checked box grey with the theme, like every checkbox (accent-accent-strong, not chosen-*)", () => {
     render(<StylePanel />);
     const box = screen.getByRole("checkbox", { name: t("sidebar.style.theme.mono") });
-    expect(box.className).toContain("accent-chosen-strong");
-    expect(box.className).not.toContain("accent-accent-strong");
+    expect(box.className).toContain("accent-accent-strong");
+    expect(box.className).not.toContain("accent-chosen-strong");
   });
 
   it("switches the look and stores it on this device", () => {

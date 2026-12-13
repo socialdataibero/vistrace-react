@@ -233,38 +233,10 @@ describe("what is chosen reads chosen-*, not the accent the theme greys (rule 2)
     ["components/canvas/EdgeRenderer.tsx", "stroke-chosen-strong"],
     ["components/canvas/EdgeRenderer.tsx", "fill-chosen-strong"],
     ["components/panels/TitleCard.tsx", "text-chosen-ink"],
-    ["components/panels/StylePanel.tsx", "accent-chosen-strong"],
-    ["components/panels/PagesPanel.tsx", "accent-chosen-strong"],
   ];
 
   it.each(CHOSEN_SITES)("%s keeps %s", (file, text) => {
     expect(read(file)).toContain(text);
-  });
-
-  it("every checkbox and radio button in src/components keeps its colour with the theme (accent-chosen-strong)", () => {
-    const root = path.resolve(__dirname, "..", "components");
-    const files: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else if (/\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name)) files.push(full);
-      }
-    };
-    walk(root);
-    const offenders: string[] = [];
-    let painted = 0;
-    for (const file of files) {
-      const src = readFileSync(file, "utf8");
-      for (const tag of src.matchAll(/<input\b[\s\S]*?\/>/g)) {
-        if (!/type=["'](checkbox|radio)["']/.test(tag[0])) continue; // the range slider of NumberFilter goes grey on purpose
-        if (/accent-chosen-strong/.test(tag[0])) painted += 1;
-        // Radios with no accent class at all (AISettingsDialog, IberoPublishDialog) keep the browser colour: not this test's business.
-        if (/accent-accent-strong/.test(tag[0])) offenders.push(path.relative(root, file));
-      }
-    }
-    expect(painted).toBeGreaterThanOrEqual(10); // the scan really sees the boxes
-    expect(offenders).toEqual([]);
   });
 
   it("no chosen class list names the accent family any more", () => {
@@ -276,6 +248,42 @@ describe("what is chosen reads chosen-*, not the accent the theme greys (rule 2)
     expect(read("components/help/HelpDialog.tsx")).not.toMatch(/selected\s*\?\s*"[^"]*accent-/);
   });
 });
+
+describe("checked boxes turn grey with the theme (owner's decision, 2026-12-12: «las casillas marcadas también en gris»)", () => {
+  it("every checkbox in src/components reads accent-accent-strong and no radio does", () => {
+    const root = path.resolve(__dirname, "..", "components");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name)) files.push(full);
+      }
+    };
+    walk(root);
+    const offenders: string[] = [];
+    let checkboxes = 0;
+    let chosenRadios = 0;
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      for (const tag of src.matchAll(/<input\b[\s\S]*?\/>/g)) {
+        // The range slider of NumberFilter goes grey on purpose (it is neither a checkbox nor a radio).
+        if (/type=["']checkbox["']/.test(tag[0])) {
+          checkboxes += 1;
+          if (!/accent-accent-strong/.test(tag[0]) || /accent-chosen-strong/.test(tag[0])) offenders.push(`checkbox: ${path.relative(root, file)}`);
+        } else if (/type=["']radio["']/.test(tag[0])) {
+          // Radios keep their colour: accent-chosen-strong in ChoiceFilter, the browser colour elsewhere.
+          if (/accent-chosen-strong/.test(tag[0])) chosenRadios += 1;
+          if (/accent-accent-strong/.test(tag[0])) offenders.push(`radio: ${path.relative(root, file)}`);
+        }
+      }
+    }
+    expect(checkboxes).toBeGreaterThanOrEqual(9); // the scan really sees the boxes
+    expect(chosenRadios).toBeGreaterThanOrEqual(1);
+    expect(offenders).toEqual([]);
+  });
+});
+
 
 describe("the grey theme: the overrides of protected styles (a11y.css, section 5)", () => {
   const a11yCss = readFileSync(path.resolve(__dirname, "a11y.css"), "utf8");

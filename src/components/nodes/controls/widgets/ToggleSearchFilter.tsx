@@ -24,7 +24,7 @@ export function ToggleFilter({ control, widget, kind, label, inputId, onCommit }
           aria-describedby={onValue === null ? hintId : undefined}
           onKeyDown={stopCanvasKeys}
           onChange={(event) => onCommit({ widget: "toggle", on: event.target.checked })}
-          className="h-4 w-4 accent-chosen-strong"
+          className="h-4 w-4 accent-accent-strong"
         />
         {onValue !== null && <span className="text-[11px] text-ink-muted">{optionText(onValue, kind)}</span>}
       </span>

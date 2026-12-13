@@ -359,7 +359,7 @@ function FilterCard({
                   checked={control.caseInsensitive !== true}
                   onKeyDown={stopCanvasKeys}
                   onChange={(event) => changeCaseSensitive(event.target.checked)}
-                  className="h-4 w-4 accent-chosen-strong"
+                  className="h-4 w-4 accent-accent-strong"
                 />
                 <FieldLabel htmlFor={`${baseId}-case`} text={t("nodes.controls.fields.caseSensitive")} n={n} />
               </div>

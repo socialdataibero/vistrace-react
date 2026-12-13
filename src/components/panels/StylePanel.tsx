@@ -31,7 +31,7 @@ function ThemeSection() {
       <label className="flex items-center gap-2 text-xs text-ink">
         <input
           type="checkbox"
-          className="h-4 w-4 accent-chosen-strong"
+          className="h-4 w-4 accent-accent-strong"
           checked={mono}
           onChange={onChange}
           aria-describedby={hintId}

@@ -176,7 +176,7 @@ export default function GroupNodeBody({ node, expandTablePreview = false }: Prop
                 type="checkbox"
                 checked={groupByColumns.includes(col.name)}
                 onChange={(e) => handleGroupByChange(col.name, e.target.checked)}
-                className="accent-chosen-strong"
+                className="accent-accent-strong"
               />
               {col.name}
             </label>

@@ -133,11 +133,12 @@
  * Pasa a blanco, negro y grises lo que NO está elegido: el acento verde azulado (botones de acción, enlaces, fondos
  * suaves, campo enfocado, pista del indicador de carga, globo del usuario), las etiquetas teñidas, la tarjeta de
  * geometría, los enlaces con color propio, el color del asistente, la conexión en borrador y la insignia de cada
- * tipo de paso (--vt-step-<tipo>, que lee getNodeHeaderColor en src/lib/nodeColors.ts).
+ * tipo de paso (--vt-step-<tipo>, que lee getNodeHeaderColor en src/lib/nodeColors.ts) y las casillas marcadas
+ * (leen --vt-accent-strong; decisión del dueño del 2026-12-12: «las casillas marcadas también en gris»).
  *
  * Conserva su color, a propósito (theme-mono.test.ts lo vigila; no se definen aquí):
  *   - Lo ELEGIDO: --vt-chosen-* (página actual, pestaña elegida, mosaico del tipo de gráfica, botón de alternar o
- *     segmentado elegido, herramienta activa, conexión elegida, casillas marcadas) y --vt-chart-icon-*, más el
+ *     segmentado elegido, herramienta activa, conexión elegida) y --vt-chart-icon-*, más el
  *     contorno del paso elegido y el marco elegido (globals.css, que esta hoja no toca).
  *   - Lo que avisa: --vt-danger-*, --vt-warning-*, --vt-success-ink, --vt-info-*, el anillo de foco (--vt-focus) y
  *     --vt-on-inverse.

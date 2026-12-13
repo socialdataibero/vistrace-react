@@ -62,7 +62,7 @@ export default function WelcomeDialog() {
             type="checkbox"
             checked={dontShowAgain}
             onChange={(event) => setDontShowAgain(event.target.checked)}
-            className="h-4 w-4 accent-chosen-strong"
+            className="h-4 w-4 accent-accent-strong"
           />
           {t("help.welcome.dontShowAgain")}
         </label>

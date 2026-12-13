@@ -174,7 +174,8 @@ enfocado de entrar y del perfil, el indicador de carga), la insignia de color de
 etiquetas teñidas (rol de columna, fuerza de una sugerencia, marcas de Ibero), la tarjeta de geometría, los enlaces
 con color propio («Ejecutar» del código, «+ Agregar resumen»), el color del asistente (✦, el punto de la barra), la
 conexión que se arrastra, los marcos del lienzo, las fichas y letras de las vistas previas y las barritas de la
-minigráfica.
+minigráfica. También las casillas marcadas (`accent-accent-strong`: casilla casi negra con la marca blanca; decisión
+del dueño del 2026-12-12: «las casillas marcadas también en gris»). Los botones de opción (los redondos) conservan su color.
 
 **Qué conserva su color:**
 
@@ -182,7 +183,7 @@ minigráfica.
   `Opciones`/`Código`, las de la ayuda), el mosaico elegido del tipo de gráfica, los botones de alternar o
   segmentados en estado elegido (`IconButton` con `pressed`, la sugerencia de unión elegida, el proveedor elegido
   del asistente), la herramienta activa de los controles de zoom y el botón encendido de la barra inferior, la
-  conexión elegida, el contorno del paso elegido y el marco elegido, la columna ordenada y las casillas marcadas.
+  conexión elegida, el contorno del paso elegido, el marco elegido y la columna ordenada.
   Sin relleno gris ni píldora oscura.
 - **Lo que avisa.** Error (rojo), aviso y «ejecutando» (ámbar), éxito (verde y los avisos de «cuenta creada» y
   «guardado»), información, «Cerrar sesión» en rojo y el anillo azul del foco con teclado.
